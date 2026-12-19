@@ -11,7 +11,7 @@ type Layout = "top" | "left" | "stacked" | "preview" | "editors";
 const layouts: [Layout, string][] = [["top", "Classic"], ["left", "Side by side"], ["stacked", "Stacked"], ["editors", "Editor only"], ["preview", "Preview only"]];
 const storageKey = "lycium.code-studio.playground.layout.v1";
 
-export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, fullscreen, error, onDismissError, resourceStates, locked = false }: {
+export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false }: {
   project: SandboxProject;
   resourceStates: Record<string,string>;
   locked?: boolean;
@@ -20,6 +20,13 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   preview: React.ReactNode;
   consolePanel: React.ReactNode;
   onAddFile: (lang: "html" | "css" | "js") => void;
+  editorPreferences?: {
+    wordWrap: boolean; setWordWrap: (value: boolean) => void;
+    fontSize: number; setFontSize: (value: number) => void;
+    indentSize: number; setIndentSize: (value: number) => void;
+    indentStyle: "spaces" | "tabs"; setIndentStyle: (value: "spaces" | "tabs") => void;
+    editorTheme: "dark" | "light"; setEditorTheme: (value: "dark" | "light") => void;
+  };
   activeFileId?: string;
   onSelectFile?: (id: string) => void;
   onFileOperation?: (operation: SimpleFileOperation, path: string, destination?: string) => boolean;
@@ -108,6 +115,13 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <label className="cs-wide">Head content<textarea value={config.head} onChange={e => change({ head: e.target.value })} /></label>
         <label><input type="checkbox" checked={config.viewport} onChange={e => change({ viewport: e.target.checked })} /> Viewport metadata</label>
       </div>
+      {editorPreferences && <><h3>Editor</h3><div className="cs-playground-fields">
+        <label><input type="checkbox" checked={editorPreferences.wordWrap} onChange={e => editorPreferences.setWordWrap(e.target.checked)} /> Word wrap</label>
+        <label>Font size <select value={editorPreferences.fontSize} onChange={e => editorPreferences.setFontSize(Number(e.target.value))}>{[12, 13, 14, 16].map(n => <option key={n} value={n}>{n}px</option>)}</select></label>
+        <label>Indent using <select value={editorPreferences.indentStyle} onChange={e => editorPreferences.setIndentStyle(e.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select></label>
+        <label>Indent width <select value={editorPreferences.indentSize} onChange={e => editorPreferences.setIndentSize(Number(e.target.value))}>{[2, 4, 8].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label>Theme <select value={editorPreferences.editorTheme} onChange={e => editorPreferences.setEditorTheme(e.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      </div></>}
       <h3>CSS processing</h3>
       <div className="cs-playground-fields">
         <label>Reset <select aria-label="CSS reset" value={config.cssProcessing?.reset ?? "none"} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, reset: e.target.value as "none" | "normalize" | "reset" } })}>

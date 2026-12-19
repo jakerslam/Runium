@@ -141,3 +141,15 @@ test("layout presets preserve the running preview", async ({ page }) => {
   await page.getByLabel("Workspace layout", { exact: true }).selectOption("left");
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
 });
+
+test("simple editor preferences persist", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("region", { name: "Playground settings" });
+  await settings.getByLabel("Indent using").selectOption("tabs");
+  await settings.getByLabel("Font size").selectOption("16");
+  await page.reload();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(settings.getByLabel("Indent using")).toHaveValue("tabs");
+  await expect(settings.getByLabel("Font size")).toHaveValue("16");
+});

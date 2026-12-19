@@ -26,6 +26,7 @@ type Props = {
   fontSize: number;
   wordWrap: boolean;
   indentSize?: number;
+  indentStyle?: "spaces" | "tabs";
   editorTheme: "dark" | "light";
   selection?: { from: number; to: number; id: number };
   formatRequest: number;
@@ -77,7 +78,7 @@ const lightTheme = EditorView.theme({
   ".cm-scroller": { overflow: "auto", lineHeight: "1.55" },
 }, { dark: false });
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, editorTheme, selection, formatRequest, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [tabFocus, setTabFocus] = useState(false);
@@ -101,7 +102,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     const initialState = savedState && savedState.doc.toString() === value ? savedState : EditorState.create({
       doc: value,
       extensions: [
-        EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly),
+        EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), EditorState.allowMultipleSelections.of(true),
         lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), drawSelection(), bracketMatching(), closeBrackets(), history(),
         ...(/\.html?$/.test(editorName.toLowerCase()) ? [autoCloseTags] : []),
         lintGutter(), linter((view) => {
@@ -165,7 +166,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
           }).catch(() => undefined); }, 180);
         })] : []),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }), language,
-        indentCompartment.of(indentUnit.of(" ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of(editorTheme === "light" ? lightTheme : darkTheme),
+        indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of(editorTheme === "light" ? lightTheme : darkTheme),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
         EditorView.domEventHandlers({ click: (event, view) => {
           if (!event.metaKey && !event.ctrlKey) return false;
@@ -276,7 +277,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     viewRef.current?.dispatch({ effects: themeCompartment.reconfigure(editorTheme === "light" ? lightTheme : darkTheme) });
   }, [editorTheme, themeCompartment]);
 
-  useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(" ".repeat(indentSize))) }); }, [indentSize, indentCompartment]);
+  useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))) }); }, [indentSize, indentStyle, indentCompartment]);
   useEffect(() => { viewRef.current?.dom.style.setProperty("--cm-code-font-size", `${fontSize}px`); }, [fontSize]);
   return <div className="cp-codemirror-shell">
     <button type="button" className="cp-editor-tab-mode" aria-pressed={tabFocus} title="Toggle Tab between indentation and moving focus. Escape enables focus navigation." onClick={() => {

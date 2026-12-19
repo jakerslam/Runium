@@ -166,6 +166,7 @@ export function CodeStudioWorkspace() {
   const [wordWrap, setWordWrap] = useState(true);
   const [fontSize, setFontSize] = useState(13);
   const [indentSize, setIndentSize] = useState(2);
+  const [indentStyle, setIndentStyle] = useState<"spaces" | "tabs">("spaces");
   const [editorTheme, setEditorTheme] = useState<"dark" | "light">("dark");
   const lastPreviewProject = useRef<SandboxProject | null>(null);
   useEffect(() => {
@@ -177,14 +178,15 @@ export function CodeStudioWorkspace() {
       if (typeof prefs.debounceMs === "number") setDebounceMs(Math.max(100, Math.min(5000, prefs.debounceMs)));
       if (typeof prefs.wordWrap === "boolean") setWordWrap(prefs.wordWrap);
       if ([12, 13, 14, 16].includes(prefs.fontSize)) setFontSize(prefs.fontSize);
+      if (prefs.indentStyle === "tabs") setIndentStyle("tabs");
       if ([2, 4, 8].includes(prefs.indentSize)) setIndentSize(prefs.indentSize);
       if (prefs.editorTheme === "light" || prefs.editorTheme === "dark") setEditorTheme(prefs.editorTheme);
     } catch { /* use defaults */ }
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme }));
-  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
+  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
   const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
     setPlaygroundModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
@@ -1354,7 +1356,7 @@ export function CodeStudioWorkspace() {
     value={file.content}
     fontSize={fontSize}
     wordWrap={wordWrap}
-    indentSize={indentSize}
+    indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
     selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
     formatRequest={isActive && file.id === formatRequestFileId ? formatRequest : 0}
@@ -1684,6 +1686,7 @@ export function CodeStudioWorkspace() {
       <label><input type="checkbox" checked={autoRun} onChange={(event) => setAutoRun(event.target.checked)} /> Auto-run preview after edits</label><label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
       <label>Editor theme <select value={editorTheme} onChange={(event) => setEditorTheme(event.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></select></label>
       <label>Font size <select value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))}>{[12, 13, 14, 16].map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
+      <label>Indent using <select value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select></label>
       <label>Indentation <select value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</select></label>
       <label>Preview viewport <select value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</select></label>
       <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind CDN in preview</label>
@@ -1786,6 +1789,7 @@ export function CodeStudioWorkspace() {
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
       {playgroundMode ? <CodeStudioPlayground resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+        editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={id => setActiveFileId(id)}
         onFileOperation={(operation, path, destination) => {
           try {

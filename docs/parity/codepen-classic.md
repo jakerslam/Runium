@@ -45,3 +45,7 @@ rejections and preservation of a running interactive preview across Simple Dev
 layout changes. Switching between Simple and Advanced still remounts the
 preview; this remains a separate gap. Custom preview width and height are
 covered by browser tests.
+
+Editor preferences now include spaces/tabs, width, font, theme and wrapping
+in Simple Dev settings. CodeMirror multiple selections are enabled. The
+preference persistence workflow passes in Chromium.
