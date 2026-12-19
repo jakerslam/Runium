@@ -1,3 +1,4 @@
+import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { CodeStudioProjectControls } from "./CodeStudioProjectControls";
@@ -1336,14 +1337,14 @@ export function CodeStudioWorkspace() {
     </div>;
   };
 
-  const renderEditor = (file: SandboxProject["files"][number], editorInstanceId: string, isActive: boolean) => file.content.startsWith("data:") ? (() => {
+  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean) => file.content.startsWith("data:") ? (() => {
     const mime = file.content.match(/^data:([^;,]+)/)?.[1] ?? mimeTypeForFile(file.name);
     return <div className="cp-asset-preview">
       {mime.startsWith("image/") ? <img src={file.content} alt={file.name} /> : mime.startsWith("audio/") ? <audio controls src={file.content} /> : mime.startsWith("video/") ? <video controls src={file.content} /> : mime === "application/pdf" ? <iframe title={`Preview ${file.name}`} src={file.content} /> : <div><FileIcon name={file.name} /><p>Preview is unavailable for this file type.</p></div>}
       <button type="button" className="cp-btn" onClick={() => downloadFile(file)}><Download size={13} />Download {file.name.split("/").at(-1)}</button>
     </div>;
   })() : <CodeStudioEditor
-    fileId={editorInstanceId}
+    fileId={`${activeProject.id}:file:${file.id}`}
     name={file.name}
     syntaxName={(() => {
       if (!playgroundMode) return undefined;
@@ -1522,7 +1523,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewFullscreen((fullscreen) => !fullscreen)}>{previewFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}{previewFullscreen ? "Exit fullscreen" : "Fullscreen preview"}</button>
         </PanelOverflowMenu>
       </PanelToolbar>
-      <div className="cp-preview-wrap" style={{ background: previewDark ? "#101010" : "#e5e5e5" }}>{!previewStopped && <iframe ref={iframeRef} title="Runium Preview" sandbox="allow-scripts" srcDoc={srcDoc} className="cp-iframe" style={{ width: viewport, height: viewportHeight }} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />}</div>
+      <div className="cp-preview-wrap" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
       {previewStopped && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;
 
@@ -1712,6 +1713,7 @@ export function CodeStudioWorkspace() {
   return (
     <div className="cp-ide">
       <CodeStudioPythonAgentHost ref={pythonAgent} />
+      <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} stopped={previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
         <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>

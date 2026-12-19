@@ -10,6 +10,15 @@ function archive(files: Record<string, string>) {
 }
 
 describe("portable playground imports", () => {
+  it("preserves CodePen-style asset bytes and document references", async () => {
+    const project = await importPlayground(archive({
+      "index.html": '<html lang="fr"><head><link rel="stylesheet" href="css/style.css"></head><body><img src="assets/icon.png"><script src="js/script.js"></script></body></html>',
+      "css/style.css": "body { color: red }", "js/script.js": "console.log('ready')", "assets/icon.png": "abc",
+    }));
+    expect(project.files.find(f => f.name === "assets/icon.png")?.content).toBe("data:image/png;base64,YWJj");
+    expect(project.files.find(f => f.name === "index.html")?.content).toContain('src="js/script.js"');
+    expect(project.files.find(f => f.name === "index.html")?.content).toContain('lang="fr"');
+  });
   it("restores an exported build manifest without reusing project identities", async () => {
     const original = { id: "old", name: "Example", files: [{ id: "file", name: "src/main.ts", lang: "js", content: "export const x = 1" }], packages: ["react@19.2.0"], entryFile: "src/main.ts", folders: ["src"], browserPackageLock: { react: { requested: "19.2.0", version: "19.2.0" } }, browserTypeFiles: { "node_modules/react/index.d.ts": "export {}" }, playground: { ...DEFAULT_PLAYGROUND_CONFIG, javascript: "typescript" } };
     const project = await importPlayground(archive({ "playground.json": JSON.stringify(original), "dist/index.html": "built" }));

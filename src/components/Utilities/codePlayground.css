@@ -781,3 +781,9 @@
 @media (max-width: 760px) {
   .lycium-dockview-theme .dv-sash { pointer-events: none; }
 }
+
+.runium-preview-surface {
+  position: fixed; visibility: hidden; display: flex; justify-content: center;
+  overflow: auto; z-index: 2; background: #e5e5e5;
+}
+.runium-preview-surface .cp-iframe { flex: none; transition: none; }

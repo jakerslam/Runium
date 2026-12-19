@@ -3,6 +3,7 @@ import { MAX_CODE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { DEFAULT_PLAYGROUND_CONFIG, safeResourceUrl, type PlaygroundConfig } from "./playgroundPipeline";
 import { parsePlaygroundManifest } from "./playgroundManifest";
+import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
 
 function language(name: string): "html" | "css" | "js" {
   if (/\.(html?|md|markdown|pug)$/i.test(name)) return "html";
@@ -29,13 +30,14 @@ export async function importPlayground(file: File): Promise<SandboxProject> {
     for (const [raw, bytes] of Object.entries(archive)) {
       if (raw.endsWith("/") || raw.startsWith("/") || raw.split(/[\\/]/).some(part => part === "..")) continue;
       const path = raw.replace(/\\/g, "/");
-      if (hasSrc && !path.startsWith("src/") && path !== "package.json") continue;
+      if (hasSrc && !path.startsWith("src/") && !path.startsWith("public/") && path !== "package.json") continue;
       const clean = hasSrc && path.startsWith("src/") ? path.slice(4) : path;
-      if (!/\.(html?|css|scss|sass|less|styl|[cm]?js|tsx?|jsx|coffee|json|md|markdown|pug|svg|txt)$/i.test(clean)) continue;
+      const textFile = isStudioTextFile(clean) || /\.markdown$/i.test(clean);
+      if (!textFile && !/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|mp3|wav|ogg|mp4|webm|pdf)$/i.test(clean)) continue;
       const normalized = clean.toLowerCase();
       if (importedPaths.has(normalized)) throw new Error(`Conflicting archive path: ${clean}`);
       importedPaths.add(normalized);
-      files.push({ id: crypto.randomUUID(), name: clean, lang: language(clean), content: strFromU8(bytes) });
+      files.push({ id: crypto.randomUUID(), name: clean, lang: language(clean), content: textFile && !/\.svg$/i.test(clean) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(clean)) });
     }
     const cssFile = files.find(f => f.lang === "css");
     const cssExt = cssFile?.name.split(".").at(-1)?.toLowerCase();
@@ -46,6 +48,17 @@ export async function importPlayground(file: File): Promise<SandboxProject> {
     if (htmlFile && /\.pug$/i.test(htmlFile.name)) config.html = "pug";
     const jsFile = files.find(f => /\.(tsx?|jsx)$/i.test(f.name));
     if (jsFile) entryFile = jsFile.name;
+    const documentFile = files.find(f => f.name === "index.html") ?? htmlFile;
+    if (documentFile) {
+      for (const match of documentFile.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+        try {
+          const url = new URL(match[1]!, "https://project.invalid/" + documentFile.name);
+          if (url.origin !== "https://project.invalid") continue;
+          const script = files.find(f => f.name === decodeURIComponent(url.pathname.slice(1)) && /\.[cm]?[jt]sx?$/i.test(f.name));
+          if (script) { entryFile = script.name; break; }
+        } catch { /* Ignore malformed references; keep the default entry. */ }
+      }
+    }
     const coffeeFile = files.find(f => /\.coffee$/i.test(f.name));
     if (coffeeFile) config.javascript = "coffee";
     const manifest = files.find(f => f.name === "package.json");
@@ -65,17 +78,14 @@ export async function importPlayground(file: File): Promise<SandboxProject> {
     const doc = new DOMParser().parseFromString(html.content, "text/html");
     config.title = doc.title;
     config.language = doc.documentElement.lang || "en";
-    config.htmlClass = doc.documentElement.className;
-    config.bodyClass = doc.body.className;
     for (const element of Array.from(doc.querySelectorAll('link[rel="stylesheet"][href], script[src]'))) {
       const url = safeResourceUrl(element.getAttribute("href") ?? element.getAttribute("src") ?? "");
       if (!url) continue;
       config.resources.push({ id: crypto.randomUUID(), url, enabled: true, kind: element.tagName === "LINK" ? "css" : element.getAttribute("type") === "module" ? "module" : "script" });
       element.remove();
     }
-    for (const element of Array.from(doc.head.querySelectorAll("title, meta[charset], meta[name=viewport]"))) element.remove();
-    config.head = doc.head.innerHTML;
-    html.content = doc.body.innerHTML;
+    // Keep document attributes and local references for the preview compiler.
+    html.content = "<!doctype html>\n" + doc.documentElement.outerHTML;
   }
   if (!files.some(f => f.lang === "html")) files.unshift({ id: crypto.randomUUID(), name: "index.html", lang: "html", content: "" });
   if (!files.some(f => f.lang === "css")) files.push({ id: crypto.randomUUID(), name: "styles.css", lang: "css", content: "" });

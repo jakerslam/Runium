@@ -11,7 +11,7 @@ presence of controls. Reference: [Editor View](https://blog.codepen.io/documenta
 | Classic behavior | Runium implementation | Status | Evidence / limitations / next work |
 | --- | --- | --- | --- |
 | HTML/CSS/JS panels | Simple Dev classic layout | Partial | Chromium workspace tests; verify editor commands individually |
-| Resize, collapse, maximize | Panel controls and saved proportions | Partial | Manual desktop/mobile inspection; layout switches can remount editors |
+| Resize, collapse, maximize | Panel controls and saved proportions | Partial | Shared editor state keys; browser tests cover preview continuity across layouts |
 | HTML preprocessors | Markdown, Pug | Partial | Compiler tests; other historical processors not supported |
 | CSS processors | Sass, SCSS, Less, Stylus, PostCSS options | Partial | Compiler tests; browser-specific prefix targets need further verification |
 | JavaScript processors | JS, TS, JSX, TSX, CoffeeScript | Partial | Compiler tests; not arbitrary Babel plugins |
@@ -20,7 +20,7 @@ presence of controls. Reference: [Editor View](https://blog.codepen.io/documenta
 | Console | Structured logs, filtering, evaluation | Partial | Existing debug console; verify full error source mapping |
 | Project library | Local search, sort, favorites, collection, metadata, duplicate, trash | Partial | Chromium tests cover library actions and v2 to v3 migration; metadata local to browser, not yet portable |
 | Templates | Built-in and user templates | Partial | Existing workspace workflow |
-| Import/export | HTML/ZIP and source/build export | Partial | Existing round-trip tests; CodePen-specific archive mapping needs verification |
+| Import/export | HTML/ZIP and source/build export | Partial | CodePen-style local references, binary assets and portable manifests covered by import tests; arbitrary build systems are not supported |
 | Assets | Local data assets and previews | Partial | No hosted CDN; reference diagnostics available for supported imports |
 | Sharing and embeds | URL artifacts, editable/read-only/results views | Partial | Bounded deflate links and legacy decoding tested; URL length limited |
 | Public URLs, profiles, collaboration | No hosted service | Backend-dependent | Explicitly deferred; links contain local serialized data |
@@ -41,10 +41,11 @@ write changed records only. Reads still load the collection for the editor.
 ### Latest checkpoint
 
 Console debug messages are forwarded and filterable. Chromium covers unhandled
-rejections and preservation of a running interactive preview across Simple Dev
-layout changes. Switching between Simple and Advanced still remounts the
-preview; this remains a separate gap. Custom preview width and height are
-covered by browser tests.
+rejections, preview continuity across Simple/Advanced and layout changes, and
+custom preview dimensions. Shared editor state keys preserve editor history
+across workspace modes. ZIP imports preserve supported binary assets and
+authored HTML references. Multi-script execution and arbitrary historical
+CodePen preprocessors remain unsupported.
 
 Editor preferences now include spaces/tabs, width, font, theme and wrapping
 in Simple Dev settings. CodeMirror multiple selections are enabled. The
