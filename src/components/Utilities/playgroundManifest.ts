@@ -27,6 +27,13 @@ export function parsePlaygroundManifest(value: unknown): SandboxProject {
     if (typeof value.entryFile !== "string" || !files.some(f => f.name === value.entryFile)) throw new Error("Invalid playground entry file.");
     project.entryFile = value.entryFile;
   }
+  if (value.previewDocument !== undefined) {
+    if (typeof value.previewDocument !== "string" ||
+        !files.some(file => file.name === value.previewDocument && /\.html?$/i.test(file.name) && file.lang === "html")) {
+      throw new Error("Invalid playground preview document.");
+    }
+    project.previewDocument = value.previewDocument;
+  }
   if (typeof value.tailwind === "boolean") project.tailwind = value.tailwind;
   const stringMap = (v: unknown): v is Record<string, string> => record(v) && Object.entries(v).every(([k, item]) => /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(k) && typeof item === "string");
   if (value.browserPackageLock !== undefined) {

@@ -15,4 +15,11 @@ describe("workspace backups", () => {
     expect(() => parseWorkspaceBackup({ version: 2 })).toThrow();
     expect(() => parseWorkspaceBackup(createWorkspaceBackup([{ ...project, files: [{ ...project.files[0]!, name: "../bad" }] }]))).toThrow();
   });
+  it("preserves the selected preview document and rejects nonexistent ones", () => {
+    const source: SandboxProject = { ...project, previewDocument: "about.html", files: [
+      ...project.files, { id: "html", name: "about.html", lang: "html", content: "<h1>About</h1>" }
+    ] };
+    expect(parseWorkspaceBackup(createWorkspaceBackup([source]))[0]?.previewDocument).toBe("about.html");
+    expect(() => parseWorkspaceBackup(createWorkspaceBackup([{ ...source, previewDocument: "missing.html" }]))).toThrow(/preview/);
+  });
 });
