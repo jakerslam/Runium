@@ -265,10 +265,24 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     .replace(/<script\b(?=[^>]*\bsrc=["'](?!https?:|\/\/))[^>]*>[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\bhref=["'](?!https?:|\/\/))[^>]*>/gi, "")
     .replace(/<script\b(?=[^>]*\btype=["']importmap["'])[^>]*>[\s\S]*?<\/script\s*>/gi, ""), htmlPage.name) : "";
+  const documentAttributes = (tag: "html" | "body", defaults: Record<string, string>) => {
+    const opening = htmlPage?.content.match(new RegExp("<" + tag + "\\b([^>]*)>", "i"))?.[1] ?? "";
+    const attributes = new Map<string, string>();
+    for (const match of opening.matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      const name = match[1]!.toLowerCase();
+      if (/^[a-z_:][a-z0-9_.:-]*$/i.test(name)) attributes.set(name, match[2] ?? match[3] ?? match[4] ?? "");
+    }
+    for (const [name, value] of Object.entries(defaults)) {
+      if (name === "class" && value) attributes.set(name, [attributes.get(name), value].filter(Boolean).join(" "));
+      else if (!attributes.has(name) && value) attributes.set(name, value);
+    }
+    return [...attributes].map(([name, value]) => ' ' + name + '="' + escapeAttribute(value) + '"').join("");
+  };
   const htmlAll = (htmlPage ? [htmlPage] : []).map((f) => {
     const document = f.content;
     const body = document.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? document.replace(/<!doctype[^>]*>|<\/?(?:html|head|body)\b[^>]*>|<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, "");
-    return resolveAssets(removeCompiledModules(body).replace(/<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi, ""), f.name);
+    const bodyWithScripts = removeCompiledModules(body).replace(/<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi, script => /\bsrc\s*=\s*["\x27](?:https?:|\/\/|data:|blob:)/i.test(script) ? script : "");
+    return resolveAssets(bodyWithScripts, f.name);
   }).join("\n");
   const cssAll = studioPreviewCss(project);
   const jsFiles = project.files.filter((f) => f.lang === "js" && /\.[cm]?[jt]sx?$/i.test(f.name) && !f.content.startsWith("data:"));
@@ -405,6 +419,6 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     })();
   </script>`;
 
-  const srcDoc = `<!doctype html><html lang="${escapeAttribute(config.language)}" class="${escapeAttribute(config.htmlClass)}"><head><meta charset="utf-8">${config.viewport ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : ""}<title>${pageTitle ?? escapeAttribute(config.title || project.name)}</title><script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>${consoleBridge}${config.head}${tailwindTag}${resourceTags(config.resources)}${pageHead}<style id="lycium-project-style">${cssAll.replace(/<\/style/gi, "<\\/style")}</style></head><body class="${escapeAttribute(config.bodyClass)}">${htmlAll}${entryScript}</body></html>`;
+  const srcDoc = `<!doctype html><html${documentAttributes("html", { lang: config.language, class: config.htmlClass })}><head><meta charset="utf-8">${config.viewport ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : ""}<title>${pageTitle ?? escapeAttribute(config.title || project.name)}</title><script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>${consoleBridge}${config.head}${tailwindTag}${resourceTags(config.resources)}${pageHead}<style id="lycium-project-style">${cssAll.replace(/<\/style/gi, "<\\/style")}</style></head><body${documentAttributes("body", { class: config.bodyClass })}>${htmlAll}${entryScript}</body></html>`;
   return { srcDoc, blobUrls };
 }

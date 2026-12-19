@@ -422,3 +422,14 @@ describe("Code Studio browser project bundler", () => {
     });
   });
 });
+
+it("preserves document attributes and external body scripts", () => {
+  const project: SandboxProject = { id: "attrs", name: "Attributes", packages: [], files: [
+    { id: "html", name: "index.html", lang: "html", content: '<html lang="fr" class="dark" dir="rtl"><body class="app" data-mode="demo"><script src="https://example.com/lib.js"></script><p>Hello</p></body></html>' }
+  ] };
+  const { srcDoc } = buildSandboxedSrcDoc(project, "attrs");
+  expect(srcDoc).toContain('lang="fr"');
+  expect(srcDoc).toContain('dir="rtl"');
+  expect(srcDoc).toContain('data-mode="demo"');
+  expect(srcDoc).toContain('src="https://example.com/lib.js"');
+});

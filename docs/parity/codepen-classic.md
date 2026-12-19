@@ -49,3 +49,7 @@ covered by browser tests.
 Editor preferences now include spaces/tabs, width, font, theme and wrapping
 in Simple Dev settings. CodeMirror multiple selections are enabled. The
 preference persistence workflow passes in Chromium.
+
+Full HTML preview now preserves document attributes (including language,
+direction and classes) and external body scripts. The compiler regression
+suite covers these cases.
