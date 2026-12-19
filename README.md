@@ -35,3 +35,11 @@ with the full SHA. Reruns reuse the same tag; tags never trigger the workflow.
 The app shows its version in the header. Local builds use `<package-version>-dev`
 and the current Git SHA. Change `package.json` to advance the release baseline.
 CI must have permission to create tags. Tags do not imply a production deployment.
+
+### GitHub Releases
+
+The push workflow runs tests and builds before publishing a prerelease for each
+branch push. Releases include generated notes, a `runium-web.zip` production
+bundle, the version manifest, and GitHub's automatic source archives. Tags
+identify the exact pushed commit. Reruns replace the release assets for the same
+version. Publishing requires Actions write permission for repository contents.
