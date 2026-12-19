@@ -33,7 +33,7 @@ jobs:
         run: |
           version=$(node -p "require('./src/version.generated.json').version")
           tag="v$version"
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
+          existing=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
           if [ -n "$existing" ]; then
             [ "$existing" = "$GITHUB_SHA" ] || { echo "Version tag points elsewhere"; exit 1; }
           fi
