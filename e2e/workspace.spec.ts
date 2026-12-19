@@ -73,3 +73,33 @@ test("local project library manages favorites and metadata", async ({ page }) =>
   await page.getByRole("combobox", { name: "Filter projects" }).selectOption("all");
   await expect(page.getByRole("button", { name: "My Sandbox" })).toBeVisible();
 });
+
+test("legacy project collection migrates without losing projects", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    const request = indexedDB.open("lycium-code-studio", 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const store = db.createObjectStore("projects");
+      db.createObjectStore("snapshots");
+      store.put([{ id: "legacy", name: "Legacy project", packages: [],
+        files: [{ id: "file", name: "index.html", lang: "html", content: "<h1>Preserved</h1>" }] }], "lycium_code_sandbox_projects_v1");
+    };
+    request.onsuccess = () => request.result.close();
+  });
+  await page.goto("/projects");
+  await expect(page.getByRole("button", { name: "Legacy project" })).toBeVisible();
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("lycium-code-studio", 3);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise<unknown>((resolve, reject) => {
+      const request = db.transaction("project-records").objectStore("project-records").get("legacy");
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    db.close(); return record;
+  });
+  expect(stored).toMatchObject({ id: "legacy", files: [{ content: "<h1>Preserved</h1>" }] });
+});

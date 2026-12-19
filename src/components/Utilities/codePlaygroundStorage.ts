@@ -3,6 +3,7 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 const DATABASE_NAME = "lycium-code-studio";
 const STORE_NAME = "projects";
 const SNAPSHOT_STORE = "snapshots";
+const RECORD_STORE = "project-records";
 const PROJECTS_KEY = "lycium_code_sandbox_projects_v1";
 let pendingProjectWrite: Promise<void> = Promise.resolve();
 
@@ -16,10 +17,17 @@ export interface SandboxSnapshot {
 
 function openProjectDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, 2);
+    const request = indexedDB.open(DATABASE_NAME, 3);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
       if (!request.result.objectStoreNames.contains(SNAPSHOT_STORE)) request.result.createObjectStore(SNAPSHOT_STORE);
+      if (!request.result.objectStoreNames.contains(RECORD_STORE)) {
+        const records = request.result.createObjectStore(RECORD_STORE, { keyPath: "id" });
+        const legacy = request.transaction!.objectStore(STORE_NAME).get(PROJECTS_KEY);
+        legacy.onsuccess = () => {
+          if (Array.isArray(legacy.result)) for (const project of legacy.result as SandboxProject[]) records.put(project);
+        };
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -29,7 +37,7 @@ function openProjectDatabase(): Promise<IDBDatabase> {
 export async function loadSandboxProjects(): Promise<SandboxProject[] | null> {
   const database = await openProjectDatabase();
   const stored = await new Promise<SandboxProject[] | undefined>((resolve, reject) => {
-    const request = database.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(PROJECTS_KEY);
+    const request = database.transaction(RECORD_STORE, "readonly").objectStore(RECORD_STORE).getAll();
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -49,14 +57,16 @@ async function writeSandboxProjects(projects: SandboxProject[]): Promise<void> {
   const database = await openProjectDatabase();
   let changed: SandboxProject[] = [];
   await new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, "readwrite");
-    const store = transaction.objectStore(STORE_NAME);
-    const previous = store.get(PROJECTS_KEY);
+    const transaction = database.transaction(RECORD_STORE, "readwrite");
+    const store = transaction.objectStore(RECORD_STORE);
+    const previous = store.getAll();
     previous.onsuccess = () => {
-      const existing = new Map<string, string>((Array.isArray(previous.result) ? previous.result as SandboxProject[] : [])
-        .map(project => [project.id, JSON.stringify(project)]));
+      const old = previous.result as SandboxProject[];
+      const existing = new Map(old.map(project => [project.id, JSON.stringify(project)]));
+      const ids = new Set(projects.map(project => project.id));
+      for (const project of old) if (!ids.has(project.id)) store.delete(project.id);
       changed = projects.filter(project => existing.get(project.id) !== JSON.stringify(project));
-      store.put(projects, PROJECTS_KEY);
+      for (const project of changed) store.put(project);
     };
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
