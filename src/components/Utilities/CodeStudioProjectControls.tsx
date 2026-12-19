@@ -40,6 +40,7 @@ interface Props {
   snapshotDiff: { name: string; kind: string }[];
 }
 export function CodeStudioProjectControls(props: Props) {
+  const [testFile, setTestFile] = React.useState("");
   const { onBackupWorkspace, onImportWorkspace, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
@@ -119,8 +120,14 @@ export function CodeStudioProjectControls(props: Props) {
               <label>View <select value={embedView} onChange={e => setEmbedView(e.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></select></label>
               <label><input type="checkbox" checked={embedReadOnly} onChange={e => setEmbedReadOnly(e.target.checked)} /> Read-only</label>
               <label><input type="checkbox" checked={!embedReadOnly && embedSaveWork} disabled={embedReadOnly} onChange={e => setEmbedSaveWork(e.target.checked)} /> Save learner work on this device</label>
+              <label>Exercise checks <select value={testFile} onChange={e => setTestFile(e.target.value)}>
+                <option value="">None</option>
+                {activeProject.files.filter(file => /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name))
+                  .map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
+              </select></label>
               <button type="button" className="cp-btn" onClick={() => {
                 const artifact = createCodeStudioArtifact(activeProject);
+                if (testFile && activeProject.files.some(file => file.name === testFile)) artifact.testFile = testFile;
                 artifact.mode = embedView === "editor" ? "editable" : embedView;
                 artifact.permissions.edit = !embedReadOnly;
                 artifact.persistence = { saveLearnerWork: !embedReadOnly && embedSaveWork };

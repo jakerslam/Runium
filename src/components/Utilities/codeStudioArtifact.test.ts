@@ -3,6 +3,14 @@ import { makeProject } from "./codePlaygroundHelpers";
 import { checkCodeStudioOutput, codeStudioArtifactSchema, createCodeStudioArtifact, learnerProject, restoreLearnerWork } from "./codeStudioArtifact";
 
 describe("instructional code artifacts", () => {
+  it("requires an authored test file for executable checks", () => {
+    const artifact = createCodeStudioArtifact(makeProject("Lesson", "counter"));
+    expect(codeStudioArtifactSchema.safeParse({ ...artifact, testFile: "missing.test.js" }).success).toBe(false);
+    const project = { ...artifact.project, files: [...artifact.project.files,
+      { id: "test", name: "lesson.test.js", lang: "js" as const, content: "test('works', () => {});" }] };
+    expect(codeStudioArtifactSchema.safeParse({ ...artifact, project, testFile: "lesson.test.js" }).success).toBe(true);
+    expect(codeStudioArtifactSchema.safeParse({ ...artifact, project, testFile: "script.js" }).success).toBe(false);
+  });
   it("restores known source contents without changing artifact configuration", () => {
     const artifact = createCodeStudioArtifact(makeProject("Lesson", "counter"));
     const initial = learnerProject(artifact);

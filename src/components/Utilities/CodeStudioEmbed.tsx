@@ -32,6 +32,9 @@ export function CodeStudioEmbed() {
   const [presentation, setPresentation] = useState<"static" | "editable" | "console" | "split" | "results" | "sandbox" | "playground" | null>(null);
   const [artifact, setArtifact] = useState<CodeStudioArtifact | null>(null);
   const [checks, setChecks] = useState<ReturnType<typeof checkCodeStudioOutput> | null>(null);
+  const [testStatus, setTestStatus] = useState("");
+  const testController = useRef<AbortController | null>(null);
+  useEffect(() => () => testController.current?.abort(), []);
   const [pythonRun, setPythonRun] = useState(0);
   const [runId, setRunId] = useState(0);
   const [tab, setTab] = useState<"html" | "css" | "js">("html");
@@ -140,14 +143,38 @@ export function CodeStudioEmbed() {
     if (!project) return;
     const encoded = btoa(encodeURIComponent(JSON.stringify({ version: 1, project })));
     if (encoded.length > 16000) { setError("Example is too large for a handoff link."); return; }
-    window.open(browserPathForRoute("/utilities/code-playground") + "?workspace=ide#code=" + encoded, "_blank", "noopener,noreferrer");
+    window.open(browserPathForRoute("/") + "?workspace=ide#code=" + encoded, "_blank", "noopener,noreferrer");
+  };
+  const runChecks = async () => {
+    if (!artifact?.testFile || !project || !initial) return;
+    testController.current?.abort();
+    const controller = new AbortController();
+    testController.current = controller;
+    setTestStatus("Running checks…"); setChecks(null);
+    // Always use the author's test source, even if the learner edited its copy.
+    const test = initial.files.find(item => item.name === artifact.testFile);
+    if (!test) { setTestStatus("Authored test file missing."); return; }
+    const checked = { ...project, files: [...project.files.filter(file => file.name !== test.name), structuredClone(test)] };
+    try {
+      const { runStudioTests } = await import("./codeStudioTests");
+      const results = await runStudioTests(checked, test.name, controller.signal);
+      if (controller.signal.aborted) return;
+      setChecks(results.map(result => ({ description: result.name, passed: result.passed && !result.skipped })));
+      setTestStatus(results.some(result => result.skipped) ? "Some checks were skipped." : "Checks complete.");
+    } catch (error) {
+      if (!controller.signal.aborted) setTestStatus(error instanceof Error ? error.message : "Checks failed.");
+    } finally {
+      if (testController.current === controller) testController.current = null;
+    }
   };
   return <main className="cs-embed" aria-label="Runium example">
     {project && <div className="cs-embed-actions" aria-label="Example controls">
       {allowRun && control("run") && <button type="button" onClick={() => { setLogs([]); setChecks(null); setError(""); setRunProject(structuredClone(project)); setPythonRun(n => n + 1); setRunId(n => n + 1); setRunning(true); }}>Run</button>}
-      {allowRun && control("stop") && <button type="button" onClick={() => { setRunning(false); setSrcDoc(""); }}>Stop</button>}
+      {allowRun && control("stop") && <button type="button" onClick={() => { testController.current?.abort(); setTestStatus(""); setRunning(false); setSrcDoc(""); }}>Stop</button>}
       {!readOnly && control("reset") && <button type="button" onClick={() => { if (initial) { setProject(structuredClone(initial)); setRunProject(null); setRunning(false); setSrcDoc(""); setLogs([]); setChecks(null); } }}>Reset</button>}
-      {allowRun && artifact && (artifact.expectedOutput || artifact.tests?.length) ? <button type="button" disabled={!running || (artifact.runtime !== "pyodide" && !srcDoc)} onClick={() => setChecks(checkCodeStudioOutput(artifact, logs))}>Check output</button> : null}
+      {allowRun && artifact?.testFile ? <button type="button" disabled={testStatus === "Running checks…"} onClick={() => { void runChecks(); }}>Run exercise checks</button>
+        : allowRun && artifact && (artifact.expectedOutput || artifact.tests?.length) ? <button type="button" disabled={!running || (artifact.runtime !== "pyodide" && !srcDoc)} onClick={() => setChecks(checkCodeStudioOutput(artifact, logs))}>Check output</button> : null}
+      {testStatus && <span role="status">{testStatus}</span>}
       {control("copySource") && <button type="button" onClick={() => { if (file) void navigator.clipboard.writeText(file.content).catch(() => setError("Clipboard unavailable.")); }}>Copy source</button>}
       {control("downloadSource") && <button type="button" disabled={!file} onClick={downloadSource}>Download source</button>}
       {allowRun && control("copyOutput") && <button type="button" onClick={() => { void navigator.clipboard.writeText(logs.join("\n")).catch(() => setError("Clipboard unavailable.")); }}>Copy output</button>}

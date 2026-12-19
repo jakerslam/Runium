@@ -23,10 +23,14 @@ export const codeStudioArtifactSchema = z.object({
   }).passthrough(),
   expectedOutput: z.string().optional(),
   tests: z.array(z.object({ description: z.string(), expectedText: z.string() })).optional(),
+  testFile: z.string().max(300).optional(),
 }).refine(artifact => artifact.language === "python" ? artifact.runtime === "pyodide" : artifact.runtime === "browser", {
   message: "Python requires Pyodide; other languages require the browser runtime.",
 }).refine(artifact => artifact.language !== "python" || artifact.project.files.length === 1 && artifact.project.files[0].name.endsWith(".py"), {
   message: "Python code blocks require one .py source file.",
+}).refine(artifact => !artifact.testFile || artifact.runtime === "browser" &&
+  artifact.project.files.some(file => file.name === artifact.testFile && /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name)), {
+  message: "Executable checks require an existing browser test file.",
 });
 
 export type CodeStudioArtifact = z.infer<typeof codeStudioArtifactSchema>;
