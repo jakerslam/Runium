@@ -587,7 +587,7 @@ export function CodeStudioWorkspace() {
           ? mapCompiledSourceLocation(previewSourceMapRef.current, Number(e.data.line), Number(e.data.column) || 1)
           : null;
         const fileName = mapped?.fileName ?? generatedFileName;
-        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
+        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
         if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column));
         if (entry.level === "error") setPreviewError(entry.text);
         executionHistory.current.append(entry);

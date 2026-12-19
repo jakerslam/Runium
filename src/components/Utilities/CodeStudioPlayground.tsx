@@ -93,7 +93,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     <header className="cs-playground-bar">
       <strong>Simple Dev</strong>
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
-      <label>Layout <select value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label>Layout <select aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-expanded={settings}><Settings size={14} /> Settings</button>}
       <button type="button" onClick={fullscreen} title="Fullscreen preview" aria-label="Fullscreen preview"><Maximize2 size={14} /></button>
@@ -146,14 +146,14 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       {layout !== "preview" && <div className="cs-mobile-tabs" role="group" aria-label="Editor tabs">
         {(["html", "css", "js"] as const).map(lang => <button type="button" key={lang} aria-pressed={mobileEditor === lang} onClick={() => setMobileEditor(lang)}>{lang === "js" ? "JavaScript" : lang.toUpperCase()}</button>)}
       </div>}
-      {layout !== "preview" && <div className={`cs-playground-editors ${maximized ? "has-max" : ""}`}>
+      {<div hidden={layout === "preview"} className={`cs-playground-editors ${maximized ? "has-max" : ""}`}>
         {(["html", "css", "js"] as const).map((lang, index) => {
           const files = project.files.filter(f => f.lang === lang && !f.content.startsWith("data:"));
           const file = files.find(f => f.id === activeFileId) ?? files.find(f => f.id === selectedFiles[lang]) ?? files[0];
           const isCollapsed = collapsed.includes(lang);
-          if (maximized && maximized !== lang) return null;
+          const hiddenByMax = Boolean(maximized && maximized !== lang);
           const vertical = layout === "left" || layout === "stacked";
-          return <React.Fragment key={lang}><section style={{ flexGrow: panelSizes[index] }} data-mobile-active={mobileEditor === lang} className={`cs-playground-editor ${isCollapsed ? "is-collapsed" : ""}`}>
+          return <React.Fragment key={lang}><section hidden={hiddenByMax} style={{ flexGrow: panelSizes[index] }} data-mobile-active={mobileEditor === lang} className={`cs-playground-editor ${isCollapsed ? "is-collapsed" : ""}`}>
             <header><button type="button" onClick={() => setCollapsed(old => old.includes(lang) ? old.filter(v => v !== lang) : [...old, lang])} aria-expanded={!isCollapsed}><ChevronDown size={13} />{lang === "js" ? "JavaScript" : lang.toUpperCase()}</button>
               <button type="button" aria-label={maximized === lang ? `Restore ${lang} editor` : `Maximize ${lang} editor`} onClick={() => { setMaximized(maximized === lang ? null : lang); setCollapsed(old => old.filter(v => v !== lang)); }}>{maximized === lang ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
             </header>
@@ -180,7 +180,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
           else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setRatio(e.key === "Home" ? 20 : 80); }
         }}
         onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(e); }} />}
-      {layout !== "editors" && <div className="cs-playground-results">
+      {<div hidden={layout === "editors"} className="cs-playground-results">
         {error && <div className="cs-playground-error" role="alert"><span>{error}</span><button type="button" onClick={() => setConsoleOpen(true)}>Console</button><button type="button" onClick={onDismissError} aria-label="Dismiss preview error">×</button></div>}
         <div className="cs-playground-preview">{preview}</div>
         <button type="button" className="cs-console-toggle" onClick={() => setConsoleOpen(!consoleOpen)} aria-expanded={consoleOpen}><ChevronDown size={13} /> Console</button>

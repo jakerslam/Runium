@@ -37,3 +37,11 @@ replicated by local browser storage.
 IndexedDB v3 migrates the legacy collection into individual project records in
 the upgrade transaction. The legacy record is retained for recovery; saves
 write changed records only. Reads still load the collection for the editor.
+
+### Latest checkpoint
+
+Console debug messages are forwarded and filterable. Chromium covers unhandled
+rejections and preservation of a running interactive preview across Simple Dev
+layout changes. Switching between Simple and Advanced still remounts the
+preview; this remains a separate gap. Custom preview width and height are
+covered by browser tests.

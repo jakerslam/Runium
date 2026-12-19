@@ -2,7 +2,7 @@ import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreview
 import { escapeAttribute, playgroundConfig, resourceTags, type PlaygroundConfig } from "./playgroundPipeline";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
 export interface ConsoleEntry {
-  level: "log" | "info" | "warn" | "error";
+  level: "log" | "info" | "debug" | "warn" | "error";
   text: string;
   line?: number;
   column?: number;
@@ -363,7 +363,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       addEventListener("popstate", reportLocation);
       addEventListener("hashchange", reportLocation);
       reportLocation();
-      ["log","info","warn","error"].forEach(l => { const orig = console[l]; console[l] = (...a) => { send(l, a); orig.apply(console, a); }; });
+      ["log","info","debug","warn","error"].forEach(l => { const orig = console[l]; console[l] = (...a) => { send(l, a); orig.apply(console, a); }; });
       window.onerror = (msg, src, line, column, error) => parent.postMessage({ source: "lycium-playground", token, level: "error", text: String(error && error.stack || msg).slice(0, 16000), line, column, fileName: src }, "*");
       window.addEventListener("unhandledrejection", ev => { const stack = String(ev.reason && ev.reason.stack || ""); const location = stack.match(/lycium-sandbox\\/([^:]+):(\\d+):/); send("error", [stack || ev.reason || "Unhandled promise rejection"], location ? Number(location[2]) : undefined, location ? decodeURIComponent(location[1]) : undefined); });
       window.addEventListener("error", (ev) => { if (ev.target && ev.target !== window && (ev.target.src || ev.target.href)) send("error", ["Resource failed to load: " + (ev.target.src || ev.target.href)]); }, true);

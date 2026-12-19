@@ -115,3 +115,29 @@ test("custom preview dimensions apply and reset", async ({ page }) => {
   await page.getByRole("button", { name: "Reset size" }).click();
   await expect(frame).not.toHaveCSS("height", "480px");
 });
+
+test("embedded console forwards debug and unhandled rejections", async ({ page }) => {
+  const project = makeProject("Console", "blank");
+  project.files = [
+    { id: "html", name: "index.html", lang: "html", content: "<main>Console fixture</main>" },
+    { id: "js", name: "script.js", lang: "js", content: "console.debug('debug marker'); Promise.reject(new Error('rejection marker'));" },
+  ];
+  const artifact = createCodeStudioArtifact(project);
+  artifact.execution.autoRun = true;
+  const encoded = Buffer.from(encodeURIComponent(JSON.stringify(artifact))).toString("base64");
+  await page.goto("/embed/code-studio#code=" + encoded);
+  await expect(page.getByLabel("Console output")).toContainText("debug marker");
+  await expect(page.getByRole("alert")).toContainText("rejection marker");
+});
+
+test("layout presets preserve the running preview", async ({ page }) => {
+  await page.goto("/");
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await preview.getByRole("button", { name: "+" }).click();
+  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  await page.getByLabel("Workspace layout", { exact: true }).selectOption("editors");
+  await page.getByLabel("Workspace layout", { exact: true }).selectOption("preview");
+  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  await page.getByLabel("Workspace layout", { exact: true }).selectOption("left");
+  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+});
