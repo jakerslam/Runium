@@ -164,3 +164,18 @@ test("switching workspace views preserves the live document", async ({ page }) =
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
 });
+
+test("classic scripts share globals in authored order", async ({ page }) => {
+  const project = makeProject("Classic scripts", "blank");
+  project.previewDocument = "index.html";
+  project.files = [
+    { id: "html", name: "index.html", lang: "html", content: '<html><head><script src="first.js"></script></head><body><p id="result"></p><script src="second.js"></script></body></html>' },
+    { id: "first", name: "first.js", lang: "js", content: 'var sharedValue = "first";' },
+    { id: "second", name: "second.js", lang: "js", content: 'document.querySelector("#result").textContent = sharedValue + " second";' },
+  ];
+  const artifact = createCodeStudioArtifact(project);
+  artifact.execution.autoRun = true;
+  const encoded = Buffer.from(encodeURIComponent(JSON.stringify(artifact))).toString("base64");
+  await page.goto("/embed/code-studio#code=" + encoded);
+  await expect(page.frameLocator('iframe[title="Example result"]').getByText("first second")).toBeVisible();
+});

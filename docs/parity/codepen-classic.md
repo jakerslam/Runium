@@ -44,8 +44,11 @@ Console debug messages are forwarded and filterable. Chromium covers unhandled
 rejections, preview continuity across Simple/Advanced and layout changes, and
 custom preview dimensions. Shared editor state keys preserve editor history
 across workspace modes. ZIP imports preserve supported binary assets and
-authored HTML references. Multi-script execution and arbitrary historical
-CodePen preprocessors remain unsupported.
+authored HTML references. Local classic scripts execute at their authored
+positions with browser globals and native defer/async attributes; portable
+exports preserve these scripts. Chromium verifies ordered shared globals.
+Module scripts continue through the module bundler. Arbitrary historical
+CodePen preprocessors and exact network timing are not supported.
 
 Editor preferences now include spaces/tabs, width, font, theme and wrapping
 in Simple Dev settings. CodeMirror multiple selections are enabled. The

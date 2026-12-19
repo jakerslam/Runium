@@ -1,0 +1,24 @@
+import { expect, it } from "vitest";
+import { canInlineClassicDocument, inlineClassicDocumentScripts } from "./classicDocumentScripts";
+import { compileSandboxProject } from "./codePlaygroundCompiler";
+import { buildSandboxedSrcDoc, makeProject } from "./codePlaygroundHelpers";
+import { portablePlaygroundHtml } from "./playgroundExport";
+
+it("preserves ordered classic scripts in preview and export", async () => {
+  const project = makeProject("Classic", "blank");
+  project.previewDocument = "index.html";
+  project.files = [
+    { id: "html", name: "index.html", lang: "html", content: '<html><head><script src="first.js"></script></head><body><script src="second.js" defer></script></body></html>' },
+    { id: "a", name: "first.js", lang: "js", content: 'var shared = "first";' },
+    { id: "b", name: "second.js", lang: "js", content: 'console.log(shared);' },
+  ];
+  expect(canInlineClassicDocument(project.files[0]!.content, "index.html", project.files)).toBe(true);
+  expect(inlineClassicDocumentScripts(project.files[0]!.content, "index.html", project.files)).toContain('defer src="data:');
+  const compiled = await compileSandboxProject(project);
+  expect(compiled.classicDocumentScripts).toBe(true);
+  for (const html of [buildSandboxedSrcDoc(compiled, "test").srcDoc, portablePlaygroundHtml(compiled)]) {
+    expect(html).toContain("var%20shared");
+    expect(html).toContain("console.log(shared)");
+    expect(html.indexOf("var%20shared")).toBeLessThan(html.indexOf("console.log(shared)"));
+  }
+});

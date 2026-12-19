@@ -1,6 +1,7 @@
 import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreviewAssets";
 import { escapeAttribute, playgroundConfig, resourceTags, type PlaygroundConfig } from "./playgroundPipeline";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
+import { inlineClassicDocumentScripts } from "./classicDocumentScripts";
 export interface ConsoleEntry {
   level: "log" | "info" | "debug" | "warn" | "error";
   text: string;
@@ -35,6 +36,8 @@ export interface SandboxProject {
   /** Present only on an ephemeral compiled preview project. */
   sourceMapBase64?: string;
   compiledDocumentModules?: boolean;
+  /** Local classic scripts are inserted at their authored positions, not bundled. */
+  classicDocumentScripts?: boolean;
 }
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
@@ -247,12 +250,14 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
   // A preview is one document, not a concatenation of every HTML page.
   // Prefer the page that references the compiled entry, then the root index.
   const entryPath = project.entryFile?.replace(/^\/+/, "");
-  const htmlPage = htmlFiles.find(file => file.name === project.previewDocument) ?? htmlFiles.find(file => entryPath && [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].some(match => {
+  const selectedPage = htmlFiles.find(file => file.name === project.previewDocument) ?? htmlFiles.find(file => entryPath && [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].some(match => {
     try {
       const url = new URL(match[1]!, "https://project.invalid/" + file.name);
       return url.origin === "https://project.invalid" && decodeURIComponent(url.pathname.slice(1)) === entryPath;
     } catch { return false; }
   })) ?? htmlFiles.find(file => file.name === "index.html") ?? htmlFiles[0];
+  const htmlPage = selectedPage && project.classicDocumentScripts
+    ? { ...selectedPage, content: inlineClassicDocumentScripts(selectedPage.content, selectedPage.name, project.files) } : selectedPage;
   // The sandbox supplies its own import map, bridge and compiled entry. Preserve
   // document-specific head content without loading local scripts or CSS twice.
   const authoredHead = htmlPage?.content.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? "";
@@ -262,7 +267,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
   const pageHead = htmlPage ? resolveAssets(removeCompiledModules(authoredHead)
     .replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, "")
     .replace(/<meta\b[^>]*\b(?:charset|name=["']viewport["'])[^>]*>/gi, "")
-    .replace(/<script\b(?=[^>]*\bsrc=["'](?!https?:|\/\/))[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<script\b(?=[^>]*\bsrc=["'](?!https?:|\/\/|data:|blob:))[^>]*>[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\bhref=["'](?!https?:|\/\/))[^>]*>/gi, "")
     .replace(/<script\b(?=[^>]*\btype=["']importmap["'])[^>]*>[\s\S]*?<\/script\s*>/gi, ""), htmlPage.name) : "";
   const documentAttributes = (tag: "html" | "body", defaults: Record<string, string>) => {
@@ -295,7 +300,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     imports[packageName] = packageUrl;
     imports[`${packageName}/`] = `${packageUrl.split("?")[0]}/`;
   }
-  const entryFile = jsFiles.find((file) => file.name === project.entryFile) ?? jsFiles[0];
+  const entryFile = project.classicDocumentScripts ? undefined : jsFiles.find((file) => file.name === project.entryFile) ?? jsFiles[0];
   const sourceLabel = project.sourceMapBase64 ? "__lycium_bundle.js" : entryFile?.name ? `lycium-sandbox/${encodeURIComponent(entryFile.name)}` : "";
   const entryUsesModules = Boolean(entryFile && /^\s*(?:import|export)\b/m.test(entryFile.content));
   const hotEntry = Boolean(entryFile && /\bonStudioUpdate\b/.test(entryFile.content) && entryUsesModules);

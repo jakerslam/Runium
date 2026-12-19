@@ -144,6 +144,9 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   }
   if (explicitEntry && !entries.some(file => cleanPath(file.name) === cleanPath(explicitEntry))) throw new Error("Unknown JavaScript or TypeScript entry: " + explicitEntry);
   const page = previewPage ?? project.files.find(file => file.lang === "html" && file.name === "index.html");
+  if (!explicitEntry && page && canInlineClassicDocument(page.content, page.name, project.files)) {
+    return { ...project, entryFile: undefined, classicDocumentScripts: true };
+  }
   const inlineModules = !explicitEntry && page ? [...page.content.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)] : [];
   const scripts = !explicitEntry && page ? [...page.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
     .map(match => match[1]!).filter(src => !/^(?:[a-z]+:|\/\/)/i.test(src))
@@ -422,3 +425,4 @@ export function mapCompiledSourceLocation(sourceMapBase64: string | undefined, l
     return null;
   }
 }
+import { canInlineClassicDocument } from "./classicDocumentScripts";

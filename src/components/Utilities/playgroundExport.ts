@@ -77,17 +77,18 @@ export function portablePlaygroundHtml(compiled: SandboxProject): string {
     .replace(/<script\b(?=[^>]*\bsrc=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script\s*>/gi, (tag, src: string) => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(src) ? tag : "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\bhref=["']([^"']+)["'])[^>]*>/gi, (tag, href: string) => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href) ? tag : "")
     .replace(/<script\b(?=[^>]*\btype=["']module["'])(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script\s*>/gi, match => compiled.compiledDocumentModules ? "" : match);
-  const authoredHead = selected ? inlinePortableAssets(selected.content.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? "", selected.name, compiled.files, "html") : "";
+  const documentContent = selected && compiled.classicDocumentScripts ? inlineClassicDocumentScripts(selected.content, selected.name, compiled.files) : selected?.content ?? "";
+  const authoredHead = selected ? inlinePortableAssets(documentContent.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? "", selected.name, compiled.files, "html") : "";
   const pageTitle = authoredHead.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1];
   const head = stripCompiledReferences(authoredHead).replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, "")
     .replace(/<meta\b[^>]*\b(?:charset|name=["']viewport["'])[^>]*>/gi, "");
   const html = (selected ? [selected] : []).map(f => {
-    const content = inlinePortableAssets(f.content, f.name, compiled.files, "html");
+    const content = inlinePortableAssets(documentContent, f.name, compiled.files, "html");
     const body = content.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? content.replace(/<!doctype[^>]*>|<\/?(?:html|head|body)\b[^>]*>|<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, "");
     return portableNavigation(stripCompiledReferences(body));
   }).join("\n");
   const css = compiled.files.filter(f => f.lang === "css").map(f => inlinePortableAssets(f.content, f.name, compiled.files, "css")).join("\n").replace(/<\/style/gi, "<\\/style");
-  const js = compiled.files.find(f => f.name === compiled.entryFile && f.lang === "js") ?? compiled.files.find(f => f.lang === "js" && !f.content.startsWith("data:"));
+  const js = compiled.classicDocumentScripts ? undefined : compiled.files.find(f => f.name === compiled.entryFile && f.lang === "js") ?? compiled.files.find(f => f.lang === "js" && !f.content.startsWith("data:"));
   const script = js ? js.content.replace(/<\/script/gi, "<\\/script") : "";
   return `<!doctype html>
 <html lang="${escapeAttribute(config.language)}" class="${escapeAttribute(config.htmlClass)}">
@@ -133,3 +134,4 @@ export async function buildPlaygroundPages(project: SandboxProject, signal?: Abo
   }
   return output;
 }
+import { inlineClassicDocumentScripts } from "./classicDocumentScripts";
