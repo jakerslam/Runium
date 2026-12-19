@@ -1,4 +1,6 @@
 import { browserPathForRoute } from "../../utils/courseRouting";
+import { runPlaygroundPostcssPlugins } from "./playgroundPostcss";
+import type { PlaygroundPluginEntry } from "./playgroundPlugins";
 /** Optional browser CSS processing, shared by preview and portable export. */
 export type CssProcessing = {
   reset: "none" | "normalize" | "reset";
@@ -18,7 +20,14 @@ function loadLightning() {
   return lightningReady;
 }
 
-export async function processPlaygroundCss(source: string, options: CssProcessing, filename: string) {
+export async function processPlaygroundCss(
+  source: string,
+  options: CssProcessing,
+  filename: string,
+  postcssPlugins: PlaygroundPluginEntry[] = [],
+  runnerOptions: { signal?: AbortSignal; timeoutMs?: number } = {},
+) {
+  runnerOptions.signal?.throwIfAborted();
   let reset = "";
   if (options.reset === "reset") reset = RESET;
   if (options.reset === "normalize") reset = (await import("./normalizeCssSource")).normalizeCssSource;
@@ -30,6 +39,9 @@ export async function processPlaygroundCss(source: string, options: CssProcessin
     } catch (error) {
       throw new Error(`${filename}: ${error instanceof Error ? error.message : "PostCSS processing failed"}`);
     }
+  }
+  if (postcssPlugins.some(plugin => plugin.enabled)) {
+    css = await runPlaygroundPostcssPlugins(css, filename, postcssPlugins, runnerOptions);
   }
   if (!options.prefixes) return css;
   const lightning = await loadLightning();

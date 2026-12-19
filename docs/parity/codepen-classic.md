@@ -13,8 +13,8 @@ presence of controls. Reference: [Editor View](https://blog.codepen.io/documenta
 | HTML/CSS/JS panels | Simple Dev classic layout | Partial | Chromium workspace tests; verify editor commands individually |
 | Resize, collapse, maximize | Panel controls and saved proportions | Partial | Shared editor state keys; browser tests cover preview continuity across layouts |
 | HTML preprocessors | Markdown, Pug | Partial | Compiler tests; other historical processors not supported |
-| CSS processors | Sass, SCSS, Less, Stylus, PostCSS options | Partial | Compiler tests; browser-specific prefix targets need further verification |
-| JavaScript processors | JS, TS, JSX, TSX, CoffeeScript | Partial | Compiler tests; not arbitrary Babel plugins |
+| CSS processors | Sass, SCSS, Less, Stylus, PostCSS options & custom PostCSS plugins | Partial | Compiler & worker tests; vetted browser-compatible PostCSS plugins (`postcss-nested`, `postcss-simple-vars`, `postcss-calc`, `postcss-custom-media`) run in isolated workers; Node-only/filesystem plugins (`postcss-import`, arbitrary npm packages) are unsupported |
+| JavaScript processors | JS, TS, JSX, TSX, CoffeeScript & Babel plugins | Partial | Compiler & Chromium tests; vetted `@babel/standalone` plugins run in isolated workers with configurable options and order; arbitrary Node-only or uploaded Babel plugins are unsupported |
 | External resources | Ordered HTTPS resources and presets | Partial | Browser CORS and availability apply; no hosted assets |
 | Live preview | Auto/manual, debounce, Run/Stop, viewport and fullscreen | Partial | Browser tests cover Run/Stop; cross-origin sandbox limits inspection |
 | Console | Structured logs, filtering, evaluation | Partial | Existing debug console; verify full error source mapping |
@@ -57,3 +57,12 @@ preference persistence workflow passes in Chromium.
 Full HTML preview now preserves document attributes (including language,
 direction and classes) and external body scripts. The compiler regression
 suite covers these cases.
+
+### Babel and custom PostCSS plugins
+
+Simple Dev settings now include ordered, Zod-validated plugin pipelines for both Babel (`@babel/standalone`) and custom PostCSS plugins (`postcss`), plus one-click presets. Plugin configuration persists across project saves, `playground.json` manifests, ZIP exports/imports, and compressed share links, while original source files remain untouched.
+
+- **Supported Babel plugins (browser-compatible):** `proposal-pipeline-operator`, `proposal-decorators`, `proposal-do-expressions`, `proposal-throw-expressions`, `transform-react-jsx`, `transform-arrow-functions`, `transform-optional-chaining`, `transform-nullish-coalescing-operator`, `transform-class-properties`, `proposal-export-default-from`.
+- **Supported PostCSS plugins (browser-compatible):** `postcss-nested`, `postcss-simple-vars`, `postcss-calc`, `postcss-custom-media` (alongside existing LightningCSS prefixing and CSS reset/normalize options).
+- **Unsupported / deferred:** Arbitrary npm or Node-only plugins (such as `postcss-import`, `babel-plugin-macros`, filesystem resolvers, or user-uploaded plugin code) are intentionally rejected.
+- **Isolation & limits:** Plugins run in dedicated Web Workers with network/dynamic-loading globals disabled, 5 s execution timeouts with `AbortSignal` termination, and 1 MiB source / 2 MiB output limits.

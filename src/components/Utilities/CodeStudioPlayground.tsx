@@ -5,6 +5,8 @@ import { ChevronDown, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucid
 import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { PLAYGROUND_LIBRARIES, playgroundConfig, resourceVersion, safeResourceUrl, type PlaygroundConfig, type PlaygroundResource } from "./playgroundPipeline";
+import { DEFAULT_PLAYGROUND_PLUGINS } from "./playgroundPlugins";
+import { CodeStudioPluginSettings } from "./CodeStudioPluginSettings";
 import "./codeStudioPlayground.css";
 
 type Layout = "top" | "left" | "stacked" | "preview" | "editors";
@@ -133,6 +135,10 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <label><input type="checkbox" checked={config.cssProcessing?.prefixes ?? false} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, prefixes: e.target.checked } })} /> Browser prefixes</label>
         <label><input type="checkbox" checked={config.cssProcessing?.nesting ?? false} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, nesting: e.target.checked } })} /> PostCSS nesting</label>
       </div>
+      <CodeStudioPluginSettings
+        plugins={config.plugins ?? DEFAULT_PLAYGROUND_PLUGINS}
+        onChange={plugins => change({ plugins })}
+      />
       <h3>External resources</h3>
       <p>Scripts run only in the sandbox. External resources require network access.</p>
       {resources.map((resource, index) => <div className="cs-resource-row" key={resource.id}>

@@ -1,5 +1,7 @@
 import { DEFAULT_CSS_PROCESSING, processPlaygroundCss, type CssProcessing } from "./playgroundCssProcessing";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { runPlaygroundBabelPlugins } from "./playgroundBabel";
+import { DEFAULT_PLAYGROUND_PLUGINS, normalizePlaygroundPluginConfig, type PlaygroundPluginConfig } from "./playgroundPlugins";
 
 export interface PlaygroundResource {
   id: string;
@@ -20,15 +22,23 @@ export interface PlaygroundConfig {
   viewport: boolean;
   resources: PlaygroundResource[];
   cssProcessing?: CssProcessing;
+  plugins?: PlaygroundPluginConfig;
 }
 
 export const DEFAULT_PLAYGROUND_CONFIG: PlaygroundConfig = {
   html: "html", css: "css", javascript: "javascript", title: "",
   language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [],
+  plugins: DEFAULT_PLAYGROUND_PLUGINS,
 };
 
 export function playgroundConfig(project: SandboxProject): PlaygroundConfig {
-  return { ...DEFAULT_PLAYGROUND_CONFIG, ...project.playground, cssProcessing: { ...DEFAULT_CSS_PROCESSING, ...project.playground?.cssProcessing }, resources: project.playground?.resources ?? [] };
+  return {
+    ...DEFAULT_PLAYGROUND_CONFIG,
+    ...project.playground,
+    cssProcessing: { ...DEFAULT_CSS_PROCESSING, ...project.playground?.cssProcessing },
+    plugins: normalizePlaygroundPluginConfig(project.playground?.plugins),
+    resources: project.playground?.resources ?? [],
+  };
 }
 
 export function safeResourceUrl(value: string): string | null {
@@ -85,10 +95,18 @@ export function resourceTags(resources: PlaygroundResource[]): string {
 }
 
 /** Transform only the preview copy. The user's original files remain authoritative. */
-export async function preparePlaygroundProject(project: SandboxProject): Promise<SandboxProject> {
+export async function preparePlaygroundProject(
+  project: SandboxProject,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<SandboxProject> {
+  options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
   if (!project.playground) return project;
+  const babelPlugins = config.plugins?.babel ?? [];
+  const postcssPlugins = config.plugins?.postcss ?? [];
+  const hasBabelPlugins = babelPlugins.some(plugin => plugin.enabled);
   const files = await Promise.all(project.files.map(async file => {
+    options.signal?.throwIfAborted();
     if (file.content.startsWith("data:")) return file;
     if (file.lang === "html" && config.html === "pug") {
       const { compilePlaygroundPug } = await import("./playgroundPug");
@@ -114,20 +132,27 @@ export async function preparePlaygroundProject(project: SandboxProject): Promise
       const result = sass.compileString(file.content, { syntax: config.css === "sass" ? "indented" : "scss" });
       return { ...file, name: file.name.replace(/\.[^.]+$/, ".css"), content: result.css };
     }
-    if (file.lang === "js" && config.javascript === "coffee" && (file.name === "script.js" || /\.coffee$/i.test(file.name))) {
-      const coffee = await import("coffeescript");
-      return { ...file, name: file.name.replace(/\.coffee$/i, ".js"), content: coffee.compile(file.content, { bare: true }) };
-    }
-    if (file.lang === "js" && config.javascript !== "javascript" && config.javascript !== "coffee" && file.name === "script.js") {
-      return { ...file, name: `script.${{ typescript: "ts", jsx: "jsx", tsx: "tsx" }[config.javascript]}` };
+    if (file.lang === "js") {
+      let nextFile = file;
+      if (config.javascript === "coffee" && (file.name === "script.js" || /\.coffee$/i.test(file.name))) {
+        const coffee = await import("coffeescript");
+        nextFile = { ...file, name: file.name.replace(/\.coffee$/i, ".js"), content: coffee.compile(file.content, { bare: true }) };
+      } else if (config.javascript !== "javascript" && config.javascript !== "coffee" && file.name === "script.js") {
+        nextFile = { ...file, name: `script.${{ typescript: "ts", jsx: "jsx", tsx: "tsx" }[config.javascript]}` };
+      }
+      if (hasBabelPlugins && /\.[cm]?[jt]sx?$/i.test(nextFile.name) && !/\.d\.[cm]?ts$/i.test(nextFile.name)) {
+        const transformed = await runPlaygroundBabelPlugins(nextFile.content, nextFile.name, babelPlugins, options);
+        return { ...nextFile, content: transformed };
+      }
+      return nextFile;
     }
     return file;
   }));
   const renamedEntry = project.entryFile === "script.js" ? files.find(f => f.id === project.files.find(o => o.name === "script.js")?.id)?.name : project.entryFile;
   const processing = config.cssProcessing ?? DEFAULT_CSS_PROCESSING;
-  if (processing.prefixes || processing.nesting || processing.reset !== "none") {
+  if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
     const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:"));
-    const content = await processPlaygroundCss(cssFiles.map(f => f.content).join("\n"), processing, "styles.css");
+    const content = await processPlaygroundCss(cssFiles.map(f => f.content).join("\n"), processing, "styles.css", postcssPlugins, options);
     if (cssFiles.length) {
       const first = cssFiles[0];
       return { ...project, entryFile: renamedEntry, files: files.filter(f => f.lang !== "css" || f.content.startsWith("data:") || f.id === first.id).map(f => f.id === first.id ? { ...f, content } : f) };

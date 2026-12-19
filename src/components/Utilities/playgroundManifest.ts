@@ -1,5 +1,6 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { DEFAULT_PLAYGROUND_CONFIG, safeResourceUrl, type PlaygroundConfig } from "./playgroundPipeline";
+import { parsePlaygroundPluginConfig } from "./playgroundPlugins";
 import { valid } from "semver";
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -84,6 +85,9 @@ export function parsePlaygroundManifest(value: unknown): SandboxProject {
       const css = config.cssProcessing;
       if (!record(css) || !["none", "normalize", "reset"].includes(String(css.reset)) || !["reset-first", "reset-last"].includes(String(css.order)) || typeof css.prefixes !== "boolean" || (css.nesting !== undefined && typeof css.nesting !== "boolean")) throw new Error("Invalid CSS processing configuration.");
       restored.cssProcessing = { reset: css.reset as NonNullable<PlaygroundConfig["cssProcessing"]>["reset"], order: css.order as NonNullable<PlaygroundConfig["cssProcessing"]>["order"], prefixes: css.prefixes, nesting: css.nesting as boolean | undefined };
+    }
+    if (config.plugins !== undefined) {
+      restored.plugins = parsePlaygroundPluginConfig(config.plugins);
     }
     project.playground = restored;
   }

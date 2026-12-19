@@ -123,7 +123,7 @@ export async function buildPlaygroundPages(project: SandboxProject, signal?: Abo
   const output: { name: string; html: string }[] = [];
   for (const page of pages) {
     signal?.throwIfAborted();
-    const prepared = await preparePlaygroundProject({ ...project, previewDocument: page.name });
+    const prepared = await preparePlaygroundProject({ ...project, previewDocument: page.name }, { signal });
     // The Classic workspace implicitly attaches script.js even for projects
     // created before playground configuration was persisted.
     const classicEntry = pages.length === 1 && !/<script\b[^>]*(?:\bsrc=["']([^"']+)["']|\btype\s*=\s*["']module["'])[^>]*>/i.test(page.content)

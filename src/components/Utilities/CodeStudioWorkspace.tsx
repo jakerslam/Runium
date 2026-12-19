@@ -733,6 +733,7 @@ export function CodeStudioWorkspace() {
   const previewProject = runProject ?? activeProject;
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const startedAt = performance.now();
     const id = executionHistory.current.start(previewProject);
     executionId.current = id;
@@ -746,8 +747,8 @@ export function CodeStudioWorkspace() {
       try {
         const sourceBytes = previewProject.files.reduce((total, file) => total + (file.content.startsWith("data:") ? Math.ceil(file.content.length * 0.75) : new Blob([file.content]).size), 0);
         if (sourceBytes > MAX_PREVIEW_SOURCE_BYTES) throw new Error("This preview exceeds the 2 MiB source limit. Remove or split files before running it.");
-        const preparedProject = await preparePlaygroundProject(previewProject);
-        const compiledProject = await compileSandboxProject(preparedProject);
+        const preparedProject = await preparePlaygroundProject(previewProject, { signal: controller.signal });
+        const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);
         previewSourceMapRef.current = compiledProject.sourceMapBase64;
         const generated = buildSandboxedSrcDoc(compiledProject, sessionToken);
         if (cancelled) { generated.blobUrls.forEach((url) => URL.revokeObjectURL(url)); return; }
@@ -768,7 +769,7 @@ export function CodeStudioWorkspace() {
         if (cancelled) return;
         const message = error instanceof Error ? error.message : "Could not compile this project for the browser preview.";
         previewSourceMapRef.current = undefined;
-        const location = message.match(/(?:^|\n)([^:\n]+\.(?:tsx?|jsx)):(\d+):/);
+        const location = message.match(/(?:^|\n)([^:\n]+\.(?:[cm]?[jt]sx?|css|scss|sass|less|styl)):(\d+):/);
         const diagnostics = studioBuildDiagnostics(error);
         for (const diagnostic of diagnostics) {
           const fileName = diagnostic.file?.replace(/^lycium-project:/, "");
@@ -790,7 +791,7 @@ export function CodeStudioWorkspace() {
         setPreviewStopped(true);
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [previewProject, runKey, sessionToken, refreshExecutions, setPreviewStopped]);
 
   useEffect(() => {

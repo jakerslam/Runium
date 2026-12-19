@@ -13,6 +13,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@babel/standalone": "^8.1.9",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
@@ -47,7 +48,10 @@
     "lucide-react": "^1.76.0",
     "marked": "^18.4.1",
     "postcss": "8.5.8",
+    "postcss-calc": "^11.3.1",
+    "postcss-custom-media": "^12.0.4",
     "postcss-nested": "7.0.2",
+    "postcss-simple-vars": "^7.0.1",
     "prettier": "3.10.2",
     "pug-code-gen": "3.0.4",
     "pug-lexer": "5.0.1",

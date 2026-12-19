@@ -179,3 +179,52 @@ test("classic scripts share globals in authored order", async ({ page }) => {
   await page.goto("/embed/code-studio#code=" + encoded);
   await expect(page.frameLocator('iframe[title="Example result"]').getByText("first second")).toBeVisible();
 });
+
+test("Babel and custom PostCSS plugins transform preview without mutating source", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("region", { name: "Playground settings" });
+
+  // Enable Babel Pipeline + Do Expressions preset, then add PostCSS Simple Vars + Nested + Calc
+  await settings.getByRole("button", { name: "Preset: Pipeline + Do Expressions" }).click();
+  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-simple-vars");
+  await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
+  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-nested");
+  await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
+  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-calc");
+  await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  const editors = page.locator(".cs-playground-editor .cm-content");
+  // HTML
+  await editors.nth(0).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText('<div class="card"><span id="badge">pending</span></div>');
+  // CSS using $var, nesting, and calc()
+  await editors.nth(1).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("$pad: 12px;\n.card {\n  padding: calc($pad * 2);\n  #badge { color: rgb(10, 20, 30); }\n}");
+  // JS using Babel |> pipeline operator and do expression
+  await editors.nth(2).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText('const double = n => n * 2;\nconst result = 21 |> double(%) |> do { if (% > 40) { "babel-ok:" + %; } else { "no"; } };\ndocument.querySelector("#badge").textContent = result;');
+
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.locator("#badge")).toHaveText("babel-ok:42", { timeout: 15_000 });
+  await expect(preview.locator(".card")).toHaveCSS("padding", "24px");
+  await expect(preview.locator("#badge")).toHaveCSS("color", "rgb(10, 20, 30)");
+
+  // Manual Run preserves behavior
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(preview.locator("#badge")).toHaveText("babel-ok:42", { timeout: 15_000 });
+
+  // Original source in editors remains untransformed
+  await expect(editors.nth(2)).toContainText("|>");
+  await expect(editors.nth(1)).toContainText("$pad: 12px");
+
+  // Actionable error with plugin name and location on invalid PostCSS variable
+  await editors.nth(1).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(".card { color: $missingToken; }");
+  await expect(page.locator(".cs-playground-error")).toContainText("PostCSS (postcss-simple-vars)", { timeout: 15_000 });
+});
