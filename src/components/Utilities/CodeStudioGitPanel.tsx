@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
+import type { GitHubSnapshot } from "../../runtime/codeStudioGitHub";
 
 export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void }) {
   const [repo, setRepo] = useState<Awaited<ReturnType<typeof openStudioGit>> | null>(null);
@@ -20,6 +21,50 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   const [mergePlan, setMergePlan] = useState<StudioMergePlan | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, string>>({});
   const [remoteUrl, setRemoteUrl] = useState("");
+  const [ghRepo, setGhRepo] = useState("");
+  const [ghToken, setGhToken] = useState("");
+  const [ghBranches, setGhBranches] = useState<string[]>([]);
+  const [ghBranch, setGhBranch] = useState("");
+  const [ghSnapshot, setGhSnapshot] = useState<GitHubSnapshot | null>(project.github ?? null);
+  const [ghBase, setGhBase] = useState<SandboxProject | null>(null);
+  const [ghPending, setGhPending] = useState<SandboxProject | null>(null);
+  const [ghMessage, setGhMessage] = useState("");
+  const [ghConflict, setGhConflict] = useState<string[]>([]);
+  const github = async () => (await import("../../runtime/codeStudioGitHub")).githubClient(ghToken);
+  const importGithub = async () => {
+    const result = await (await github()).download(ghRepo, ghBranch, { ...getProject(), id: crypto.randomUUID(), name: ghRepo });
+    onClone({ ...result.project, github: result.snapshot });
+    setNotice("Imported into a new project.");
+  };
+  const pullGithub = async () => {
+    if (!ghSnapshot) return;
+    const baseline = ghBase ?? (await (await github()).download(ghSnapshot.repository, ghSnapshot.sha, getProject())).project;
+    const incoming = await (await github()).download(ghSnapshot.repository, ghSnapshot.branch, getProject());
+    const local = getProject();
+    const base = new Map(baseline.files.map(f => [f.name, f]));
+    const ours = new Map(local.files.map(f => [f.name, f]));
+    const theirs = new Map(incoming.project.files.map(f => [f.name, f]));
+    const conflicts: string[] = [];
+    const files: SandboxProject["files"] = [];
+    for (const path of new Set([...base.keys(), ...ours.keys(), ...theirs.keys()])) {
+      const b = base.get(path), o = ours.get(path), t = theirs.get(path);
+      const same = (a: typeof b, c: typeof b) => a?.content === c?.content;
+      if (!same(o, b) && !same(t, b) && !same(o, t)) conflicts.push(path);
+      const chosen = same(o, b) ? t : o;
+      if (chosen) files.push(chosen);
+    }
+    if (conflicts.length) {
+      setGhConflict(conflicts);
+      setGhPending(incoming.project);
+      setPendingSnapshot(incoming.snapshot);
+      setNotice("Conflicting paths: " + conflicts.join(", ") + ". Review and resolve before applying.");
+      return;
+    }
+    await onCheckout({ ...local, files, github: incoming.snapshot });
+    setGhBase(incoming.project); setGhSnapshot(incoming.snapshot);
+    setNotice("Pulled upstream; non-conflicting local changes retained.");
+  };
+  const [pendingSnapshot, setPendingSnapshot] = useState<GitHubSnapshot | null>(null);
   useEffect(() => {
     let live = true;
     void import("../../runtime/codeStudioGit").then(({ openStudioGit }) => openStudioGit(project)).then(async current => {
@@ -38,7 +83,72 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     await current.sync(getProject()); setRows(await current.status()); setBranches(await current.branches()); setSelected([]);
   };
   return <section className="cp-dock-panel cp-history-panel" aria-label="Local Git">
-    <header><strong>Local Git</strong></header>
+    <header><strong>Git workspace</strong></header>
+    <details open><summary>GitHub connection</summary>
+      <p>Token is kept in memory only. Use a fine-grained GitHub token with repository Contents permissions. Private imports stay in this browser.</p>
+      <label>GitHub repository <input value={ghRepo} onChange={e => setGhRepo(e.target.value)} placeholder="owner/repository" /></label>
+      <label>GitHub token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
+      <button disabled={busy || !ghRepo.trim()} onClick={() => void action(async () => {
+        const result = await (await github()).branches(ghRepo);
+        setGhBranches(result.branches); setGhBranch(result.defaultBranch);
+      })}>Connect GitHub</button>
+      <label>GitHub branch <select value={ghBranch} onChange={e => setGhBranch(e.target.value)}>
+        <option value="">Select branch</option>{ghBranches.map(b => <option key={b}>{b}</option>)}
+      </select></label>
+      <button disabled={busy || !ghBranch} onClick={() => void action(importGithub)}>Import GitHub repository</button>
+      <button disabled={busy || !ghBranch} onClick={() => void action(async () => {
+        const result = await (await github()).download(ghRepo, ghBranch, getProject());
+        setGhSnapshot(result.snapshot); setGhBase(result.project);
+        await onCheckout({ ...getProject(), github: result.snapshot });
+        setNotice("Connected baseline. Editor files are unchanged.");
+      })}>Connect current project</button>
+      {ghSnapshot && <>
+        <p>{ghSnapshot.repository} / {ghSnapshot.branch} @ {ghSnapshot.sha.slice(0, 8)}</p>
+        <label>New GitHub branch <input value={branch} onChange={e => setBranch(e.target.value)} /></label>
+        <button disabled={busy || !ghToken || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(branch)} onClick={() => void action(async () => {
+          if (!window.confirm("Create this branch on GitHub?")) return;
+          await (await github()).createBranch(ghSnapshot, branch);
+          setNotice("Branch created on GitHub. Reconnect to select it."); setBranch("");
+        })}>Create GitHub branch</button>
+        <a href={"https://github.com/" + ghSnapshot.repository + "/compare/" + encodeURIComponent(ghSnapshot.branch) + "?expand=1"} target="_blank" rel="noreferrer">Open GitHub comparison</a>
+        <button disabled={busy} onClick={() => void action(async () => {
+          const before = ghBase?.files ?? [];
+          const after = getProject().files;
+          setDiff(null);
+          setNotice([...new Set([...before.map(f => f.name), ...after.map(f => f.name)])].filter(p =>
+            before.find(f => f.name === p)?.content !== after.find(f => f.name === p)?.content).join("\n") || "No changes.");
+        })}>Review GitHub changes</button>
+        <button disabled={busy} onClick={() => void action(pullGithub)}>Pull GitHub changes</button>
+        {ghPending && pendingSnapshot && <fieldset><legend>Resolve upstream conflicts</legend>
+          {ghConflict.map(path => <label key={path}>{path}
+            <pre>Local: {getProject().files.find(f => f.name === path)?.content ?? "(deleted)"}</pre>
+            <pre>Upstream: {ghPending.files.find(f => f.name === path)?.content ?? "(deleted)"}</pre>
+          </label>)}
+          {(["local", "upstream"] as const).map(choice => <button key={choice} disabled={busy} onClick={() => void action(async () => {
+            const local = getProject();
+            const map = new Map(ghPending.files.map(f => [f.name, f]));
+            for (const path of new Set([...local.files.map(f => f.name), ...map.keys()])) {
+              const o = local.files.find(f => f.name === path), b = ghBase?.files.find(f => f.name === path);
+              if (ghConflict.includes(path) ? choice === "local" : o?.content !== b?.content) {
+                if (o) map.set(path, o); else map.delete(path);
+              }
+            }
+            await onCheckout({ ...local, files: [...map.values()], github: pendingSnapshot });
+            setGhBase(ghPending); setGhSnapshot(pendingSnapshot); setGhPending(null); setPendingSnapshot(null); setGhConflict([]);
+            setNotice("Conflict choices applied. Review before pushing.");
+          })}>Resolve all with {choice}</button>)}
+        </fieldset>}
+        <label>GitHub commit message <input value={ghMessage} onChange={e => setGhMessage(e.target.value)} /></label>
+        <button disabled={busy || !ghToken || !ghMessage.trim() || !!ghPending} onClick={() => void action(async () => {
+          if (!window.confirm("Push current editor files to " + ghSnapshot.repository + " / " + ghSnapshot.branch + "?")) return;
+          const current = getProject();
+          const snapshot = await (await github()).push(ghSnapshot, current, ghMessage);
+          setGhSnapshot(snapshot);
+          await onCheckout({ ...current, github: snapshot });
+          setGhBase(structuredClone(current)); setGhMessage(""); setNotice("Pushed to GitHub.");
+        })}>Push to GitHub</button>
+      </>}
+    </details>
     <p>Browser-local repository. Refresh copies the current editor files into Git; commits never push to a remote.</p>
     <details><summary>Clone public repository</summary>
       <p>Direct HTTPS and browser CORS are required. Creates a separate project; private repositories and proxies are unsupported.</p>

@@ -20,6 +20,8 @@ export interface IdeFile {
 }
 
 export interface SandboxProject {
+  /** Non-secret GitHub baseline metadata. Credentials are never persisted. */
+  github?: { repository: string; branch: string; sha: string; tree: string; paths: string[] };
   id: string;
   name: string;
   files: IdeFile[];
