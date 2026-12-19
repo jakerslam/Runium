@@ -94,6 +94,35 @@ export function resourceTags(resources: PlaygroundResource[]): string {
   }).join("\n");
 }
 
+function resolveVirtualSassPath(specifier: string, fromUrl: URL | null, projectFiles: SandboxProject["files"]): string | null {
+  if (/^(?:https?:|\/\/)/i.test(specifier) || specifier.startsWith("sass:")) return null;
+  const baseDir = fromUrl && fromUrl.protocol === "lycium-sass:"
+    ? decodeURIComponent(fromUrl.pathname).replace(/^\/+/, "").split("/").slice(0, -1).join("/")
+    : "";
+  const parts = (baseDir ? `${baseDir}/${specifier}` : specifier).replaceAll("\\", "/").split("/");
+  const cleanParts: string[] = [];
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    if (part === "..") cleanParts.pop();
+    else cleanParts.push(part);
+  }
+  const normalized = cleanParts.join("/");
+  const fileParts = normalized.split("/");
+  const last = fileParts.pop() ?? "";
+  const dir = fileParts.join("/");
+  const prefix = dir ? `${dir}/` : "";
+  const candidates = [
+    normalized,
+    `${normalized}.scss`,
+    `${normalized}.sass`,
+    `${normalized}.css`,
+    `${prefix}_${last}.scss`,
+    `${prefix}_${last}.sass`,
+  ];
+  const fileSet = new Set(projectFiles.filter(f => !f.content.startsWith("data:")).map(f => f.name));
+  return candidates.find(c => fileSet.has(c)) ?? null;
+}
+
 /** Transform only the preview copy. The user's original files remain authoritative. */
 export async function preparePlaygroundProject(
   project: SandboxProject,
@@ -108,28 +137,50 @@ export async function preparePlaygroundProject(
   const files = await Promise.all(project.files.map(async file => {
     options.signal?.throwIfAborted();
     if (file.content.startsWith("data:")) return file;
-    if (file.lang === "html" && config.html === "pug") {
+    const lowerName = file.name.toLowerCase();
+    if (file.lang === "html" && (config.html === "pug" || lowerName.endsWith(".pug"))) {
       const { compilePlaygroundPug } = await import("./playgroundPug");
       return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundPug(file.content) };
     }
-    if (file.lang === "html" && config.html === "markdown") {
+    if (file.lang === "html" && (config.html === "markdown" || /\.(?:md|markdown)$/i.test(lowerName))) {
       const { marked } = await import("marked");
-      return { ...file, content: await marked.parse(file.content) };
+      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await marked.parse(file.content) };
     }
-    if (file.lang === "css" && config.css !== "css") {
-      if (config.css === "stylus") {
+    const cssExt = lowerName.endsWith(".scss") ? "scss" : lowerName.endsWith(".sass") ? "sass" : lowerName.endsWith(".less") ? "less" : lowerName.endsWith(".styl") ? "stylus" : null;
+    const effectiveCss = cssExt ?? (file.name === "styles.css" || config.css !== "css" ? config.css : "css");
+    if (file.lang === "css" && effectiveCss !== "css") {
+      // Skip Sass/SCSS partials (_name.scss) from standalone CSS output; they are imported by entry stylesheets.
+      if ((effectiveCss === "scss" || effectiveCss === "sass") && /^_/.test(file.name.split("/").at(-1) ?? "")) {
+        return { ...file, content: "" };
+      }
+      if (effectiveCss === "stylus") {
         const { compilePlaygroundStylus } = await import("./playgroundStylus");
         return { ...file, name: file.name.replace(/\.[^.]+$/, ".css"), content: await compilePlaygroundStylus(file.content) };
       }
-      if (config.css === "less") {
+      if (effectiveCss === "less") {
         if (/@(?:import|plugin)\b/i.test(file.content)) throw new Error("Less imports and plugins are unavailable in the browser playground.");
         const less = (await import("less")).default;
         const result = await less.render(file.content, { javascriptEnabled: false });
         return { ...file, name: file.name.replace(/\.[^.]+$/, ".css"), content: result.css };
       }
-      if (/@(?:import|use|forward)\s+["'](?!sass:)/i.test(file.content)) throw new Error("External Sass imports are unavailable in the browser playground.");
+      if (/@(?:import|use|forward)\s+["'](?:https?:|\/\/)/i.test(file.content)) throw new Error("External Sass URL imports are unavailable in the browser playground.");
       const sass = await import("sass");
-      const result = sass.compileString(file.content, { syntax: config.css === "sass" ? "indented" : "scss" });
+      const result = sass.compileString(file.content, {
+        syntax: effectiveCss === "sass" ? "indented" : "scss",
+        importers: [{
+          canonicalize(url, context) {
+            if (url.startsWith("sass:")) return null;
+            const resolved = resolveVirtualSassPath(url, context.containingUrl, project.files);
+            return resolved ? new URL(`lycium-sass:///${encodeURIComponent(resolved)}`) : null;
+          },
+          load(canonicalUrl) {
+            const path = decodeURIComponent(canonicalUrl.pathname.replace(/^\/+/, ""));
+            const target = project.files.find(f => f.name === path);
+            if (!target) return null;
+            return { contents: target.content, syntax: path.endsWith(".sass") ? "indented" : path.endsWith(".css") ? "css" : "scss" };
+          },
+        }],
+      });
       return { ...file, name: file.name.replace(/\.[^.]+$/, ".css"), content: result.css };
     }
     if (file.lang === "js") {

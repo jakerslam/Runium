@@ -780,7 +780,8 @@ export function CodeStudioWorkspace() {
         executionHistory.current.transition(id, "failed", message);
         refreshExecutions();
         setBuildState("failed");
-        setPreviewError(message);
+        const hasPreviousPreview = Boolean(srcDoc && srcDoc !== "about:blank");
+        setPreviewError(hasPreviousPreview ? `Stale preview · ${message}` : message);
         setLogs((previous) => [...previous.slice(-49), {
           level: "error",
           text: message,
@@ -788,7 +789,7 @@ export function CodeStudioWorkspace() {
           line: location ? Number(location[2]) : undefined,
           time: new Date().toLocaleTimeString([], { hour12: false }),
         }]);
-        setPreviewStopped(true);
+        if (!hasPreviousPreview) setPreviewStopped(true);
       }
     })();
     return () => { cancelled = true; controller.abort(); };
