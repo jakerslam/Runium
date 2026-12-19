@@ -103,3 +103,15 @@ test("legacy project collection migrates without losing projects", async ({ page
   });
   expect(stored).toMatchObject({ id: "legacy", files: [{ content: "<h1>Preserved</h1>" }] });
 });
+
+test("custom preview dimensions apply and reset", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Size", { exact: true }).click();
+  await page.getByRole("spinbutton", { name: "Width (px)" }).fill("640");
+  await page.getByRole("spinbutton", { name: "Height (px)" }).fill("480");
+  const frame = page.getByTitle("Runium Preview");
+  await expect(frame).toHaveCSS("width", "640px");
+  await expect(frame).toHaveCSS("height", "480px");
+  await page.getByRole("button", { name: "Reset size" }).click();
+  await expect(frame).not.toHaveCSS("height", "480px");
+});

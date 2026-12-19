@@ -21,7 +21,7 @@ interface Props {
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
   openWorkbenchPanel: (type: string) => void; activeProject: SandboxProject;
   projects: SandboxProject[]; setProjects: Setter<SandboxProject[]>; setActiveProjectId: Setter<string>; setActiveFileId: Setter<string>;
-  setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean; viewport: string; setViewport: Setter<any>;
+  setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean; viewport: string; setViewport: Setter<any>; viewportHeight: string; setViewportHeight: Setter<string>;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
   activeFile: SandboxProject["files"][number]; setQuickOpenMode: Setter<any>; setQuickOpenQuery: Setter<string>;
@@ -48,7 +48,7 @@ export function CodeStudioProjectControls(props: Props) {
   const [embedAutoRun, setEmbedAutoRun] = React.useState(false);
   const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
-    showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
+    showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
@@ -84,10 +84,15 @@ export function CodeStudioProjectControls(props: Props) {
 
         <div className="cp-toolbar-group">
           <div className="cp-segmented" role="group" aria-label="Preview viewport">
-            <button type="button" onClick={() => setViewport("100%")} className={`cp-icon-btn ${viewport === "100%" ? "is-active" : ""}`} title="Desktop"><Monitor size={14} /></button>
-            <button type="button" onClick={() => setViewport("768px")} className={`cp-icon-btn ${viewport === "768px" ? "is-active" : ""}`} title="Tablet"><Tablet size={14} /></button>
-            <button type="button" onClick={() => setViewport("375px")} className={`cp-icon-btn ${viewport === "375px" ? "is-active" : ""}`} title="Mobile"><Smartphone size={14} /></button>
+            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "100%" ? "is-active" : ""}`} title="Desktop"><Monitor size={14} /></button>
+            <button type="button" onClick={() => { setViewport("768px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "768px" ? "is-active" : ""}`} title="Tablet"><Tablet size={14} /></button>
+            <button type="button" onClick={() => { setViewport("375px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "375px" ? "is-active" : ""}`} title="Mobile"><Smartphone size={14} /></button>
           </div>
+          <details className="cp-custom-viewport"><summary title="Custom viewport">Size</summary><div>
+            <label>Width (px) <input type="number" min="200" max="4096" defaultValue={viewport.endsWith("px") ? parseInt(viewport) : 1024} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewport(n + "px"); }} /></label>
+            <label>Height (px) <input type="number" min="200" max="4096" defaultValue={viewportHeight.endsWith("px") ? parseInt(viewportHeight) : 768} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewportHeight(n + "px"); }} /></label>
+            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }}>Reset size</button>
+          </div></details>
           <button type="button" onClick={() => openWorkbenchPanel("settings")} className="cp-icon-btn" title="Project Settings" aria-label="Project Settings">
             <Settings size={15} />
           </button>

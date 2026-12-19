@@ -134,3 +134,7 @@
 .cs-embed[data-theme="light"] .cs-embed-actions,.cs-embed[data-theme="light"] .cs-embed-editor nav{background:#e8ebef}
 .cs-embed[data-theme="light"] .cs-embed-actions button,.cs-embed[data-theme="light"] .cs-embed-editor nav button{color:#252a33;background:#f7f8fa;border-color:#c6ccd5}
 .cs-embed[data-theme="light"] .cs-embed-editor nav button[aria-pressed=true]{background:#d1ddef}
+.cp-custom-viewport{position:relative;font-size:12px}
+.cp-custom-viewport summary{cursor:pointer;list-style:none;padding:5px 7px;border:1px solid #414650;border-radius:4px}
+.cp-custom-viewport>div{position:absolute;right:0;top:100%;z-index:30;display:grid;gap:8px;padding:10px;background:#24272d;border:1px solid #414650;min-width:150px}
+.cp-custom-viewport label{display:grid;gap:3px}.cp-custom-viewport input{width:100%;box-sizing:border-box}
