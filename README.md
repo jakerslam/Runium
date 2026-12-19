@@ -26,3 +26,12 @@ The former Lycium lecture handoff remains an optional local artifact contract fo
 ## Provenance
 
 Extracted from protheuslabs/Lycium main at bcaeff01. Existing source attribution and vendored JS-Interpreter license and notices are in `src/runtime/vendor`. Lycium remains independently maintained; this repository does not depend on its packages.
+
+## Version tracking
+
+Every branch push creates an immutable `v<package-version>-build.<workflow-run-number>`
+tag pointing to the pushed commit. The workflow also uploads a version manifest
+with the full SHA. Reruns reuse the same tag; tags never trigger the workflow.
+The app shows its version in the header. Local builds use `<package-version>-dev`
+and the current Git SHA. Change `package.json` to advance the release baseline.
+CI must have permission to create tags. Tags do not imply a production deployment.

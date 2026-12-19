@@ -1,0 +1,32 @@
+name: Version push
+on:
+  push:
+    branches: ["**"]
+permissions:
+  contents: write
+jobs:
+  version:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate version
+        env:
+          RUNIUM_BUILD_NUMBER: ${{ github.run_number }}
+        run: node scripts/version.mjs
+      - name: Tag the pushed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./src/version.generated.json').version")
+          ref="refs/tags/v$version"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            [ "$existing" = "$GITHUB_SHA" ] || { echo "Version tag points elsewhere"; exit 1; }
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$GITHUB_SHA"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runium-version
+          path: src/version.generated.json
