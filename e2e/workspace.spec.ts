@@ -31,7 +31,10 @@ test("authored exercise checks run in the embed", async ({ page }) => {
   const encoded = Buffer.from(encodeURIComponent(JSON.stringify(artifact))).toString("base64");
   await page.goto("/embed/code-studio#code=" + encoded);
   await page.getByRole("button", { name: "Run exercise checks" }).click();
-  const results = page.getByRole("status", { name: "Output checks" });
+  const results = page.getByRole("list", { name: "Exercise results" });
   await expect(results).toContainText("Passed: correct answer");
-  await expect(results).toContainText("Not matched: wrong answer");
+  await expect(results).toContainText("Failed: wrong answer");
+  await results.getByText("Failure details").click();
+  await expect(results).toContainText("Expected 0, received 42");
+  await expect(page.getByRole("status")).toContainText("1 of 2 checks passed.");
 });

@@ -33,6 +33,7 @@ export function CodeStudioEmbed() {
   const [artifact, setArtifact] = useState<CodeStudioArtifact | null>(null);
   const [checks, setChecks] = useState<ReturnType<typeof checkCodeStudioOutput> | null>(null);
   const [testStatus, setTestStatus] = useState("");
+  const [exerciseResults, setExerciseResults] = useState<import("./codeStudioTests").StudioTestResult[] | null>(null);
   const testController = useRef<AbortController | null>(null);
   useEffect(() => () => testController.current?.abort(), []);
   const [pythonRun, setPythonRun] = useState(0);
@@ -150,7 +151,7 @@ export function CodeStudioEmbed() {
     testController.current?.abort();
     const controller = new AbortController();
     testController.current = controller;
-    setTestStatus("Running checks…"); setChecks(null);
+    setTestStatus("Running checks…"); setChecks(null); setExerciseResults(null);
     // Always use the author's test source, even if the learner edited its copy.
     const test = initial.files.find(item => item.name === artifact.testFile);
     if (!test) { setTestStatus("Authored test file missing."); return; }
@@ -159,8 +160,9 @@ export function CodeStudioEmbed() {
       const { runStudioTests } = await import("./codeStudioTests");
       const results = await runStudioTests(checked, test.name, controller.signal);
       if (controller.signal.aborted) return;
-      setChecks(results.map(result => ({ description: result.name, passed: result.passed && !result.skipped })));
-      setTestStatus(results.some(result => result.skipped) ? "Some checks were skipped." : "Checks complete.");
+      setExerciseResults(results);
+      const passed = results.filter(result => result.passed && !result.skipped).length;
+      setTestStatus(`${passed} of ${results.length} checks passed.`);
     } catch (error) {
       if (!controller.signal.aborted) setTestStatus(error instanceof Error ? error.message : "Checks failed.");
     } finally {
@@ -169,9 +171,9 @@ export function CodeStudioEmbed() {
   };
   return <main className="cs-embed" aria-label="Runium example">
     {project && <div className="cs-embed-actions" aria-label="Example controls">
-      {allowRun && control("run") && <button type="button" onClick={() => { setLogs([]); setChecks(null); setError(""); setRunProject(structuredClone(project)); setPythonRun(n => n + 1); setRunId(n => n + 1); setRunning(true); }}>Run</button>}
+      {allowRun && control("run") && <button type="button" onClick={() => { setLogs([]); setChecks(null); setExerciseResults(null); setTestStatus(""); setError(""); setRunProject(structuredClone(project)); setPythonRun(n => n + 1); setRunId(n => n + 1); setRunning(true); }}>Run</button>}
       {allowRun && control("stop") && <button type="button" onClick={() => { testController.current?.abort(); setTestStatus(""); setRunning(false); setSrcDoc(""); }}>Stop</button>}
-      {!readOnly && control("reset") && <button type="button" onClick={() => { if (initial) { setProject(structuredClone(initial)); setRunProject(null); setRunning(false); setSrcDoc(""); setLogs([]); setChecks(null); } }}>Reset</button>}
+      {!readOnly && control("reset") && <button type="button" onClick={() => { if (initial) { setProject(structuredClone(initial)); setRunProject(null); setRunning(false); setSrcDoc(""); setLogs([]); setChecks(null); setExerciseResults(null); setTestStatus(""); } }}>Reset</button>}
       {allowRun && artifact?.testFile ? <button type="button" disabled={testStatus === "Running checks…"} onClick={() => { void runChecks(); }}>Run exercise checks</button>
         : allowRun && artifact && (artifact.expectedOutput || artifact.tests?.length) ? <button type="button" disabled={!running || (artifact.runtime !== "pyodide" && !srcDoc)} onClick={() => setChecks(checkCodeStudioOutput(artifact, logs))}>Check output</button> : null}
       {testStatus && <span role="status">{testStatus}</span>}
@@ -209,6 +211,10 @@ export function CodeStudioEmbed() {
       }} />
     </Suspense>}
     {logs.length > 0 && <pre className="cs-embed-console" aria-label="Console output">{logs.join("\n")}</pre>}
+    {exerciseResults && <ul aria-label="Exercise results" className="cs-embed-console">{exerciseResults.map((result, index) => <li key={result.id ?? index}>
+      {result.skipped ? "Skipped" : result.passed ? "Passed" : "Failed"}: {result.name}
+      {result.error && <details><summary>Failure details</summary><pre>{result.error}</pre></details>}
+    </li>)}</ul>}
     {checks && <ul role="status" aria-label="Output checks" className="cs-embed-console">{checks.map((check, index) => <li key={index}>{check.passed ? "Passed" : "Not matched"}: {check.description}</li>)}</ul>}
   </main>;
 }
