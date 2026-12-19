@@ -9,7 +9,8 @@
     "build": "node scripts/version.mjs && node scripts/prepare.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "node scripts/version.mjs && tsc --noEmit"
+    "typecheck": "node scripts/version.mjs && tsc --noEmit",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -29,6 +30,7 @@
     "@emmetio/expand-abbreviation": "0.7.3",
     "@isomorphic-git/lightning-fs": "4.6.2",
     "@lezer/highlight": "1.2.5",
+    "@vitejs/plugin-react": "^5.0.0",
     "@vue/compiler-sfc": "3.5.22",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/addon-search": "0.16.0",
@@ -47,28 +49,28 @@
     "postcss": "8.5.8",
     "postcss-nested": "7.0.2",
     "prettier": "3.10.2",
+    "pug-code-gen": "3.0.4",
+    "pug-lexer": "5.0.1",
+    "pug-parser": "6.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "sass": "1.93.3",
     "semver": "7.7.4",
     "source-map-js": "1.2.1",
+    "stylus-lang-bundle": "0.64.0",
     "svelte": "5.39.6",
     "typescript": "~5.9.3",
-    "zod": "^4",
     "vite": "^7.0.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "pug-lexer": "5.0.1",
-    "pug-parser": "6.0.0",
-    "pug-code-gen": "3.0.4",
-    "stylus-lang-bundle": "0.64.0"
+    "zod": "^4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/less": "3.0.8",
+    "@types/node": "^24.10.0",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
-    "@types/node": "^24.10.0",
-    "@types/less": "3.0.8",
     "@types/semver": "7.7.1",
-    "vitest": "^4.1.7",
-    "esbuild": "0.27.7"
+    "esbuild": "0.27.7",
+    "vitest": "^4.1.7"
   }
 }

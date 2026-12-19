@@ -20,6 +20,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Test
         run: pnpm test
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser acceptance tests
+        run: pnpm test:browser
       - name: Build versioned production archive
         env:
           RUNIUM_BUILD_NUMBER: ${{ github.run_number }}

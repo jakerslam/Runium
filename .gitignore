@@ -6,3 +6,6 @@ public/code-studio/
 .DS_Store
 src/version.json
 src/version.generated.json
+
+test-results/
+playwright-report/
