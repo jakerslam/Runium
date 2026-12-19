@@ -18,6 +18,8 @@ const StaticSource = lazy(() => import("./CodeStudioStaticSource").then(module =
 
 /** Public examples use only the explicitly supplied URL fragment. No local projects are read. */
 export function CodeStudioEmbed() {
+  const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [project, setProject] = useState<SandboxProject | null>(null);
   const [initial, setInitial] = useState<SandboxProject | null>(null);
   const [runProject, setRunProject] = useState<SandboxProject | null>(null);
@@ -55,6 +57,7 @@ export function CodeStudioEmbed() {
     token.current = crypto.randomUUID();
     try {
       const params = new URLSearchParams(window.location.search);
+      setTheme(params.get("theme") === "light" ? "light" : "dark");
       const requested = params.get("view");
       if (requested === "editor" || requested === "results" || requested === "split") setView(requested);
       setReadOnly(params.get("readonly") !== "0");
@@ -76,7 +79,8 @@ export function CodeStudioEmbed() {
           } catch { /* Storage is optional; the original remains available. */ }
         }
         setPresentation(artifact.mode);
-        setTab(artifact.project.files[0].lang);
+        const initialFile = imported.files.find(f => f.name === params.get("file") && !f.content.startsWith("data:")) ?? imported.files[0];
+        setSelectedFileId(initialFile.id); setTab(initialFile.lang);
         setView(artifact.mode === "results" ? "results" : artifact.mode === "static" ? "editor" : "split");
         setStaticSource(artifact.mode === "static");
         setReadOnly(artifact.mode === "static" || !artifact.permissions.edit);
@@ -130,7 +134,7 @@ export function CodeStudioEmbed() {
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
   }, []);
-  const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
+
   const file = project?.files.find(f => f.id === selectedFileId && !f.content.startsWith("data:"))
     ?? project?.files.find(f => f.lang === tab && !f.content.startsWith("data:"));
   const control = (name: "run" | "stop" | "reset" | "copySource" | "copyOutput" | "downloadSource" | "handoff") => artifact?.controls?.[name] !== false;
@@ -170,7 +174,7 @@ export function CodeStudioEmbed() {
       if (testController.current === controller) testController.current = null;
     }
   };
-  return <main className="cs-embed" aria-label="Runium example">
+  return <main className="cs-embed" data-theme={theme} aria-label="Runium example">
     {project && <div className="cs-embed-actions" aria-label="Example controls">
       {allowRun && control("run") && <button type="button" onClick={() => { setLogs([]); setChecks(null); setExerciseResults(null); setTestStatus(""); setError(""); setRunProject(structuredClone(project)); setPythonRun(n => n + 1); setRunId(n => n + 1); setRunning(true); }}>Run</button>}
       {allowRun && control("stop") && <button type="button" onClick={() => { testController.current?.abort(); setTestStatus(""); setRunning(false); setSrcDoc(""); }}>Stop</button>}
@@ -190,7 +194,7 @@ export function CodeStudioEmbed() {
       preview={running && srcDoc ? <iframe key={runId} ref={frame} title="Example result" sandbox="allow-scripts" srcDoc={srcDoc} /> : <p>Run to preview</p>}
       consolePanel={<pre className="cs-embed-console" aria-label="Console output">{logs.join("\n")}</pre>}
       renderEditor={(file, id) => <CodeStudioEditor key={id} fileId={id} name={file.name} value={file.content} readOnly={readOnly}
-        fontSize={13} wordWrap editorTheme="dark" formatRequest={0}
+        fontSize={13} wordWrap editorTheme={theme} formatRequest={0}
         onChange={content => { if (!readOnly) setProject(p => p && ({ ...p, files: p.files.map(f => f.id === file.id ? { ...f, content } : f) })); }}
         onCursor={() => undefined} onRun={() => { if (allowRun) { setRunProject(structuredClone(project)); setRunId(n => n + 1); setRunning(true); } }}
         onFormatRequest={() => undefined} onFormatStatus={() => undefined} onDiagnostics={() => undefined} onOpenFile={() => false}

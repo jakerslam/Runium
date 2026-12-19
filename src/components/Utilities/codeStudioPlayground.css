@@ -129,3 +129,8 @@
   .cs-playground .cs-mobile-tabs{flex-wrap:wrap}
   .cs-simple-file-menu{position:fixed;top:20%;left:8px;width:min(340px,calc(100vw - 16px))}
 }
+
+.cs-embed[data-theme="light"]{background:#f6f7f9;color:#20242b}
+.cs-embed[data-theme="light"] .cs-embed-actions,.cs-embed[data-theme="light"] .cs-embed-editor nav{background:#e8ebef}
+.cs-embed[data-theme="light"] .cs-embed-actions button,.cs-embed[data-theme="light"] .cs-embed-editor nav button{color:#252a33;background:#f7f8fa;border-color:#c6ccd5}
+.cs-embed[data-theme="light"] .cs-embed-editor nav button[aria-pressed=true]{background:#d1ddef}

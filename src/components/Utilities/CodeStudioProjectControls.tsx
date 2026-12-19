@@ -43,6 +43,9 @@ interface Props {
 }
 export function CodeStudioProjectControls(props: Props) {
   const [testFile, setTestFile] = React.useState("");
+  const [embedFile, setEmbedFile] = React.useState("");
+  const [embedTheme, setEmbedTheme] = React.useState("dark");
+  const [embedAutoRun, setEmbedAutoRun] = React.useState(false);
   const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
@@ -124,6 +127,9 @@ export function CodeStudioProjectControls(props: Props) {
               <label>View <select value={embedView} onChange={e => setEmbedView(e.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></select></label>
               <label><input type="checkbox" checked={embedReadOnly} onChange={e => setEmbedReadOnly(e.target.checked)} /> Read-only</label>
               <label><input type="checkbox" checked={!embedReadOnly && embedSaveWork} disabled={embedReadOnly} onChange={e => setEmbedSaveWork(e.target.checked)} /> Save learner work on this device</label>
+              <label>Initial file <select value={embedFile} onChange={e => setEmbedFile(e.target.value)}><option value="">Project default</option>{activeProject.files.filter(f => !f.content.startsWith("data:")).map(f => <option key={f.id} value={f.name}>{f.name}</option>)}</select></label>
+              <label>Appearance <select value={embedTheme} onChange={e => setEmbedTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></select></label>
+              <label><input type="checkbox" checked={embedAutoRun} onChange={e => setEmbedAutoRun(e.target.checked)} /> Run automatically</label>
               <label>Exercise checks <select value={testFile} onChange={e => setTestFile(e.target.value)}>
                 <option value="">None</option>
                 {activeProject.files.filter(file => /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name))
@@ -135,9 +141,13 @@ export function CodeStudioProjectControls(props: Props) {
                 artifact.mode = embedView === "editor" ? "editable" : embedView;
                 artifact.permissions.edit = !embedReadOnly;
                 artifact.persistence = { saveLearnerWork: !embedReadOnly && embedSaveWork };
-                const encoded = btoa(encodeURIComponent(JSON.stringify(artifact)));
+                artifact.execution.autoRun = embedAutoRun;
+                let encoded: string;
+                try { encoded = encodeStudioShare(artifact); } catch (error) { setLectureDemoStatus(error instanceof Error ? error.message : "Could not encode embed."); return; }
                 if (encoded.length > 16000) { setLectureDemoStatus("Project is too large for an embed link. Export a build instead."); return; }
                 const url = new URL(browserPathForRoute("/embed/code-studio"), window.location.origin);
+                if (embedFile && activeProject.files.some(f => f.name === embedFile)) url.searchParams.set("file", embedFile);
+                url.searchParams.set("theme", embedTheme);
                 url.searchParams.set("view", embedView); url.searchParams.set("readonly", embedReadOnly ? "1" : "0"); url.hash = `code=${encoded}`;
                 const snippet = `<iframe src="${url.href.replace(/&/g, "&amp;")}" title="Runium example" loading="lazy" width="100%" height="480"></iframe>`;
                 void navigator.clipboard.writeText(snippet).then(() => setLectureDemoStatus("Embed code copied. It includes your project source.")).catch(() => setLectureDemoStatus("Could not copy embed code."));
