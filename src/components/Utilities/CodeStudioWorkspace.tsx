@@ -154,7 +154,8 @@ export function CodeStudioWorkspace() {
   const [snapshots, setSnapshots] = useState<SandboxSnapshot[]>([]);
   const [compareSnapshotId, setCompareSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
-  const [playgroundMode, setPlaygroundMode] = useState(true);
+  const [playgroundMode, setPlaygroundModeState] = useState(true);
+  const [defaultSimple, setDefaultSimpleState] = useState(true);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [modeLoaded, setModeLoaded] = useState(false);
@@ -169,8 +170,7 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     try {
       const prefs = JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}");
-      const requestedMode = new URLSearchParams(window.location.search).get("workspace");
-      if (requestedMode === "ide" || (requestedMode !== "playground" && prefs.mode === "ide")) setPlaygroundMode(false);
+      if (typeof prefs.defaultSimple === "boolean") setDefaultSimpleState(prefs.defaultSimple);
       if (typeof prefs.autoSave === "boolean") setAutoSave(prefs.autoSave);
       if (typeof prefs.formatOnSave === "boolean") setFormatOnSave(prefs.formatOnSave);
       if (typeof prefs.debounceMs === "number") setDebounceMs(Math.max(100, Math.min(5000, prefs.debounceMs)));
@@ -182,8 +182,22 @@ export function CodeStudioWorkspace() {
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ mode: playgroundMode ? "playground" : "ide", autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme }));
-  }, [modeLoaded, playgroundMode, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme }));
+  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, editorTheme]);
+  const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
+    setPlaygroundModeState(previous => {
+      const next = typeof value === "function" ? value(previous) : value;
+      try { localStorage.setItem("runium:view:" + activeProjectId, next ? "simple" : "advanced"); } catch { /* optional preference */ }
+      return next;
+    });
+  };
+  useEffect(() => {
+    if (!modeLoaded || !projectsLoaded) return;
+    const requested = new URLSearchParams(window.location.search).get("workspace");
+    let choice: string | null = null;
+    try { choice = localStorage.getItem("runium:view:" + activeProjectId); } catch { /* optional preference */ }
+    setPlaygroundModeState(requested === "ide" ? false : requested === "playground" ? true : choice ? choice === "simple" : defaultSimple);
+  }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple]);
   const [clearOnRun, setClearOnRun] = useState(true);
   const [formatRequest, setFormatRequest] = useState(0);
   const [formatRequestFileId, setFormatRequestFileId] = useState<string | null>(null);
@@ -1756,7 +1770,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
@@ -1769,8 +1783,27 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      {playgroundMode && (["html", "css", "js"] as const).some(lang => activeProject.files.filter(file => file.lang === lang && !file.content.startsWith("data:")).length > 1) && <div className="cp-status-toast" role="status"><span>Simple mode shows one file per language. Switch to Advanced to edit the full project; all files are preserved.</span><button type="button" onClick={() => setPlaygroundMode(false)}>Open Advanced</button></div>}
       {playgroundMode ? <CodeStudioPlayground resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+        activeFileId={activeFileId} onSelectFile={id => setActiveFileId(id)}
+        onFileOperation={(operation, path, destination) => {
+          try {
+            let next = activeProject;
+            if (operation === "file") {
+              const name = projectPath(path).slice(1);
+              const parent = name.split("/").slice(0, -1).join("/");
+              if (parent) next = createProjectDirectory(next, parent, true);
+              next = writeProjectText(next, name, "");
+            } else if (operation === "folder") next = createProjectDirectory(next, path, true);
+            else if (operation === "delete") next = removeProjectPath(next, path, true);
+            else next = transferProjectPath(next, path, destination!, operation);
+            rememberFileOperation(activeProject);
+            updateProject(() => next);
+            const selected = operation === "file" ? next.files.find(file => file.name === projectPath(path).slice(1)) : undefined;
+            if (selected) setActiveFileId(selected.id);
+            else if (!next.files.some(file => file.id === activeFileId)) setActiveFileId(next.files[0]!.id);
+            return true;
+          } catch (error) { window.alert(error instanceof Error ? error.message : "File operation failed."); return false; }
+        }}
         error={previewError} onDismissError={() => setPreviewError("")}
         preview={renderWorkbenchPanel({ type: "preview", instanceId: "playground-preview", visible: true, onClose: () => undefined })}
         consolePanel={renderWorkbenchPanel({ type: "debug-console", instanceId: "playground-console", visible: true, onClose: () => undefined })}

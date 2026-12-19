@@ -104,3 +104,28 @@
 .cs-static-source .tok-propertyName,.cs-static-source .tok-attributeName{color:#82aaff}
 .cs-static-source .tok-comment{color:#9aa5b1;font-style:italic}
 .cs-resource-state{font-size:10px;min-width:65px;color:#aab8c9}
+
+/* Compact shared workspace controls */
+.cs-simple-files{position:relative}
+.cs-simple-file-menu{position:absolute;z-index:20;top:calc(100% + 5px);left:0;width:min(340px,85vw);padding:10px;display:grid;gap:8px;background:#22252b;border:1px solid #414650;box-shadow:0 8px 24px #0005;border-radius:6px}
+.cs-simple-file-menu header,.cs-simple-file-menu form,.cs-simple-file-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.cs-simple-file-menu header{justify-content:space-between}
+.cs-simple-file-menu input{min-width:0;flex:1}
+.cs-simple-file-list{display:grid;max-height:240px;overflow:auto}
+.cs-simple-file-list button{border:0;text-align:left;overflow-wrap:anywhere}
+.cs-simple-file-list button:hover,.cs-simple-file-list button[aria-pressed=true]{background:#354151}
+.cs-simple-file-actions{border-top:1px solid #ffffff20;padding-top:6px}
+.cs-layout-stacked{grid-template-rows:minmax(110px,var(--cs-ratio)) 5px minmax(110px,1fr)}
+.cs-layout-stacked .cs-playground-editors{flex-direction:column}
+.cs-layout-stacked .cs-editor-divider{height:5px;width:auto;cursor:row-resize}
+.cs-layout-stacked .cs-playground-editor{min-height:0}
+
+@media(max-width:700px){
+  .cp-ide .cp-toolbar-group{min-width:0}
+  .cp-ide .cp-toolbar{row-gap:3px}
+  .cs-playground-bar strong{font-size:12px}
+  .cs-playground .cs-playground-editor[data-mobile-active=true] header{display:flex}
+  .cs-playground .cs-playground-results{min-height:140px}
+  .cs-playground .cs-mobile-tabs{flex-wrap:wrap}
+  .cs-simple-file-menu{position:fixed;top:20%;left:8px;width:min(340px,calc(100vw - 16px))}
+}

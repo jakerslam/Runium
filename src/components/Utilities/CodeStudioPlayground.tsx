@@ -2,15 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import { ChevronDown, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucide-react";
+import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { PLAYGROUND_LIBRARIES, playgroundConfig, resourceVersion, safeResourceUrl, type PlaygroundConfig, type PlaygroundResource } from "./playgroundPipeline";
 import "./codeStudioPlayground.css";
 
-type Layout = "top" | "left" | "right" | "preview" | "editors";
-const layouts: [Layout, string][] = [["top", "Editors above"], ["left", "Editors left"], ["right", "Editors right"], ["preview", "Preview only"], ["editors", "Editors only"]];
+type Layout = "top" | "left" | "stacked" | "preview" | "editors";
+const layouts: [Layout, string][] = [["top", "Classic"], ["left", "Side by side"], ["stacked", "Stacked"], ["editors", "Editor only"], ["preview", "Preview only"]];
 const storageKey = "lycium.code-studio.playground.layout.v1";
 
-export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, fullscreen, error, onDismissError, resourceStates, locked = false }: {
+export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, fullscreen, error, onDismissError, resourceStates, locked = false }: {
   project: SandboxProject;
   resourceStates: Record<string,string>;
   locked?: boolean;
@@ -19,6 +20,9 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   preview: React.ReactNode;
   consolePanel: React.ReactNode;
   onAddFile: (lang: "html" | "css" | "js") => void;
+  activeFileId?: string;
+  onSelectFile?: (id: string) => void;
+  onFileOperation?: (operation: SimpleFileOperation, path: string, destination?: string) => boolean;
   fullscreen: () => void;
   error: string;
   onDismissError: () => void;
@@ -40,7 +44,8 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-      if (layouts.some(([id]) => id === saved.layout)) setLayout(saved.layout);
+      if (saved.layout === "right") setLayout("left");
+      else if (layouts.some(([id]) => id === saved.layout)) setLayout(saved.layout);
       if (typeof saved.ratio === "number") setRatio(Math.max(20, Math.min(80, saved.ratio)));
       if (Array.isArray(saved.panelSizes) && saved.panelSizes.length === 3 && saved.panelSizes.every((n: unknown) => typeof n === "number" && n >= 0.25 && n <= 3)) setPanelSizes(saved.panelSizes);
     } catch { /* use defaults */ }
@@ -72,9 +77,9 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     const parent = event.currentTarget.parentElement;
     if (!parent) return;
     const rect = parent.getBoundingClientRect();
-    const vertical = layout === "top";
+    const vertical = layout !== "left";
     const percent = vertical ? (event.clientY - rect.top) / rect.height * 100 : (event.clientX - rect.left) / rect.width * 100;
-    setRatio(Math.max(20, Math.min(80, layout === "right" ? 100 - percent : percent)));
+    setRatio(Math.max(20, Math.min(80, percent)));
   };
   const resizePanels = (index: number, delta: number) => setPanelSizes(old => {
     const total = old[index] + old[index + 1];
@@ -83,10 +88,11 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   });
   const panelDrag = React.useRef<{ coordinate: number; size: number } | null>(null);
   const resizePreview = (direction: number) => setRatio(value =>
-    Math.max(20, Math.min(80, value + direction * (layout === "right" ? -2 : 2))));
+    Math.max(20, Math.min(80, value + direction * 2)));
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
-      <strong>Playground</strong>
+      <strong>Simple Dev</strong>
+      {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
       <label>Layout <select value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-expanded={settings}><Settings size={14} /> Settings</button>}
@@ -143,15 +149,15 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       {layout !== "preview" && <div className={`cs-playground-editors ${maximized ? "has-max" : ""}`}>
         {(["html", "css", "js"] as const).map((lang, index) => {
           const files = project.files.filter(f => f.lang === lang && !f.content.startsWith("data:"));
-          const file = files.find(f => f.id === selectedFiles[lang]) ?? files[0];
+          const file = files.find(f => f.id === activeFileId) ?? files.find(f => f.id === selectedFiles[lang]) ?? files[0];
           const isCollapsed = collapsed.includes(lang);
           if (maximized && maximized !== lang) return null;
-          const vertical = layout === "left" || layout === "right";
+          const vertical = layout === "left" || layout === "stacked";
           return <React.Fragment key={lang}><section style={{ flexGrow: panelSizes[index] }} data-mobile-active={mobileEditor === lang} className={`cs-playground-editor ${isCollapsed ? "is-collapsed" : ""}`}>
             <header><button type="button" onClick={() => setCollapsed(old => old.includes(lang) ? old.filter(v => v !== lang) : [...old, lang])} aria-expanded={!isCollapsed}><ChevronDown size={13} />{lang === "js" ? "JavaScript" : lang.toUpperCase()}</button>
               <button type="button" aria-label={maximized === lang ? `Restore ${lang} editor` : `Maximize ${lang} editor`} onClick={() => { setMaximized(maximized === lang ? null : lang); setCollapsed(old => old.filter(v => v !== lang)); }}>{maximized === lang ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
             </header>
-            {!isCollapsed && files.length > 1 && <select className="cs-simple-file-picker" aria-label={`Select ${lang} file`} value={file?.id ?? ""} onChange={event => setSelectedFiles(old => ({ ...old, [lang]: event.target.value }))}>
+            {!isCollapsed && files.length > 1 && <select className="cs-simple-file-picker" aria-label={`Select ${lang} file`} value={file?.id ?? ""} onChange={event => { setSelectedFiles(old => ({ ...old, [lang]: event.target.value })); onSelectFile?.(event.target.value); }}>
               {files.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>}
             {!isCollapsed && <div className="cs-playground-editor-body">{file ? renderEditor(file, `${project.id}:playground:${file.id}`, true) : !locked ? <button type="button" onClick={() => onAddFile(lang)}>Add {lang.toUpperCase()} file</button> : <p>No source file</p>}</div>}
@@ -165,11 +171,11 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         })}
       </div>}
       {layout !== "preview" && layout !== "editors" && <div className="cs-playground-resizer" role="separator" aria-label="Resize editors and preview" tabIndex={0}
-        aria-orientation={layout === "top" ? "horizontal" : "vertical"} aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(ratio)}
+        aria-orientation={layout === "left" ? "vertical" : "horizontal"} aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(ratio)}
         aria-valuetext={`Editors ${Math.round(ratio)} percent`}
         onKeyDown={e => {
-          const negative = layout === "top" ? "ArrowUp" : "ArrowLeft";
-          const positive = layout === "top" ? "ArrowDown" : "ArrowRight";
+          const negative = layout === "left" ? "ArrowLeft" : "ArrowUp";
+          const positive = layout === "left" ? "ArrowRight" : "ArrowDown";
           if (e.key === negative || e.key === positive) { e.preventDefault(); resizePreview(e.key === negative ? -1 : 1); }
           else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setRatio(e.key === "Home" ? 20 : 80); }
         }}

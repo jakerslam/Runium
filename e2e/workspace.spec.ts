@@ -5,7 +5,7 @@ import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
 
 test("workspace backup can be restored as a separate project", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Advanced", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Back up workspace" }).click();
@@ -37,4 +37,18 @@ test("authored exercise checks run in the embed", async ({ page }) => {
   await results.getByText("Failure details").click();
   await expect(results).toContainText("Expected 0, received 42");
   await expect(page.getByRole("status")).toContainText("1 of 2 checks passed.");
+});
+
+test("simple file creation survives switching to advanced and back", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Files", exact: false }).filter({ hasText: /Files/ }).first().click();
+  await page.getByRole("textbox", { name: "New path" }).fill("src/helper.js");
+  await page.getByRole("button", { name: "New file", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+  await page.getByRole("button", { name: /Files/ }).first().click();
+  await expect(page.getByRole("button", { name: "src/helper.js", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close files" }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
 });

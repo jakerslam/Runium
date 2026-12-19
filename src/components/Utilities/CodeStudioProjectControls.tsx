@@ -14,6 +14,7 @@ import { importPlayground } from "./playgroundImport";
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
+  defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
   setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
@@ -24,7 +25,7 @@ interface Props {
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
   activeFile: SandboxProject["files"][number]; setQuickOpenMode: Setter<any>; setQuickOpenQuery: Setter<string>;
   setQuickOpenIndex: Setter<number>; setQuickOpen: Setter<boolean>; saveNow: () => Promise<unknown>;
-  setShared: Setter<boolean>; shared: boolean; triggerRun: () => void;
+  setShared: Setter<boolean>; shared: boolean; triggerRun: () => void; stopPreview: () => void; previewStopped: boolean;
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
   setShowCompiledSource: Setter<boolean>; saveAsTemplate: () => void; updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
@@ -41,11 +42,11 @@ interface Props {
 }
 export function CodeStudioProjectControls(props: Props) {
   const [testFile, setTestFile] = React.useState("");
-  const { onBackupWorkspace, onImportWorkspace, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
+  const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
-    setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
+    setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
     formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
@@ -54,8 +55,8 @@ export function CodeStudioProjectControls(props: Props) {
       <div className={`cp-toolbar ${playgroundMode ? "cp-playground-toolbar" : ""}`}>
         <div className="cp-toolbar-group">
           <div className="cp-segmented" role="group" aria-label="Workspace mode">
-            <button type="button" className={playgroundMode ? "is-active" : ""} aria-pressed={playgroundMode} onClick={() => setPlaygroundMode(true)}>Simple</button>
-            <button type="button" className={!playgroundMode ? "is-active" : ""} aria-pressed={!playgroundMode} onClick={() => setPlaygroundMode(false)}>Advanced</button>
+            <button type="button" className={playgroundMode ? "is-active" : ""} aria-pressed={playgroundMode} onClick={() => setPlaygroundMode(true)}>Simple Dev</button>
+            <button type="button" className={!playgroundMode ? "is-active" : ""} aria-pressed={!playgroundMode} onClick={() => setPlaygroundMode(false)}>Advanced Dev</button>
           </div>
           <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
           <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
@@ -103,6 +104,7 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" onClick={async () => { try { const enc = btoa(encodeURIComponent(JSON.stringify({ version: 1, project: activeProject }))); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
+          <button type="button" className="cp-btn" onClick={stopPreview} disabled={previewStopped}>Stop</button>
           <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Play size={13} />Run
           </button>
@@ -112,6 +114,7 @@ export function CodeStudioProjectControls(props: Props) {
       {showProjectMenu && (
         <div className="cp-toolbar" style={{ background: "#121212", padding: "6px 12px" }}>
           <div className="cp-toolbar-group">
+            <label className="cp-autorun">Default view <select className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></select></label>
             <select onChange={(event) => loadProjectTemplate(event.target.value)} defaultValue="" className="cp-select">
               <option value="" disabled>Load Template...</option>
               {Object.entries(PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
