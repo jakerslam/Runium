@@ -1,0 +1,35 @@
+# CodePen Classic browser-native parity
+
+Scope: Classic, not CodePen 2.0. Status describes working behavior, not merely
+presence of controls. Reference: [Editor View](https://blog.codepen.io/documentation/editor-view/),
+[panel resizing](https://blog.codepen.io/documentation/full-screen-editing/),
+[Pen Editor](https://blog.codepen.io/documentation/pen-editor/),
+[library settings](https://blog.codepen.io/documentation/using-javascript-libraries/),
+[templates](https://blog.codepen.io/documentation/templates/),
+[Classic vs 2.0](https://blog.codepen.io/docs/what-changed/).
+
+| Classic behavior | Runium implementation | Status | Evidence / limitations / next work |
+| --- | --- | --- | --- |
+| HTML/CSS/JS panels | Simple Dev classic layout | Partial | Chromium workspace tests; verify editor commands individually |
+| Resize, collapse, maximize | Panel controls and saved proportions | Partial | Manual desktop/mobile inspection; layout switches can remount editors |
+| HTML preprocessors | Markdown, Pug | Partial | Compiler tests; other historical processors not supported |
+| CSS processors | Sass, SCSS, Less, Stylus, PostCSS options | Partial | Compiler tests; browser-specific prefix targets need further verification |
+| JavaScript processors | JS, TS, JSX, TSX, CoffeeScript | Partial | Compiler tests; not arbitrary Babel plugins |
+| External resources | Ordered HTTPS resources and presets | Partial | Browser CORS and availability apply; no hosted assets |
+| Live preview | Auto/manual, debounce, Run/Stop, viewport and fullscreen | Partial | Browser tests cover Run/Stop; cross-origin sandbox limits inspection |
+| Console | Structured logs, filtering, evaluation | Partial | Existing debug console; verify full error source mapping |
+| Project library | Local search, sort, favorites, collection, metadata, duplicate, trash | Partial | Separate /projects route; metadata local to browser, not yet portable |
+| Templates | Built-in and user templates | Partial | Existing workspace workflow |
+| Import/export | HTML/ZIP and source/build export | Partial | Existing round-trip tests; CodePen-specific archive mapping needs verification |
+| Assets | Local data assets and previews | Partial | No hosted CDN; reference diagnostics available for supported imports |
+| Sharing and embeds | URL artifacts, editable/read-only/results views | Partial | Browser tests cover exercise checks; URL length limited |
+| Public URLs, profiles, collaboration | No hosted service | Backend-dependent | Explicitly deferred; links contain local serialized data |
+| Hosted assets and deployment | Static exports only | Backend-dependent | No hosted asset or execution service |
+| CodePen 2.0 blocks | Outside scope | Not applicable | Separate future campaign |
+
+## Verification
+
+Run `pnpm test`, `pnpm test:browser`, `pnpm typecheck` and `pnpm build`.
+Record actual workflow results alongside each update; untested controls are not
+proof of parity. Classic's public URLs and account-based collections are not
+replicated by local browser storage.

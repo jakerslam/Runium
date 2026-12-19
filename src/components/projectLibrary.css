@@ -1,0 +1,14 @@
+.runium-library{overflow:auto;flex:1;padding:clamp(16px,4vw,56px);color:#e3e7ed;max-width:1100px;width:100%;box-sizing:border-box;margin:auto}
+.runium-library header,.library-controls,.library-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.runium-library header,.runium-library article{justify-content:space-between}
+.runium-library h1{font-size:26px;letter-spacing:-.04em;margin:0;font-weight:600}
+.runium-library p,.runium-library small{color:#a8afbb;font-size:13px;margin:5px 0}
+.runium-library button,.runium-library input,.runium-library select{font:inherit;color:inherit;background:#24282f;border:1px solid #3a414b;border-radius:5px;padding:7px 10px}
+.runium-library button{cursor:pointer}
+.runium-library .library-primary{background:#2861df;border-color:#2861df;color:white}
+.library-controls{margin:24px 0 12px}
+.library-controls input{flex:1;min-width:150px}
+.library-list article{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #333943}
+.runium-library .library-title{padding:0;background:none;border:0;font-weight:600;font-size:16px;text-align:left}
+.library-details{width:100%;display:flex;flex-wrap:wrap;gap:8px}
+.library-details label{display:grid;gap:3px;font-size:12px}

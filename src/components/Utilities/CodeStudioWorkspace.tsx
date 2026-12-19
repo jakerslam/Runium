@@ -1,3 +1,4 @@
+import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { CodeStudioProjectControls } from "./CodeStudioProjectControls";
 
@@ -463,7 +464,7 @@ export function CodeStudioWorkspace() {
       }
       if (hash.startsWith("#code=")) {
         try {
-          const decoded: unknown = JSON.parse(decodeURIComponent(atob(hash.slice(6))));
+          const decoded: unknown = decodeStudioShare(hash.slice(6));
           const candidate: Partial<SandboxProject> | undefined = Array.isArray(decoded) ? { files: decoded, packages: [] } : (decoded as { version?: number; project?: Partial<SandboxProject> }).version === 1 ? (decoded as { project?: Partial<SandboxProject> }).project : undefined;
           if (candidate && Array.isArray(candidate.files) && candidate.files.length && candidate.files.every(f => typeof f.name === "string" && typeof f.content === "string" && ["html", "css", "js"].includes(f.lang))) {
             setPendingShared({ ...candidate, id: crypto.randomUUID(), name: candidate.name || "Shared Sandbox", files: candidate.files, packages: Array.isArray(candidate.packages) ? candidate.packages : [] });

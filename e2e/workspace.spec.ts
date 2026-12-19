@@ -52,3 +52,24 @@ test("simple file creation survives switching to advanced and back", async ({ pa
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
 });
+
+test("local project library manages favorites and metadata", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Saved/).last()).toBeVisible();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
+  await page.getByRole("button", { name: "Favorite", exact: true }).click();
+  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("favorites");
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await page.getByRole("textbox", { name: "Description" }).fill("Counter example");
+  await page.getByRole("textbox", { name: "Collection" }).fill("Examples");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByText("Counter example")).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("trash");
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("all");
+  await expect(page.getByRole("button", { name: "My Sandbox" })).toBeVisible();
+});

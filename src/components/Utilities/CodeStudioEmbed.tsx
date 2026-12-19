@@ -1,3 +1,4 @@
+import { encodeStudioShare, decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -63,7 +64,7 @@ export function CodeStudioEmbed() {
       if (!window.location.hash.startsWith("#code=")) throw new Error("No shared example was supplied.");
       const encoded = window.location.hash.slice(6);
       if (encoded.length > 16000) throw new Error("This example exceeds the embed size limit.");
-      const decoded = JSON.parse(decodeURIComponent(atob(encoded)));
+      const decoded = decodeStudioShare(encoded) as { version?: number; project?: SandboxProject };
       if (decoded.version === 2) {
         const artifact = codeStudioArtifactSchema.parse(decoded);
         setArtifact(artifact);
@@ -142,7 +143,7 @@ export function CodeStudioEmbed() {
   };
   const handoff = () => {
     if (!project) return;
-    const encoded = btoa(encodeURIComponent(JSON.stringify({ version: 1, project })));
+    const encoded = encodeStudioShare({ version: 1, project });
     if (encoded.length > 16000) { setError("Example is too large for a handoff link."); return; }
     window.open(browserPathForRoute("/") + "?workspace=ide#code=" + encoded, "_blank", "noopener,noreferrer");
   };

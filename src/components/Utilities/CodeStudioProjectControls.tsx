@@ -1,3 +1,4 @@
+import { encodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import React from "react";
 import { AlignLeft, Bug, Command, History, Monitor, MoreHorizontal, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
@@ -101,7 +102,7 @@ export function CodeStudioProjectControls(props: Props) {
               .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
               .catch(error => window.alert(error instanceof Error ? error.message : "Export failed."));
           }}>Export build</button>
-          <button type="button" onClick={async () => { try { const enc = btoa(encodeURIComponent(JSON.stringify({ version: 1, project: activeProject }))); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+          <button type="button" onClick={async () => { try { const enc = encodeStudioShare({ version: 1, project: activeProject }); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
           <button type="button" className="cp-btn" onClick={stopPreview} disabled={previewStopped}>Stop</button>
