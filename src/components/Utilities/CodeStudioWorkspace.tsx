@@ -124,6 +124,7 @@ export function CodeStudioWorkspace() {
   const [showStartScreen, setShowStartScreen] = useState(false);
   const [userTemplates, setUserTemplates] = useState<SandboxProject[]>([]);
   const playgroundImportRef = useRef<HTMLInputElement>(null);
+  const workspaceImportRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     try { setUserTemplates(JSON.parse(localStorage.getItem("lycium.code-studio.templates.v1") ?? "[]")); } catch { /* no saved templates */ }
   }, []);
@@ -1740,7 +1741,22 @@ export function CodeStudioWorkspace() {
         </section>
       </div>}
 
-      <CodeStudioProjectControls {...{ playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      <input hidden ref={workspaceImportRef} type="file" accept=".json,application/json" onChange={event => {
+        const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
+        if (!file) return;
+        void import("../../runtime/workspaceBackup").then(({ readWorkspaceBackup }) => readWorkspaceBackup(file)).then(copies => {
+          if (!window.confirm(`Import ${copies.length} projects as new copies?`)) return;
+          setProjects(previous => [...previous, ...copies]); setActiveProjectId(copies[0]!.id); setActiveFileId(copies[0]!.files[0]!.id);
+          setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
+        }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
+      }} />
+      <CodeStudioProjectControls onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+        void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
+          const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
+          const url = URL.createObjectURL(blob); const link = document.createElement("a");
+          link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }).catch((error: unknown) => setLectureDemoStatus(String(error)));
+      }} {...{ playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 

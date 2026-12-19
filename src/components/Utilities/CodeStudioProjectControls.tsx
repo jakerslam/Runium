@@ -13,6 +13,7 @@ import { importPlayground } from "./playgroundImport";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
+  onBackupWorkspace: () => void; onImportWorkspace: () => void;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
   setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
@@ -39,7 +40,7 @@ interface Props {
   snapshotDiff: { name: string; kind: string }[];
 }
 export function CodeStudioProjectControls(props: Props) {
-  const { playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
+  const { onBackupWorkspace, onImportWorkspace, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, viewport, setViewport, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
@@ -132,6 +133,8 @@ export function CodeStudioProjectControls(props: Props) {
               }}>Copy embed code</button>
             </details>
             <button type="button" className="cp-btn" onClick={() => { setShowCompiledSource(true); setShowProjectMenu(false); }}>Inspect compiled source</button>
+            <button type="button" className="cp-btn" onClick={onBackupWorkspace}>Back up workspace</button>
+            <button type="button" className="cp-btn" onClick={onImportWorkspace}>Restore workspace</button>
             <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save as template</button>
             <button type="button" className="cp-btn" onClick={() => { const name = window.prompt("Project name:", activeProject.name); if (name?.trim()) updateProject(p => ({ ...p, name: name.trim() })); }}>Rename</button>
             <button type="button" className="cp-btn" onClick={() => {
