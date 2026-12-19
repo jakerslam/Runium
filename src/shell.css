@@ -1,0 +1,7 @@
+html, body, #root { margin: 0; width: 100%; height: 100%; }
+body { background: #17191d; color: #e6e8ed; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+.runium-shell { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.runium-header { display: flex; align-items: center; gap: 16px; padding: 9px 16px; border-bottom: 1px solid #373b43; flex: none; }
+.runium-header a { font-size: 19px; font-weight: 700; letter-spacing: -.04em; color: #fff; text-decoration: none; }
+.runium-header span { font-size: 12px; color: #a6acb7; }
+.runium-shell > .cp-ide { flex: 1; min-height: 0; height: auto; }
