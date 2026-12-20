@@ -3,6 +3,17 @@ import { readFile } from "node:fs/promises";
 import { createCodeStudioArtifact } from "../src/components/Utilities/codeStudioArtifact";
 import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
 
+test("advanced default workbench groups diagnostics and retains preview", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Debug Console", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Build Output", { exact: true }).first()).toBeVisible();
+  await expect(page.getByTitle("Runium Preview")).toBeVisible();
+  await page.screenshot({ path: "test-results/advanced-workbench-1440.png" });
+});
+
 test("workspace backup can be restored as a separate project", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();

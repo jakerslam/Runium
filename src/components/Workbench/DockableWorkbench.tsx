@@ -87,7 +87,7 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     const position = referenceGroup
       ? { referenceGroup, direction: "within" as const }
       : placement.referencePanelId
-        ? { referencePanel: placement.referencePanelId, direction: placement.direction ?? "right" }
+        ? { referencePanel: placement.referencePanelId, direction: placement.direction === "within" ? "within" as const : placement.direction ?? "right" }
         : undefined;
     const panelId = placement.id || makeWorkbenchPanelId(placement.type, ++panelSequence.current);
     const numericSuffix = Number(panelId.split("-").at(-1));

@@ -29,8 +29,11 @@ export const CODE_STUDIO_WORKBENCH_PRESETS: WorkbenchPreset[] = [
       { id: "cs-editor", type: "editor", title: "Editor" },
       { id: "cs-explorer", type: "explorer", title: "Explorer", direction: "left", referencePanelId: "cs-editor" },
       { id: "cs-preview", type: "preview", title: "Preview", direction: "right", referencePanelId: "cs-editor" },
-      { id: "cs-debug-console", type: "debug-console", title: "Debug Console", direction: "below", referencePanelId: "cs-preview" },
-      { id: "cs-build-output", type: "build-output", title: "Build Output", direction: "below", referencePanelId: "cs-debug-console" },
+      { id: "cs-problems", type: "problems", title: "Problems", direction: "below", referencePanelId: "cs-editor" },
+      { id: "cs-debug-console", type: "debug-console", title: "Debug Console", direction: "within", referencePanelId: "cs-problems" },
+      { id: "cs-build-output", type: "build-output", title: "Build Output", direction: "within", referencePanelId: "cs-problems" },
+      { id: "cs-terminal", type: "terminal", title: "Terminal", direction: "within", referencePanelId: "cs-problems" },
+      { id: "cs-tests", type: "tests", title: "Tests", direction: "within", referencePanelId: "cs-problems" },
     ],
   },
   {
