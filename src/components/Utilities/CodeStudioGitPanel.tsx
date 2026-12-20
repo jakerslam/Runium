@@ -27,6 +27,8 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   const [ghBranch, setGhBranch] = useState("");
   const [remoteStatus, setRemoteStatus] = useState<Awaited<ReturnType<NonNullable<typeof repo>["remoteStatus"]>> | null>(null);
   const [controller, setController] = useState<AbortController | null>(null);
+  const [fullHistory, setFullHistory] = useState(false);
+  const [storage, setStorage] = useState<StorageEstimate | null>(null);
   const github = async () => (await import("../../runtime/codeStudioGitHub")).githubClient(ghToken);
   useEffect(() => {
     let live = true;
@@ -47,6 +49,8 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   };
   return <section className="cp-dock-panel cp-history-panel" aria-label="Local Git">
     <header><strong>Git workspace</strong></header>
+    <button onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); })}>Check browser storage</button>
+    {storage && <p>Origin storage: {((storage.usage ?? 0) / 1048576).toFixed(1)} MiB / {((storage.quota ?? 0) / 1048576).toFixed(1)} MiB</p>}
     <details open><summary>GitHub connection</summary>
       <p>Use a fine-grained token with Contents read/write for private repositories and pushes. Tokens stay in memory.</p>
       <label>GitHub repository <input value={ghRepo} onChange={e => setGhRepo(e.target.value)} placeholder="owner/repository" /></label>
@@ -58,12 +62,13 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       <label>GitHub branch <select value={ghBranch} onChange={e => setGhBranch(e.target.value)}>
         <option value="">Select branch</option>{ghBranches.map(b => <option key={b}>{b}</option>)}
       </select></label>
+      <label><input type="checkbox" checked={fullHistory} onChange={e => setFullHistory(e.target.checked)} /> Full history, branches and tags</label>
       <button disabled={busy || !ghBranch} onClick={() => void action(async () => {
         const copy = { ...structuredClone(getProject()), id: crypto.randomUUID(), name: ghRepo, files: [], folders: [], github: undefined };
         const current = await (await import("../../runtime/codeStudioGit")).openStudioGit(copy);
         const cancel = new AbortController(); setController(cancel);
         try {
-          await current.cloneGitHub(ghRepo, ghBranch, ghToken, cancel.signal);
+          await current.cloneGitHub(ghRepo, ghBranch, ghToken, cancel.signal, fullHistory);
           onClone(await current.readWorkingTree(copy));
           setNotice("Git repository cloned with history.");
         } finally { setController(null); }
@@ -84,6 +89,20 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           await onCheckout(await repo.readWorkingTree(getProject()));
           setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setNotice("Pulled origin.");
         })}>Pull GitHub</button>
+        <button disabled={busy} onClick={() => void action(async () => {
+          await repo.sync(getProject());
+          const plan = await repo.planMerge(await repo.remoteBranch());
+          setMergePlan(plan); setResolutions({});
+          setNotice(plan.conflicts.length ? "Resolve each conflict below, then commit the merge." : "No conflicts detected. Merge the fetched origin.");
+        })}>Preview fetched origin merge</button>
+        <button disabled={busy || !name.trim() || !email.includes("@")} onClick={() => void action(async () => {
+          if (!window.confirm("Merge fetched origin into the current branch?")) return;
+          await repo.sync(getProject());
+          await repo.mergeBranch(await repo.remoteBranch(), { name, email });
+          await onCheckout(await repo.readWorkingTree(getProject()));
+          setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setMergePlan(null);
+          setNotice("Origin merged.");
+        })}>Merge fetched origin</button>
         <button disabled={busy || !ghToken} onClick={() => void action(async () => {
           if (!window.confirm("Push committed changes to origin?")) return;
           const sha = await repo.pushGitHub(ghToken); setRemoteStatus(await repo.remoteStatus());
@@ -175,6 +194,11 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       <label>Checkout branch <select value={checkoutBranch} onChange={e => setCheckoutBranch(e.target.value)}>
         <option value="">Select branch</option>{branches.map(ref => <option key={ref} value={ref}>{ref}</option>)}
       </select></label>
+      <button disabled={busy || !checkoutBranch} onClick={() => void action(async () => {
+        if (!window.confirm("Delete this merged local branch?")) return;
+        await repo.deleteBranch(checkoutBranch);
+        setBranches(await repo.branches()); setCheckoutBranch(""); setNotice("Local branch deleted.");
+      })}>Delete merged branch</button>
       <button disabled={busy || !checkoutBranch} onClick={() => {
         if (!window.confirm("Save a snapshot and replace editor files with this branch?")) return;
         void action(async () => {

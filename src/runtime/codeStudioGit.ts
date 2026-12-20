@@ -83,13 +83,20 @@ export async function openStudioGit(project: SandboxProject) {
   };
   return {
     isRepository: () => exists(dir + "/.git/HEAD"),
-    cloneGitHub: async (input: string, ref: string | undefined, token: string, signal?: AbortSignal) => {
+    remoteBranch: async () => {
+      const branch = await git.currentBranch({ fs, dir, fullname: false });
+      if (!branch) throw new Error("Select a local branch first.");
+      const ref = "refs/remotes/origin/" + branch;
+      await git.resolveRef({ fs, dir, ref });
+      return ref;
+    },
+    cloneGitHub: async (input: string, ref: string | undefined, token: string, signal?: AbortSignal, fullHistory = false) => {
       const { githubRepository } = await import("./codeStudioGitHub");
       const url = "https://github.com/" + githubRepository(input) + ".git";
       if (await exists(dir + "/.git")) throw new Error("Clone requires a new project.");
       try {
         await git.clone({ fs, dir, url, ref: ref || undefined, http: githubGitHttp(url, signal),
-          singleBranch: true, depth: 1, noTags: true,
+          singleBranch: !fullHistory, ...(fullHistory ? {} : { depth: 1 }), noTags: !fullHistory,
           onAuth: () => token ? { username: "x-access-token", password: token } : { cancel: true } });
       } catch (error) {
         const remove = async (path: string): Promise<void> => {
@@ -253,6 +260,14 @@ export async function openStudioGit(project: SandboxProject) {
       return (await git.readBlob({ fs, dir, oid, filepath })).blob;
     },
     branch: (ref: string) => git.branch({ fs, dir, ref }),
+    deleteBranch: async (ref: string) => {
+      const current = await git.currentBranch({ fs, dir, fullname: false });
+      if (!ref || ref === current) throw new Error("Cannot delete the current branch.");
+      const oid = await git.resolveRef({ fs, dir, ref });
+      const head = await git.resolveRef({ fs, dir, ref: "HEAD" });
+      if (!await git.isDescendent({ fs, dir, oid: head, ancestor: oid })) throw new Error("Branch is not merged into HEAD.");
+      await git.deleteBranch({ fs, dir, ref });
+    },
     checkout: (ref: string) => git.checkout({ fs, dir, ref }),
     mergeFastForward: async (theirs: string) => {
       const ours = await git.currentBranch({ fs, dir, fullname: false });

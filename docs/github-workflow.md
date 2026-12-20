@@ -7,3 +7,5 @@ The `/api/git` Vercel function forwards only GitHub smart HTTP endpoints, with b
 Legacy REST source imports have no Git history: clone into a new project and manually copy edits. Pull currently requires a clean tree and supports fast-forward only; divergent histories require a local merge branch and the existing text conflict editor. Remote merge conflict integration, per-file remote resolution, full history/other branches, tags, LFS, submodules and large repositories remain incomplete. The clone limit is 25 MiB per transfer. Browser storage can be evicted; export a backup.
 
 Live GitHub push verification requires an explicitly authorized disposable repository and token. No such credentials are bundled. Do not use production branches for destructive testing.
+
+The clone dialog optionally requests full history, branches and tags, still subject to transport limits. Fetch origin, then preview its merge to inspect conflicts and resolve individual text files using the existing merge editor. Merge requires a clean committed worktree and author identity. Delete-branch support refuses unmerged branches. Storage estimates cover the entire browser origin, not just Git.
