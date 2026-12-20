@@ -148,6 +148,17 @@ export const PRESETS: Record<string, { label: string; description?: string; html
       { id: "counter", name: "src/Counter.js", lang: "js", content: 'import { h } from "preact";\nimport { useState } from "preact/hooks";\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return h("button", { onClick: () => setCount(count + 1), style: "padding: 12px; font: 18px system-ui" }, "Count: " + count);\n}' },
     ],
   },
+  litCounter: {
+    label: "Lit web component",
+    description: "LitElement custom element with reactive properties and Shadow DOM styles",
+    html: '<div id="app"><counter-card></counter-card></div>', css: "", js: "",
+    packages: ["lit@3.2.1"], entryFile: "src/main.js",
+    files: [
+      { id: "html", name: "index.html", lang: "html", content: '<div id="app"><counter-card></counter-card></div>' },
+      { id: "main", name: "src/main.js", lang: "js", content: 'import "./counter-card.js";' },
+      { id: "counter", name: "src/counter-card.js", lang: "js", content: 'import { LitElement, html, css } from "lit";\nexport class CounterCard extends LitElement {\n  static properties = { count: { type: Number } };\n  static styles = css`\n    button { padding: 12px 16px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font: 16px system-ui; cursor: pointer; }\n  `;\n  constructor() {\n    super();\n    this.count = 0;\n  }\n  render() {\n    return html`<button @click=${() => (this.count += 1)}>Count: ${this.count}</button>`;\n  }\n}\ncustomElements.define("counter-card", CounterCard);' },
+    ],
+  },
   svelteCounter: {
     label: "Svelte component counter",
     description: "Svelte components with reactive state and event handling",
