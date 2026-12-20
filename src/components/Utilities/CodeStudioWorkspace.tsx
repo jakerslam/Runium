@@ -17,6 +17,7 @@ import { CodeStudioEditor } from "./CodeStudioEditor";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
 import { CodeStudioGitPanel } from "./CodeStudioGitPanel";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
+import { lintProjectFiles } from "../../compiler/browserLinter";
 import { isStudioStyleOnlyUpdate } from "./codeStudioStyleUpdate";
 import { isStudioHotUpdate } from "./codeStudioHotUpdate";
 import { CodeStudioCompiledSource } from "./CodeStudioCompiledSource";
@@ -661,7 +662,18 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => {
     const projectFiles = activeProject.files;
-    setProjectDiagnostics(analyzeProjectImports(projectFiles));
+    const lintDiags: ProjectLanguageDiagnostic[] = lintProjectFiles(activeProject).map(d => {
+      const file = projectFiles.find(f => f.name === d.file);
+      return {
+        fileId: file?.id ?? d.file,
+        fileName: d.file,
+        line: d.line,
+        column: d.column,
+        severity: d.severity,
+        message: `[${d.rule}] ${d.message}`,
+      };
+    });
+    setProjectDiagnostics([...analyzeProjectImports(projectFiles), ...lintDiags]);
     const hasCode = projectFiles.some((file) => /\.[cm]?[jt]sx?$/.test(file.name) && !file.content.startsWith("data:"));
     if (!hasCode) { setTypeDiagnostics([]); setLanguageServiceError(""); return; }
     let cancelled = false;

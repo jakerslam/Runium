@@ -1,3 +1,4 @@
+import ts from "typescript";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 
 export interface NpmSearchResult {
@@ -64,6 +65,33 @@ function normalizePackageName(specifier: string): string | null {
   return /^[a-z0-9@._/-]+$/i.test(clean) ? clean : null;
 }
 
+function extractModuleSpecifiers(filename: string, content: string): string[] {
+  const specs: string[] = [];
+  const kind = filename.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : filename.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : filename.endsWith(".ts") || filename.endsWith(".mts") || filename.endsWith(".cts")
+        ? ts.ScriptKind.TS
+        : ts.ScriptKind.JS;
+  const sourceFile = ts.createSourceFile(filename, content, ts.ScriptTarget.Latest, false, kind);
+  const visit = (node: ts.Node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+      specs.push(node.moduleSpecifier.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteral(node.arguments[0]!)
+    ) {
+      specs.push(node.arguments[0]!.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return specs;
+}
+
 export function findUndeclaredImports(project: SandboxProject): string[] {
   const declared = new Set(
     project.packages.map(pkg => (pkg.startsWith("@") ? pkg.replace(/^(@[^/]+\/[^@]+)@.*$/, "$1") : pkg.split("@")[0]!)),
@@ -71,8 +99,8 @@ export function findUndeclaredImports(project: SandboxProject): string[] {
   const missing = new Set<string>();
   for (const file of project.files) {
     if (file.content.startsWith("data:") || !/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name)) continue;
-    for (const match of file.content.matchAll(/(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g)) {
-      const pkg = normalizePackageName(match[1]!);
+    for (const spec of extractModuleSpecifiers(file.name, file.content)) {
+      const pkg = normalizePackageName(spec);
       if (pkg && !declared.has(pkg)) missing.add(pkg);
     }
   }
@@ -83,8 +111,7 @@ export function findUnsupportedNodeImports(project: SandboxProject): { file: str
   const findings: { file: string; module: string }[] = [];
   for (const file of project.files) {
     if (file.content.startsWith("data:") || !/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name)) continue;
-    for (const match of file.content.matchAll(/(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g)) {
-      const spec = match[1]!;
+    for (const spec of extractModuleSpecifiers(file.name, file.content)) {
       const bare = spec.startsWith("node:") ? spec.slice(5) : spec;
       if (spec.startsWith("node:") || NODE_BUILTINS.has(bare)) {
         findings.push({ file: file.name, module: spec });
