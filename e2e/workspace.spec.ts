@@ -294,3 +294,40 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await section.getByRole("button", { name: "Delete" }).first().click();
   await expect(section.locator("article")).toHaveCount(1);
 });
+
+test("custom JSX pragma (h) and interactive state render in preview", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("region", { name: "Playground settings" });
+  await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  const editors = page.locator(".cs-playground-editor .cm-content");
+  await editors.nth(0).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText('<div id="root"></div>');
+  await editors.nth(2).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText([
+    'function h(tag, props, ...children) {',
+    '  const el = document.createElement(tag);',
+    '  for (const [k, v] of Object.entries(props || {})) {',
+    '    if (k.startsWith("on")) el.addEventListener(k.slice(2).toLowerCase(), v);',
+    '    else el.setAttribute(k, v);',
+    '  }',
+    '  for (const c of children.flat()) el.append(c);',
+    '  return el;',
+    '}',
+    'let count = 0;',
+    'const render = () => {',
+    '  const root = document.querySelector("#root");',
+    '  root.replaceChildren(<button id="inc" onClick={() => { count++; render(); }}>Count: {String(count)}</button>);',
+    '};',
+    'render();',
+  ].join("\n"));
+
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.locator("#inc")).toHaveText("Count: 0", { timeout: 15_000 });
+  await preview.locator("#inc").click();
+  await expect(preview.locator("#inc")).toHaveText("Count: 1");
+});
