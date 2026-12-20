@@ -177,8 +177,8 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
             view.dispatch({ effects: setSignatureTip.of(tip) });
           }).catch(() => undefined); }, 180);
         })] : []),
-        syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true }), language,
-        indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of(editorTheme === "light" ? lightTheme : darkTheme),
+        language,
+        indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
         EditorView.domEventHandlers({ click: (event, view) => {
           if (!event.metaKey && !event.ctrlKey) return false;
@@ -286,15 +286,15 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   }, [wordWrap, wrapCompartment]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: themeCompartment.reconfigure(editorTheme === "light" ? lightTheme : darkTheme) });
+    viewRef.current?.dispatch({ effects: themeCompartment.reconfigure([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]) });
   }, [editorTheme, themeCompartment]);
 
   useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))) }); }, [indentSize, indentStyle, indentCompartment]);
   useEffect(() => { viewRef.current?.dom.style.setProperty("--cm-code-font-size", `${fontSize}px`); }, [fontSize]);
   return <div className="cp-codemirror-shell">
-    <button type="button" className="cp-editor-tab-mode" aria-pressed={tabFocus} title="Toggle Tab between indentation and moving focus. Escape enables focus navigation." onClick={() => {
-      const next = !tabFocus; viewRef.current?.setTabFocusMode(next); setTabFocus(next);
-    }}>Tab: {tabFocus ? "Move focus" : "Indent"}</button>
+    {tabFocus && <button type="button" className="cp-editor-tab-mode" aria-pressed={tabFocus} title="Tab is moving focus. Click or press Escape to return to indentation." onClick={() => {
+      viewRef.current?.setTabFocusMode(false); setTabFocus(false);
+    }}>Tab: Move focus</button>}
     <div className="cp-codemirror" ref={hostRef} style={{ fontSize }} />
   </div>;
 }

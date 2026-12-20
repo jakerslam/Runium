@@ -17,8 +17,10 @@
 .cs-layout-right .cs-playground-results{grid-column:1;grid-row:1}
 .cs-layout-preview,.cs-layout-editors{grid-template:1fr / 1fr}
 .cs-playground-editors{display:flex;min-width:0;min-height:0;overflow:auto;gap:1px;background:var(--rn-border,#2a313c)}
-.cs-editor-divider{flex:0 0 3px;background:var(--rn-border,#2a313c);cursor:col-resize;touch-action:none;transition:background .12s ease}
+.cs-editor-divider{position:relative;flex:0 0 3px;background:var(--rn-border,#2a313c);cursor:col-resize;touch-action:none;transition:background .12s ease;z-index:2}
+.cs-editor-divider::after{content:"";position:absolute;inset:0 -4px;cursor:col-resize}
 .cs-layout-left .cs-editor-divider,.cs-layout-right .cs-editor-divider{cursor:row-resize}
+.cs-layout-left .cs-editor-divider::after,.cs-layout-right .cs-editor-divider::after{inset:-4px 0;cursor:row-resize}
 .cs-editor-divider:focus-visible,.cs-editor-divider:hover{background:var(--rn-accent,#3b82f6);outline:none}
 .cs-layout-left .cs-playground-editors,.cs-layout-right .cs-playground-editors{flex-direction:column}
 .cs-playground-editor{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--rn-editor-bg,#0d1117)}
@@ -29,9 +31,11 @@
 .cs-playground-editor-body .cm-editor{height:100%}
 .cs-simple-file-picker{width:100%;min-width:0;flex:0 0 auto;background:#252830;color:#d5d8de;border:0;border-bottom:1px solid #363a43;padding:4px 8px;font-family:inherit;font-size:12px}
 .cs-simple-file-picker:focus-visible{outline:2px solid #6299ec;outline-offset:-2px}
-.cs-playground-resizer{background:var(--rn-border,#2a313c);touch-action:none;cursor:col-resize;transition:background .12s ease}
+.cs-playground-resizer{position:relative;background:var(--rn-border,#2a313c);touch-action:none;cursor:col-resize;transition:background .12s ease;z-index:2}
+.cs-playground-resizer::after{content:"";position:absolute;inset:0 -4px;cursor:col-resize}
 .cs-playground-resizer:hover,.cs-playground-resizer:focus-visible{background:var(--rn-accent,#3b82f6);outline:none}
 .cs-layout-top .cs-playground-resizer{cursor:row-resize}
+.cs-layout-top .cs-playground-resizer::after{inset:-4px 0;cursor:row-resize}
 .cs-playground-results,.cs-playground-preview{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .cs-playground-preview{flex:1}
 .cs-playground-preview .cp-dock-panel{height:100%;min-height:0}
