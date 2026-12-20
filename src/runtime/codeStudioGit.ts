@@ -115,8 +115,12 @@ export async function openStudioGit(project: SandboxProject) {
       const commits = branch && typeof url === "string"
         ? await git.log({ fs, dir, ref: branch }).catch(() => []) : [];
       const remote = branch ? await git.resolveRef({ fs, dir, ref: "refs/remotes/origin/" + branch }).catch(() => null) : null;
-      const index = remote ? commits.findIndex(c => c.oid === remote) : -1;
-      return { branch: typeof branch === "string" ? branch : "", url: typeof url === "string" ? url : "", remote, ahead: index >= 0 ? index : null };
+      const remoteCommits = remote ? await git.log({ fs, dir, ref: remote }).catch(() => []) : [];
+      const headIds = new Set(commits.map(c => c.oid));
+      const remoteIds = new Set(remoteCommits.map(c => c.oid));
+      return { branch: typeof branch === "string" ? branch : "", url: typeof url === "string" ? url : "", remote,
+        ahead: remote ? commits.filter(c => !remoteIds.has(c.oid)).length : null,
+        behind: remote ? remoteCommits.filter(c => !headIds.has(c.oid)).length : null };
     },
     fetchGitHub: async (token: string, signal?: AbortSignal) => {
       const url = await git.getConfig({ fs, dir, path: "remote.origin.url" });
@@ -145,7 +149,7 @@ export async function openStudioGit(project: SandboxProject) {
       if (!result.ok) throw new Error("Push rejected by GitHub.");
       const remote = await git.getRemoteInfo({ url, http, onAuth: auth });
       const expected = await git.resolveRef({ fs, dir, ref: branch });
-      if (remote.refs?.heads?.[branch] !== expected) throw new Error("Push could not be verified. Fetch before retrying.");
+      if (remote.heads?.[branch] !== expected) throw new Error("Push could not be verified. Fetch before retrying.");
       return expected;
     },
     clonePublic: async (input: string) => {

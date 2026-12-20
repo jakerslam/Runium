@@ -79,7 +79,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           const status = await repo.remoteStatus(); setRemoteStatus(status);
           setNotice(status.url ? status.url : "No GitHub origin. Legacy source imports must be cloned into a new project.");
         })}>Inspect origin</button>
-        {Boolean(remoteStatus?.url) && remoteStatus && <p>{remoteStatus.branch} · {remoteStatus.url} · ahead {remoteStatus.ahead ?? "unknown"}</p>}
+        {Boolean(remoteStatus?.url) && remoteStatus && <p>{remoteStatus.branch} · {remoteStatus.url} · ahead {remoteStatus.ahead ?? "unknown"} · behind {remoteStatus.behind ?? "unknown"}</p>}
         <button disabled={busy} onClick={() => void action(async () => {
           await repo.fetchGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
         })}>Fetch GitHub</button>

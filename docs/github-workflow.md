@@ -9,3 +9,5 @@ Legacy REST source imports have no Git history: clone into a new project and man
 Live GitHub push verification requires an explicitly authorized disposable repository and token. No such credentials are bundled. Do not use production branches for destructive testing.
 
 The clone dialog optionally requests full history, branches and tags, still subject to transport limits. Fetch origin, then preview its merge to inspect conflicts and resolve individual text files using the existing merge editor. Merge requires a clean committed worktree and author identity. Delete-branch support refuses unmerged branches. Storage estimates cover the entire browser origin, not just Git.
+
+A disposable local bare-remote regression verifies real Git commit ancestry, push SHA, fetch and fast-forward with isomorphic-git and native Git. This does not verify the deployed Vercel transport or GitHub authorization. Ahead/behind counts are computed from locally available history; shallow clones may undercount until full history is fetched.
