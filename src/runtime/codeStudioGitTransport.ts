@@ -9,6 +9,40 @@ export function publicGitUrl(input: string): string {
   return url.href;
 }
 
+export function githubGitHttp(repository: string, signal?: AbortSignal) {
+  const base = publicGitUrl(repository).replace(/\/$/, "");
+  const match = /^https:\/\/github\.com\/([a-z0-9_-]+\/[a-z0-9_.-]+)\.git$/i.exec(base);
+  if (!match || match[1]!.includes("..")) throw new Error("Only GitHub repositories are supported by this transport.");
+  return { request: async ({ url, method, headers, body }: GitHttpRequest): Promise<GitHttpResponse> => {
+    if (!url.startsWith(base + "/")) throw new Error("Git destination outside selected repository.");
+    const suffix = url.slice(base.length + 1);
+    const [op, query] = suffix.split("?");
+    if (!["info/refs", "git-upload-pack", "git-receive-pack"].includes(op!)) throw new Error("Unsupported Git operation.");
+    const service = new URLSearchParams(query).get("service");
+    const params = new URLSearchParams({ repo: match[1]!, op: op! });
+    if (service) params.set("service", service);
+    const chunks: Uint8Array[] = []; let size = 0;
+    if (body) for await (const chunk of body) {
+      size += chunk.length; if (size > 25 * 1024 * 1024) throw new Error("Git upload exceeds 25 MiB.");
+      chunks.push(chunk);
+    }
+    const response = await fetch("/api/git?" + params, { method, headers, redirect: "error", credentials: "omit",
+      body: chunks.length ? new Blob(chunks as BlobPart[]) : undefined,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000) });
+    async function* stream() {
+      const reader = response.body?.getReader(); if (!reader) return;
+      let bytes = 0;
+      try { for (;;) {
+        const part = await reader.read(); if (part.done) break;
+        bytes += part.value.length; if (bytes > 25 * 1024 * 1024) throw new Error("Git download exceeds 25 MiB.");
+        yield part.value;
+      } } finally { await reader.cancel().catch(() => undefined); }
+    }
+    return { url, method, statusCode: response.status, statusMessage: response.statusText,
+      headers: Object.fromEntries(response.headers.entries()), body: stream() };
+  } };
+}
+
 /** Direct CORS transport only. Never forward credentials or follow redirects. */
 export function boundedGitHttp(repository: string, signal?: AbortSignal) {
   const base = publicGitUrl(repository).replace(/\/$/, "");

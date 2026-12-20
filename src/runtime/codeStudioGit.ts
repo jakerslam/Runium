@@ -3,7 +3,7 @@ import { projectPath } from "./codeStudioFilesystem";
 import { strToU8, zipSync } from "fflate";
 import { readCodeArchive } from "../components/Utilities/codeStudioArchive";
 import { isStudioTextFile, studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType } from "./codeStudioFileContent";
-import { boundedGitHttp, publicGitUrl } from "./codeStudioGitTransport";
+import { boundedGitHttp, publicGitUrl, githubGitHttp } from "./codeStudioGitTransport";
 
 export type StudioMergeConflict = { path: string; base: string; ours: string; theirs: string };
 export type StudioMergeResolution = { path: string; content: string };
@@ -83,6 +83,64 @@ export async function openStudioGit(project: SandboxProject) {
   };
   return {
     isRepository: () => exists(dir + "/.git/HEAD"),
+    cloneGitHub: async (input: string, ref: string | undefined, token: string, signal?: AbortSignal) => {
+      const { githubRepository } = await import("./codeStudioGitHub");
+      const url = "https://github.com/" + githubRepository(input) + ".git";
+      if (await exists(dir + "/.git")) throw new Error("Clone requires a new project.");
+      try {
+        await git.clone({ fs, dir, url, ref: ref || undefined, http: githubGitHttp(url, signal),
+          singleBranch: true, depth: 1, noTags: true,
+          onAuth: () => token ? { username: "x-access-token", password: token } : { cancel: true } });
+      } catch (error) {
+        const remove = async (path: string): Promise<void> => {
+          const stat = await p.stat(path);
+          if (!stat.isDirectory()) { await p.unlink(path); return; }
+          for (const name of await p.readdir(path)) await remove(path + "/" + name);
+          await p.rmdir(path);
+        };
+        if (await exists(dir)) for (const name of await p.readdir(dir)) await remove(dir + "/" + name);
+        throw error;
+      }
+    },
+    remoteStatus: async () => {
+      const branch = await git.currentBranch({ fs, dir, fullname: false });
+      const url = await git.getConfig({ fs, dir, path: "remote.origin.url" });
+      const commits = branch && typeof url === "string"
+        ? await git.log({ fs, dir, ref: branch }).catch(() => []) : [];
+      const remote = branch ? await git.resolveRef({ fs, dir, ref: "refs/remotes/origin/" + branch }).catch(() => null) : null;
+      const index = remote ? commits.findIndex(c => c.oid === remote) : -1;
+      return { branch: typeof branch === "string" ? branch : "", url: typeof url === "string" ? url : "", remote, ahead: index >= 0 ? index : null };
+    },
+    fetchGitHub: async (token: string, signal?: AbortSignal) => {
+      const url = await git.getConfig({ fs, dir, path: "remote.origin.url" });
+      if (typeof url !== "string") throw new Error("No origin configured.");
+      return git.fetch({ fs, dir, url, remote: "origin", http: githubGitHttp(url, signal), tags: false,
+        onAuth: () => token ? { username: "x-access-token", password: token } : { cancel: true } });
+    },
+    pullGitHub: async (currentProject: SandboxProject) => {
+      await sync(currentProject);
+      const matrix = await git.statusMatrix({ fs, dir });
+      if (matrix.some(([, h, w, s]) => h !== 1 || w !== 1 || s !== 1)) throw new Error("Commit changes before pulling.");
+      const branch = await git.currentBranch({ fs, dir, fullname: false });
+      if (!branch) throw new Error("Select a branch first.");
+      const result = await git.merge({ fs, dir, ours: branch, theirs: "refs/remotes/origin/" + branch, fastForwardOnly: true, abortOnConflict: true });
+      await materializeMerge(branch);
+      return result;
+    },
+    pushGitHub: async (token: string, signal?: AbortSignal) => {
+      if (!token) throw new Error("Connect with a GitHub token before pushing.");
+      const url = await git.getConfig({ fs, dir, path: "remote.origin.url" });
+      const branch = await git.currentBranch({ fs, dir, fullname: false });
+      if (typeof url !== "string" || !branch) throw new Error("Origin and branch are required.");
+      const http = githubGitHttp(url, signal);
+      const auth = () => ({ username: "x-access-token", password: token });
+      const result = await git.push({ fs, dir, remote: "origin", ref: branch, http, onAuth: auth, force: false });
+      if (!result.ok) throw new Error("Push rejected by GitHub.");
+      const remote = await git.getRemoteInfo({ url, http, onAuth: auth });
+      const expected = await git.resolveRef({ fs, dir, ref: branch });
+      if (remote.refs?.heads?.[branch] !== expected) throw new Error("Push could not be verified. Fetch before retrying.");
+      return expected;
+    },
     clonePublic: async (input: string) => {
       const url = publicGitUrl(input);
       if (await exists(dir + "/.git")) throw new Error("Clone requires a fresh project.");

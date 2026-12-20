@@ -13,7 +13,8 @@ type Layout = "top" | "left" | "stacked" | "preview" | "editors";
 const layouts: [Layout, string][] = [["top", "Classic"], ["left", "Side by side"], ["stacked", "Stacked"], ["editors", "Editor only"], ["preview", "Preview only"]];
 const storageKey = "lycium.code-studio.playground.layout.v1";
 
-export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false }: {
+export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false, openGit }: {
+  openGit?: () => void;
   project: SandboxProject;
   resourceStates: Record<string,string>;
   locked?: boolean;
@@ -105,6 +106,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       <label>Layout <select aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-expanded={settings}><Settings size={14} /> Settings</button>}
+      {!locked && openGit && <button type="button" onClick={openGit}>Git</button>}
       <button type="button" onClick={fullscreen} title="Fullscreen preview" aria-label="Fullscreen preview"><Maximize2 size={14} /></button>
     </header>
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
