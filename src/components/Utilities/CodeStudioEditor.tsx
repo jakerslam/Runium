@@ -7,7 +7,8 @@ import { css } from "@codemirror/lang-css";
 import { html, autoCloseTags } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { markdown } from "@codemirror/lang-markdown";
-import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, indentUnit, StreamLanguage, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, HighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { tags } from "@lezer/highlight";
 import { pug } from "@codemirror/legacy-modes/mode/pug";
 import { stylus } from "@codemirror/legacy-modes/mode/stylus";
 import { lintGutter, linter } from "@codemirror/lint";
@@ -54,6 +55,17 @@ const signatureTip = StateField.define<Tooltip | null>({
   },
   provide: field => showTooltip.from(field),
 });
+
+const darkHighlightStyle = HighlightStyle.define([
+  { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword, tags.modifier], color: "#ff7b72" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#a5d6ff" },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "#f2cc60" },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#8b949e", fontStyle: "italic" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#d2a8ff" },
+  { tag: [tags.tagName, tags.typeName, tags.className], color: "#7ee787" },
+  { tag: [tags.attributeName, tags.propertyName, tags.variableName], color: "#79c0ff" },
+  { tag: [tags.operator, tags.punctuation], color: "#e6edf3" },
+]);
 
 const darkTheme = EditorView.theme({
   ".cm-studio-signature": { padding: "6px 10px", fontFamily: "ui-monospace, monospace", whiteSpace: "pre-wrap" },
@@ -165,7 +177,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
             view.dispatch({ effects: setSignatureTip.of(tip) });
           }).catch(() => undefined); }, 180);
         })] : []),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }), language,
+        syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true }), language,
         indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of(editorTheme === "light" ? lightTheme : darkTheme),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
         EditorView.domEventHandlers({ click: (event, view) => {
