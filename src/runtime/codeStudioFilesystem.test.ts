@@ -111,4 +111,43 @@ describe("project filesystem", () => {
     expect(() => removeProjectPath(removed, "assets", true)).toThrow();
     expect(() => removeProjectPath(project, "/", true)).toThrow();
   });
+  it("synchronizes per-file Blocks configuration across move, copy, delete, and folder operations", () => {
+    const withBlocks = {
+      ...project,
+      playground: {
+        html: "html" as const,
+        css: "css" as const,
+        javascript: "javascript" as const,
+        title: "",
+        language: "en",
+        htmlClass: "",
+        bodyClass: "",
+        head: "",
+        viewport: true,
+        resources: [],
+        filePlugins: {
+          "src/main.ts": {
+            babel: [{ id: "b1", pluginId: "babel/proposal-pipeline-operator" as const, enabled: true, options: { proposal: "hack", topicToken: "%" } }],
+            postcss: [],
+          },
+        },
+      },
+    };
+    const copied = transferProjectPath(withBlocks, "src/main.ts", "src/main-copy.ts", "copy");
+    expect(copied.playground?.filePlugins?.["src/main.ts"]?.babel).toHaveLength(1);
+    expect(copied.playground?.filePlugins?.["src/main-copy.ts"]?.babel).toHaveLength(1);
+    expect(copied.playground?.filePlugins?.["src/main-copy.ts"]).not.toBe(copied.playground?.filePlugins?.["src/main.ts"]);
+
+    const movedFolder = transferProjectPath(copied, "src", "app", "move");
+    expect(movedFolder.playground?.filePlugins?.["src/main.ts"]).toBeUndefined();
+    expect(movedFolder.playground?.filePlugins?.["app/main.ts"]?.babel).toHaveLength(1);
+    expect(movedFolder.playground?.filePlugins?.["app/main-copy.ts"]?.babel).toHaveLength(1);
+
+    const deleted = removeProjectPath(movedFolder, "app/main-copy.ts");
+    expect(deleted.playground?.filePlugins?.["app/main-copy.ts"]).toBeUndefined();
+    expect(deleted.playground?.filePlugins?.["app/main.ts"]?.babel).toHaveLength(1);
+
+    const deletedFolder = removeProjectPath(deleted, "app", true);
+    expect(deletedFolder.playground?.filePlugins?.["app/main.ts"]).toBeUndefined();
+  });
 });
