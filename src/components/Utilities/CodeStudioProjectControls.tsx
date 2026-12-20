@@ -1,4 +1,6 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
+import { publishProjectToGitHubPages, type PublishResult } from "../../runtime/codeStudioPublish";
+import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 "use client";
 import React from "react";
 import { AlignLeft, Bug, Command, History, Monitor, MoreHorizontal, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
@@ -55,6 +57,14 @@ export function CodeStudioProjectControls(props: Props) {
     formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
     setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff } = props;
+  const [showPublish, setShowPublish] = React.useState(false);
+  const [pubRepo, setPubRepo] = React.useState("");
+  const [pubBranch, setPubBranch] = React.useState("gh-pages");
+  const [pubToken, setPubToken] = React.useState("");
+  const [pubConfirm, setPubConfirm] = React.useState(false);
+  const [pubBusy, setPubBusy] = React.useState(false);
+  const [pubError, setPubError] = React.useState("");
+  const [pubResult, setPubResult] = React.useState<PublishResult | null>(null);
   return <>
       <div className={`cp-toolbar ${playgroundMode ? "cp-playground-toolbar" : ""}`}>
         <div className="cp-toolbar-group">
@@ -110,6 +120,7 @@ export function CodeStudioProjectControls(props: Props) {
               .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
               .catch(error => window.alert(error instanceof Error ? error.message : "Export failed."));
           }}>Export build</button>
+          <button type="button" onClick={() => setShowPublish(v => !v)} className={`cp-btn ${showPublish ? "is-active" : ""}`}>Publish</button>
           <button type="button" onClick={async () => { try { const enc = encodeStudioShare({ version: 1, project: activeProject }); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
@@ -120,6 +131,38 @@ export function CodeStudioProjectControls(props: Props) {
         </div>
       </div>
 
+      {showPublish && (
+        <section className="cp-menu-popover" aria-label="Publish to GitHub Pages" style={{ padding: "12px", display: "grid", gap: "8px", maxWidth: "360px" }}>
+          <strong>Publish to GitHub Pages</strong>
+          <small>Publishes compiled static HTML artifacts atomically. Credentials are kept in memory only.</small>
+          <label>Repository (owner/repo) <input aria-label="GitHub repository (owner/repo)" placeholder="owner/repo" value={pubRepo} onChange={e => setPubRepo(e.target.value)} /></label>
+          <label>Publishing branch <input aria-label="Publishing branch" value={pubBranch} onChange={e => setPubBranch(e.target.value)} /></label>
+          <label>GitHub token <input type="password" aria-label="GitHub token" placeholder="ghp_..." value={pubToken} onChange={e => setPubToken(e.target.value)} /></label>
+          <label><input type="checkbox" checked={pubConfirm} onChange={e => setPubConfirm(e.target.checked)} /> Confirm public GitHub Pages deployment</label>
+          {pubError && <p role="alert" style={{ color: "#ffd6d6", margin: 0 }}>{pubError}</p>}
+          {pubResult && (
+            <p role="status" style={{ margin: 0 }}>
+              Published <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)})
+            </p>
+          )}
+          <div style={{ display: "flex", gap: "6px" }}>
+            <button type="button" className="cp-btn cp-btn-primary" disabled={pubBusy || !pubConfirm} onClick={async () => {
+              const [owner = "", repo = ""] = pubRepo.trim().split("/");
+              setPubBusy(true); setPubError(""); setPubResult(null);
+              try {
+                const res = await publishProjectToGitHubPages(activeProject, { owner, repo, branch: pubBranch, token: pubToken });
+                setPubResult(res);
+              } catch (err) {
+                setPubError(err instanceof Error ? err.message : "Publish failed.");
+              } finally {
+                setPubBusy(false);
+              }
+            }}>{pubBusy ? "Publishing…" : "Publish site"}</button>
+            <button type="button" className="cp-btn" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); }}>Save as template</button>
+            <button type="button" className="cp-btn" onClick={() => setShowPublish(false)}>Close</button>
+          </div>
+        </section>
+      )}
       {showProjectMenu && (
         <div className="cp-toolbar" style={{ background: "#121212", padding: "6px 12px" }}>
           <div className="cp-toolbar-group">
