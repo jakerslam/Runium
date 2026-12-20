@@ -47,15 +47,19 @@ export async function publishProjectToGitHubPages(
   if (!target.allowSourceBranch && ["main", "master"].includes(branch.toLowerCase())) {
     throw new Error(`Refusing to publish directly to source branch "${branch}". Use a dedicated publishing branch like "gh-pages".`);
   }
-  const pages = await buildPlaygroundPages(project, signal);
-  if (!pages.length) throw new Error("Build produced no HTML pages to publish.");
-
   const headers = {
     Authorization: `Bearer ${target.token}`,
     Accept: "application/vnd.github+json",
     "Content-Type": "application/json",
   };
   const apiBase = `https://api.github.com/repos/${target.owner}/${target.repo}`;
+  const repoResponse = await fetch(apiBase, { headers, signal });
+  if (!repoResponse.ok) throw new Error("Cannot verify repository permissions or default branch.");
+  const repository = await repoResponse.json() as { default_branch?: string; permissions?: { push?: boolean } };
+  if (!repository.default_branch || repository.permissions?.push !== true) throw new Error("Repository push permission and default branch are required.");
+  if (branch === repository.default_branch) throw new Error("Refusing to publish to the repository default branch.");
+  const pages = await buildPlaygroundPages(project, signal);
+  if (!pages.length) throw new Error("Build produced no HTML pages to publish.");
 
   // 1. Check existing branch ref
   const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(branch)}`, { headers, signal });
@@ -65,11 +69,34 @@ export async function publishProjectToGitHubPages(
   if (refRes.status === 429) {
     throw new Error("GitHub API rate limit reached. Try again shortly.");
   }
+  if (!refRes.ok && refRes.status !== 404) throw new Error("Cannot verify publishing branch.");
   const parentSha = refRes.ok ? ((await refRes.json()) as { object?: { sha?: string } }).object?.sha : undefined;
-  if (parentSha && !target.allowReplaceUnrelated) {
+  if (refRes.ok && !parentSha) throw new Error("Invalid publishing branch response.");
+  let previousPaths: string[] = [];
+  let baseTree: string | undefined;
+  if (parentSha) {
+    const commitResponse = await fetch(`${apiBase}/git/commits/${encodeURIComponent(parentSha)}`, { headers, signal });
+    if (!commitResponse.ok) throw new Error("Cannot verify existing deployment tree.");
+    baseTree = ((await commitResponse.json()) as { tree?: { sha?: string } }).tree?.sha;
+    if (!baseTree) throw new Error("Invalid existing deployment tree.");
     const manifestCheck = await fetch(`${apiBase}/contents/.runium-publish.json?ref=${encodeURIComponent(branch)}`, { headers, signal });
-    if (manifestCheck.status === 404) {
-      throw new Error(`Branch "${branch}" already exists and is not managed by Runium. Confirm replacement or choose a dedicated publishing branch.`);
+    if (!manifestCheck.ok) throw new Error("Existing branch is not verifiably managed by Runium.");
+    const envelope = await manifestCheck.json() as { content?: string; encoding?: string };
+    if (envelope.encoding !== "base64" || !envelope.content) throw new Error("Invalid deployment manifest.");
+    let manifest: { managedBy?: string; projectName?: string; pages?: unknown };
+    try { manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(envelope.content.replace(/\s/g, "")), c => c.charCodeAt(0)))); }
+    catch { throw new Error("Invalid deployment manifest."); }
+    if (manifest.managedBy !== "runium" || manifest.projectName !== project.name || !Array.isArray(manifest.pages) ||
+      manifest.pages.some(p => typeof p !== "string" || !/^[a-zA-Z0-9_./-]+$/.test(p) || p.startsWith("/") || p.split("/").includes("..") || p === ".runium-publish.json"))
+      throw new Error("Deployment manifest does not belong to this project.");
+    previousPaths = manifest.pages as string[];
+    const treeResponse = await fetch(`${apiBase}/git/trees/${encodeURIComponent(baseTree)}?recursive=1`, { headers, signal });
+    if (!treeResponse.ok) throw new Error("Cannot inspect existing repository files.");
+    const tree = await treeResponse.json() as { truncated?: boolean; tree?: { path: string; type: string }[] };
+    if (tree.truncated || !Array.isArray(tree.tree)) throw new Error("Incomplete repository tree; refusing to publish.");
+    const intended = new Set(pages.map(p => p.name));
+    if (tree.tree.some(item => item.type === "blob" && intended.has(item.path) && !previousPaths.includes(item.path))) {
+      throw new Error("A build output conflicts with an unrelated repository file.");
     }
   }
 
@@ -109,7 +136,9 @@ export async function publishProjectToGitHubPages(
     method: "POST",
     headers,
     signal,
-    body: JSON.stringify({ tree: treeItems }),
+    body: JSON.stringify({ ...(baseTree ? { base_tree: baseTree } : {}), tree: [
+      ...treeItems, ...previousPaths.filter(path => !treeItems.some(item => item.path === path)).map(path => ({ path, mode: "100644", type: "blob", sha: null })),
+    ] }),
   });
   if (!treeRes.ok) throw new Error(`Failed to create deployment tree (${treeRes.status}).`);
   const tree = (await treeRes.json()) as { sha: string };

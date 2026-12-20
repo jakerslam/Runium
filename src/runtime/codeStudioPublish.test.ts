@@ -3,6 +3,15 @@ import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { publishProjectToGitHubPages } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
+  it("rejects the actual default branch even when named differently", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ default_branch: "trunk", permissions: { push: true } }));
+    try {
+      await expect(publishProjectToGitHubPages(makeProject("Site", "blank"), {
+        owner: "alice", repo: "site", branch: "trunk", token: "test",
+      })).rejects.toThrow("default branch");
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally { spy.mockRestore(); }
+  });
   it("validates repository and token inputs", async () => {
     const project = makeProject("Site", "blank");
     await expect(
@@ -22,6 +31,7 @@ describe("GitHub Pages atomic static publishing", () => {
       { id: "h", name: "index.html", lang: "html", content: "<h1>Published</h1>" },
     ];
     const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ default_branch: "main", permissions: { push: true } }))
       .mockResolvedValueOnce(new Response("", { status: 404 })) // ref check
       .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "blob1" }), { status: 201 })) // page blob
       .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "blob2" }), { status: 201 })) // manifest blob

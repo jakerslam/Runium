@@ -144,8 +144,8 @@ export const PRESETS: Record<string, { label: string; description?: string; html
     packages: ["preact@10.27.2"], entryFile: "src/main.js",
     files: [
       { id: "html", name: "index.html", lang: "html", content: '<div id="app"></div>' },
-      { id: "main", name: "src/main.js", lang: "js", content: 'import { h, render } from "preact";\nimport Counter from "./Counter.js";\nrender(h(Counter, {}), document.getElementById("app"));' },
-      { id: "counter", name: "src/Counter.js", lang: "js", content: 'import { h } from "preact";\nimport { useState } from "preact/hooks";\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return h("button", { onClick: () => setCount(count + 1), style: "padding: 12px; font: 18px system-ui" }, "Count: " + count);\n}' },
+      { id: "main", name: "src/main.tsx", lang: "js", content: '/** @jsxImportSource preact */\nimport { render } from "preact";\nimport Counter from "./Counter";\nrender(<Counter />, document.getElementById("app")!);' },
+      { id: "counter", name: "src/Counter.tsx", lang: "js", content: '/** @jsxImportSource preact */\nimport { useState } from "preact/hooks";\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => setCount(c => c + 1)}>Count: {count}</button>;\n}' },
     ],
   },
   litCounter: {

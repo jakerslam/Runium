@@ -12,6 +12,10 @@ import { resolveStudioModuleAssets } from "../../runtime/codeStudioModuleAssets"
 type EsbuildBrowser = typeof import("esbuild-wasm");
 export type StudioBuildGraph = { inputs: { path: string; bytes: number; imports: { path: string; external: boolean; kind: string }[] }[]; outputs: { path: string; bytes: number }[] };
 export type StudioBuildManifest = {
+  buildId: string;
+  sourceId: string;
+  elapsedMs: number;
+  executed: { processor: string; order: number; durationMs: number }[];
   sources: string[];
   artifacts: { path: string; kind: string; bytes: number }[];
   plan: ReturnType<typeof createBuildPlan>["nodes"];
@@ -133,6 +137,10 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
 }
 
 async function compileProjectUncached(project: SandboxProject, explicitEntry?: string, signal?: AbortSignal): Promise<StudioCompiledProject> {
+  const started = performance.now();
+  const sourceBytes = new TextEncoder().encode(JSON.stringify(project));
+  const digest = await crypto.subtle.digest("SHA-256", sourceBytes);
+  const sourceId = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
   signal?.throwIfAborted();
   const sourceFiles = project.files.filter((file) => {
     const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
@@ -211,6 +219,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   });
   const esbuild = await loadEsbuild();
   signal?.throwIfAborted();
+  const buildStarted = performance.now();
   const importedCss = new Set<string>();
   const consumedBlocks = new Set<string>();
   const componentStyles = new Map<string, string>();
@@ -421,6 +430,8 @@ export default href;`, loader: "js"
     }
   }
   const buildManifest: StudioBuildManifest = {
+    buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,
+    executed: [{ processor: "esbuild", order: 1, durationMs: performance.now() - buildStarted }],
     sources: vfs.listSources(),
     artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
     plan: plan.nodes,

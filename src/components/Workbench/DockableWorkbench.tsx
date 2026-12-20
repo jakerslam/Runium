@@ -148,6 +148,18 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     }
     const visiblePanelIds = new Set(preset.placements.map((placement) => placement.id));
     api.panels.filter((panel) => !visiblePanelIds.has(panel.id)).forEach((panel) => panel.api.close());
+    if (preset.id === "default-development") {
+      // Size only on explicit preset application, never when restoring a saved layout.
+      const sizeDefault = () => {
+        const width = api.width;
+        const height = api.height;
+        if (width < 700 || height < 300) return;
+        api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
+        api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .35) });
+        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.round(height * .23) });
+      };
+      requestAnimationFrame(sizeDefault);
+    }
     api.panels.find((panel) => panel.id === preset.placements[0]?.id)?.api.setActive();
     setPresetId(preset.id);
     setLayoutMessage(`${preset.label} layout loaded`);
