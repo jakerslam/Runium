@@ -277,3 +277,20 @@ test("automatic per-file processor detection compiles mixed extensions without g
   await expect(frame.locator("h1")).toHaveCSS("color", "rgb(30, 60, 90)");
   await expect(frame.locator("h1")).toHaveAttribute("data-auto", "auto-ts");
 });
+
+test("custom templates persist, duplicate, and delete in the Project Library", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "Save as template" }).nth(1).click();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  const section = page.getByRole("region", { name: "Custom templates" });
+  await expect(section).toBeVisible();
+  await expect(section.locator("article")).toHaveCount(1);
+
+  await page.reload();
+  await expect(section.locator("article")).toHaveCount(1);
+  await section.getByRole("button", { name: "Duplicate" }).click();
+  await expect(section.locator("article")).toHaveCount(2);
+  await section.getByRole("button", { name: "Delete" }).first().click();
+  await expect(section.locator("article")).toHaveCount(1);
+});
