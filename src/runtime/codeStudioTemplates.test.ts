@@ -19,10 +19,10 @@ describe("custom project templates", () => {
       const source = makeProject("Starter", "blank");
       source.packages = ["preact@10.25.4"];
       source.files.push(
-        { id: "env", name: ".env.local", lang: "text", content: "TOKEN=private" },
-        { id: "example", name: ".env.example", lang: "text", content: "TOKEN=replace-me" },
-        { id: "npmrc", name: ".npmrc", lang: "text", content: "//registry.example/:_authToken=private" },
-        { id: "git", name: ".git/config", lang: "text", content: "credential.helper=private" },
+        { id: "env", name: ".env.local", lang: "js", content: "TOKEN=private" },
+        { id: "example", name: ".env.example", lang: "js", content: "TOKEN=replace-me" },
+        { id: "npmrc", name: ".npmrc", lang: "js", content: "//registry.example/:_authToken=private" },
+        { id: "git", name: ".git/config", lang: "js", content: "credential.helper=private" },
       );
       const tpl = createTemplateFromProject(source, "Preact Starter", "Minimal Preact template");
       expect(tpl.name).toBe("Preact Starter");
