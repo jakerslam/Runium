@@ -12,6 +12,8 @@ describe("Runium Compiler 2.0", () => {
     expect(getProcessor("proc/babel")?.executionEnv).toBe("web-worker");
     expect(findProcessorsByExtension("App.tsx").some(p => p.id === "proc/esbuild")).toBe(true);
     expect(findProcessorsByConfigFile("tsconfig.json").some(p => p.id === "proc/esbuild")).toBe(true);
+    expect(findProcessorsByExtension("index.njk").some(p => p.id === "proc/nunjucks")).toBe(true);
+    expect(findProcessorsByExtension("email.mjml").some(p => p.id === "proc/mjml")).toBe(true);
     expect(listProcessors("framework-compiler").map(p => p.id)).toEqual(["proc/vue", "proc/svelte"]);
   });
 
@@ -23,12 +25,16 @@ describe("Runium Compiler 2.0", () => {
       { id: "3", name: "styles.scss", lang: "css", content: "$c: red; body { color: $c; }" },
       { id: "4", name: "App.tsx", lang: "js", content: "export const App = () => <div/>;" },
       { id: "5", name: "tsconfig.json", lang: "js", content: "{}" },
+      { id: "6", name: "email.mjml", lang: "html", content: "<mjml/>" },
+      { id: "7", name: "page.njk", lang: "html", content: "<h1>{{ title }}</h1>" },
     ];
     const report = detectProjectProcessors(project);
     expect(report.configFiles).toContain("tsconfig.json");
     expect(report.activeProcessors).toContain("proc/markdown");
     expect(report.activeProcessors).toContain("proc/scss");
     expect(report.activeProcessors).toContain("proc/esbuild");
+    expect(report.activeProcessors).toContain("proc/mjml");
+    expect(report.activeProcessors).toContain("proc/nunjucks");
   });
 
   it("plans topological build order and detects circular dependencies", () => {
