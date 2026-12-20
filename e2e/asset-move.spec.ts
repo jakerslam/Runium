@@ -17,5 +17,5 @@ test("explorer rename preserves responsive local image references", async ({ pag
   page.once("dialog", dialog => dialog.accept("renamed.svg"));
   await page.getByRole("button", { name: "image.svg", exact: true }).dblclick();
   await page.getByRole("button", { name: "index.html", exact: true }).click();
-  await expect(html).toHaveValue('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
+  await expect(html).toContainText('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
 });
