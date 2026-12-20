@@ -6,7 +6,7 @@ function git(...args) {
   try { return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
   catch { return ""; }
 }
-const sha = process.env.GITHUB_SHA || git("rev-parse", "HEAD");
+const sha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || git("rev-parse", "HEAD");
 const run = process.env.RUNIUM_BUILD_NUMBER;
 if (run && !/^\d+$/.test(run)) throw new Error("Invalid build number.");
 const version = run ? `${base}-build.${run}` : `${base}-dev`;
