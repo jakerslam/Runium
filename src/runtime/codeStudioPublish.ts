@@ -42,7 +42,9 @@ function staticArtifacts(project: SandboxProject, pages: { name: string; html: s
     if (/\.html?$/i.test(file.name) && !file.content.startsWith("data:")) continue;
     const isPublic = file.name.startsWith("public/");
     const isAsset = file.content.startsWith("data:");
-    if (!isPublic && !isAsset && !/\.(?:txt|json|xml|webmanifest|svg)$/i.test(file.name)) continue;
+    // Source-side configuration and notes are not deployable assets. Plaintext
+    // static files must be deliberately placed in public/ before publication.
+    if (!isPublic && !isAsset) continue;
     const path = isPublic ? file.name.slice(7) : file.name;
     const encoded = file.content.match(/^data:[^;,]+;base64,([a-zA-Z0-9+/]*={0,2})$/s);
     if (isAsset && !encoded) throw new Error(`Unsupported asset encoding: ${file.name}`);

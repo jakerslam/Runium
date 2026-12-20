@@ -33,6 +33,33 @@ describe("GitHub Pages atomic static publishing", () => {
     } finally { spy.mockRestore(); }
   });
 
+  it("never uploads unrelated source configuration or notes", async () => {
+    const project = makeProject("Site", "blank");
+    project.files = [
+      { id: "page", name: "index.html", lang: "html", content: "<h1>Site</h1>" },
+      { id: "config", name: "config/private.json", lang: "js", content: '{"token":"not-for-publishing"}' },
+      { id: "notes", name: "notes.txt", lang: "js", content: "private draft" },
+      { id: "public", name: "public/robots.txt", lang: "js", content: "User-agent: *" },
+    ];
+    const requests: { url: string; body?: Record<string, unknown> }[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
+      if (url.endsWith("/site")) return Response.json({ default_branch: "main", permissions: { push: true } });
+      if (url.includes("/git/ref/heads/")) return new Response("", { status: 404 });
+      if (url.endsWith("/git/blobs")) return Response.json({ sha: `blob${requests.length}` });
+      if (url.endsWith("/git/trees")) return Response.json({ sha: "tree" });
+      if (url.endsWith("/git/commits")) return Response.json({ sha: "commit" });
+      return Response.json({ ref: "refs/heads/gh-pages" });
+    });
+    try {
+      await publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "test" });
+      const tree = requests.find(item => item.url.endsWith("/git/trees"))?.body?.tree as { path: string }[];
+      expect(tree.map(item => item.path)).toEqual(["index.html", "robots.txt", ".runium-publish.json"]);
+      expect(requests.filter(item => item.url.endsWith("/git/blobs"))).toHaveLength(3);
+    } finally { spy.mockRestore(); }
+  });
+
   it("rejects unsafe and colliding output before any Git writes", async () => {
     const project = makeProject("Site", "blank");
     project.files = [
