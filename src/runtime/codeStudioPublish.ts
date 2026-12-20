@@ -9,6 +9,8 @@ export interface PublishTarget {
   message?: string;
   allowSourceBranch?: boolean;
   allowReplaceUnrelated?: boolean;
+  /** Explicitly adopt an older Runium deployment that has no durable project ID. */
+  allowLegacyAdoption?: boolean;
 }
 
 export interface PublishResult {
@@ -74,6 +76,7 @@ export async function publishProjectToGitHubPages(
   if (refRes.ok && !parentSha) throw new Error("Invalid publishing branch response.");
   let previousPaths: string[] = [];
   let baseTree: string | undefined;
+  let deploymentId: string = crypto.randomUUID();
   if (parentSha) {
     const commitResponse = await fetch(`${apiBase}/git/commits/${encodeURIComponent(parentSha)}`, { headers, signal });
     if (!commitResponse.ok) throw new Error("Cannot verify existing deployment tree.");
@@ -83,20 +86,30 @@ export async function publishProjectToGitHubPages(
     if (!manifestCheck.ok) throw new Error("Existing branch is not verifiably managed by Runium.");
     const envelope = await manifestCheck.json() as { content?: string; encoding?: string };
     if (envelope.encoding !== "base64" || !envelope.content) throw new Error("Invalid deployment manifest.");
-    let manifest: { managedBy?: string; projectName?: string; pages?: unknown };
+    let manifest: { managedBy?: string; projectId?: string; deploymentId?: string; projectName?: string; pages?: unknown };
     try { manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(envelope.content.replace(/\s/g, "")), c => c.charCodeAt(0)))); }
     catch { throw new Error("Invalid deployment manifest."); }
-    if (manifest.managedBy !== "runium" || manifest.projectName !== project.name || !Array.isArray(manifest.pages) ||
+    if (manifest.managedBy !== "runium" || !Array.isArray(manifest.pages) ||
       manifest.pages.some(p => typeof p !== "string" || !/^[a-zA-Z0-9_./-]+$/.test(p) || p.startsWith("/") || p.split("/").includes("..") || p === ".runium-publish.json"))
-      throw new Error("Deployment manifest does not belong to this project.");
+      throw new Error("Invalid or untrusted deployment manifest.");
+    if (manifest.projectId) {
+      if (manifest.projectId !== project.id) throw new Error("Deployment belongs to a different Runium project.");
+    } else if (!target.allowLegacyAdoption || manifest.projectName !== project.name) {
+      throw new Error("Legacy deployment has no durable project identity. Explicitly authorize adoption, or publish to a new branch.");
+    }
+    if (manifest.deploymentId) deploymentId = manifest.deploymentId;
     previousPaths = manifest.pages as string[];
     const treeResponse = await fetch(`${apiBase}/git/trees/${encodeURIComponent(baseTree)}?recursive=1`, { headers, signal });
     if (!treeResponse.ok) throw new Error("Cannot inspect existing repository files.");
     const tree = await treeResponse.json() as { truncated?: boolean; tree?: { path: string; type: string }[] };
     if (tree.truncated || !Array.isArray(tree.tree)) throw new Error("Incomplete repository tree; refusing to publish.");
     const intended = new Set(pages.map(p => p.name));
-    if (tree.tree.some(item => item.type === "blob" && intended.has(item.path) && !previousPaths.includes(item.path))) {
-      throw new Error("A build output conflicts with an unrelated repository file.");
+    if (tree.tree.some(item => [...intended].some(path =>
+      (item.path === path && (!previousPaths.includes(path) || item.type !== "blob")) ||
+      (path.startsWith(item.path + "/") && item.type !== "tree") ||
+      item.path.startsWith(path + "/")
+    ))) {
+      throw new Error("A build output conflicts with an unrelated file, directory, or symlink.");
     }
   }
 
@@ -117,6 +130,8 @@ export async function publishProjectToGitHubPages(
 
   const manifestJson = JSON.stringify({
     managedBy: "runium",
+    projectId: project.id,
+    deploymentId,
     projectName: project.name,
     publishedAt: new Date().toISOString(),
     pages: pages.map(p => p.name.replace(/^\/+/, "")),

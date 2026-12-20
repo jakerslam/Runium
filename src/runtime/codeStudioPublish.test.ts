@@ -3,6 +3,36 @@ import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { publishProjectToGitHubPages } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
+  it("does not let a same-named but different project claim a managed branch", async () => {
+    const project = makeProject("Same Name", "blank");
+    project.files = [{ id: "html", name: "index.html", lang: "html", content: "<h1>Same Name</h1>" }];
+    const encoded = btoa(JSON.stringify({ managedBy: "runium", projectName: "Same Name", projectId: "other-project", pages: ["index.html"] }));
+    const spy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ default_branch: "main", permissions: { push: true } }))
+      .mockResolvedValueOnce(Response.json({ object: { sha: "parent" } }))
+      .mockResolvedValueOnce(Response.json({ tree: { sha: "tree" } }))
+      .mockResolvedValueOnce(Response.json({ encoding: "base64", content: encoded }));
+    try {
+      await expect(publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "test" }))
+        .rejects.toThrow(/different Runium project/);
+      expect(spy).toHaveBeenCalledTimes(4);
+    } finally { spy.mockRestore(); }
+  });
+  it("requires explicit authorization to adopt a legacy name-only deployment", async () => {
+    const project = makeProject("Old Site", "blank");
+    project.files = [{ id: "html", name: "index.html", lang: "html", content: "<h1>Old Site</h1>" }];
+    const encoded = btoa(JSON.stringify({ managedBy: "runium", projectName: "Old Site", pages: ["index.html"] }));
+    const spy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ default_branch: "main", permissions: { push: true } }))
+      .mockResolvedValueOnce(Response.json({ object: { sha: "parent" } }))
+      .mockResolvedValueOnce(Response.json({ tree: { sha: "tree" } }))
+      .mockResolvedValueOnce(Response.json({ encoding: "base64", content: encoded }));
+    try {
+      await expect(publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "test" }))
+        .rejects.toThrow(/Explicitly authorize adoption/);
+      expect(spy).toHaveBeenCalledTimes(4);
+    } finally { spy.mockRestore(); }
+  });
   it("rejects the actual default branch even when named differently", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ default_branch: "trunk", permissions: { push: true } }));
     try {

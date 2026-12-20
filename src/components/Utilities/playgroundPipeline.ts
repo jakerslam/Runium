@@ -134,7 +134,7 @@ export async function preparePlaygroundProject(
 ): Promise<SandboxProject> {
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
-  if (!project.playground && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
+  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
   const files = await Promise.all(project.files.map(async file => {
@@ -201,6 +201,10 @@ export async function preparePlaygroundProject(
         nextFile = { ...file, name: file.name.replace(/\.coffee$/i, ".js"), content: coffee.compile(file.content, { bare: true }) };
       } else if (config.javascript !== "javascript" && config.javascript !== "coffee" && file.name === "script.js") {
         nextFile = { ...file, name: `script.${{ typescript: "ts", jsx: "jsx", tsx: "tsx" }[config.javascript]}` };
+      }
+      if (project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && /\.(?:jsx|tsx)$/i.test(nextFile.name)) {
+        const { compileStudioSolid } = await import("../../runtime/codeStudioSolid");
+        nextFile = { ...nextFile, content: await compileStudioSolid(nextFile.content, nextFile.name) };
       }
       const fileBabelPlugins = [...babelPlugins, ...(localPlugins?.babel ?? [])];
       if (fileBabelPlugins.some(plugin => plugin.enabled) && /\.[cm]?[jt]sx?$/i.test(nextFile.name) && !/\.d\.[cm]?ts$/i.test(nextFile.name)) {

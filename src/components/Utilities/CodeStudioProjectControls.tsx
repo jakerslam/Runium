@@ -63,6 +63,7 @@ export function CodeStudioProjectControls(props: Props) {
   const [pubBranch, setPubBranch] = React.useState("gh-pages");
   const [pubToken, setPubToken] = React.useState("");
   const [pubConfirm, setPubConfirm] = React.useState(false);
+  const [pubLegacyAdopt, setPubLegacyAdopt] = React.useState(false);
   const [pubBusy, setPubBusy] = React.useState(false);
   const [pubError, setPubError] = React.useState("");
   const [pubResult, setPubResult] = React.useState<PublishResult | null>(null);
@@ -74,6 +75,7 @@ export function CodeStudioProjectControls(props: Props) {
     if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("button")?.focus();
     if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [showProjectMenu, showPublish]);
+  React.useEffect(() => { setPubConfirm(false); setPubResult(null); }, [activeProject]);
   return <div className="rn-project-chrome" onKeyDown={event => {
     if (event.key !== "Escape") return;
     if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
@@ -119,6 +121,7 @@ export function CodeStudioProjectControls(props: Props) {
           <label>Publishing branch <input aria-label="Publishing branch" value={pubBranch} onChange={e => { setPubBranch(e.target.value); setPubConfirm(false); setPubResult(null); }} /></label>
           <label>GitHub token <input type="password" aria-label="GitHub token" placeholder="ghp_..." value={pubToken} onChange={e => setPubToken(e.target.value)} /></label>
           <label><input type="checkbox" checked={pubConfirm} onChange={e => setPubConfirm(e.target.checked)} /> Confirm public GitHub Pages deployment</label>
+          <label><input type="checkbox" checked={pubLegacyAdopt} onChange={e => { setPubLegacyAdopt(e.target.checked); setPubConfirm(false); }} /> Adopt a legacy Runium deployment without a project ID (only if this project owns it)</label>
           {pubError && <p role="alert" style={{ color: "#ffd6d6", margin: 0 }}>{pubError}</p>}
           {pubResult && (
             <p role="status" style={{ margin: 0 }}>
@@ -130,7 +133,7 @@ export function CodeStudioProjectControls(props: Props) {
               const [owner = "", repo = ""] = pubRepo.trim().split("/");
               setPubBusy(true); setPubError(""); setPubResult(null);
               try {
-                const res = await publishProjectToGitHubPages(activeProject, { owner, repo, branch: pubBranch, token: pubToken });
+                const res = await publishProjectToGitHubPages(activeProject, { owner, repo, branch: pubBranch, token: pubToken, allowLegacyAdoption: pubLegacyAdopt });
                 setPubResult(res);
               } catch (err) {
                 setPubError(err instanceof Error ? err.message : "Publish failed.");

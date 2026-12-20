@@ -131,17 +131,21 @@ function PluginOptionControl({
 function PluginPipelineSection({
   kind,
   title,
+  labelPrefix,
+  search,
   entries,
   onChange,
   onError,
 }: {
   kind: PlaygroundPluginKind;
   title: string;
+  labelPrefix: string;
+  search: string;
   entries: PlaygroundPluginEntry[];
   onChange: (next: PlaygroundPluginEntry[]) => void;
   onError: (message: string) => void;
 }) {
-  const available = VETTED_PLUGINS.filter(plugin => plugin.kind === kind);
+  const available = VETTED_PLUGINS.filter(plugin => plugin.kind === kind && `${plugin.label} ${plugin.description} ${plugin.id}`.toLowerCase().includes(search.toLowerCase()));
   const [selectedId, setSelectedId] = useState(available[0]?.id ?? "");
 
   const addPlugin = () => {
@@ -172,7 +176,7 @@ function PluginPipelineSection({
       <h4>{title}</h4>
       <div className="cs-resource-row">
         <select
-          aria-label={`Select ${kind === "babel" ? "Babel" : "PostCSS"} plugin`}
+          aria-label={labelPrefix ? `${title} file Block choice` : `Select ${kind === "babel" ? "Babel" : "PostCSS"} plugin`}
           value={selectedId}
           onChange={e => setSelectedId(e.target.value)}
         >
@@ -185,7 +189,7 @@ function PluginPipelineSection({
         <button
           type="button"
           onClick={addPlugin}
-          aria-label={`Add ${kind === "babel" ? "Babel" : "PostCSS"} plugin`}
+          aria-label={labelPrefix ? `Add ${title} file Block` : `Add ${kind === "babel" ? "Babel" : "PostCSS"} plugin`}
         >
           Add plugin
         </button>
@@ -265,6 +269,7 @@ export function CodeStudioPluginSettings({
 }) {
   const [pluginError, setPluginError] = useState("");
   const [search, setSearch] = useState("");
+  const labelPrefix = kind ? `${title}: ` : "";
 
   const applyPreset = (presetId: string) => {
     const preset = PLAYGROUND_PLUGIN_PRESETS.find(item => item.id === presetId);
@@ -282,7 +287,7 @@ export function CodeStudioPluginSettings({
       <p className="cs-plugin-desc">
         Approved browser-compatible plugins run in isolated Web Workers (5s timeout, no network or filesystem access).
       </p>
-      <input type="search" aria-label="Search Blocks" placeholder="Search Blocks" value={search} onChange={event => setSearch(event.target.value)} />
+      <input type="search" aria-label={`${labelPrefix}Search Blocks`} placeholder="Search Blocks" value={search} onChange={event => setSearch(event.target.value)} />
       {!kind && <div className="cs-plugin-presets" role="group" aria-label="Plugin presets">
         {PLAYGROUND_PLUGIN_PRESETS.filter(preset => `${preset.label} ${preset.description}`.toLowerCase().includes(search.toLowerCase())).map(preset => (
           <button
@@ -307,6 +312,8 @@ export function CodeStudioPluginSettings({
       {(!kind || kind === "babel") && <PluginPipelineSection
         kind="babel"
         title="Babel plugins"
+        labelPrefix={labelPrefix}
+        search={search}
         entries={plugins.babel}
         onError={setPluginError}
         onChange={babel => onChange({ ...plugins, babel })}
@@ -314,6 +321,8 @@ export function CodeStudioPluginSettings({
       {(!kind || kind === "postcss") && <PluginPipelineSection
         kind="postcss"
         title="Custom PostCSS plugins"
+        labelPrefix={labelPrefix}
+        search={search}
         entries={plugins.postcss}
         onError={setPluginError}
         onChange={postcss => onChange({ ...plugins, postcss })}

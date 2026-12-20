@@ -137,6 +137,17 @@ export const PRESETS: Record<string, { label: string; description?: string; html
     css: `body { font-family: system-ui, sans-serif; padding: 24px; background: #101010; color: #f5f5f5; }\n.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }\n.tile { background: #181818; border: 1px solid #303030; border-radius: 8px; padding: 28px; text-align: center; font-weight: 700; }`,
     js: `console.log("Grid rendered");`,
   },
+  solidCounter: {
+    label: "Solid reactive counter",
+    description: "Solid 2 signals, effects, and compiled DOM components",
+    html: '<div id="app"></div>', css: "", js: "",
+    packages: ["solid-js@2.0.6", "@solidjs/web@2.0.6"], entryFile: "src/main.tsx",
+    files: [
+      { id: "html", name: "index.html", lang: "html", content: '<div id="app"></div>' },
+      { id: "main", name: "src/main.tsx", lang: "js", content: 'import { render } from "@solidjs/web";\nimport Counter from "./Counter";\nrender(() => <Counter />, document.getElementById("app")!);' },
+      { id: "counter", name: "src/Counter.tsx", lang: "js", content: 'import { createEffect, createSignal } from "solid-js";\nexport default function Counter() {\n  const [count, setCount] = createSignal(0);\n  createEffect(() => count(), value => { document.title = `Count ${value}`; });\n  return <button onClick={() => setCount(value => value + 1)}>Count: {count()}</button>;\n}' },
+    ],
+  },
   preactCounter: {
     label: "Preact component counter",
     description: "Nested components and hooks with a lightweight browser runtime",
