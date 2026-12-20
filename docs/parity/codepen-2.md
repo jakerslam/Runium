@@ -1,6 +1,6 @@
 # CodePen 2.0 Browser-Native Parity Matrix
 
-Last updated at checkpoint `64f1178` — **62/62 unit test files (271/271 tests)**, TypeScript and `npm run build` passing. **30/32 Playwright tests** pass in the current working tree; two uncommitted layout-migration acceptance tests fail and are not counted as completed functionality.
+Last updated at checkpoint `691af19` — **62/62 unit test files (273/273 tests)**, TypeScript and `npm run build` passing. **35/35 Playwright tests** pass, including default/custom workspace layout migration and asset rename acceptance. GitHub release and Pages workflows both pass for this checkpoint.
 
 Scope: CodePen 2.0 development environment capabilities evaluated against Runium's local-first, browser-native architecture (standalone static web app, optional Vercel `/api/git` gateway, user-owned GitHub Pages publishing, no mandatory accounts, no dedicated database or remote execution containers). Ratings reflect verified working behavior, not UI presence.
 
@@ -51,8 +51,9 @@ These capabilities require dedicated multi-tenant backend infrastructure, manage
 - Local Solid, Preact, and Lit multifile examples passed interactive preview and generated static HTML browser tests. This does not yet establish incremental editing, error recovery, or hosted publication for those frameworks.
 - Local compiler and publisher regression tests passed after the pending changes. No authorized disposable repository has been used for a live Pages publication, so website publishing remains partial.
 - `ed2bf11` corrected Vercel build metadata generation and removed duplicate build-number rendering. A local build simulating Vercel produced the commit identity without a stale `-dev` label. Hosted rendering of that exact commit remains unverified.
-- `64f1178` registered `.njk`, `.nunjucks`, and `.mjml` in processor discovery and passed browser preview plus static-export acceptance for Nunjucks and MJML. The full unit suite passed 271/271, TypeScript passed, and the local production build passed. Browser acceptance passed 30/32 in the current working tree; both failures are in the uncommitted layout migration. This is not parity closure.
+- `64f1178` registered `.njk`, `.nunjucks`, and `.mjml` in processor discovery and passed browser preview plus static-export acceptance for Nunjucks and MJML. The full suite and migration acceptance have since advanced; see the `691af19` checkpoint below.
 - Authenticated production-domain and deployment-specific responses for `e0e1ce5` served identical JavaScript and CSS assets. Unauthenticated browser access was redirected to Vercel login, so hosted geometry and legacy browser-state migration remain unverified. Local production screenshots were captured at desktop, tablet, and mobile widths; Advanced Dev remains cramped on mobile.
+- `691af19` fixed the layout-migration E2E to address the active project's storage key and preserve project data. Local verification: 273/273 unit tests, TypeScript, production build, and 35/35 Playwright tests. GitHub `Version and release` run `50676639228` and Pages run `50676638034` both succeeded for the full SHA. The production alias returned HTTP 200 and its served JavaScript bundle contained `691af191180ee7cb61e8fe0ab8db82a9e08ba957`. This verifies deployed build identity, but not hosted visual geometry.
 
 ## Current CodePen 2.0 reference audit
 
