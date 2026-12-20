@@ -231,3 +231,30 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   // Previous working preview remains visible while stale
   await expect(preview.locator("#badge")).toHaveText("babel-ok:42");
 });
+
+test("mixed-technology project auto-detects processors and exposes Build manifest", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("region", { name: "Playground settings" });
+  await settings.getByLabel("HTML preprocessor").selectOption("markdown");
+  await settings.getByLabel("CSS preprocessor").selectOption("scss");
+  await settings.getByLabel("JavaScript preprocessor").selectOption("typescript");
+  await expect(settings).toContainText("Detected processors");
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  const editors = page.locator(".cs-playground-editor .cm-content");
+  await editors.nth(0).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("# Mixed Title");
+  await editors.nth(1).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("$accent: rgb(20, 40, 60); h1 { color: $accent; }");
+  await editors.nth(2).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText('const msg: string = "ts-ok"; document.querySelector("h1")!.dataset.status = msg;');
+
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.locator("h1")).toHaveText("Mixed Title", { timeout: 15_000 });
+  await expect(preview.locator("h1")).toHaveCSS("color", "rgb(20, 40, 60)");
+  await expect(preview.locator("h1")).toHaveAttribute("data-status", "ts-ok");
+});

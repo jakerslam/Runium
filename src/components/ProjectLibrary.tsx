@@ -3,7 +3,7 @@ import { loadSandboxProjects, saveSandboxProjects } from "./Utilities/codePlaygr
 import { makeProject, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import "./projectLibrary.css";
 
-type Metadata = { description: string; tags: string[]; favorite: boolean; collection: string; modified: number; deleted?: boolean };
+type Metadata = { description: string; tags: string[]; favorite: boolean; collection: string; modified: number; archived?: boolean; deleted?: boolean };
 type MetadataMap = Record<string, Metadata>;
 const key = "runium:library:metadata:v1";
 const blank = (): Metadata => ({ description: "", tags: [], favorite: false, collection: "", modified: 0 });
@@ -42,6 +42,7 @@ export function ProjectLibrary() {
   const visible = useMemo(() => projects.filter(p => {
     const m = metadata[p.id] ?? blank();
     return (filter === "trash" ? m.deleted : !m.deleted) &&
+      (filter === "archived" ? m.archived : !m.archived || filter === "trash") &&
       (filter !== "favorites" || m.favorite) &&
       (!filter.startsWith("collection:") || m.collection === filter.slice(11)) &&
       [p.name, m.description, ...m.tags].join(" ").toLowerCase().includes(query.toLowerCase());
@@ -57,7 +58,7 @@ export function ProjectLibrary() {
     <div className="library-controls">
       <input type="search" aria-label="Search projects" placeholder="Search projects, tags…" value={query} onChange={e => setQuery(e.target.value)} />
       <select aria-label="Filter projects" value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="all">All projects</option><option value="favorites">Favorites</option><option value="trash">Trash</option>
+        <option value="all">All projects</option><option value="favorites">Favorites</option><option value="archived">Archived</option><option value="trash">Trash</option>
         {collections.map(c => <option key={c} value={"collection:" + c}>{c}</option>)}
       </select>
       <select aria-label="Sort projects" value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently modified</option><option value="name">Name</option></select>
@@ -73,6 +74,7 @@ export function ProjectLibrary() {
               <button aria-label={m.favorite ? "Remove favorite" : "Favorite"} aria-pressed={m.favorite} onClick={() => updateMetadata(p.id, { favorite: !m.favorite })}>{m.favorite ? "★" : "☆"}</button>
               <button onClick={() => setEditing(editing === p.id ? null : p.id)}>Details</button>
               <button onClick={() => { const copy = { ...structuredClone(p), id: crypto.randomUUID(), name: p.name + " (Copy)" }; void save([...projects, copy]).then(ok => { if (ok) updateMetadata(copy.id, { modified: Date.now() }); }); }}>Duplicate</button>
+              <button onClick={() => updateMetadata(p.id, { archived: !m.archived })}>{m.archived ? "Unarchive" : "Archive"}</button>
               <button onClick={() => { if (window.confirm("Move project to library trash?")) updateMetadata(p.id, { deleted: true }); }}>Trash</button>
             </>}
           </div>
