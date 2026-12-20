@@ -3,12 +3,6 @@ import { expect, test } from "@playwright/test";
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
   await page.goto("/");
 
-  for (const path of ["other.css", "other.js"]) {
-    await page.getByRole("button", { name: /Files \d+/ }).click();
-    await page.getByRole("textbox", { name: "New path" }).fill(path);
-    await page.getByRole("button", { name: "New file", exact: true }).click();
-  }
-
   const editors = page.locator(".cs-playground-editor .cm-content");
   const replace = async (index: number, source: string) => {
     await editors.nth(index).click();
@@ -31,7 +25,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await settings.getByLabel("Custom PostCSS plugins file Block choice").selectOption("postcss/postcss-simple-vars");
   await settings.getByRole("button", { name: "Add Custom PostCSS plugins file Block" }).click();
   await settings.getByRole("button", { name: "Move PostCSS Simple Vars up" }).click();
-  const cards = settings.locator(".cs-plugin-settings").filter({ has: settings.getByRole("heading", { name: "Blocks for styles.css" }) }).locator(".cs-plugin-card");
+  const cards = settings.locator(".cs-plugin-settings").filter({ has: page.getByRole("heading", { name: "Blocks for styles.css" }) }).locator(".cs-plugin-card");
   await expect(cards.nth(0)).toContainText("PostCSS Simple Vars");
   await expect(cards.nth(1)).toContainText("PostCSS Calc");
   await settings.getByRole("button", { name: "Close settings" }).click();
@@ -41,6 +35,12 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");
   await expect(editors.nth(1)).toContainText("$pad: 12px");
   await expect(editors.nth(2)).toContainText("|>");
+
+  for (const path of ["other.css", "other.js"]) {
+    await page.getByRole("button", { name: /Files \d+/ }).click();
+    await page.getByRole("textbox", { name: "New path" }).fill(path);
+    await page.getByRole("button", { name: "New file", exact: true }).click();
+  }
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".rn-save-state")).toHaveText("Saved");
