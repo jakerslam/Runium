@@ -65,8 +65,14 @@ function normalizePackageName(specifier: string): string | null {
   return /^[a-z0-9@._/-]+$/i.test(clean) ? clean : null;
 }
 
+function extractScriptContent(filename: string, content: string): string {
+  if (!/\.(?:vue|svelte)$/i.test(filename)) return content;
+  return [...content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(m => m[1]!).join("\n");
+}
+
 function extractModuleSpecifiers(filename: string, content: string): string[] {
   const specs: string[] = [];
+  const scriptSource = extractScriptContent(filename, content);
   const kind = filename.endsWith(".tsx")
     ? ts.ScriptKind.TSX
     : filename.endsWith(".jsx")
@@ -74,7 +80,7 @@ function extractModuleSpecifiers(filename: string, content: string): string[] {
       : filename.endsWith(".ts") || filename.endsWith(".mts") || filename.endsWith(".cts")
         ? ts.ScriptKind.TS
         : ts.ScriptKind.JS;
-  const sourceFile = ts.createSourceFile(filename, content, ts.ScriptTarget.Latest, false, kind);
+  const sourceFile = ts.createSourceFile(filename, scriptSource, ts.ScriptTarget.Latest, false, kind);
   const visit = (node: ts.Node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
       specs.push(node.moduleSpecifier.text);

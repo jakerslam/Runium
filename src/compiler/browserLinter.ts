@@ -113,19 +113,36 @@ function lintCssAst(filename: string, content: string): LintDiagnostic[] {
   return diagnostics;
 }
 
+function findHtmlLineColumn(content: string, pattern: RegExp, fromIndex = 0): { line: number; column: number; nextIndex: number } {
+  pattern.lastIndex = fromIndex;
+  const match = pattern.exec(content);
+  if (!match) return { line: 1, column: 1, nextIndex: fromIndex };
+  const prefix = content.slice(0, match.index);
+  const lines = prefix.split(/\r?\n/);
+  return {
+    line: lines.length,
+    column: (lines.at(-1)?.length ?? 0) + 1,
+    nextIndex: match.index + match[0].length,
+  };
+}
+
 function lintHtmlDom(filename: string, content: string): LintDiagnostic[] {
   if (typeof DOMParser === "undefined") return [];
   const diagnostics: LintDiagnostic[] = [];
   const doc = new DOMParser().parseFromString(content, "text/html");
   const seenIds = new Set<string>();
+  let idCursor = 0;
   for (const el of Array.from(doc.querySelectorAll("[id]"))) {
     const id = el.getAttribute("id") ?? "";
     if (!id) continue;
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const loc = findHtmlLineColumn(content, new RegExp(`\\bid\\s*=\\s*["']${escaped}["']`, "gi"), idCursor);
+    idCursor = loc.nextIndex;
     if (seenIds.has(id)) {
       diagnostics.push({
         file: filename,
-        line: 1,
-        column: 1,
+        line: loc.line,
+        column: loc.column,
         severity: "warning",
         rule: "html/no-duplicate-id",
         message: `Duplicate id "${id}" in HTML.`,
@@ -133,12 +150,15 @@ function lintHtmlDom(filename: string, content: string): LintDiagnostic[] {
     }
     seenIds.add(id);
   }
+  let imgCursor = 0;
   for (const img of Array.from(doc.querySelectorAll("img"))) {
+    const loc = findHtmlLineColumn(content, /<img\b/gi, imgCursor);
+    imgCursor = loc.nextIndex;
     if (!img.hasAttribute("alt")) {
       diagnostics.push({
         file: filename,
-        line: 1,
-        column: 1,
+        line: loc.line,
+        column: loc.column,
         severity: "warning",
         rule: "html/img-alt",
         message: "<img> element is missing an alt attribute.",
