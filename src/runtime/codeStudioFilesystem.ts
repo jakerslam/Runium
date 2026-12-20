@@ -92,7 +92,21 @@ export function transferProjectPath(project: SandboxProject, from: string, to: s
   });
   const entry = project.entryFile && projectPath(project.entryFile);
   const preview = project.previewDocument && projectPath(project.previewDocument);
-  return { ...project, files: mode === "move" ? repairLocalReferences(project, nextFiles, path => selected(path) ? rewrite(path) : path) : nextFiles, folders: [...new Set(nextFolders)].sort(),
+  let playground = project.playground;
+  if (playground?.filePlugins) {
+    const nextFilePlugins = { ...playground.filePlugins };
+    let changed = false;
+    for (const [key, value] of Object.entries(playground.filePlugins)) {
+      const normalized = projectPath(key);
+      if (!selected(normalized)) continue;
+      const renamed = rewrite(normalized).slice(1);
+      if (mode === "move") delete nextFilePlugins[key];
+      nextFilePlugins[renamed] = mode === "copy" ? structuredClone(value) : value;
+      changed = true;
+    }
+    if (changed) playground = { ...playground, filePlugins: nextFilePlugins };
+  }
+  return { ...project, playground, files: mode === "move" ? repairLocalReferences(project, nextFiles, path => selected(path) ? rewrite(path) : path) : nextFiles, folders: [...new Set(nextFolders)].sort(),
     previewDocument: mode === "move" && preview && selected(preview) ? rewrite(preview).slice(1) : project.previewDocument,
     entryFile: mode === "move" && entry && selected(entry) ? rewrite(entry).slice(1) : project.entryFile };
 }
@@ -145,7 +159,19 @@ export function removeProjectPath(project: SandboxProject, path: string, recursi
   if (!files.length) throw new Error("A project must keep at least one file.");
   const entry = project.entryFile && projectPath(project.entryFile);
   const preview = project.previewDocument && projectPath(project.previewDocument);
-  return { ...project, files, folders: [...directories].filter(dir => dir !== "/" && !selected(dir)).map(dir => dir.slice(1)).sort(),
+  let playground = project.playground;
+  if (playground?.filePlugins) {
+    const nextFilePlugins = { ...playground.filePlugins };
+    let changed = false;
+    for (const key of Object.keys(playground.filePlugins)) {
+      if (selected(projectPath(key))) {
+        delete nextFilePlugins[key];
+        changed = true;
+      }
+    }
+    if (changed) playground = { ...playground, filePlugins: nextFilePlugins };
+  }
+  return { ...project, playground, files, folders: [...directories].filter(dir => dir !== "/" && !selected(dir)).map(dir => dir.slice(1)).sort(),
     previewDocument: preview && selected(preview) ? undefined : project.previewDocument,
     entryFile: entry && selected(entry) ? (files.find(file => file.lang === "js" && !file.content.startsWith("data:")) ?? files.find(file => !file.content.startsWith("data:")))?.name : project.entryFile };
 }
