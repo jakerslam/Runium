@@ -134,7 +134,7 @@ export async function preparePlaygroundProject(
 ): Promise<SandboxProject> {
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
-  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
+  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
   const files = await Promise.all(project.files.map(async file => {
@@ -148,6 +148,10 @@ export async function preparePlaygroundProject(
     if (file.lang === "html" && (config.html === "pug" || lowerName.endsWith(".pug"))) {
       const { compilePlaygroundPug } = await import("./playgroundPug");
       return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundPug(file.content) };
+    }
+    if (file.lang === "html" && /\.(?:njk|nunjucks)$/i.test(lowerName)) {
+      const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
+      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files) };
     }
     if (file.lang === "html" && (config.html === "markdown" || /\.(?:md|markdown)$/i.test(lowerName))) {
       const { marked } = await import("marked");
