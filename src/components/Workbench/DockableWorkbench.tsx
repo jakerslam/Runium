@@ -208,11 +208,13 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             setLayoutMessage("Updated default workspace loaded");
+            localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
           } else {
             api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
             const selected = stored.selectedLayoutId;
             setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
             setLayoutMessage("Workspace restored");
+            if (stored.version < layoutVersion) localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
             restored = true;
           }
         } else {
@@ -234,7 +236,6 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
       setActiveType(params?.type ?? "");
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
     });
-    if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
     return () => {
       layoutSubscription.dispose();
       activeSubscription.dispose();

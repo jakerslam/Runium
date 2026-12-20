@@ -5,12 +5,20 @@ async function openAdvancedWorkspace(page: import("@playwright/test").Page) {
   const advanced = page.getByRole("button", { name: "Advanced Dev" });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await expect(page.getByRole("combobox", { name: "Workspace layout" })).toBeVisible();
-  return await expect.poll(() => page.evaluate(() => Object.keys(localStorage).find(key => key.startsWith("lycium.code-studio.workbench.v1:")) ?? "")).not.toBe("");
+  return await expect.poll(() => page.evaluate(() => {
+    const projectId = localStorage.getItem("lycium.code-studio.active-project.v1");
+    const key = projectId ? `lycium.code-studio.workbench.v1:${projectId}` : "";
+    return key && localStorage.getItem(key) ? key : "";
+  })).not.toBe("");
+}
+
+async function getActiveLayoutKey(page: import("@playwright/test").Page) {
+  return page.evaluate(() => `lycium.code-studio.workbench.v1:${localStorage.getItem("lycium.code-studio.active-project.v1")}`);
 }
 
 test("obsolete default layout migrates without clearing project data", async ({ page }) => {
   await openAdvancedWorkspace(page);
-  const key = await page.evaluate(() => Object.keys(localStorage).find(item => item.startsWith("lycium.code-studio.workbench.v1:"))!);
+  const key = await getActiveLayoutKey(page);
   await page.evaluate(key => {
     const layout = JSON.parse(localStorage.getItem(key)!);
     localStorage.setItem(key, JSON.stringify({ ...layout, version: 1, selectedLayoutId: "default-development" }));
@@ -24,7 +32,7 @@ test("obsolete default layout migrates without clearing project data", async ({ 
 
 test("legacy custom layout remains selected until explicitly reset", async ({ page }) => {
   await openAdvancedWorkspace(page);
-  const key = await page.evaluate(() => Object.keys(localStorage).find(item => item.startsWith("lycium.code-studio.workbench.v1:"))!);
+  const key = await getActiveLayoutKey(page);
   await page.evaluate(key => {
     const layout = JSON.parse(localStorage.getItem(key)!);
     localStorage.setItem(key, JSON.stringify({ ...layout, version: 1, selectedLayoutId: "custom" }));
