@@ -7,6 +7,7 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 import { PLAYGROUND_LIBRARIES, playgroundConfig, resourceVersion, safeResourceUrl, type PlaygroundConfig, type PlaygroundResource } from "./playgroundPipeline";
 import { DEFAULT_PLAYGROUND_PLUGINS } from "./playgroundPlugins";
 import { CodeStudioPluginSettings } from "./CodeStudioPluginSettings";
+import { CodeStudioPackageSettings } from "./CodeStudioPackageSettings";
 import "./codeStudioPlayground.css";
 
 type Layout = "top" | "left" | "stacked" | "preview" | "editors";
@@ -140,6 +141,10 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       <CodeStudioPluginSettings
         plugins={config.plugins ?? DEFAULT_PLAYGROUND_PLUGINS}
         onChange={plugins => change({ plugins })}
+      />
+      <CodeStudioPackageSettings
+        project={project}
+        onUpdatePackages={packages => update(p => ({ ...p, packages }))}
       />
       <h3>External resources</h3>
       <p>Scripts run only in the sandbox. External resources require network access.</p>
