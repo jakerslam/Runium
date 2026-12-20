@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
-import { publishProjectToGitHubPages } from "./codeStudioPublish";
+import { getGitHubPagesStatus, listGitHubRepositories, publishProjectToGitHubPages } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
   it("publishes nested HTML, binary assets and public static files in one tree", async () => {
@@ -122,6 +122,62 @@ describe("GitHub Pages atomic static publishing", () => {
     expect(result.commitSha).toBe("commit123");
     expect(result.branch).toBe("gh-pages");
     expect(result.pagesCount).toBe(1);
+    fetchSpy.mockRestore();
+  });
+
+  it("discovers authorized repositories via listGitHubRepositories", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json([
+        {
+          name: "demo-site",
+          full_name: "alice/demo-site",
+          default_branch: "main",
+          private: true,
+          owner: { login: "alice" },
+          permissions: { push: true },
+        },
+        {
+          name: "readonly",
+          full_name: "org/readonly",
+          default_branch: "main",
+          private: false,
+          owner: { login: "org" },
+          permissions: { push: false },
+        },
+      ]),
+    );
+    const repos = await listGitHubRepositories("ghp_test");
+    expect(repos).toEqual([
+      { owner: "alice", name: "demo-site", fullName: "alice/demo-site", defaultBranch: "main", private: true, canPush: true },
+      { owner: "org", name: "readonly", fullName: "org/readonly", defaultBranch: "main", private: false, canPush: false },
+    ]);
+    fetchSpy.mockRestore();
+  });
+
+  it("reports configured and unconfigured GitHub Pages status", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("", { status: 404 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          html_url: "https://alice.github.io/demo-site/",
+          status: "built",
+          source: { branch: "gh-pages", path: "/" },
+        }),
+      );
+    expect(await getGitHubPagesStatus({ owner: "alice", repo: "demo-site", token: "ghp_test" })).toEqual({
+      configured: false,
+      url: null,
+      status: null,
+      branch: null,
+      path: null,
+    });
+    expect(await getGitHubPagesStatus({ owner: "alice", repo: "demo-site", token: "ghp_test" })).toEqual({
+      configured: true,
+      url: "https://alice.github.io/demo-site/",
+      status: "built",
+      branch: "gh-pages",
+      path: "/",
+    });
     fetchSpy.mockRestore();
   });
 });
