@@ -1,5 +1,5 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
-import { escapeAttribute, playgroundConfig, preparePlaygroundProject, resourceTags } from "./playgroundPipeline";
+import { escapeAttribute, playgroundConfig, preparePlaygroundProject, resourceTags, tailwindRuntimeConfigScript } from "./playgroundPipeline";
 import { compileSandboxProject } from "./codePlaygroundCompiler";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
 
@@ -97,7 +97,7 @@ export function portablePlaygroundHtml(compiled: SandboxProject): string {
 ${config.head}
 ${head}
 <script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>
-${compiled.tailwind ? '<script src="https://cdn.tailwindcss.com"></script>' : ""}
+${compiled.tailwind ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : ""}
 ${resourceTags(config.resources)}
 <style>${css}</style></head>
 <body class="${escapeAttribute(config.bodyClass)}">${html}

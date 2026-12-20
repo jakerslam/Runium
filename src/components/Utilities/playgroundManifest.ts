@@ -74,6 +74,10 @@ export function parsePlaygroundManifest(value: unknown): SandboxProject {
     const restored: PlaygroundConfig = { ...structuredClone(DEFAULT_PLAYGROUND_CONFIG), html: config.html as PlaygroundConfig["html"], css: config.css as PlaygroundConfig["css"], javascript: config.javascript as PlaygroundConfig["javascript"] };
     for (const key of ["title", "language", "htmlClass", "bodyClass", "head"] as const) if (typeof config[key] === "string") restored[key] = config[key];
     if (typeof config.viewport === "boolean") restored.viewport = config.viewport;
+    if (config.tailwindConfig !== undefined) {
+      if (!record(config.tailwindConfig) || JSON.stringify(config.tailwindConfig).length > 20_000) throw new Error("Invalid Tailwind CDN configuration.");
+      restored.tailwindConfig = config.tailwindConfig;
+    }
     if (config.resources !== undefined) {
       if (!Array.isArray(config.resources) || config.resources.length > 100) throw new Error("Invalid playground resources.");
       restored.resources = config.resources.map((r: unknown) => {

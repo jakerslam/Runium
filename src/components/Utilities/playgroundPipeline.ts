@@ -25,6 +25,8 @@ export interface PlaygroundConfig {
   viewport: boolean;
   /** JSON object made available as the top-level Nunjucks template context. */
   context?: Record<string, unknown>;
+  /** JSON configuration applied to the Tailwind Play CDN after it loads. */
+  tailwindConfig?: Record<string, unknown>;
   resources: PlaygroundResource[];
   cssProcessing?: CssProcessing;
   plugins?: PlaygroundPluginConfig;
@@ -34,11 +36,12 @@ export interface PlaygroundConfig {
 
 export const DEFAULT_PLAYGROUND_CONFIG: PlaygroundConfig = {
   html: "html", css: "css", javascript: "javascript", title: "",
-  language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [], context: {},
+  language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [], context: {}, tailwindConfig: {},
   plugins: DEFAULT_PLAYGROUND_PLUGINS,
 };
 
 export function playgroundConfig(project: SandboxProject): PlaygroundConfig {
+  const candidateTailwindConfig = project.playground?.tailwindConfig;
   return {
     ...DEFAULT_PLAYGROUND_CONFIG,
     ...project.playground,
@@ -47,7 +50,16 @@ export function playgroundConfig(project: SandboxProject): PlaygroundConfig {
     filePlugins: project.playground?.filePlugins ?? {},
     resources: project.playground?.resources ?? [],
     context: project.playground?.context ?? {},
+    tailwindConfig: candidateTailwindConfig && !Array.isArray(candidateTailwindConfig) && typeof candidateTailwindConfig === "object" ? candidateTailwindConfig : {},
   };
+}
+
+export function tailwindRuntimeConfigScript(config: PlaygroundConfig): string {
+  if (!Object.keys(config.tailwindConfig ?? {}).length) return "";
+  const serialized = JSON.stringify(config.tailwindConfig);
+  if (serialized.length > 20_000) return "";
+  const json = serialized.replaceAll("<", "\\u003c");
+  return `<script>tailwind.config = ${json};</script>`;
 }
 
 export function safeResourceUrl(value: string): string | null {

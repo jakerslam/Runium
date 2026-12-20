@@ -48,6 +48,12 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const [settings, setSettings] = useState(false);
   const [contextJson, setContextJson] = useState(() => JSON.stringify(project.playground?.context ?? {}, null, 2));
   const [contextError, setContextError] = useState("");
+  const [tailwindConfigJson, setTailwindConfigJson] = useState(() => JSON.stringify(project.playground?.tailwindConfig ?? {}, null, 2));
+  const [tailwindConfigError, setTailwindConfigError] = useState("");
+  useEffect(() => {
+    setTailwindConfigJson(JSON.stringify(project.playground?.tailwindConfig ?? {}, null, 2));
+    setTailwindConfigError("");
+  }, [project.id]);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [resourceUrl, setResourceUrl] = useState("");
@@ -129,6 +135,19 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
             setContextError(error instanceof Error ? error.message : "Invalid JSON.");
           }
         }} aria-invalid={Boolean(contextError)} />{contextError && <span role="alert">Invalid template context: {contextError}</span>}</label>
+        <label className="cs-wide">Tailwind Play CDN configuration<textarea aria-label="Tailwind Play CDN configuration" value={tailwindConfigJson} onChange={event => {
+          const value = event.target.value;
+          setTailwindConfigJson(value);
+          try {
+            if (value.length > 20_000) throw new Error("Configuration must be 20 KB or smaller.");
+            const parsed: unknown = JSON.parse(value);
+            if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") throw new Error("Configuration must be a JSON object.");
+            setTailwindConfigError("");
+            change({ tailwindConfig: parsed as Record<string, unknown> });
+          } catch (error) {
+            setTailwindConfigError(error instanceof Error ? error.message : "Invalid JSON.");
+          }
+        }} aria-invalid={Boolean(tailwindConfigError)} />{tailwindConfigError && <span role="alert">Invalid Tailwind configuration: {tailwindConfigError}</span>}<span>Applied after the development CDN loads; this is not build-time CSS compilation.</span></label>
         <label>HTML <select aria-label="HTML preprocessor" value={config.html} onChange={e => change({ html: e.target.value as PlaygroundConfig["html"] })}><option value="html">HTML</option><option value="markdown">Markdown</option><option value="pug">Pug</option></select></label>
         <label>CSS <select aria-label="CSS preprocessor" value={config.css} onChange={e => change({ css: e.target.value as PlaygroundConfig["css"] })}>{["css", "scss", "sass", "less", "stylus"].map(v => <option key={v}>{v}</option>)}</select></label>
         <label>JavaScript <select aria-label="JavaScript preprocessor" value={config.javascript} onChange={e => change({ javascript: e.target.value as PlaygroundConfig["javascript"] })}>{["javascript", "typescript", "jsx", "tsx", "coffee"].map(v => <option key={v}>{v}</option>)}</select></label>

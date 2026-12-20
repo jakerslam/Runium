@@ -1,5 +1,5 @@
 import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreviewAssets";
-import { escapeAttribute, playgroundConfig, resourceTags, type PlaygroundConfig } from "./playgroundPipeline";
+import { escapeAttribute, playgroundConfig, resourceTags, tailwindRuntimeConfigScript, type PlaygroundConfig } from "./playgroundPipeline";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
 import { inlineClassicDocumentScripts } from "./classicDocumentScripts";
 import type { ProcessorTrace } from "../../compiler/processorTrace";
@@ -70,8 +70,33 @@ export const PRESETS: Record<string, { label: string; description?: string; html
   },
   landing: {
     label: "Responsive landing page",
-    html: '<main class="hero"><p>Field Notes</p><h1>Ideas worth exploring</h1><p>A responsive home for your next project.</p><a href="#details">Explore</a></main><section id="details">Made for curious minds.</section>',
-    css: 'body{margin:0;font:18px system-ui;background:#eff5ff;color:#172b4d}.hero{padding:clamp(2rem,8vw,8rem);max-width:70rem;margin:auto}.hero h1{font-size:clamp(2.5rem,7vw,6rem);line-height:1}a{color:#235fc2}section{padding:2rem}',
+    html: `<main class="hero">
+  <p>Field Notes</p>
+  <h1>Ideas worth exploring</h1>
+  <p>A responsive home for your next project.</p>
+  <a href="#details">Explore</a>
+</main>
+<section id="details">Made for curious minds.</section>`,
+    css: `body {
+  margin: 0;
+  font: 18px system-ui;
+  background: #eff5ff;
+  color: #172b4d;
+}
+
+.hero {
+  padding: clamp(2rem, 8vw, 8rem);
+  max-width: 70rem;
+  margin: auto;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 7vw, 6rem);
+  line-height: 1;
+}
+
+a { color: #235fc2; }
+section { padding: 2rem; }`,
     js: 'console.log("Landing page ready");',
   },
   animation: {
@@ -337,7 +362,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     : entryUsesModules
     ? `<script type="module">${entryFile.content.replace(/<\/script/gi, "<\\/script")}\n//# sourceURL=${sourceLabel}</script>`
     : `<script>${entryFile.content.replace(/<\/script/gi, "<\\/script")}\n//# sourceURL=${sourceLabel}</script>`;
-  const tailwindTag = project.tailwind ? `<script src="https://cdn.tailwindcss.com"></script>` : "";
+  const tailwindTag = project.tailwind ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : "";
   const consoleBridge = `<script>
     (function(){
       const token = ${JSON.stringify(sessionToken)};

@@ -78,8 +78,14 @@
   .ly-workbench-mobile-panes button { flex: 0 0 auto; min-height: 34px; padding: 6px 11px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #bfc5d0; font: inherit; font-size: 12px; }
   .ly-workbench-mobile-panes button[aria-pressed="true"] { border-color: #4d82c2; background: #183250; color: #fff; }
   .ly-workbench-mobile-panes button:focus-visible { outline: 2px solid #76a9e5; outline-offset: 2px; }
-  .ly-workbench-canvas > .dockview-theme-abyss, .ly-workbench-canvas > .lycium-dockview-theme { position: absolute; inset: 48px 0 0; }
+  .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) { position: absolute; inset: 49px 0 0; }
+  .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .dockview-theme-abyss,
+  .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .lycium-dockview-theme { position: absolute; inset: 0; }
+  .ly-workbench-canvas .dv-split-view-container,
+  .ly-workbench-canvas .dv-branch-node,
+  .ly-workbench-canvas .dv-view-container,
+  .ly-workbench-canvas .dv-view { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
   .ly-workbench-canvas .dv-groupview:not(.dv-active-group) { display: none !important; }
-  .ly-workbench-canvas .dv-groupview.dv-active-group { inset: 0 !important; width: 100% !important; height: 100% !important; }
+  .ly-workbench-canvas .dv-groupview.dv-active-group { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
   .ly-workbench-canvas .dv-sash-container { display: none !important; }
 }

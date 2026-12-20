@@ -26,6 +26,14 @@ describe("portable playground imports", () => {
     expect(project.files[0].id).not.toBe("file");
     expect(project).toMatchObject({ name: original.name, entryFile: original.entryFile, folders: original.folders, packages: original.packages, browserPackageLock: original.browserPackageLock, browserTypeFiles: original.browserTypeFiles, playground: original.playground });
   });
+  it("preserves bounded Tailwind Play CDN configuration and rejects oversized values", async () => {
+    const tailwindConfig = { theme: { extend: { colors: { brand: "#123456" } } } };
+    const original = { name: "Configured Tailwind", files: [{ name: "index.html", lang: "html", content: "<main>Hi</main>" }], packages: [], playground: { ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig } };
+    const project = await importPlayground(archive({ "playground.json": JSON.stringify(original), "dist/index.html": "built" }));
+    expect(project.playground?.tailwindConfig).toEqual(tailwindConfig);
+    const oversized = { name: "Oversized Tailwind", files: [{ name: "index.html", lang: "html", content: "" }], packages: [], playground: { ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { token: "x".repeat(20_001) } } };
+    await expect(importPlayground(archive({ "playground.json": JSON.stringify(oversized) }))).rejects.toThrow("Invalid Tailwind CDN configuration");
+  });
   it("rejects unsafe paths and malformed settings in embedded manifests", async () => {
     const base = { name: "Bad", files: [{ name: "../secret", lang: "js", content: "x" }], packages: [] };
     await expect(importPlayground(archive({ "playground.json": JSON.stringify(base) }))).rejects.toThrow("Invalid playground file");
