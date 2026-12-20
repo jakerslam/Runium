@@ -27,8 +27,8 @@ function encodeBase64Utf8(text: string): string {
 }
 
 /**
- * Publish the exact compiled static build artifacts (never raw source files or credentials)
- * to a user-authorized GitHub repository's gh-pages branch.
+ * Atomically publish compiled static build artifacts (never raw source files or credentials)
+ * to a user-authorized GitHub repository branch using the GitHub Git Data API.
  */
 export async function publishProjectToGitHubPages(
   project: SandboxProject,
@@ -51,36 +51,69 @@ export async function publishProjectToGitHubPages(
     "Content-Type": "application/json",
   };
   const apiBase = `https://api.github.com/repos/${target.owner}/${target.repo}`;
-  let lastSha = "";
 
+  // 1. Check existing branch ref
+  const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(branch)}`, { headers, signal });
+  const parentSha = refRes.ok ? ((await refRes.json()) as { object?: { sha?: string } }).object?.sha : undefined;
+
+  // 2. Create blobs for all compiled pages
+  const treeItems: { path: string; mode: "100644"; type: "blob"; sha: string }[] = [];
   for (const page of pages) {
     signal?.throwIfAborted();
-    const cleanPath = page.name.replace(/^\/+/, "");
-    const contentUrl = `${apiBase}/contents/${cleanPath}?ref=${encodeURIComponent(branch)}`;
-    const existingRes = await fetch(contentUrl, { headers, signal });
-    const existingSha = existingRes.ok ? ((await existingRes.json()) as { sha?: string }).sha : undefined;
-
-    const putRes = await fetch(`${apiBase}/contents/${cleanPath}`, {
-      method: "PUT",
+    const blobRes = await fetch(`${apiBase}/git/blobs`, {
+      method: "POST",
       headers,
       signal,
-      body: JSON.stringify({
-        message: target.message || `Publish ${project.name} (${cleanPath})`,
-        content: encodeBase64Utf8(page.html),
-        branch,
-        ...(existingSha ? { sha: existingSha } : {}),
-      }),
+      body: JSON.stringify({ content: encodeBase64Utf8(page.html), encoding: "base64" }),
     });
-    if (!putRes.ok) {
-      throw new Error(`GitHub Pages publish failed for ${cleanPath} (${putRes.status}).`);
-    }
-    const putData = (await putRes.json()) as { commit?: { sha?: string } };
-    if (putData.commit?.sha) lastSha = putData.commit.sha;
+    if (!blobRes.ok) throw new Error(`Failed to upload ${page.name} (${blobRes.status}).`);
+    const blob = (await blobRes.json()) as { sha: string };
+    treeItems.push({ path: page.name.replace(/^\/+/, ""), mode: "100644", type: "blob", sha: blob.sha });
   }
+
+  // 3. Create tree
+  const treeRes = await fetch(`${apiBase}/git/trees`, {
+    method: "POST",
+    headers,
+    signal,
+    body: JSON.stringify({ tree: treeItems }),
+  });
+  if (!treeRes.ok) throw new Error(`Failed to create deployment tree (${treeRes.status}).`);
+  const tree = (await treeRes.json()) as { sha: string };
+
+  // 4. Create single atomic commit
+  const commitRes = await fetch(`${apiBase}/git/commits`, {
+    method: "POST",
+    headers,
+    signal,
+    body: JSON.stringify({
+      message: target.message || `Publish ${project.name} (${pages.length} page${pages.length === 1 ? "" : "s"})`,
+      tree: tree.sha,
+      ...(parentSha ? { parents: [parentSha] } : {}),
+    }),
+  });
+  if (!commitRes.ok) throw new Error(`Failed to create deployment commit (${commitRes.status}).`);
+  const commit = (await commitRes.json()) as { sha: string };
+
+  // 5. Create or update branch ref
+  const updateRes = parentSha
+    ? await fetch(`${apiBase}/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: "PATCH",
+        headers,
+        signal,
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+      })
+    : await fetch(`${apiBase}/git/refs`, {
+        method: "POST",
+        headers,
+        signal,
+        body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: commit.sha }),
+      });
+  if (!updateRes.ok) throw new Error(`Failed to update ${branch} ref (${updateRes.status}).`);
 
   return {
     url: `https://${target.owner}.github.io/${target.repo}/`,
-    commitSha: lastSha,
+    commitSha: commit.sha,
     branch,
     pagesCount: pages.length,
     publishedAt: Date.now(),
