@@ -52,6 +52,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const [resourceKind, setResourceKind] = useState<PlaygroundResource["kind"]>("css");
   const [resourceError, setResourceError] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
+  const [blockFilePath, setBlockFilePath] = useState("");
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
@@ -69,6 +70,8 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   }, []);
   useEffect(() => { if (ready) localStorage.setItem(storageKey, JSON.stringify({ layout, ratio, panelSizes })); }, [layout, ratio, panelSizes, ready]);
   const config = playgroundConfig(project);
+  const blockFiles = project.files.filter(file => (file.lang === "css" || file.lang === "js") && !file.content.startsWith("data:"));
+  const selectedBlockFile = blockFiles.find(file => file.name === blockFilePath) ?? blockFiles.find(file => file.id === activeFileId) ?? blockFiles[0];
   const change = (patch: Partial<PlaygroundConfig>) => update(p => ({ ...p, playground: { ...playgroundConfig(p), ...patch } }));
   const resources = config.resources;
   const changeResources = (next: PlaygroundResource[]) => change({ resources: next });
@@ -141,6 +144,20 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         plugins={config.plugins ?? DEFAULT_PLAYGROUND_PLUGINS}
         onChange={plugins => change({ plugins })}
       />
+      <h3>File Blocks</h3>
+      <p>File Blocks run only for the selected file, after project-wide Babel plugins and before project-wide CSS processing.</p>
+      {selectedBlockFile && <>
+        <label>File <select aria-label="Block file" value={selectedBlockFile.name} onChange={event => setBlockFilePath(event.target.value)}>
+          {blockFiles.map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
+        </select></label>
+        <CodeStudioPluginSettings
+          key={selectedBlockFile.name}
+          title={`Blocks for ${selectedBlockFile.name}`}
+          kind={selectedBlockFile.lang === "css" ? "postcss" : "babel"}
+          plugins={config.filePlugins?.[selectedBlockFile.name] ?? DEFAULT_PLAYGROUND_PLUGINS}
+          onChange={plugins => change({ filePlugins: { ...config.filePlugins, [selectedBlockFile.name]: plugins } })}
+        />
+      </>}
       <CodeStudioPackageSettings
         project={project}
         onUpdatePackages={packages => update(p => ({ ...p, packages }))}

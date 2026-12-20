@@ -89,6 +89,18 @@ export function parsePlaygroundManifest(value: unknown): SandboxProject {
     if (config.plugins !== undefined) {
       restored.plugins = parsePlaygroundPluginConfig(config.plugins);
     }
+    if (config.filePlugins !== undefined) {
+      if (!record(config.filePlugins) || Object.keys(config.filePlugins).length > files.length) throw new Error("Invalid file Blocks configuration.");
+      const filePlugins: Record<string, ReturnType<typeof parsePlaygroundPluginConfig>> = {};
+      for (const [path, plugins] of Object.entries(config.filePlugins)) {
+        const file = files.find(item => item.name === path);
+        if (!file || file.content.startsWith("data:") || !["css", "js"].includes(file.lang)) throw new Error(`Invalid file Blocks target: ${path}`);
+        const parsed = parsePlaygroundPluginConfig(plugins);
+        if (file.lang === "css" && parsed.babel.length || file.lang === "js" && parsed.postcss.length) throw new Error(`Incompatible file Blocks: ${path}`);
+        filePlugins[path] = parsed;
+      }
+      restored.filePlugins = filePlugins;
+    }
     project.playground = restored;
   }
   return project;

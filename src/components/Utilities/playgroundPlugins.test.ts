@@ -15,6 +15,25 @@ import { buildPlaygroundExport } from "./playgroundExport";
 import { decodeStudioShare, encodeStudioShare } from "../../runtime/codeStudioShare";
 
 describe("Babel and custom PostCSS plugins", () => {
+  it("executes ordered Blocks for only their configured files and preserves them in imported manifests", async () => {
+    const project = makeProject("File Blocks", "blank");
+    project.files.push(
+      { id: "other-js", name: "other.js", lang: "js", content: "export const unchanged = () => 2;" },
+      { id: "other-css", name: "other.css", lang: "css", content: ".plain { width: calc(4px * 2); }" },
+    );
+    project.files.find(file => file.name === "script.js")!.content = "export const changed = () => 1;";
+    project.files.find(file => file.name === "styles.css")!.content = ".processed { width: calc(4px * 2); }";
+    project.playground = { ...DEFAULT_PLAYGROUND_CONFIG, filePlugins: {
+      "script.js": { babel: [createPluginEntry("babel/transform-arrow-functions")], postcss: [] },
+      "styles.css": { babel: [], postcss: [createPluginEntry("postcss/postcss-calc")] },
+    } };
+    const prepared = await preparePlaygroundProject(project);
+    expect(prepared.files.find(file => file.name === "script.js")?.content).not.toContain("=>");
+    expect(prepared.files.find(file => file.name === "other.js")?.content).toContain("=>");
+    expect(prepared.files.find(file => file.name === "styles.css")?.content).toContain("8px");
+    expect(prepared.files.find(file => file.name === "other.css")?.content).toContain("calc(4px * 2)");
+    expect(parsePlaygroundManifest(project).playground?.filePlugins?.["styles.css"]?.postcss[0]?.pluginId).toBe("postcss/postcss-calc");
+  });
   it("transforms JavaScript with vetted Babel plugins without mutating original source", async () => {
     const project = makeProject("Babel Demo", "blank");
     project.playground = {

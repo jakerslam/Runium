@@ -113,6 +113,12 @@ export function detectProjectProcessors(project: SandboxProject): ProjectDetecti
     const base = file.name.split("/").at(-1)?.toLowerCase() ?? "";
     if (RECOGNIZED_CONFIG_FILES.has(base)) configFiles.push(file.name);
     const detected = detectFileProcessors(file, project);
+    const local = playgroundConfig(project).filePlugins?.[file.name];
+    if (local) {
+      const localIds = [...local.babel, ...local.postcss].filter(plugin => plugin.enabled).map(plugin => plugin.pluginId);
+      detected.processorIds = [...localIds, ...detected.processorIds];
+      if (localIds.length) detected.detectedBy = "override";
+    }
     files.push(detected);
     for (const id of detected.processorIds) active.add(id);
   }

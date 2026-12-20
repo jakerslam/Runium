@@ -255,11 +255,16 @@ function PluginPipelineSection({
 export function CodeStudioPluginSettings({
   plugins,
   onChange,
+  title = "Babel & PostCSS plugins",
+  kind,
 }: {
   plugins: PlaygroundPluginConfig;
   onChange: (next: PlaygroundPluginConfig) => void;
+  title?: string;
+  kind?: PlaygroundPluginKind;
 }) {
   const [pluginError, setPluginError] = useState("");
+  const [search, setSearch] = useState("");
 
   const applyPreset = (presetId: string) => {
     const preset = PLAYGROUND_PLUGIN_PRESETS.find(item => item.id === presetId);
@@ -273,12 +278,13 @@ export function CodeStudioPluginSettings({
 
   return (
     <div className="cs-plugin-settings">
-      <h3>Babel &amp; PostCSS plugins</h3>
+      <h3>{title}</h3>
       <p className="cs-plugin-desc">
         Approved browser-compatible plugins run in isolated Web Workers (5s timeout, no network or filesystem access).
       </p>
-      <div className="cs-plugin-presets" role="group" aria-label="Plugin presets">
-        {PLAYGROUND_PLUGIN_PRESETS.map(preset => (
+      <input type="search" aria-label="Search Blocks" placeholder="Search Blocks" value={search} onChange={event => setSearch(event.target.value)} />
+      {!kind && <div className="cs-plugin-presets" role="group" aria-label="Plugin presets">
+        {PLAYGROUND_PLUGIN_PRESETS.filter(preset => `${preset.label} ${preset.description}`.toLowerCase().includes(search.toLowerCase())).map(preset => (
           <button
             type="button"
             key={preset.id}
@@ -296,22 +302,22 @@ export function CodeStudioPluginSettings({
             Clear plugins
           </button>
         )}
-      </div>
+      </div>}
       {pluginError && <p role="alert" className="cs-plugin-error">{pluginError}</p>}
-      <PluginPipelineSection
+      {(!kind || kind === "babel") && <PluginPipelineSection
         kind="babel"
         title="Babel plugins"
         entries={plugins.babel}
         onError={setPluginError}
         onChange={babel => onChange({ ...plugins, babel })}
-      />
-      <PluginPipelineSection
+      />}
+      {(!kind || kind === "postcss") && <PluginPipelineSection
         kind="postcss"
         title="Custom PostCSS plugins"
         entries={plugins.postcss}
         onError={setPluginError}
         onChange={postcss => onChange({ ...plugins, postcss })}
-      />
+      />}
     </div>
   );
 }
