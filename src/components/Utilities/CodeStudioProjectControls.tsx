@@ -3,7 +3,7 @@ import { publishProjectToGitHubPages, type PublishResult } from "../../runtime/c
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 "use client";
 import React from "react";
-import { AlignLeft, Bug, Command, History, Monitor, MoreHorizontal, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
+import { AlignLeft, Bug, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -16,6 +16,7 @@ import { importPlayground } from "./playgroundImport";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
+  saveLabel: string;
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
@@ -23,7 +24,7 @@ interface Props {
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
   openWorkbenchPanel: (type: string) => void; activeProject: SandboxProject;
   projects: SandboxProject[]; setProjects: Setter<SandboxProject[]>; setActiveProjectId: Setter<string>; setActiveFileId: Setter<string>;
-  setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean; viewport: string; setViewport: Setter<any>; viewportHeight: string; setViewportHeight: Setter<string>;
+  setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
   activeFile: SandboxProject["files"][number]; setQuickOpenMode: Setter<any>; setQuickOpenQuery: Setter<string>;
@@ -50,7 +51,7 @@ export function CodeStudioProjectControls(props: Props) {
   const [embedAutoRun, setEmbedAutoRun] = React.useState(false);
   const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
-    showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
+    showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
@@ -65,62 +66,41 @@ export function CodeStudioProjectControls(props: Props) {
   const [pubBusy, setPubBusy] = React.useState(false);
   const [pubError, setPubError] = React.useState("");
   const [pubResult, setPubResult] = React.useState<PublishResult | null>(null);
-  return <>
-      <div className={`cp-toolbar ${playgroundMode ? "cp-playground-toolbar" : ""}`}>
-        <div className="cp-toolbar-group">
-          <div className="cp-segmented" role="group" aria-label="Workspace mode">
-            <button type="button" className={playgroundMode ? "is-active" : ""} aria-pressed={playgroundMode} onClick={() => setPlaygroundMode(true)}>Simple Dev</button>
-            <button type="button" className={!playgroundMode ? "is-active" : ""} aria-pressed={!playgroundMode} onClick={() => setPlaygroundMode(false)}>Advanced Dev</button>
-          </div>
-          <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
-          <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
+  const projectTrigger = React.useRef<HTMLButtonElement>(null);
+  const publishTrigger = React.useRef<HTMLButtonElement>(null);
+  const projectPanel = React.useRef<HTMLElement>(null);
+  const publishPanel = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("button")?.focus();
+    if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [showProjectMenu, showPublish]);
+  return <div className="rn-project-chrome" onKeyDown={event => {
+    if (event.key !== "Escape") return;
+    if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
+    if (showPublish) { setShowPublish(false); publishTrigger.current?.focus(); }
+  }}>
+      <div className="cp-toolbar rn-project-header">
+        <div className="cp-toolbar-group rn-project-identity">
           <input ref={playgroundImportRef} hidden type="file" accept=".html,.htm,.zip" onChange={event => {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
             if (file) void importPlayground(file).then(openProjectCopy).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
           }} />
-          {!playgroundMode && <button type="button" onClick={() => openWorkbenchPanel("explorer")} className="cp-icon-btn" title="Open Explorer" aria-label="Open Explorer">
-            <PanelLeft size={15} />
-          </button>}
           <select value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button type="button" onClick={() => { const name = window.prompt("New project name:", `Project ${projects.length + 1}`); if (!name?.trim()) return; const proj = makeProject(name.trim(), "blank"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-icon-btn" title="New Project" aria-label="New Project">
-            <Plus size={15} />
-          </button>
-          <button type="button" onClick={() => setShowProjectMenu((m) => !m)} className={`cp-icon-btn ${showProjectMenu ? "is-active" : ""}`} title="Project Options" aria-label="Project Options">
-            <MoreHorizontal size={15} />
+          <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="Project Options">
+            Project <ChevronDown size={12} />
           </button>
         </div>
 
-        <div className="cp-toolbar-group">
-          <div className="cp-segmented" role="group" aria-label="Preview viewport">
-            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "100%" ? "is-active" : ""}`} title="Desktop"><Monitor size={14} /></button>
-            <button type="button" onClick={() => { setViewport("768px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "768px" ? "is-active" : ""}`} title="Tablet"><Tablet size={14} /></button>
-            <button type="button" onClick={() => { setViewport("375px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "375px" ? "is-active" : ""}`} title="Mobile"><Smartphone size={14} /></button>
+          <div className="cp-segmented rn-mode-switch" role="group" aria-label="Workspace mode">
+            <button type="button" className={playgroundMode ? "is-active" : ""} aria-pressed={playgroundMode} onClick={() => setPlaygroundMode(true)}>Simple Dev</button>
+            <button type="button" className={!playgroundMode ? "is-active" : ""} aria-pressed={!playgroundMode} onClick={() => setPlaygroundMode(false)}>Advanced Dev</button>
           </div>
-          <details className="cp-custom-viewport"><summary title="Custom viewport">Size</summary><div>
-            <label>Width (px) <input type="number" min="200" max="4096" defaultValue={viewport.endsWith("px") ? parseInt(viewport) : 1024} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewport(n + "px"); }} /></label>
-            <label>Height (px) <input type="number" min="200" max="4096" defaultValue={viewportHeight.endsWith("px") ? parseInt(viewportHeight) : 768} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewportHeight(n + "px"); }} /></label>
-            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }}>Reset size</button>
-          </div></details>
-          <button type="button" onClick={() => openWorkbenchPanel("settings")} className="cp-icon-btn" title="Project Settings" aria-label="Project Settings">
-            <Settings size={15} />
-          </button>
-          {!playgroundMode && <><button type="button" onClick={() => openWorkbenchPanel("problems")} className="cp-icon-btn" title="Problems" aria-label="Open Problems panel"><Bug size={15} /></button>
-          <button type="button" onClick={() => { void publishDemoRef.current?.().catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Could not create a lecture demo.")); }} className="cp-btn" title="Save project versions as a Slideshow-ready interactive code demonstration">Lecture demo</button>
-          <button type="button" onClick={() => setShowCapabilities((visible) => !visible)} className={`cp-btn ${showCapabilities ? "cp-btn-active" : ""}`} title="Show the supported language, runtime, and security manifest">Runtime</button>
-          <button type="button" onClick={requestFormat} className="cp-icon-btn" title={formatStatus || "Format current file (Ctrl/Cmd+Shift+F)"} aria-label="Format current file" disabled={!activeFile || activeFile.content.startsWith("data:")}>
-            <AlignLeft size={15} />
-          </button>
-          <button type="button" onClick={() => { setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} className="cp-icon-btn" title="Command Palette (Ctrl/Cmd+Shift+P)" aria-label="Open command palette"><Command size={15} /></button></>}
+        <div className="cp-toolbar-group rn-project-actions">
+          <span className="rn-save-state" role="status">{props.saveLabel}</span>
           <button type="button" className="cp-btn" onClick={() => { void saveNow(); }}>Save</button>
-          {!playgroundMode && <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Source ZIP</button>}
-          <button type="button" className="cp-btn" onClick={() => {
-            void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject)
-              .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
-              .catch(error => window.alert(error instanceof Error ? error.message : "Export failed."));
-          }}>Export build</button>
-          <button type="button" onClick={() => setShowPublish(v => !v)} className={`cp-btn ${showPublish ? "is-active" : ""}`}>Publish</button>
+          <button ref={publishTrigger} type="button" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className={`cp-btn ${showPublish ? "is-active" : ""}`}>Publish</button>
           <button type="button" onClick={async () => { try { const enc = encodeStudioShare({ version: 1, project: activeProject }); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
@@ -132,17 +112,17 @@ export function CodeStudioProjectControls(props: Props) {
       </div>
 
       {showPublish && (
-        <section className="cp-menu-popover" aria-label="Publish to GitHub Pages" style={{ padding: "12px", display: "grid", gap: "8px", maxWidth: "360px" }}>
+        <section ref={publishPanel} className="rn-project-popover rn-publish-popover" aria-label="Publish to GitHub Pages">
           <strong>Publish to GitHub Pages</strong>
           <small>Publishes compiled static HTML artifacts atomically. Credentials are kept in memory only.</small>
-          <label>Repository (owner/repo) <input aria-label="GitHub repository (owner/repo)" placeholder="owner/repo" value={pubRepo} onChange={e => setPubRepo(e.target.value)} /></label>
-          <label>Publishing branch <input aria-label="Publishing branch" value={pubBranch} onChange={e => setPubBranch(e.target.value)} /></label>
+          <label>Repository (owner/repo) <input aria-label="GitHub repository (owner/repo)" placeholder="owner/repo" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); }} /></label>
+          <label>Publishing branch <input aria-label="Publishing branch" value={pubBranch} onChange={e => { setPubBranch(e.target.value); setPubConfirm(false); setPubResult(null); }} /></label>
           <label>GitHub token <input type="password" aria-label="GitHub token" placeholder="ghp_..." value={pubToken} onChange={e => setPubToken(e.target.value)} /></label>
           <label><input type="checkbox" checked={pubConfirm} onChange={e => setPubConfirm(e.target.checked)} /> Confirm public GitHub Pages deployment</label>
           {pubError && <p role="alert" style={{ color: "#ffd6d6", margin: 0 }}>{pubError}</p>}
           {pubResult && (
             <p role="status" style={{ margin: 0 }}>
-              Published <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)})
+              Commit sent. Hosting not verified: <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)})
             </p>
           )}
           <div style={{ display: "flex", gap: "6px" }}>
@@ -163,8 +143,33 @@ export function CodeStudioProjectControls(props: Props) {
         </section>
       )}
       {showProjectMenu && (
-        <div className="cp-toolbar" style={{ background: "#121212", padding: "6px 12px" }}>
-          <div className="cp-toolbar-group">
+        <section ref={projectPanel} id="runium-project-options" className="rn-project-popover" aria-label="Project options">
+          <div className="rn-project-menu-grid">
+          <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
+          <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
+          <button type="button" onClick={() => { const name = window.prompt("New project name:", `Project ${projects.length + 1}`); if (!name?.trim()) return; const proj = makeProject(name.trim(), "blank"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-btn" title="New Project" aria-label="New Project">
+            <Plus size={15} /> New project
+          </button>
+          {!playgroundMode && <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Source ZIP</button>}
+          <button type="button" className="cp-btn" onClick={() => {
+            void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject)
+              .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
+              .catch(error => window.alert(error instanceof Error ? error.message : "Export failed."));
+          }}>Export build</button>
+          {!playgroundMode && <button type="button" onClick={() => openWorkbenchPanel("explorer")} className="cp-icon-btn" title="Open Explorer" aria-label="Open Explorer">
+            <PanelLeft size={15} />
+          </button>}
+          <button type="button" onClick={() => openWorkbenchPanel("settings")} className="cp-icon-btn" title="Project Settings" aria-label="Project Settings">
+            <Settings size={15} />
+          </button>
+          {!playgroundMode && <><button type="button" onClick={() => openWorkbenchPanel("problems")} className="cp-icon-btn" title="Problems" aria-label="Open Problems panel"><Bug size={15} /></button>
+          <button type="button" onClick={() => { void publishDemoRef.current?.().catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Could not create a lecture demo.")); }} className="cp-btn" title="Save project versions as a Slideshow-ready interactive code demonstration">Lecture demo</button>
+          <button type="button" onClick={() => setShowCapabilities((visible) => !visible)} className={`cp-btn ${showCapabilities ? "cp-btn-active" : ""}`} title="Show the supported language, runtime, and security manifest">Runtime</button>
+          <button type="button" onClick={requestFormat} className="cp-icon-btn" title={formatStatus || "Format current file (Ctrl/Cmd+Shift+F)"} aria-label="Format current file" disabled={!activeFile || activeFile.content.startsWith("data:")}>
+            <AlignLeft size={15} />
+          </button>
+          <button type="button" onClick={() => { setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} className="cp-icon-btn" title="Command Palette (Ctrl/Cmd+Shift+P)" aria-label="Open command palette"><Command size={15} /></button></>}
+
             <label className="cp-autorun">Default view <select className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></select></label>
             <select onChange={(event) => loadProjectTemplate(event.target.value)} defaultValue="" className="cp-select">
               <option value="" disabled>Load Template...</option>
@@ -203,7 +208,8 @@ export function CodeStudioProjectControls(props: Props) {
             <button type="button" className="cp-btn" onClick={() => { setShowCompiledSource(true); setShowProjectMenu(false); }}>Inspect compiled source</button>
             <button type="button" className="cp-btn" onClick={onBackupWorkspace}>Back up workspace</button>
             <button type="button" className="cp-btn" onClick={onImportWorkspace}>Restore workspace</button>
-            <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save as template</button>
+            <button type="button" className="cp-btn" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save as template</button>
+            <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save named workspace template</button>
             <button type="button" className="cp-btn" onClick={() => { const name = window.prompt("Project name:", activeProject.name); if (name?.trim()) updateProject(p => ({ ...p, name: name.trim() })); }}>Rename</button>
             <button type="button" className="cp-btn" onClick={() => {
               void buildPlaygroundExport(activeProject).then(({ html }) => navigator.clipboard.writeText(html)).then(() => setLectureDemoStatus("Browser-ready HTML copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
@@ -219,7 +225,6 @@ export function CodeStudioProjectControls(props: Props) {
             <label className="cp-autorun"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> Auto-run</label>
             <label>Debounce (ms) <input type="number" min="100" max="5000" step="100" value={debounceMs} onChange={e => setDebounceMs(Math.max(100, Math.min(5000, Number(e.target.value) || 100)))} /></label>
             <label className="cp-autorun"><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(e) => updateProject((p) => ({ ...p, tailwind: e.target.checked }))} />Tailwind CSS</label>
-            <button type="button" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }} className="cp-btn">Save as template</button>
             <button type="button" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map((f) => ({ ...f })) }; setProjects((p) => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }} className="cp-btn">Duplicate</button>
             <button type="button" onClick={() => downloadArchive(activeProject.name, files, activeProject.folders ?? [])} className="cp-btn" disabled={!files.length}>Download Project ZIP</button>
             <button type="button" onClick={() => setShowHistory((visible) => !visible)} className="cp-btn"><History size={13} />Versions ({snapshots.length})</button>
@@ -247,8 +252,21 @@ export function CodeStudioProjectControls(props: Props) {
               {snapshotDiff.length ? snapshotDiff.map((change) => <div key={change.name} data-kind={change.kind.toLowerCase()}><span>{change.kind}</span><code>{change.name}</code></div>) : <small>No file changes.</small>}
             </section>}
           </div>}
-        </div>
+        </section>
       )}
 
-  </>;
+  </div>;
+}
+
+export function CodeStudioPreviewSize({ viewport, setViewport, viewportHeight, setViewportHeight }: { viewport: string; setViewport: (value: string) => void; viewportHeight: string; setViewportHeight: (value: string) => void }) {
+  return <details className="cp-custom-viewport"><summary title="Preview viewport">Size</summary><div>
+          <div className="cp-segmented" role="group" aria-label="Preview viewport">
+            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "100%" ? "is-active" : ""}`} title="Desktop"><Monitor size={14} /></button>
+            <button type="button" onClick={() => { setViewport("768px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "768px" ? "is-active" : ""}`} title="Tablet"><Tablet size={14} /></button>
+            <button type="button" onClick={() => { setViewport("375px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "375px" ? "is-active" : ""}`} title="Mobile"><Smartphone size={14} /></button>
+          </div>
+            <label>Width (px) <input type="number" min="200" max="4096" defaultValue={viewport.endsWith("px") ? parseInt(viewport) : 1024} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewport(n + "px"); }} /></label>
+            <label>Height (px) <input type="number" min="200" max="4096" defaultValue={viewportHeight.endsWith("px") ? parseInt(viewportHeight) : 768} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewportHeight(n + "px"); }} /></label>
+            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }}>Reset size</button>
+          </div></details>;
 }

@@ -1,7 +1,7 @@
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
-import { CodeStudioProjectControls } from "./CodeStudioProjectControls";
+import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
 
 import { studioPreviewCss } from "./codeStudioPreviewAssets";
 import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
@@ -1095,6 +1095,8 @@ export function CodeStudioWorkspace() {
   };
 
   const errorCount = logs.filter((l) => l.level === "error").length;
+  const saveLabel = !autoSave && JSON.stringify(knownProjectsRef.current.get(activeProject.id)) !== JSON.stringify(activeProject)
+    ? "Unsaved changes" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Save failed" : "Saved";
   const comparisonSnapshot = snapshots.find((snapshot) => snapshot.id === compareSnapshotId);
   const snapshotDiff = comparisonSnapshot ? (() => {
     const before = new Map(comparisonSnapshot.project.files.map((file) => [file.name, file.content]));
@@ -1529,6 +1531,7 @@ export function CodeStudioWorkspace() {
         <form className="cp-preview-path" onSubmit={(event) => { event.preventDefault(); navigatePreview(previewPath); }}><input className="cp-preview-location" aria-label="Preview path" value={previewPath} onChange={(event) => setPreviewPath(event.target.value)} onBlur={(event) => navigatePreview(event.target.value)} /></form>
         <PanelIconButton label="Restart Preview" onClick={triggerRun}><RefreshCw size={14} /></PanelIconButton>
         <PanelIconButton label="Stop Preview" onClick={() => setPreviewStopped(true)} disabled={previewStopped}><Square size={13} /></PanelIconButton>
+        <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
         <PanelOverflowMenu label="Preview tools and settings">
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
@@ -1785,7 +1788,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
           const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
@@ -1847,7 +1850,7 @@ export function CodeStudioWorkspace() {
       /></Suspense>}
 
       <footer className="cp-statusbar">
-        <span>Local project · {!autoSave && JSON.stringify(knownProjectsRef.current.get(activeProject.id)) !== JSON.stringify(activeProject) ? "Unsaved changes" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Saved"}{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
+        <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
         <span>Ln {cursor.ln}, Col {cursor.col} · Spaces: 2 · UTF-8 · {activeFile.lang.toUpperCase()}</span>
       </footer>

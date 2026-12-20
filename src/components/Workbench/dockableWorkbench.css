@@ -21,6 +21,12 @@
   background: #17191e;
 }
 
+.ly-workbench .lycium-dockview-theme {
+  --dv-activegroup-hiddenpanel-tab-color: #aeb7c5;
+  --dv-inactivegroup-hiddenpanel-tab-color: #aeb7c5;
+  --dv-inactivegroup-visiblepanel-tab-color: #dbe2ec;
+}
+
 .ly-workbench-toolbar-start,
 .ly-workbench-toolbar-end,
 .ly-workbench-brand,

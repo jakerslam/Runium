@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from "dockview-react";
-import { PanelLeft, PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
+import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
@@ -121,7 +121,7 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     openDefinition(definition);
   }, [openDefinition]);
 
-  const applyPreset = useCallback((nextPresetId: string) => {
+  const applyPreset = useCallback((nextPresetId: string, reset = false) => {
     const api = apiRef.current;
     const preset = presetById.get(nextPresetId);
     if (!api || !preset) return;
@@ -129,6 +129,7 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     if (errors.length) { setLayoutMessage(errors.join(" ")); return; }
     const previousPreset = presetById.get(presetIdRef.current);
     applyingLayout.current = true;
+    if (reset) [...api.panels].forEach(panel => panel.api.close());
     const dockingPosition = (direction: WorkbenchPanelPlacement["direction"]) => direction === "above" ? "top" : direction === "below" ? "bottom" : direction === "within" ? "center" : direction ?? "right";
     for (const placement of preset.placements) {
       const existing = api.panels.find((panel) => panel.id === placement.id);
@@ -160,11 +161,16 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
       };
       requestAnimationFrame(sizeDefault);
     }
+    if (preset.id === "default-development") api.panels.find(panel => panel.id === "cs-problems")?.api.setActive();
     api.panels.find((panel) => panel.id === preset.placements[0]?.id)?.api.setActive();
     setPresetId(preset.id);
     setLayoutMessage(`${preset.label} layout loaded`);
-    window.setTimeout(() => { applyingLayout.current = false; }, 0);
-  }, [presetById, setPanel, setPresetId, supportedTypes]);
+    requestAnimationFrame(() => { applyingLayout.current = false; savePresetLayout(); });
+    function savePresetLayout() {
+      try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: 1, layout: api!.toJSON(), selectedLayoutId: nextPresetId })); }
+      catch { setLayoutMessage("Workspace layout could not be saved in this browser."); }
+    }
+  }, [presetById, setPanel, setPresetId, supportedTypes, layoutStorageKey]);
 
   const restoreSavedLayout = useCallback((savedId: string) => {
     const saved = savedLayouts.find((layout) => layout.id === savedId);
@@ -280,16 +286,15 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     <section className={`ly-workbench ${className ?? ""}`} aria-label={`${id} workspace`}>
       <header className="ly-workbench-toolbar">
         <div className="ly-workbench-toolbar-start">
-          <span className="ly-workbench-brand"><PanelLeft size={15} /> Workbench</span>
-          <label className="ly-workbench-layout-label">Layout
+          <label className="ly-workbench-layout-label">View
             <select aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
               {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
               {savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.label}</option>)}
               {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
             </select>
           </label>
-          <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId)} title="Reset workspace layout"><RotateCcw size={14} /><span>Reset</span></button>
-          <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} title="Save current workspace layout"><Save size={14} /><span>Save layout</span></button>
+          <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset workspace layout" title="Reset workspace layout"><RotateCcw size={14} /></button>
+          <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} aria-label="Save layout" title="Save current workspace layout"><Save size={14} /></button>
         </div>
         <div className="ly-workbench-toolbar-end">
           {layoutMessage && <span role="status" className="ly-workbench-status">{layoutMessage}</span>}
@@ -298,7 +303,7 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
       </header>
       <div className="ly-workbench-main">
         {activityItems.length > 0 && <nav className="ly-workbench-activity" aria-label="Workspace views">
-          {activityItems.map((item) => <button type="button" key={item.type} aria-label={item.label} aria-pressed={activeType === item.type} title={item.label} onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusDefinition(definition); }}><span>{item.icon}</span><small>{item.label}</small></button>)}
+          {activityItems.map((item) => <button type="button" key={item.type} aria-label={item.label} aria-pressed={activeType === item.type} title={item.label} onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusDefinition(definition); }}><span aria-hidden="true">{item.icon}</span></button>)}
         </nav>}
         <div className="ly-workbench-canvas">
           <DockviewReact

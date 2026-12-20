@@ -102,7 +102,6 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     Math.max(20, Math.min(80, value + direction * 2)));
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
-      <strong>Simple Dev</strong>
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
       <label>Layout <select aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>

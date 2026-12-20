@@ -11,7 +11,27 @@ test("advanced default workbench groups diagnostics and retains preview", async 
   await expect(page.getByText("Debug Console", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Build Output", { exact: true }).first()).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
+  const diagnosticTabs = page.locator(".dv-tabs-and-actions-container").filter({ hasText: "Problems" }).filter({ hasText: "Debug Console" });
+  await expect(diagnosticTabs.getByText("Build Output", { exact: true })).toBeVisible();
+  const preview = await page.getByTitle("Runium Preview").boundingBox();
+  expect(preview?.height ?? 0).toBeGreaterThan(560);
   await page.screenshot({ path: "test-results/advanced-workbench-1440.png" });
+});
+
+test("narrow workspace keeps primary actions and keyboard project navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const header = page.locator(".rn-project-header");
+  for (const name of ["Simple Dev", "Advanced Dev", "Publish", "Share", "Run"]) {
+    await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
+  }
+  const project = header.getByRole("button", { name: "Project Options" });
+  await project.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(project).toBeFocused();
+  await page.screenshot({ path: "test-results/simple-workbench-390.png" });
 });
 
 test("workspace backup can be restored as a separate project", async ({ page }) => {
@@ -292,7 +312,7 @@ test("automatic per-file processor detection compiles mixed extensions without g
 test("custom templates persist, duplicate, and delete in the Project Library", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "Save as template" }).nth(1).click();
+  await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Save as template", exact: true }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   const section = page.getByRole("region", { name: "Custom templates" });
   await expect(section).toBeVisible();
