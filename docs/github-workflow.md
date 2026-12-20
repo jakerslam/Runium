@@ -1,13 +1,17 @@
-# Native Git workflow
+# Runium GitHub Workflow & `/api/git` Gateway
 
-Open Git in Simple Dev or the Git panel in Advanced Dev. Connect to GitHub using a fine-grained token with repository Contents read/write permissions (public clones may omit it). Clone creates a new project with a shallow, single-branch Git history. Local staging, commits and branch operations use the same IndexedDB-backed isomorphic-git repository as fetch, fast-forward pull and push. Push is explicit, non-force, and checks the remote SHA afterward. Reload the panel and re-enter credentials when needed.
+Runium uses `isomorphic-git` with `LightningFS` (IndexedDB-backed) in the browser and a lightweight Vercel Serverless Function (`api/git.ts`) to proxy GitHub Smart HTTP requests.
 
-The `/api/git` Vercel function forwards only GitHub smart HTTP endpoints, with bounded request/response sizes and timeouts. Deploy the function alongside the frontend; static-only hosting and the Vite dev server alone cannot serve it. Tokens pass through this trusted endpoint to GitHub and are not persisted. Production operators must configure function security, logging and abuse controls. A GitHub App is a future option, not implemented.
+## Gateway Security & Limits
 
-Legacy REST source imports have no Git history: clone into a new project and manually copy edits. Pull currently requires a clean tree and supports fast-forward only; divergent histories require a local merge branch and the existing text conflict editor. Remote merge conflict integration, per-file remote resolution, full history/other branches, tags, LFS, submodules and large repositories remain incomplete. The clone limit is 25 MiB per transfer. Browser storage can be evicted; export a backup.
+- **Allowed endpoints:** Only `https://github.com/<owner>/<repo>.git/{info/refs,git-upload-pack,git-receive-pack}`.
+- **Method & redirect safety:** `GET` only for `info/refs`, `POST` only for `git-upload-pack` / `git-receive-pack`, `redirect: "error"`.
+- **Same-origin & caching:** Cross-origin `Origin` headers are rejected (`403`); responses include `Cache-Control: no-store`, `Pragma: no-cache`, and `Vary: Authorization`.
+- **Payload limit:** `4 MiB` (`MAX_GIT_TRANSFER_BYTES`) to stay within Vercel's `4.5 MiB` serverless request/response body limit.
+- **Rate limit & timeout:** `60` requests/minute per client IP (`429`) and `55 s` upstream timeout (`504`).
 
-Live GitHub push verification requires an explicitly authorized disposable repository and token. No such credentials are bundled. Do not use production branches for destructive testing.
+## Deployment Blocker
 
-The clone dialog optionally requests full history, branches and tags, still subject to transport limits. Fetch origin, then preview its merge to inspect conflicts and resolve individual text files using the existing merge editor. Merge requires a clean committed worktree and author identity. Delete-branch support refuses unmerged branches. Storage estimates cover the entire browser origin, not just Git.
-
-A disposable local bare-remote regression verifies real Git commit ancestry, push SHA, fetch and fast-forward with isomorphic-git and native Git. This does not verify the deployed Vercel transport or GitHub authorization. Ahead/behind counts are computed from locally available history; shallow clones may undercount until full history is fetched.
+Vercel deployment (`vercel` CLI / account authorization) is not configured in this environment. To deploy:
+1. Install and authenticate Vercel CLI (`vercel login`) or connect the GitHub repository in the Vercel dashboard.
+2. Deploy with Vite build output (`dist/`) and `api/git.ts` serverless function.
