@@ -78,3 +78,18 @@ export function findUndeclaredImports(project: SandboxProject): string[] {
   }
   return [...missing];
 }
+
+export function findUnsupportedNodeImports(project: SandboxProject): { file: string; module: string }[] {
+  const findings: { file: string; module: string }[] = [];
+  for (const file of project.files) {
+    if (file.content.startsWith("data:") || !/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name)) continue;
+    for (const match of file.content.matchAll(/(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g)) {
+      const spec = match[1]!;
+      const bare = spec.startsWith("node:") ? spec.slice(5) : spec;
+      if (spec.startsWith("node:") || NODE_BUILTINS.has(bare)) {
+        findings.push({ file: file.name, module: spec });
+      }
+    }
+  }
+  return findings;
+}

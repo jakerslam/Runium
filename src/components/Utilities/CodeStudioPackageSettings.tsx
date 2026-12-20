@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { detectProjectProcessors } from "../../compiler/processorDetection";
 import { getProcessor } from "../../compiler/processorRegistry";
-import { findUndeclaredImports, searchNpmPackages, type NpmSearchResult } from "../../runtime/codeStudioNpmSearch";
+import { findUndeclaredImports, findUnsupportedNodeImports, searchNpmPackages, type NpmSearchResult } from "../../runtime/codeStudioNpmSearch";
 
 export function CodeStudioPackageSettings({
   project,
@@ -20,6 +20,7 @@ export function CodeStudioPackageSettings({
 
   const detected = useMemo(() => detectProjectProcessors(project), [project]);
   const undeclared = useMemo(() => findUndeclaredImports(project), [project]);
+  const nodeWarnings = useMemo(() => findUnsupportedNodeImports(project), [project]);
 
   const addPackage = (spec: string) => {
     const name = spec.startsWith("@") ? spec.replace(/^(@[^/]+\/[^@]+)@.*$/, "$1") : spec.split("@")[0]!;
@@ -83,6 +84,11 @@ export function CodeStudioPackageSettings({
         />
         <button type="submit" disabled={searching}>{searching ? "Searching…" : "Search"}</button>
       </form>
+      {nodeWarnings.length > 0 && (
+        <p role="status" className="cs-plugin-error">
+          Node-only built-ins detected ({nodeWarnings.map(w => `${w.file}: ${w.module}`).join(", ")}); browser previews cannot execute Node.js system APIs.
+        </p>
+      )}
       {searchError && <p role="alert" className="cs-plugin-error">{searchError}</p>}
       {results.length > 0 && (
         <div className="cs-plugin-section">

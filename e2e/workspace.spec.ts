@@ -226,5 +226,8 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await editors.nth(1).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(".card { color: $missingToken; }");
+  await expect(page.locator(".cs-playground-error")).toContainText("Stale preview ·", { timeout: 15_000 });
   await expect(page.locator(".cs-playground-error")).toContainText("PostCSS (postcss-simple-vars)", { timeout: 15_000 });
+  // Previous working preview remains visible while stale
+  await expect(preview.locator("#badge")).toHaveText("babel-ok:42");
 });

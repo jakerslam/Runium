@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { buildPlaygroundExport } from "./playgroundExport";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { createBuildPlan } from "../../compiler/buildPlanner";
+import { VirtualBuildFs } from "../../compiler/virtualBuildFs";
 
-type Output = { html: string; css: string; js: string; bundle: string; sourceMap: string | null };
+type Output = { html: string; css: string; js: string; bundle: string; manifest: string; sourceMap: string | null };
 
 /** Inspect the same transformed project used by portable export, never the editable source. */
 export function CodeStudioCompiledSource({ project, onClose }: { project: SandboxProject; onClose: () => void }) {
@@ -22,11 +24,27 @@ export function CodeStudioCompiledSource({ project, onClose }: { project: Sandbo
     setOutput(null); setError(""); setStatus("");
     void buildPlaygroundExport(project).then(({ html, compiled }) => {
       if (cancelled) return;
+      const htmlOut = compiled.files.filter(f => f.lang === "html" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
+      const cssOut = compiled.files.filter(f => f.lang === "css" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
+      const jsOut = compiled.files.filter(f => f.lang === "js" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
+      const plan = createBuildPlan(project);
+      const vfs = new VirtualBuildFs(project);
+      vfs.writeArtifact({ path: "dist/index.html", kind: "html", content: html, processors: ["proc/esbuild"] });
+      if (cssOut) vfs.writeArtifact({ path: "dist/styles.css", kind: "css", content: cssOut, processors: [] });
+      if (jsOut) vfs.writeArtifact({ path: "dist/bundle.js", kind: "js", content: jsOut, processors: ["proc/esbuild"] });
+      const manifest = JSON.stringify({
+        sources: vfs.listSources(),
+        artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
+        plan: plan.nodes,
+        diagnostics: plan.diagnostics,
+      }, null, 2);
       setOutput({
-        html: compiled.files.filter(f => f.lang === "html" && !f.content.startsWith("data:")).map(f => f.content).join("\n"),
-        css: compiled.files.filter(f => f.lang === "css" && !f.content.startsWith("data:")).map(f => f.content).join("\n"),
-        js: compiled.files.filter(f => f.lang === "js" && !f.content.startsWith("data:")).map(f => f.content).join("\n"),
-        bundle: html, sourceMap: compiled.sourceMapBase64 ?? null,
+        html: htmlOut,
+        css: cssOut,
+        js: jsOut,
+        bundle: html,
+        manifest,
+        sourceMap: compiled.sourceMapBase64 ?? null,
       });
     }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Compilation failed."); });
     return () => { cancelled = true; };
@@ -60,7 +78,7 @@ export function CodeStudioCompiledSource({ project, onClose }: { project: Sandbo
     {sourceMode === "authored" ? <label>Source file <select value={selected?.id ?? ""} onChange={e => setSourceId(e.target.value)}>
       {authored.map(file => <option key={file.id} value={file.id}>{file.name}</option>)}
     </select></label> : <div role="group" aria-label="Compiled output format">
-      {(["html", "css", "js", "bundle"] as const).map(t => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "bundle" ? "Browser document" : t.toUpperCase()}</button>)}
+      {(["html", "css", "js", "bundle", "manifest"] as const).map(t => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "bundle" ? "Browser document" : t === "manifest" ? "Build manifest" : t.toUpperCase()}</button>)}
     </div>}
     {sourceMode === "compiled" && error ? <p role="alert">{error}</p> : output || sourceMode === "authored" ? <>
       <textarea aria-label="Compiled output" readOnly value={displayed} spellCheck={false} />
