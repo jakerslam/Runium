@@ -14,6 +14,20 @@ test("real GitHub clone preserves history and pushes the same local commit", asy
     const repo = await openStudioGit(seed);
     await repo.cloneGitHub("jakerslam/runium-git-e2e-test", branch, token, undefined, true);
     const originalHistory = await repo.log();
+    const remoteHistoryResponse = await fetch(
+      "https://api.github.com/repos/jakerslam/runium-git-e2e-test/commits?sha=" + encodeURIComponent(branch) + "&per_page=100",
+      { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token } },
+    );
+    if (!remoteHistoryResponse.ok) throw new Error("Could not independently inspect the remote test history.");
+    const remoteHistory = await remoteHistoryResponse.json() as { sha: string }[];
+    const localHistoryIds = originalHistory.map((entry) => entry.oid);
+    if (remoteHistory.length > 100 || remoteHistory.some((entry) => !localHistoryIds.includes(entry.sha)) || localHistoryIds.length !== remoteHistory.length) {
+      throw new Error("The clone did not preserve the complete remote branch history.");
+    }
+    const localProbeBranch = "runium-local-acceptance-" + crypto.randomUUID().slice(0, 8);
+    await repo.branch(localProbeBranch);
+    const localBranches = await repo.branches();
+    if (!localBranches.includes(localProbeBranch)) throw new Error("The local branch was not created.");
     const originalProject = await repo.readWorkingTree(seed);
     const path = "runium-real-git-acceptance-" + crypto.randomUUID().slice(0, 8) + ".txt";
     const content = "Runium browser Git integration acceptance: " + branch + "\n";
