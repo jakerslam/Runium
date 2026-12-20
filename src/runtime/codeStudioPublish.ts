@@ -223,3 +223,97 @@ export async function publishProjectToGitHubPages(
     publishedAt: Date.now(),
   };
 }
+
+export interface GitHubRepoSummary {
+  owner: string;
+  name: string;
+  fullName: string;
+  defaultBranch: string;
+  private: boolean;
+  canPush: boolean;
+}
+
+export interface GitHubPagesStatus {
+  configured: boolean;
+  url: string | null;
+  status: string | null;
+  branch: string | null;
+  path: string | null;
+}
+
+export async function listGitHubRepositories(
+  token: string,
+  signal?: AbortSignal,
+): Promise<GitHubRepoSummary[]> {
+  if (!token.trim()) throw new Error("GitHub token is required.");
+  const res = await fetch("https://api.github.com/user/repos?per_page=100&sort=updated", {
+    headers: {
+      Authorization: `Bearer ${token.trim()}`,
+      Accept: "application/vnd.github+json",
+    },
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(res.status === 401 ? "GitHub token is invalid or expired." : `Failed to list repositories (${res.status}).`);
+  }
+  const rows = (await res.json()) as Array<{
+    name: string;
+    full_name: string;
+    default_branch: string;
+    private: boolean;
+    owner?: { login?: string };
+    permissions?: { push?: boolean };
+  }>;
+  return rows
+    .filter((row) => row.owner?.login && row.name)
+    .map((row) => ({
+      owner: row.owner!.login!,
+      name: row.name,
+      fullName: row.full_name,
+      defaultBranch: row.default_branch,
+      private: Boolean(row.private),
+      canPush: row.permissions?.push !== false,
+    }));
+}
+
+export async function getGitHubPagesStatus(
+  target: Pick<PublishTarget, "owner" | "repo" | "token">,
+  signal?: AbortSignal,
+): Promise<GitHubPagesStatus> {
+  if (!target.owner.trim() || !target.repo.trim()) throw new Error("Repository owner and name are required.");
+  if (!target.token.trim()) throw new Error("GitHub token is required.");
+  const res = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}/pages`,
+    {
+      headers: {
+        Authorization: `Bearer ${target.token.trim()}`,
+        Accept: "application/vnd.github+json",
+      },
+      signal,
+    },
+  );
+  if (res.status === 404) {
+    return { configured: false, url: null, status: null, branch: null, path: null };
+  }
+  if (!res.ok) {
+    throw new Error(
+      res.status === 401
+        ? "GitHub token is invalid or expired."
+        : res.status === 403
+          ? "Insufficient permissions to inspect GitHub Pages status."
+          : `Failed to inspect GitHub Pages status (${res.status}).`,
+    );
+  }
+  const data = (await res.json()) as {
+    html_url?: string;
+    status?: string | null;
+    source?: { branch?: string; path?: string };
+  };
+  return {
+    configured: true,
+    url: data.html_url ?? null,
+    status: data.status ?? null,
+    branch: data.source?.branch ?? null,
+    path: data.source?.path ?? null,
+  };
+}
