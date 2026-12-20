@@ -27,7 +27,7 @@ export function projectDirectories(project: SandboxProject): Set<string> {
 
 /** Resolve only existing local paths; leave bare packages and unknown URLs untouched. */
 function resolveReference(importer: string, specifier: string, paths: Set<string>): string | undefined {
-  if (!specifier.startsWith(".")) return;
+  if (!specifier.startsWith(".") && !specifier.startsWith("/")) return;
   const base = projectPath(specifier, projectPath(importer).split("/").slice(0, -1).join("/") || "/");
   return [base, ...[".ts", ".tsx", ".js", ".jsx", ".json", ".css", ".vue", ".svelte", ".scss"].map(ext => base + ext),
     ...["index.ts", "index.tsx", "index.js", "index.jsx"].map(name => base + "/" + name)].find(path => paths.has(path));
@@ -48,18 +48,27 @@ function repairLocalReferences(project: SandboxProject, files: SandboxProject["f
     const oldName = originalById.get(file.id);
     if (!oldName || file.content.startsWith("data:")) return file;
     // Match module specifiers and stylesheet imports, not arbitrary quoted strings.
-    const pattern = /(\b(?:from\s*|import\s*\(?\s*|require\s*\(\s*|new\s+URL\s*\(\s*)|@import\s*(?:url\(\s*)?|\b(?:src|href)\s*=\s*|\burl\(\s*)(["'])(\.?\.?\/[^"'\n]+)\2/g;
-    const content = file.content.replace(pattern, (full, prefix: string, quote: string, specifier: string) => {
+    const rewriteReference = (specifier: string): string | undefined => {
       let resolved: string | undefined;
       const clean = specifier.split(/[?#]/)[0]!;
       const suffix = specifier.slice(clean.length);
-      try { resolved = resolveReference(oldName, clean, paths); } catch { return full; }
-      if (!resolved) return full;
+      try { resolved = resolveReference(oldName, clean, paths); } catch { return; }
+      if (!resolved) return;
       const target = rewrite(resolved);
-      if (oldName === file.name && target === resolved) return full;
-      let next = relativeReference(file.name, target);
+      if (oldName === file.name && target === resolved) return;
+      let next = clean.startsWith("/") ? target : relativeReference(file.name, target);
       if (!/\.[^/]+$/.test(clean)) next = next.replace(/\.[^/.]+$/, "");
-      return prefix + quote + next + suffix + quote;
+      return next + suffix;
+    };
+    const pattern = /(\b(?:from\s*|import\s*\(?\s*|require\s*\(\s*|new\s+URL\s*\(\s*)|@import\s*(?:url\(\s*)?|\b(?:src|href)\s*=\s*|\burl\(\s*)(["'])(\.?\.?\/[^"'\n]+)\2/g;
+    const content = file.content.replace(pattern, (full, prefix: string, quote: string, specifier: string) => {
+      const next = rewriteReference(specifier);
+      return next === undefined ? full : prefix + quote + next + quote;
+    }).replace(/(\bsrcset\s*=\s*)(["'])([^"']*)\2/g, (full, prefix: string, quote: string, candidates: string) => {
+      const next = candidates.replace(/(^|,\s*)(\.?\.?\/[^\s,]+)(?=\s|,|$)/g, (entry, separator: string, specifier: string) => {
+        return separator + (rewriteReference(specifier) ?? specifier);
+      });
+      return next === candidates ? full : prefix + quote + next + quote;
     });
     return content === file.content ? file : { ...file, content };
   });

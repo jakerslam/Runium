@@ -58,6 +58,16 @@ describe("project filesystem", () => {
     expect(moved.files[0]!.content).toContain('src="./image.png"');
     expect(moved.files[1]!.content).toContain('url("./image.png")');
   });
+  it("repairs responsive and root-relative HTML asset references without touching external URLs", () => {
+    const source: SandboxProject = { ...project, files: [
+      { id: "html", name: "index.html", lang: "html", content: '<img srcset="./assets/image.png?v=1 1x, /assets/image.png#large 2x, https://example.com/remote.png 3x" src="/assets/image.png">' },
+      project.files[1]!,
+    ] };
+    const moved = transferProjectPath(source, "assets/image.png", "image.png", "move");
+    expect(moved.files[0]!.content).toContain('srcset="./image.png?v=1 1x, /image.png#large 2x, https://example.com/remote.png 3x"');
+    expect(moved.files[0]!.content).toContain('src="/image.png"');
+    expect(source.files[0]!.content).toContain("./assets/image.png");
+  });
   it("repairs incoming and outgoing local imports when moving a module", () => {
     const source: SandboxProject = { ...project, files: [
       { id: "app", name: "src/main.ts", lang: "js", content: 'import { n } from "./value";' },
