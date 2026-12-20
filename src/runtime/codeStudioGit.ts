@@ -149,7 +149,8 @@ export async function openStudioGit(project: SandboxProject) {
       if (!result.ok) throw new Error("Push rejected by GitHub.");
       const remote = await git.getRemoteInfo({ url, http, onAuth: auth });
       const expected = await git.resolveRef({ fs, dir, ref: branch });
-      if (remote.heads?.[branch] !== expected) throw new Error("Push could not be verified. Fetch before retrying.");
+      if (remote.refs?.heads?.[branch] !== expected) throw new Error("Push could not be verified. Fetch before retrying.");
+      await git.fetch({ fs, dir, url, remote: "origin", http, tags: false, onAuth: auth });
       return expected;
     },
     clonePublic: async (input: string) => {
@@ -350,7 +351,21 @@ export async function openStudioGit(project: SandboxProject) {
     readWorkingTree: async (base: SandboxProject): Promise<SandboxProject> => {
       const paths = await git.listFiles({ fs, dir });
       const files = await Promise.all(paths.map(async name => {
-        const bytes = await p.readFile(dir + "/" + safePath(name));
+        const path = dir + "/" + safePath(name);
+        let bytes: Uint8Array | string;
+        try {
+          bytes = await p.readFile(path);
+        } catch (error) {
+          if (await exists(path)) throw error;
+          // A fast-forward can advance Git's index/ref before LightningFS has
+          // materialized a newly tracked path. Rehydrate only missing files
+          // from the committed HEAD; never overwrite an existing worktree edit.
+          const head = await git.resolveRef({ fs, dir, ref: "HEAD" });
+          const { blob } = await git.readBlob({ fs, dir, oid: head, filepath: name });
+          await mkdir(path.slice(0, path.lastIndexOf("/")));
+          await p.writeFile(path, blob);
+          bytes = blob;
+        }
         const old = base.files.find(file => file.name === name);
         const binary = !isStudioTextFile(name);
         let content: string;

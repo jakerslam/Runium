@@ -10,6 +10,16 @@ Runium uses `isomorphic-git` with `LightningFS` (IndexedDB-backed) in the browse
 - **Payload limit:** `4 MiB` (`MAX_GIT_TRANSFER_BYTES`) to stay within Vercel's `4.5 MiB` serverless request/response body limit.
 - **Rate limit & timeout:** `60` requests/minute per client IP (`429`) and `55 s` upstream timeout (`504`).
 
+## Local development
+
+The Vite development server mounts the same `api/git.ts` handler at `/api/git`. Browser Git requests therefore use the same allowlisted GitHub Smart HTTP operations, origin checks, payload cap, rate limiting, and timeout locally as on Vercel. Authentication is forwarded only to GitHub; the local handler does not persist credentials. This route is development-only and is not bundled into the static client.
+
+## Real repository acceptance
+
+`e2e/github-real-git.spec.ts` is a gated Playwright acceptance test for a disposable repository. It is skipped unless both `RUNIUM_GITHUB_TEST_TOKEN` and `RUNIUM_GITHUB_TEST_BRANCH` are set. The credential is passed only into the browser test process and is not included in test output or source. The verified workflow uses a private test repository and covers a full-history clone, a real local commit and push, a remote-only commit and fast-forward pull, a controlled same-file conflict, manual conflict resolution, push of the two-parent merge commit, and IndexedDB history/worktree recovery after page reload. The temporary branch is deleted after verification.
+
+The live acceptance used a small repository. The deployed gateway is limited to 4 MiB in each request/response to remain within the current Vercel function payload ceiling; larger Git packs are not yet supported through this gateway and must fail without claiming synchronization. This remains a compatibility limit for larger repositories.
+
 ## Deployment Blocker
 
 Vercel deployment (`vercel` CLI / account authorization) is not configured in this environment. To deploy:
