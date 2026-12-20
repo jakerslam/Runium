@@ -11,6 +11,9 @@ describe("GitHub Pages atomic static publishing", () => {
     await expect(
       publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "" }),
     ).rejects.toThrow(/token is required/);
+    await expect(
+      publishProjectToGitHubPages(project, { owner: "alice", repo: "site", branch: "main", token: "tok" }),
+    ).rejects.toThrow(/Refusing to publish directly to source branch/);
   });
 
   it("atomically publishes compiled HTML artifacts via Git Data API and returns the Pages URL", async () => {
@@ -20,7 +23,8 @@ describe("GitHub Pages atomic static publishing", () => {
     ];
     const fetchSpy = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response("", { status: 404 })) // ref check
-      .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "blob1" }), { status: 201 })) // blob
+      .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "blob1" }), { status: 201 })) // page blob
+      .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "blob2" }), { status: 201 })) // manifest blob
       .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "tree1" }), { status: 201 })) // tree
       .mockResolvedValueOnce(new Response(JSON.stringify({ sha: "commit123" }), { status: 201 })) // commit
       .mockResolvedValueOnce(new Response(JSON.stringify({ ref: "refs/heads/gh-pages" }), { status: 201 })); // create ref

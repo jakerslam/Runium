@@ -7,6 +7,8 @@ export interface PublishTarget {
   branch?: string;
   token: string;
   message?: string;
+  allowSourceBranch?: boolean;
+  allowReplaceUnrelated?: boolean;
 }
 
 export interface PublishResult {
@@ -42,6 +44,9 @@ export async function publishProjectToGitHubPages(
     throw new Error("GitHub token is required to publish.");
   }
   const branch = target.branch?.trim() || "gh-pages";
+  if (!target.allowSourceBranch && ["main", "master"].includes(branch.toLowerCase())) {
+    throw new Error(`Refusing to publish directly to source branch "${branch}". Use a dedicated publishing branch like "gh-pages".`);
+  }
   const pages = await buildPlaygroundPages(project, signal);
   if (!pages.length) throw new Error("Build produced no HTML pages to publish.");
 
@@ -54,7 +59,19 @@ export async function publishProjectToGitHubPages(
 
   // 1. Check existing branch ref
   const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(branch)}`, { headers, signal });
+  if (refRes.status === 401 || refRes.status === 403) {
+    throw new Error(`GitHub authorization failed (${refRes.status}). Verify token permissions.`);
+  }
+  if (refRes.status === 429) {
+    throw new Error("GitHub API rate limit reached. Try again shortly.");
+  }
   const parentSha = refRes.ok ? ((await refRes.json()) as { object?: { sha?: string } }).object?.sha : undefined;
+  if (parentSha && !target.allowReplaceUnrelated) {
+    const manifestCheck = await fetch(`${apiBase}/contents/.runium-publish.json?ref=${encodeURIComponent(branch)}`, { headers, signal });
+    if (manifestCheck.status === 404) {
+      throw new Error(`Branch "${branch}" already exists and is not managed by Runium. Confirm replacement or choose a dedicated publishing branch.`);
+    }
+  }
 
   // 2. Create blobs for all compiled pages
   const treeItems: { path: string; mode: "100644"; type: "blob"; sha: string }[] = [];
@@ -70,6 +87,22 @@ export async function publishProjectToGitHubPages(
     const blob = (await blobRes.json()) as { sha: string };
     treeItems.push({ path: page.name.replace(/^\/+/, ""), mode: "100644", type: "blob", sha: blob.sha });
   }
+
+  const manifestJson = JSON.stringify({
+    managedBy: "runium",
+    projectName: project.name,
+    publishedAt: new Date().toISOString(),
+    pages: pages.map(p => p.name.replace(/^\/+/, "")),
+  }, null, 2);
+  const manifestBlobRes = await fetch(`${apiBase}/git/blobs`, {
+    method: "POST",
+    headers,
+    signal,
+    body: JSON.stringify({ content: encodeBase64Utf8(manifestJson), encoding: "base64" }),
+  });
+  if (!manifestBlobRes.ok) throw new Error(`Failed to upload deployment manifest (${manifestBlobRes.status}).`);
+  const manifestBlob = (await manifestBlobRes.json()) as { sha: string };
+  treeItems.push({ path: ".runium-publish.json", mode: "100644", type: "blob", sha: manifestBlob.sha });
 
   // 3. Create tree
   const treeRes = await fetch(`${apiBase}/git/trees`, {
