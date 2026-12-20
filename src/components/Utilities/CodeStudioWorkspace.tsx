@@ -11,7 +11,7 @@ import { lazy, Suspense } from "react";
 import { Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
-import { loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
@@ -155,6 +155,8 @@ export function CodeStudioWorkspace() {
   const [embedSaveWork, setEmbedSaveWork] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [snapshots, setSnapshots] = useState<SandboxSnapshot[]>([]);
+  const [snapshotName, setSnapshotName] = useState("");
+  const [snapshotDescription, setSnapshotDescription] = useState("");
   const [compareSnapshotId, setCompareSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
@@ -972,14 +974,26 @@ export function CodeStudioWorkspace() {
     if (!useIncoming) broadcastChannelRef.current?.postMessage(merged);
   };
 
-  const saveSnapshot = async () => {
-    await saveProjectSnapshot(activeProject);
+  const saveSnapshot = async (name?: string, description?: string) => {
+    await saveProjectSnapshot(activeProject, true, { label: name, description, kind: "manual", always: Boolean(name?.trim() || description?.trim()) });
+    setSnapshots(await loadProjectSnapshots(activeProject.id));
+    setSnapshotName(""); setSnapshotDescription("");
+  };
+
+  const editSnapshotDetails = async (snapshot: SandboxSnapshot, label: string, description: string) => {
+    await updateProjectSnapshotDetails(activeProject.id, snapshot.id, { label, description });
     setSnapshots(await loadProjectSnapshots(activeProject.id));
   };
 
   const restoreSnapshot = (snapshot: SandboxSnapshot) => {
-    if (!window.confirm(`Restore "${snapshot.projectName}" from ${new Date(snapshot.createdAt).toLocaleString()}? Current changes will be saved as a snapshot.`)) return;
-    void saveProjectSnapshot(activeProject).then(() => {
+    const currentFiles = new Map(activeProject.files.map(file => [file.name, file.content]));
+    const targetFiles = new Map(snapshot.project.files.map(file => [file.name, file.content]));
+    const changes = [...new Set([...currentFiles.keys(), ...targetFiles.keys()])].filter(name => currentFiles.get(name) !== targetFiles.get(name));
+    const settingsChanged = JSON.stringify({ ...activeProject, files: [] }) !== JSON.stringify({ ...snapshot.project, files: [] });
+    const preview = [...changes.slice(0, 12), ...(changes.length > 12 ? [`...and ${changes.length - 12} more files`] : []), ...(settingsChanged ? ["Project settings and processor configuration"] : [])];
+    if (!window.confirm(`Restore "${snapshot.label || snapshot.projectName}" from ${new Date(snapshot.createdAt).toLocaleString()}?\n\nChanges to restore:\n${preview.length ? preview.join("\n") : "No content changes"}\n\nA recovery snapshot of the current project will be saved first.`)) return;
+    void saveProjectSnapshot(activeProject, true, { label: `Before restoring ${snapshot.label || snapshot.projectName}`, kind: "recovery", always: true }).then(async () => {
+      setSnapshots(await loadProjectSnapshots(activeProject.id));
       const restored = { ...snapshot.project, id: activeProject.id };
       setProjects((current) => current.map((project) => project.id === activeProject.id ? restored : project));
       setActiveFileId(restored.files[0]?.id ?? "");
@@ -1104,6 +1118,7 @@ export function CodeStudioWorkspace() {
     return [
       ...[...now].flatMap(([name, content]) => !before.has(name) ? [{ name, kind: "Added" }] : before.get(name) !== content ? [{ name, kind: "Changed" }] : []),
       ...[...before.keys()].filter((name) => !now.has(name)).map((name) => ({ name, kind: "Removed" })),
+      ...(JSON.stringify({ ...comparisonSnapshot.project, files: [] }) !== JSON.stringify({ ...activeProject, files: [] }) ? [{ name: "Project settings and processor configuration", kind: "Changed" }] : []),
     ];
   })() : [];
   const searchOptions = { query: searchQuery, caseSensitive: searchCaseSensitive, regex: searchRegex };
@@ -1694,9 +1709,11 @@ export function CodeStudioWorkspace() {
       {addingPkg ? <form onSubmit={(event) => { event.preventDefault(); commitNewPkg(); }}><input autoFocus value={newPkgName} onChange={(event) => setNewPkgName(event.target.value)} onBlur={commitNewPkg} placeholder="package-name" aria-label="New package name" /></form> : <button type="button" onClick={() => { setAddingPkg(true); setNewPkgName(""); }}>+ Add package</button>}
     </section>;
 
-    if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); }}>Save snapshot</button></header>
+    if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" onClick={() => { void saveSnapshot(snapshotName, snapshotDescription).catch(() => setSaveState("error")); }}>Save snapshot</button></header>
+      <label>Name <input aria-label="New snapshot name" value={snapshotName} onChange={event => setSnapshotName(event.target.value)} maxLength={100} placeholder="Optional name" /></label>
+      <label>Description <textarea aria-label="New snapshot description" value={snapshotDescription} onChange={event => setSnapshotDescription(event.target.value)} maxLength={500} placeholder="What changed?" /></label>
       <p>Up to ten local snapshots are kept for this project. Restore creates a new working copy in the current editor.</p>
-      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><span>{new Date(snapshot.createdAt).toLocaleString()}</span><div><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore</button></div>{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
+      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Preview and restore</button></div>{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
     </section>;
 
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Project Search</strong><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></header>
@@ -1846,6 +1863,7 @@ export function CodeStudioWorkspace() {
         key={activeProject.id}
         id="code-studio"
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
+        layoutVersion={2}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}
         presets={CODE_STUDIO_WORKBENCH_PRESETS}
         defaultPresetId={DEFAULT_CODE_STUDIO_WORKBENCH_PRESET}

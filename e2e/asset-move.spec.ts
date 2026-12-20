@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test";
+
+test("explorer rename preserves responsive local image references", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("tab", { name: /Explorer/ }).click();
+
+  const html = page.locator('[aria-label="Code editor index.html"]');
+  await html.fill('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "New File", exact: true }).click();
+  await page.locator("input:focus").fill("image.svg");
+  await page.locator("input:focus").press("Enter");
+  await expect(page.getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
+
+  page.once("dialog", dialog => dialog.accept("renamed.svg"));
+  await page.getByRole("button", { name: "image.svg", exact: true }).dblclick();
+  await page.getByRole("button", { name: "index.html", exact: true }).click();
+  await expect(html).toHaveValue('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
+});

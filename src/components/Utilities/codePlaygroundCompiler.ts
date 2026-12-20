@@ -8,6 +8,7 @@ import { studioBuildConfig, studioAliasPaths } from "./codeStudioBuildConfig";
 import { studioCdnUrl, studioPackageStylesheetUrl } from "../../runtime/codeStudioCdnUrl";
 import { inspectStudioDependencies } from "../../runtime/codeStudioDependencies";
 import { resolveStudioModuleAssets } from "../../runtime/codeStudioModuleAssets";
+import type { ProcessorTrace } from "../../compiler/processorTrace";
 
 type EsbuildBrowser = typeof import("esbuild-wasm");
 export type StudioBuildGraph = { inputs: { path: string; bytes: number; imports: { path: string; external: boolean; kind: string }[] }[]; outputs: { path: string; bytes: number }[] };
@@ -15,7 +16,7 @@ export type StudioBuildManifest = {
   buildId: string;
   sourceId: string;
   elapsedMs: number;
-  executed: { processor: string; order: number; durationMs: number }[];
+  executed: { processor: string; order: number; durationMs: number; trace?: ProcessorTrace }[];
   reusedFromBuildId?: string;
   cacheHit?: "exact" | "dependency-graph";
   sources: string[];
@@ -84,7 +85,8 @@ const graphCache = new Map<string, GraphCacheEntry>();
 // Only plain module graphs have complete input tracking. Framework preprocessors
 // can read additional files outside esbuild's metafile.
 function graphShape(project: SandboxProject, entry?: string) {
-  return JSON.stringify([entry, { ...project, files: project.files.map(({ id, name, lang }) => ({ id, name, lang })) }]);
+  const { preparationTrace: _trace, authoredSourceId: _sourceId, ...stable } = project;
+  return JSON.stringify([entry, { ...stable, files: project.files.map(({ id, name, lang }) => ({ id, name, lang })) }]);
 }
 
 function graphInputs(project: SandboxProject, compiled: StudioCompiledProject): Map<string, string> | null {
@@ -105,12 +107,14 @@ function refreshGraphResult(project: SandboxProject, cached: GraphCacheEntry): S
 
 async function recordCachedBuild(project: SandboxProject, compiled: StudioCompiledProject, cacheHit: "exact" | "dependency-graph", started: number): Promise<StudioCompiledProject> {
   if (!compiled.buildManifest) return compiled;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(project)));
-  const sourceId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const { preparationTrace: _trace, authoredSourceId, ...stable } = project;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(stable)));
+  const sourceId = authoredSourceId ?? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   return { ...compiled, buildManifest: {
     ...compiled.buildManifest,
     buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,
-    executed: [], cacheHit, reusedFromBuildId: compiled.buildManifest.buildId,
+    executed: (project.preparationTrace ?? []).map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })),
+    cacheHit, reusedFromBuildId: compiled.buildManifest.buildId,
   } };
 }
 
@@ -129,7 +133,8 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
     return recordCachedBuild(project, refreshGraphResult(project, graph), "dependency-graph", requestedAt);
   }
   // Include all compiler inputs, including binary content and resolved versions.
-  const key = JSON.stringify([project, explicitEntry]);
+  const { preparationTrace: _trace, authoredSourceId: _sourceId, ...stable } = project;
+  const key = JSON.stringify([stable, explicitEntry]);
   const cached = buildCache.get(key);
   if (cached) {
     buildCache.delete(key);
@@ -152,9 +157,10 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
 
 async function compileProjectUncached(project: SandboxProject, explicitEntry?: string, signal?: AbortSignal): Promise<StudioCompiledProject> {
   const started = performance.now();
-  const sourceBytes = new TextEncoder().encode(JSON.stringify(project));
+  const { preparationTrace: _trace, authoredSourceId, ...stable } = project;
+  const sourceBytes = new TextEncoder().encode(JSON.stringify(stable));
   const digest = await crypto.subtle.digest("SHA-256", sourceBytes);
-  const sourceId = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+  const sourceId = authoredSourceId ?? Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
   signal?.throwIfAborted();
   const sourceFiles = project.files.filter((file) => {
     const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
@@ -445,7 +451,8 @@ export default href;`, loader: "js"
   }
   const buildManifest: StudioBuildManifest = {
     buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,
-    executed: [{ processor: "esbuild", order: 1, durationMs: performance.now() - buildStarted }],
+    executed: [...(project.preparationTrace ?? []).map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })),
+      { processor: "esbuild", order: (project.preparationTrace?.length ?? 0) + 1, durationMs: performance.now() - buildStarted }],
     sources: vfs.listSources(),
     artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
     plan: plan.nodes,

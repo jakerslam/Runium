@@ -2,6 +2,7 @@ import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreview
 import { escapeAttribute, playgroundConfig, resourceTags, type PlaygroundConfig } from "./playgroundPipeline";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
 import { inlineClassicDocumentScripts } from "./classicDocumentScripts";
+import type { ProcessorTrace } from "../../compiler/processorTrace";
 export interface ConsoleEntry {
   level: "log" | "info" | "debug" | "warn" | "error";
   text: string;
@@ -40,6 +41,9 @@ export interface SandboxProject {
   compiledDocumentModules?: boolean;
   /** Local classic scripts are inserted at their authored positions, not bundled. */
   classicDocumentScripts?: boolean;
+  /** Ephemeral execution evidence; not part of editable project persistence. */
+  preparationTrace?: ProcessorTrace[];
+  authoredSourceId?: string;
 }
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {

@@ -13,6 +13,9 @@ export interface SandboxSnapshot {
   projectName: string;
   createdAt: number;
   project: SandboxProject;
+  label?: string;
+  description?: string;
+  kind?: "manual" | "automatic" | "recovery";
 }
 
 function openProjectDatabase(): Promise<IDBDatabase> {
@@ -94,7 +97,7 @@ export async function loadProjectSnapshots(projectId: string): Promise<SandboxSn
   return snapshots.sort((left, right) => right.createdAt - left.createdAt);
 }
 
-export async function saveProjectSnapshot(project: SandboxProject, force = true): Promise<void> {
+export async function saveProjectSnapshot(project: SandboxProject, force = true, options: { label?: string; description?: string; kind?: SandboxSnapshot["kind"]; always?: boolean } = {}): Promise<void> {
   const database = await openProjectDatabase();
   await new Promise<void>((resolve, reject) => {
     const transaction = database.transaction(SNAPSHOT_STORE, "readwrite");
@@ -103,15 +106,35 @@ export async function saveProjectSnapshot(project: SandboxProject, force = true)
     request.onsuccess = () => {
       const previous = Array.isArray(request.result) ? request.result as SandboxSnapshot[] : [];
       const latest = previous[previous.length - 1];
-      if (latest && JSON.stringify(latest.project) === JSON.stringify(project)) return;
+      if (!options.always && latest && JSON.stringify(latest.project) === JSON.stringify(project)) return;
       if (!force && latest && Date.now() - latest.createdAt < 120_000) return;
-      const snapshot: SandboxSnapshot = { id: crypto.randomUUID(), projectId: project.id, projectName: project.name, createdAt: Date.now(), project: structuredClone(project) };
+      const snapshot: SandboxSnapshot = { id: crypto.randomUUID(), projectId: project.id, projectName: project.name, createdAt: Date.now(), project: structuredClone(project),
+        label: options.label?.trim().slice(0, 100), description: options.description?.trim().slice(0, 500), kind: options.kind ?? (force ? "manual" : "automatic") };
       store.put([...previous, snapshot].slice(-10), project.id);
     };
     request.onerror = () => reject(request.error);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
+  });
+  database.close();
+}
+
+export async function updateProjectSnapshotDetails(projectId: string, snapshotId: string, details: { label: string; description: string }): Promise<void> {
+  const database = await openProjectDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(SNAPSHOT_STORE, "readwrite");
+    const store = transaction.objectStore(SNAPSHOT_STORE);
+    const request = store.get(projectId);
+    request.onsuccess = () => {
+      const snapshots = Array.isArray(request.result) ? request.result as SandboxSnapshot[] : [];
+      if (!snapshots.some(snapshot => snapshot.id === snapshotId)) { transaction.abort(); return; }
+      store.put(snapshots.map(snapshot => snapshot.id === snapshotId ? { ...snapshot, label: details.label.trim().slice(0, 100), description: details.description.trim().slice(0, 500) } : snapshot), projectId);
+    };
+    request.onerror = () => reject(request.error);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error ?? new Error("Snapshot is unavailable."));
   });
   database.close();
 }

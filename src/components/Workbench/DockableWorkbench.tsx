@@ -47,6 +47,7 @@ function GroupPanelActions({ group }: IDockviewHeaderActionsProps) {
 export interface DockableWorkbenchProps {
   id: string;
   layoutStorageKey: string;
+  layoutVersion?: number;
   definitions: WorkbenchPanelDefinition[];
   presets: WorkbenchPreset[];
   defaultPresetId: string;
@@ -58,7 +59,7 @@ export interface DockableWorkbenchProps {
   onActivePanelChange?: (panelId: string | null, type: string | null) => void;
 }
 
-export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
+export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
   const apiRef = useRef<DockviewApi | null>(null);
   const [dockviewApi, setDockviewApi] = useState<DockviewApi | null>(null);
   const panelSequence = useRef(0);
@@ -167,10 +168,10 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     setLayoutMessage(`${preset.label} layout loaded`);
     requestAnimationFrame(() => { applyingLayout.current = false; savePresetLayout(); });
     function savePresetLayout() {
-      try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: 1, layout: api!.toJSON(), selectedLayoutId: nextPresetId })); }
+      try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: layoutVersion, layout: api!.toJSON(), selectedLayoutId: nextPresetId })); }
       catch { setLayoutMessage("Workspace layout could not be saved in this browser."); }
     }
-  }, [presetById, setPanel, setPresetId, supportedTypes, layoutStorageKey]);
+  }, [presetById, setPanel, setPresetId, supportedTypes, layoutStorageKey, layoutVersion]);
 
   const restoreSavedLayout = useCallback((savedId: string) => {
     const saved = savedLayouts.find((layout) => layout.id === savedId);
@@ -193,9 +194,9 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
   }, [savedLayouts, setPresetId, supportedTypes]);
 
   const saveCurrentLayout = useCallback((api: DockviewApi) => {
-    try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: 1, layout: api.toJSON(), selectedLayoutId: presetIdRef.current })); }
+    try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: layoutVersion, layout: api.toJSON(), selectedLayoutId: presetIdRef.current })); }
     catch { setLayoutMessage("Workspace layout could not be saved in this browser."); }
-  }, [layoutStorageKey]);
+  }, [layoutStorageKey, layoutVersion]);
 
   const handleReady = useCallback(({ api }: { api: DockviewApi }) => {
     apiRef.current = api;
@@ -203,34 +204,37 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.version === 1 && stored.layout) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
-          api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
-          const selected = stored.selectedLayoutId;
-          setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
-          setLayoutMessage("Workspace restored");
-          restored = true;
+          if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
+            setLayoutMessage("Updated default workspace loaded");
+          } else {
+            api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
+            const selected = stored.selectedLayoutId;
+            setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
+            setLayoutMessage("Workspace restored");
+            restored = true;
+          }
         } else {
           setLayoutMessage("Saved workspace used unavailable panels; the default layout was loaded.");
         }
       }
-    } catch { localStorage.removeItem(layoutStorageKey); }
+    } catch { setLayoutMessage("Saved workspace could not be restored; the default layout was loaded."); }
     if (!restored) applyPreset(defaultPresetId);
     onLayoutRestored?.();
-  }, [applyPreset, defaultPresetId, layoutStorageKey, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
+  }, [applyPreset, defaultPresetId, layoutStorageKey, layoutVersion, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
 
   useEffect(() => {
     if (!dockviewApi) return;
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
-      if (!applyingLayout.current) setPresetId(CUSTOM_LAYOUT);
-      saveCurrentLayout(dockviewApi);
+      if (!applyingLayout.current) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
       setActiveType(params?.type ?? "");
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
     });
-    saveCurrentLayout(dockviewApi);
+    if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
     return () => {
       layoutSubscription.dispose();
       activeSubscription.dispose();
@@ -293,7 +297,7 @@ export function DockableWorkbench({ id, layoutStorageKey, definitions, presets, 
               {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
             </select>
           </label>
-          <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset workspace layout" title="Reset workspace layout"><RotateCcw size={14} /></button>
+          <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
           <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} aria-label="Save layout" title="Save current workspace layout"><Save size={14} /></button>
         </div>
         <div className="ly-workbench-toolbar-end">

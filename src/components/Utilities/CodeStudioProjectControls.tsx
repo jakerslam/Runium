@@ -287,9 +287,9 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" onClick={() => setShowProjectMenu(false)} className="cp-btn">Close</button>
           {showHistory && <div className="cp-snapshot-list" aria-label="Project versions">
             {snapshots.length ? snapshots.map((snapshot) => <div key={snapshot.id}>
-              <span>{new Date(snapshot.createdAt).toLocaleString()}</span>
+              <span>{snapshot.label || snapshot.projectName} · {new Date(snapshot.createdAt).toLocaleString()}{snapshot.description ? ` · ${snapshot.description}` : ""}</span>
               <button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button>
-              <button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore</button>
+              <button type="button" onClick={() => restoreSnapshot(snapshot)}>Preview and restore</button>
             </div>) : <small>No saved versions yet.</small>}
             {comparisonSnapshot && <section className="cp-snapshot-diff" aria-label="Snapshot differences">
               <strong>Current project vs {new Date(comparisonSnapshot.createdAt).toLocaleString()}</strong>

@@ -3,6 +3,8 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 import { runPlaygroundBabelPlugins } from "./playgroundBabel";
 import { runPlaygroundPostcssPlugins } from "./playgroundPostcss";
 import { DEFAULT_PLAYGROUND_PLUGINS, normalizePlaygroundPluginConfig, type PlaygroundPluginConfig } from "./playgroundPlugins";
+import { getProcessor } from "../../compiler/processorRegistry";
+import { inspectableArtifact, type ProcessorTrace } from "../../compiler/processorTrace";
 
 export interface PlaygroundResource {
   id: string;
@@ -135,6 +137,24 @@ export async function preparePlaygroundProject(
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
   if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
+  const sourceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(project)));
+  const authoredSourceId = Array.from(new Uint8Array(sourceDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const preparationTrace: ProcessorTrace[] = [];
+  let executionOrder = 0;
+  const execute = async (processor: string, sourceFile: string, inputPath: string, inputContent: string, configuration: Record<string, unknown>, transform: () => Promise<{ path: string; content: string }>) => {
+    const order = ++executionOrder;
+    const started = performance.now();
+    const base = { processor, version: getProcessor(processor)?.version ?? "internal-v1", sourceFile, order,
+      input: inspectableArtifact(inputPath, inputContent), configuration };
+    try {
+      const output = await transform();
+      preparationTrace.push({ ...base, output: inspectableArtifact(output.path, output.content), durationMs: performance.now() - started, status: "executed", diagnostics: [] });
+      return output;
+    } catch (error) {
+      preparationTrace.push({ ...base, durationMs: performance.now() - started, status: "failed", diagnostics: [error instanceof Error ? error.message : String(error)] });
+      throw error;
+    }
+  };
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
   const files = await Promise.all(project.files.map(async file => {
@@ -143,23 +163,28 @@ export async function preparePlaygroundProject(
     const lowerName = file.name.toLowerCase();
     const localPlugins = config.filePlugins?.[file.name];
     const applyFileCss = async (content: string, filename: string) => localPlugins?.postcss.some(plugin => plugin.enabled)
-      ? runPlaygroundPostcssPlugins(content, filename, localPlugins.postcss, options)
+      ? (await execute("proc/postcss", file.name, filename, content, { plugins: localPlugins.postcss }, async () => ({ path: filename,
+        content: await runPlaygroundPostcssPlugins(content, filename, localPlugins.postcss, options) }))).content
       : content;
     if (file.lang === "html" && (config.html === "pug" || lowerName.endsWith(".pug"))) {
       const { compilePlaygroundPug } = await import("./playgroundPug");
-      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundPug(file.content) };
+      const output = await execute("proc/pug", file.name, file.name, file.content, {}, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundPug(file.content) }));
+      return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && /\.(?:njk|nunjucks)$/i.test(lowerName)) {
       const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
-      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files) };
+      const output = await execute("proc/nunjucks", file.name, file.name, file.content, {}, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files) }));
+      return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && /\.mjml$/i.test(lowerName)) {
       const { compilePlaygroundMjml } = await import("./playgroundMjml");
-      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundMjml(file.content, file.name) };
+      const output = await execute("proc/mjml", file.name, file.name, file.content, {}, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: await compilePlaygroundMjml(file.content, file.name) }));
+      return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && (config.html === "markdown" || /\.(?:md|markdown)$/i.test(lowerName))) {
       const { marked } = await import("marked");
-      return { ...file, name: file.name.replace(/\.[^.]+$/, ".html"), content: await marked.parse(file.content) };
+      const output = await execute("proc/markdown", file.name, file.name, file.content, {}, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: await marked.parse(file.content) }));
+      return { ...file, name: output.path, content: output.content };
     }
     const cssExt = lowerName.endsWith(".scss") ? "scss" : lowerName.endsWith(".sass") ? "sass" : lowerName.endsWith(".less") ? "less" : lowerName.endsWith(".styl") ? "stylus" : null;
     const effectiveCss = cssExt ?? (file.name === "styles.css" || config.css !== "css" ? config.css : "css");
@@ -171,14 +196,16 @@ export async function preparePlaygroundProject(
       if (effectiveCss === "stylus") {
         const { compilePlaygroundStylus } = await import("./playgroundStylus");
         const name = file.name.replace(/\.[^.]+$/, ".css");
-        return { ...file, name, content: await applyFileCss(await compilePlaygroundStylus(file.content), name) };
+        const output = await execute("proc/stylus", file.name, file.name, file.content, {}, async () => ({ path: name, content: await compilePlaygroundStylus(file.content) }));
+        return { ...file, name, content: await applyFileCss(output.content, name) };
       }
       if (effectiveCss === "less") {
         if (/@(?:import|plugin)\b/i.test(file.content)) throw new Error("Less imports and plugins are unavailable in the browser playground.");
         const less = (await import("less")).default;
         const result = await less.render(file.content, { javascriptEnabled: false });
         const name = file.name.replace(/\.[^.]+$/, ".css");
-        return { ...file, name, content: await applyFileCss(result.css, name) };
+        const output = await execute("proc/less", file.name, file.name, file.content, { javascriptEnabled: false }, async () => ({ path: name, content: result.css }));
+        return { ...file, name, content: await applyFileCss(output.content, name) };
       }
       if (/@(?:import|use|forward)\s+["'](?:https?:|\/\/)/i.test(file.content)) throw new Error("External Sass URL imports are unavailable in the browser playground.");
       const sass = await import("sass");
@@ -199,25 +226,29 @@ export async function preparePlaygroundProject(
         }],
       });
       const name = file.name.replace(/\.[^.]+$/, ".css");
-      return { ...file, name, content: await applyFileCss(result.css, name) };
+      const output = await execute(`proc/${effectiveCss}`, file.name, file.name, file.content, { syntax: effectiveCss }, async () => ({ path: name, content: result.css }));
+      return { ...file, name, content: await applyFileCss(output.content, name) };
     }
     if (file.lang === "css") return { ...file, content: await applyFileCss(file.content, file.name) };
     if (file.lang === "js") {
       let nextFile = file;
       if (config.javascript === "coffee" && (file.name === "script.js" || /\.coffee$/i.test(file.name))) {
         const coffee = await import("coffeescript");
-        nextFile = { ...file, name: file.name.replace(/\.coffee$/i, ".js"), content: coffee.compile(file.content, { bare: true }) };
+        const output = await execute("proc/coffeescript", file.name, file.name, file.content, { bare: true }, async () => ({ path: file.name.replace(/\.coffee$/i, ".js"), content: coffee.compile(file.content, { bare: true }) }));
+        nextFile = { ...file, name: output.path, content: output.content };
       } else if (config.javascript !== "javascript" && config.javascript !== "coffee" && file.name === "script.js") {
         nextFile = { ...file, name: `script.${{ typescript: "ts", jsx: "jsx", tsx: "tsx" }[config.javascript]}` };
       }
       if (project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && /\.(?:jsx|tsx)$/i.test(nextFile.name)) {
         const { compileStudioSolid } = await import("../../runtime/codeStudioSolid");
-        nextFile = { ...nextFile, content: await compileStudioSolid(nextFile.content, nextFile.name) };
+        const output = await execute("proc/solid", file.name, nextFile.name, nextFile.content, {}, async () => ({ path: nextFile.name, content: await compileStudioSolid(nextFile.content, nextFile.name) }));
+        nextFile = { ...nextFile, content: output.content };
       }
       const fileBabelPlugins = [...babelPlugins, ...(localPlugins?.babel ?? [])];
       if (fileBabelPlugins.some(plugin => plugin.enabled) && /\.[cm]?[jt]sx?$/i.test(nextFile.name) && !/\.d\.[cm]?ts$/i.test(nextFile.name)) {
-        const transformed = await runPlaygroundBabelPlugins(nextFile.content, nextFile.name, fileBabelPlugins, options);
-        return { ...nextFile, content: transformed };
+        const output = await execute("proc/babel", file.name, nextFile.name, nextFile.content, { plugins: fileBabelPlugins }, async () => ({ path: nextFile.name,
+          content: await runPlaygroundBabelPlugins(nextFile.content, nextFile.name, fileBabelPlugins, options) }));
+        return { ...nextFile, content: output.content };
       }
       return nextFile;
     }
@@ -227,12 +258,14 @@ export async function preparePlaygroundProject(
   const processing = config.cssProcessing ?? DEFAULT_CSS_PROCESSING;
   if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
     const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:"));
-    const content = await processPlaygroundCss(cssFiles.map(f => f.content).join("\n"), processing, "styles.css", postcssPlugins, options);
+    const cssInput = cssFiles.map(f => f.content).join("\n");
+    const content = (await execute("proc/css-processing", cssFiles[0]?.name ?? "styles.css", "styles.css", cssInput,
+      { processing, plugins: postcssPlugins }, async () => ({ path: "styles.css", content: await processPlaygroundCss(cssInput, processing, "styles.css", postcssPlugins, options) }))).content;
     if (cssFiles.length) {
       const first = cssFiles[0];
-      return { ...project, entryFile: renamedEntry, files: files.filter(f => f.lang !== "css" || f.content.startsWith("data:") || f.id === first.id).map(f => f.id === first.id ? { ...f, content } : f) };
+      return { ...project, entryFile: renamedEntry, files: files.filter(f => f.lang !== "css" || f.content.startsWith("data:") || f.id === first.id).map(f => f.id === first.id ? { ...f, content } : f), preparationTrace, authoredSourceId };
     }
     files.push({ id: "processed-css", name: "styles.css", lang: "css", content });
   }
-  return { ...project, files, entryFile: renamedEntry };
+  return { ...project, files, entryFile: renamedEntry, preparationTrace, authoredSourceId };
 }

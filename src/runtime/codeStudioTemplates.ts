@@ -11,12 +11,20 @@ export interface CustomTemplate {
 
 const STORAGE_KEY = "lycium.code-studio.custom-templates.v1";
 
+function isPrivateTemplateFile(path: string): boolean {
+  const parts = path.replaceAll("\\", "/").split("/");
+  const name = parts.at(-1)?.toLowerCase() ?? "";
+  return parts.some(part => part.toLowerCase() === ".git" || part.toLowerCase() === ".ssh") ||
+    (name.startsWith(".env") && name !== ".env.example") ||
+    [".npmrc", ".git-credentials", "id_rsa", "id_ed25519"].includes(name);
+}
+
 function sanitizeTemplateProject(project: SandboxProject, name: string): SandboxProject {
   const clone = structuredClone(project);
   return {
     id: crypto.randomUUID(),
     name,
-    files: clone.files,
+    files: clone.files.filter(file => !isPrivateTemplateFile(file.name)),
     packages: clone.packages,
     ...(clone.folders ? { folders: clone.folders } : {}),
     ...(clone.entryFile ? { entryFile: clone.entryFile } : {}),
@@ -59,11 +67,9 @@ export function createTemplateFromProject(project: SandboxProject, name: string,
 }
 
 export function instantiateProjectFromTemplate(template: CustomTemplate, projectName?: string): SandboxProject {
-  const clone = structuredClone(template.project);
+  const clone = sanitizeTemplateProject(template.project, projectName?.trim() || `${template.name} Copy`);
   return {
     ...clone,
-    id: crypto.randomUUID(),
-    name: projectName?.trim() || `${template.name} Copy`,
     files: clone.files.map(file => ({ ...file, id: crypto.randomUUID() })),
   };
 }

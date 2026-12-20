@@ -597,6 +597,11 @@
 .cp-search-panel > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; }
 .cp-search-panel > input,.cp-search-panel input[type="search"],.cp-search-panel input[type="text"] { min-width: 0; padding: 6px 7px; border: 1px solid #383d47; border-radius: 4px; background: #101216; color: #e4e7ed; font: inherit; font-size: 11px; }
 .cp-dependencies,.cp-history-panel,.cp-settings-panel,.cp-change-review-panel { gap: 8px; padding: 8px; font-size: 11px; }
+.cp-history-panel > label,.cp-history-panel > article > label { display: grid; gap: 4px; min-width: 160px; flex: 1 1 160px; color: #aeb5c0; font-size: 11px; }
+.cp-history-panel input,.cp-history-panel textarea { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid #343a45; border-radius: 5px; background: #101216; color: #f2f3f5; font: 12px/1.4 inherit; }
+.cp-history-panel textarea { min-height: 46px; resize: vertical; }
+.cp-history-panel > article > div:first-child { display: grid; gap: 3px; flex: 1 0 100%; }
+.cp-history-panel > article > div:first-child span { color: #8e96a3; font-size: 11px; }
 .cp-build-workspace { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
 .cp-build-workspace > .cp-build-output { flex: 1 1 0; height: 100%; min-height: 0; overflow: hidden; }
 .cp-build-workspace > .cp-history-panel { position: static; flex: 0 0 auto; width: 100%; height: auto; max-height: 35%; overflow: auto; background: #17191e; }

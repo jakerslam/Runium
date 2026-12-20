@@ -32,6 +32,7 @@ export function CodeStudioCompiledSource({ project, onClose }: { project: Sandbo
         artifacts: [],
         plan: [],
         diagnostics: [],
+        executed: compiled.preparationTrace?.map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })) ?? [],
       }, null, 2);
       setOutput({
         html: htmlOut,

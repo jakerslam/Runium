@@ -83,7 +83,7 @@ function extractLocalDependencies(
 
 function plannedOutputPath(filename: string): string {
   return filename
-    .replace(/\.(md|markdown|pug)$/i, ".html")
+    .replace(/\.(md|markdown|pug|njk|nunjucks|mjml)$/i, ".html")
     .replace(/\.(scss|sass|less|styl)$/i, ".css")
     .replace(/\.(ts|tsx|jsx|coffee)$/i, ".js");
 }
