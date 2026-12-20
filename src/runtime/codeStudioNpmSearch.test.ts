@@ -43,4 +43,24 @@ describe("npm package search and import discovery", () => {
     await expect(searchNpmPackages("rate-limited-query")).rejects.toThrow(/rate limit/);
     fetchSpy.mockRestore();
   });
+
+  it("extracts imports from Vue and Svelte <script> blocks without parsing template markup", () => {
+    const project = makeProject("Frameworks", "blank");
+    project.packages = [];
+    project.files = [
+      {
+        id: "v",
+        name: "App.vue",
+        lang: "js",
+        content: '<template><div>import fake from "not-a-pkg"</div></template>\n<script setup>\nimport { ref } from "vue";\n</script>',
+      },
+      {
+        id: "s",
+        name: "Counter.svelte",
+        lang: "js",
+        content: '<script>\nimport confetti from "canvas-confetti";\n</script>\n<button>Hi</button>',
+      },
+    ];
+    expect(findUndeclaredImports(project)).toEqual(["vue", "canvas-confetti"]);
+  });
 });

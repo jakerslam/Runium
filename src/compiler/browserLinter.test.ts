@@ -44,4 +44,35 @@ describe("browserLinter (AST-based)", () => {
     ];
     expect(lintProjectFiles(project)).toEqual([]);
   });
+
+  it("reports accurate line and column numbers for HTML diagnostics", () => {
+    const fakeEl = (attrs: Record<string, string>) => ({
+      getAttribute: (k: string) => attrs[k] ?? null,
+      hasAttribute: (k: string) => k in attrs,
+    });
+    (globalThis as unknown as { DOMParser?: unknown }).DOMParser = class {
+      parseFromString() {
+        return {
+          querySelectorAll: (sel: string) =>
+            sel === "[id]" ? [fakeEl({ id: "dup" }), fakeEl({ id: "dup" })] : [fakeEl({ src: "a.png" })],
+        };
+      }
+    };
+    try {
+      const project = makeProject("HTML", "blank");
+      project.files = [
+        {
+          id: "h",
+          name: "index.html",
+          lang: "html",
+          content: '<div id="dup">first</div>\n<p>ok</p>\n  <div id="dup">second</div>\n<img src="a.png">',
+        },
+      ];
+      const diags = lintProjectFiles(project);
+      expect(diags.find(d => d.rule === "html/no-duplicate-id")).toMatchObject({ line: 3, column: 8 });
+      expect(diags.find(d => d.rule === "html/img-alt")).toMatchObject({ line: 4, column: 1 });
+    } finally {
+      delete (globalThis as unknown as { DOMParser?: unknown }).DOMParser;
+    }
+  });
 });
