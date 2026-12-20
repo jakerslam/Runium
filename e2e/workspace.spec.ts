@@ -258,3 +258,22 @@ test("mixed-technology project auto-detects processors and exposes Build manifes
   await expect(preview.locator("h1")).toHaveCSS("color", "rgb(20, 40, 60)");
   await expect(preview.locator("h1")).toHaveAttribute("data-status", "ts-ok");
 });
+
+test("automatic per-file processor detection compiles mixed extensions without global settings", async ({ page }) => {
+  const project = makeProject("Auto Mixed", "blank");
+  project.previewDocument = "about.html";
+  project.entryFile = "main.ts";
+  project.files = [
+    { id: "md", name: "about.md", lang: "html", content: "# Auto Markdown" },
+    { id: "scss", name: "theme.scss", lang: "css", content: "$fg: rgb(30, 60, 90); h1 { color: $fg; }" },
+    { id: "ts", name: "main.ts", lang: "js", content: 'const label: string = "auto-ts"; document.querySelector("h1")!.dataset.auto = label;' },
+  ];
+  const artifact = createCodeStudioArtifact(project);
+  artifact.execution.autoRun = true;
+  const encoded = Buffer.from(encodeURIComponent(JSON.stringify(artifact))).toString("base64");
+  await page.goto("/embed/code-studio#code=" + encoded);
+  const frame = page.frameLocator('iframe[title="Example result"]');
+  await expect(frame.locator("h1")).toHaveText("Auto Markdown", { timeout: 15_000 });
+  await expect(frame.locator("h1")).toHaveCSS("color", "rgb(30, 60, 90)");
+  await expect(frame.locator("h1")).toHaveAttribute("data-auto", "auto-ts");
+});

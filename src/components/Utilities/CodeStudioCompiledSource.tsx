@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { buildPlaygroundExport } from "./playgroundExport";
 import type { SandboxProject } from "./codePlaygroundHelpers";
-import { createBuildPlan } from "../../compiler/buildPlanner";
-import { VirtualBuildFs } from "../../compiler/virtualBuildFs";
+import type { StudioCompiledProject } from "./codePlaygroundCompiler";
 
 type Output = { html: string; css: string; js: string; bundle: string; manifest: string; sourceMap: string | null };
 
@@ -27,16 +26,12 @@ export function CodeStudioCompiledSource({ project, onClose }: { project: Sandbo
       const htmlOut = compiled.files.filter(f => f.lang === "html" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
       const cssOut = compiled.files.filter(f => f.lang === "css" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
       const jsOut = compiled.files.filter(f => f.lang === "js" && !f.content.startsWith("data:")).map(f => f.content).join("\n");
-      const plan = createBuildPlan(project);
-      const vfs = new VirtualBuildFs(project);
-      vfs.writeArtifact({ path: "dist/index.html", kind: "html", content: html, processors: ["proc/esbuild"] });
-      if (cssOut) vfs.writeArtifact({ path: "dist/styles.css", kind: "css", content: cssOut, processors: [] });
-      if (jsOut) vfs.writeArtifact({ path: "dist/bundle.js", kind: "js", content: jsOut, processors: ["proc/esbuild"] });
-      const manifest = JSON.stringify({
-        sources: vfs.listSources(),
-        artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
-        plan: plan.nodes,
-        diagnostics: plan.diagnostics,
+      const compiledProject = compiled as StudioCompiledProject;
+      const manifest = JSON.stringify(compiledProject.buildManifest ?? {
+        sources: project.files.map(f => f.name),
+        artifacts: [],
+        plan: [],
+        diagnostics: [],
       }, null, 2);
       setOutput({
         html: htmlOut,

@@ -130,7 +130,7 @@ export async function preparePlaygroundProject(
 ): Promise<SandboxProject> {
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
-  if (!project.playground) return project;
+  if (!project.playground && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
   const hasBabelPlugins = babelPlugins.some(plugin => plugin.enabled);

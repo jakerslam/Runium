@@ -1,4 +1,6 @@
 import esbuildWasmUrl from "esbuild-wasm/esbuild.wasm?url";
+import { createBuildPlan } from "../../compiler/buildPlanner";
+import { VirtualBuildFs } from "../../compiler/virtualBuildFs";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { SourceMapConsumer, type RawSourceMap } from "source-map-js";
 import { parseCsv } from "./csvJsonModel";
@@ -9,7 +11,13 @@ import { resolveStudioModuleAssets } from "../../runtime/codeStudioModuleAssets"
 
 type EsbuildBrowser = typeof import("esbuild-wasm");
 export type StudioBuildGraph = { inputs: { path: string; bytes: number; imports: { path: string; external: boolean; kind: string }[] }[]; outputs: { path: string; bytes: number }[] };
-export type StudioCompiledProject = SandboxProject & { buildGraph?: StudioBuildGraph };
+export type StudioBuildManifest = {
+  sources: string[];
+  artifacts: { path: string; kind: string; bytes: number }[];
+  plan: ReturnType<typeof createBuildPlan>["nodes"];
+  diagnostics: ReturnType<typeof createBuildPlan>["diagnostics"];
+};
+export type StudioCompiledProject = SandboxProject & { buildGraph?: StudioBuildGraph; buildManifest?: StudioBuildManifest };
 let esbuildPromise: Promise<EsbuildBrowser> | undefined;
 
 async function loadEsbuild() {
@@ -404,7 +412,21 @@ export default href;`, loader: "js"
       imports: input.imports.map(item => ({ path: item.path, external: Boolean(item.external), kind: item.kind })) })),
     outputs: Object.entries(result.metafile?.outputs ?? {}).map(([path, output]) => ({ path, bytes: output.bytes })),
   };
-  return { ...project, ...(explicitEntry ? { previewDocument: undefined } : {}), compiledDocumentModules: inlineModules.length > 0, packages: availablePackages, entryFile: entry.name, files, sourceMapBase64, buildGraph };
+  const plan = createBuildPlan(project);
+  const vfs = new VirtualBuildFs(project);
+  for (const file of files) {
+    if (file.content.startsWith("data:")) continue;
+    if (file.lang === "html" || file.lang === "css" || file.lang === "js") {
+      vfs.writeArtifact({ path: file.name, kind: file.lang, content: file.content, processors: ["proc/esbuild"] });
+    }
+  }
+  const buildManifest: StudioBuildManifest = {
+    sources: vfs.listSources(),
+    artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
+    plan: plan.nodes,
+    diagnostics: plan.diagnostics,
+  };
+  return { ...project, ...(explicitEntry ? { previewDocument: undefined } : {}), compiledDocumentModules: inlineModules.length > 0, packages: availablePackages, entryFile: entry.name, files, sourceMapBase64, buildGraph, buildManifest };
 }
 
 export function mapCompiledSourceLocation(sourceMapBase64: string | undefined, line: number, column = 1) {
