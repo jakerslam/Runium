@@ -30,6 +30,32 @@ function encodeBase64Utf8(text: string): string {
   return btoa(binary);
 }
 
+function safePublishPath(path: string): boolean {
+  return Boolean(path) && !path.startsWith("/") && !path.includes("\\") &&
+    path.split("/").every(part => Boolean(part) && part !== "." && part !== "..") &&
+    /^[a-zA-Z0-9_./-]+$/.test(path) && path !== ".runium-publish.json";
+}
+
+function staticArtifacts(project: SandboxProject, pages: { name: string; html: string }[]) {
+  const artifacts = pages.map(page => ({ path: page.name, content: encodeBase64Utf8(page.html) }));
+  for (const file of project.files) {
+    if (/\.html?$/i.test(file.name) && !file.content.startsWith("data:")) continue;
+    const isPublic = file.name.startsWith("public/");
+    const isAsset = file.content.startsWith("data:");
+    if (!isPublic && !isAsset && !/\.(?:txt|json|xml|webmanifest|svg)$/i.test(file.name)) continue;
+    const path = isPublic ? file.name.slice(7) : file.name;
+    const encoded = file.content.match(/^data:[^;,]+;base64,([a-zA-Z0-9+/]*={0,2})$/s);
+    if (isAsset && !encoded) throw new Error(`Unsupported asset encoding: ${file.name}`);
+    artifacts.push({ path, content: encoded ? encoded[1]! : encodeBase64Utf8(file.content) });
+  }
+  const names = artifacts.map(item => item.path);
+  if (names.some(path => !safePublishPath(path)) || new Set(names).size !== names.length ||
+    names.some(path => names.some(other => other !== path && other.startsWith(path + "/")))) {
+    throw new Error("Invalid or conflicting build output path.");
+  }
+  return artifacts;
+}
+
 /**
  * Atomically publish compiled static build artifacts (never raw source files or credentials)
  * to a user-authorized GitHub repository branch using the GitHub Git Data API.
@@ -62,6 +88,7 @@ export async function publishProjectToGitHubPages(
   if (branch === repository.default_branch) throw new Error("Refusing to publish to the repository default branch.");
   const pages = await buildPlaygroundPages(project, signal);
   if (!pages.length) throw new Error("Build produced no HTML pages to publish.");
+  const artifacts = staticArtifacts(project, pages);
 
   // 1. Check existing branch ref
   const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(branch)}`, { headers, signal });
@@ -103,7 +130,7 @@ export async function publishProjectToGitHubPages(
     if (!treeResponse.ok) throw new Error("Cannot inspect existing repository files.");
     const tree = await treeResponse.json() as { truncated?: boolean; tree?: { path: string; type: string }[] };
     if (tree.truncated || !Array.isArray(tree.tree)) throw new Error("Incomplete repository tree; refusing to publish.");
-    const intended = new Set(pages.map(p => p.name));
+    const intended = new Set(artifacts.map(item => item.path));
     if (tree.tree.some(item => [...intended].some(path =>
       (item.path === path && (!previousPaths.includes(path) || item.type !== "blob")) ||
       (path.startsWith(item.path + "/") && item.type !== "tree") ||
@@ -113,19 +140,19 @@ export async function publishProjectToGitHubPages(
     }
   }
 
-  // 2. Create blobs for all compiled pages
+  // 2. Create blobs for compiled pages and explicit static assets
   const treeItems: { path: string; mode: "100644"; type: "blob"; sha: string }[] = [];
-  for (const page of pages) {
+  for (const artifact of artifacts) {
     signal?.throwIfAborted();
     const blobRes = await fetch(`${apiBase}/git/blobs`, {
       method: "POST",
       headers,
       signal,
-      body: JSON.stringify({ content: encodeBase64Utf8(page.html), encoding: "base64" }),
+      body: JSON.stringify({ content: artifact.content, encoding: "base64" }),
     });
-    if (!blobRes.ok) throw new Error(`Failed to upload ${page.name} (${blobRes.status}).`);
+    if (!blobRes.ok) throw new Error(`Failed to upload ${artifact.path} (${blobRes.status}).`);
     const blob = (await blobRes.json()) as { sha: string };
-    treeItems.push({ path: page.name.replace(/^\/+/, ""), mode: "100644", type: "blob", sha: blob.sha });
+    treeItems.push({ path: artifact.path, mode: "100644", type: "blob", sha: blob.sha });
   }
 
   const manifestJson = JSON.stringify({
@@ -134,7 +161,7 @@ export async function publishProjectToGitHubPages(
     deploymentId,
     projectName: project.name,
     publishedAt: new Date().toISOString(),
-    pages: pages.map(p => p.name.replace(/^\/+/, "")),
+    pages: artifacts.map(item => item.path),
   }, null, 2);
   const manifestBlobRes = await fetch(`${apiBase}/git/blobs`, {
     method: "POST",

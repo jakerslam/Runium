@@ -16,6 +16,8 @@ export type StudioBuildManifest = {
   sourceId: string;
   elapsedMs: number;
   executed: { processor: string; order: number; durationMs: number }[];
+  reusedFromBuildId?: string;
+  cacheHit?: "exact" | "dependency-graph";
   sources: string[];
   artifacts: { path: string; kind: string; bytes: number }[];
   plan: ReturnType<typeof createBuildPlan>["nodes"];
@@ -101,8 +103,20 @@ function refreshGraphResult(project: SandboxProject, cached: GraphCacheEntry): S
   return { ...structuredClone(project), ...result, files: result.files };
 }
 
+async function recordCachedBuild(project: SandboxProject, compiled: StudioCompiledProject, cacheHit: "exact" | "dependency-graph", started: number): Promise<StudioCompiledProject> {
+  if (!compiled.buildManifest) return compiled;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(project)));
+  const sourceId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  return { ...compiled, buildManifest: {
+    ...compiled.buildManifest,
+    buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,
+    executed: [], cacheHit, reusedFromBuildId: compiled.buildManifest.buildId,
+  } };
+}
+
 /** Reuse identical browser builds only. Failed builds are never cached. */
 export function compileSandboxProject(project: SandboxProject, explicitEntry?: string, signal?: AbortSignal): Promise<StudioCompiledProject> {
+  const requestedAt = performance.now();
   if (signal) {
     signal.throwIfAborted();
     // A cancellable build owns its context; it must not cancel another caller's cached build.
@@ -112,7 +126,7 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
   const shape = graphShape(project, explicitEntry);
   const graph = graphCache.get(graphKey);
   if (graph?.shape === shape && [...graph.inputs].every(([name, content]) => project.files.find(file => file.name === name)?.content === content)) {
-    return Promise.resolve(refreshGraphResult(project, graph));
+    return recordCachedBuild(project, refreshGraphResult(project, graph), "dependency-graph", requestedAt);
   }
   // Include all compiler inputs, including binary content and resolved versions.
   const key = JSON.stringify([project, explicitEntry]);
@@ -120,7 +134,7 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
   if (cached) {
     buildCache.delete(key);
     buildCache.set(key, cached);
-    return cached.then(result => structuredClone(result));
+    return cached.then(result => recordCachedBuild(project, structuredClone(result), "exact", requestedAt));
   }
   const pending = compileProjectUncached(structuredClone(project), explicitEntry);
   void pending.then(compiled => {

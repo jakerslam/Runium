@@ -179,12 +179,15 @@ describe("Code Studio browser project bundler", () => {
       { id: "notes", name: "notes.md", lang: "js", content: "old" },
     ] };
     try {
-      await compileSandboxProject(fixture);
+      const initial = await compileSandboxProject(fixture);
+      expect(initial.buildManifest?.executed.map(stage => stage.processor)).toEqual(["esbuild"]);
       const calls = build.mock.calls.length;
       const notes = { ...fixture, files: fixture.files.map(file => file.id === "notes" ? { ...file, content: "new" } : file) };
       const reused = await compileSandboxProject(notes);
       expect(build.mock.calls.length).toBe(calls);
       expect(reused.files.find(file => file.id === "notes")?.content).toBe("new");
+      expect(reused.buildManifest).toMatchObject({ cacheHit: "dependency-graph", executed: [], reusedFromBuildId: initial.buildManifest?.buildId });
+      expect(reused.buildManifest?.sourceId).not.toBe(initial.buildManifest?.sourceId);
       const changed = { ...notes, files: notes.files.map(file => file.id === "value" ? { ...file, content: "export const n = 2;" } : file) };
       expect((await compileSandboxProject(changed)).files.find(file => file.id === "main")?.content).toContain("n = 2");
       expect(build.mock.calls.length).toBeGreaterThan(calls);
@@ -301,6 +304,8 @@ describe("Code Studio browser project bundler", () => {
     first.files[0]!.content = "mutated";
     const again = await compileSandboxProject(project);
     expect(again.files[0]?.content).not.toBe("mutated");
+    expect(again.buildManifest?.executed).toEqual([]);
+    expect(again.buildManifest?.cacheHit).toMatch(/exact|dependency-graph/);
     const changed = { ...project, files: project.files.map(file => file.id === "utility" ? { ...file, content: '{"title":"Changed"}' } : file) };
     const rebuilt = await compileSandboxProject(changed);
     expect(rebuilt.files.find(file => file.id === "entry")?.content).toContain("Changed");

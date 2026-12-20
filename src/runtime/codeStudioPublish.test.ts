@@ -3,6 +3,49 @@ import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { publishProjectToGitHubPages } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
+  it("publishes nested HTML, binary assets and public static files in one tree", async () => {
+    const project = makeProject("Site", "blank");
+    project.files = [
+      { id: "page", name: "pages/about.html", lang: "html", content: "<h1>About</h1>" },
+      { id: "image", name: "assets/logo.png", lang: "js", content: "data:image/png;base64,AP+AAQ==" },
+      { id: "robots", name: "public/robots.txt", lang: "js", content: "User-agent: *" },
+    ];
+    const requests: { url: string; body?: Record<string, unknown> }[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
+      if (url.endsWith("/site")) return Response.json({ default_branch: "main", permissions: { push: true } });
+      if (url.includes("/git/ref/heads/")) return new Response("", { status: 404 });
+      if (url.endsWith("/git/blobs")) return Response.json({ sha: `blob${requests.length}` });
+      if (url.endsWith("/git/trees")) return Response.json({ sha: "tree" });
+      if (url.endsWith("/git/commits")) return Response.json({ sha: "commit" });
+      return Response.json({ ref: "refs/heads/gh-pages" });
+    });
+    try {
+      await publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "test" });
+      const blobs = requests.filter(item => item.url.endsWith("/git/blobs"));
+      expect(blobs[1]?.body?.content).toBe("AP+AAQ==");
+      expect(blobs[2]?.body?.content).toBe(btoa("User-agent: *"));
+      const tree = requests.find(item => item.url.endsWith("/git/trees"))?.body?.tree as { path: string }[];
+      expect(tree.map(item => item.path)).toEqual(["pages/about.html", "assets/logo.png", "robots.txt", ".runium-publish.json"]);
+      const manifest = JSON.parse(atob(String(blobs[3]?.body?.content))) as { pages: string[] };
+      expect(manifest.pages).toEqual(["pages/about.html", "assets/logo.png", "robots.txt"]);
+    } finally { spy.mockRestore(); }
+  });
+
+  it("rejects unsafe and colliding output before any Git writes", async () => {
+    const project = makeProject("Site", "blank");
+    project.files = [
+      { id: "page", name: "index.html", lang: "html", content: "<h1>Site</h1>" },
+      { id: "asset", name: "public/index.html", lang: "js", content: "data:text/html;base64,YQ==" },
+    ];
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ default_branch: "main", permissions: { push: true } }));
+    try {
+      await expect(publishProjectToGitHubPages(project, { owner: "alice", repo: "site", token: "test" }))
+        .rejects.toThrow(/conflicting build output/);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally { spy.mockRestore(); }
+  });
   it("does not let a same-named but different project claim a managed branch", async () => {
     const project = makeProject("Same Name", "blank");
     project.files = [{ id: "html", name: "index.html", lang: "html", content: "<h1>Same Name</h1>" }];
