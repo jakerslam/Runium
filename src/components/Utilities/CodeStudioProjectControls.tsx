@@ -1,5 +1,5 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
-import { publishProjectToGitHubPages, type PublishResult } from "../../runtime/codeStudioPublish";
+import { getGitHubPagesStatus, listGitHubRepositories, publishProjectToGitHubPages, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 "use client";
 import React from "react";
@@ -67,6 +67,10 @@ export function CodeStudioProjectControls(props: Props) {
   const [pubBusy, setPubBusy] = React.useState(false);
   const [pubError, setPubError] = React.useState("");
   const [pubResult, setPubResult] = React.useState<PublishResult | null>(null);
+  const [pubRepos, setPubRepos] = React.useState<GitHubRepoSummary[]>([]);
+  const [pubReposBusy, setPubReposBusy] = React.useState(false);
+  const [pubPagesStatus, setPubPagesStatus] = React.useState<GitHubPagesStatus | null>(null);
+  const [pubStatusBusy, setPubStatusBusy] = React.useState(false);
   const projectTrigger = React.useRef<HTMLButtonElement>(null);
   const publishTrigger = React.useRef<HTMLButtonElement>(null);
   const projectPanel = React.useRef<HTMLElement>(null);
@@ -117,7 +121,44 @@ export function CodeStudioProjectControls(props: Props) {
         <section ref={publishPanel} className="rn-project-popover rn-publish-popover" aria-label="Publish to GitHub Pages">
           <strong>Publish to GitHub Pages</strong>
           <small>Publishes compiled static HTML artifacts atomically. Credentials are kept in memory only.</small>
-          <label>Repository (owner/repo) <input aria-label="GitHub repository (owner/repo)" placeholder="owner/repo" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); }} /></label>
+          <label>Repository (owner/repo) <input aria-label="GitHub repository (owner/repo)" placeholder="owner/repo" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); setPubPagesStatus(null); }} /></label>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+            <button type="button" className="cp-btn" disabled={pubReposBusy || !pubToken.trim()} onClick={async () => {
+              setPubReposBusy(true); setPubError("");
+              try {
+                const repos = await listGitHubRepositories(pubToken);
+                setPubRepos(repos.filter(r => r.canPush));
+              } catch (err) {
+                setPubError(err instanceof Error ? err.message : "Could not list repositories.");
+              } finally {
+                setPubReposBusy(false);
+              }
+            }}>{pubReposBusy ? "Loading…" : "Load repositories"}</button>
+            <button type="button" className="cp-btn" disabled={pubStatusBusy || !pubToken.trim() || !pubRepo.includes("/")} onClick={async () => {
+              const [owner = "", repo = ""] = pubRepo.trim().split("/");
+              setPubStatusBusy(true); setPubError("");
+              try {
+                setPubPagesStatus(await getGitHubPagesStatus({ owner, repo, token: pubToken }));
+              } catch (err) {
+                setPubError(err instanceof Error ? err.message : "Could not check Pages status.");
+              } finally {
+                setPubStatusBusy(false);
+              }
+            }}>{pubStatusBusy ? "Checking…" : "Check Pages status"}</button>
+          </div>
+          {pubRepos.length > 0 && (
+            <label>Select repository <select aria-label="Discovered GitHub repositories" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); setPubPagesStatus(null); }}>
+              <option value="">Choose a repository…</option>
+              {pubRepos.map(r => <option key={r.fullName} value={r.fullName}>{r.fullName}{r.private ? " (private)" : ""}</option>)}
+            </select></label>
+          )}
+          {pubPagesStatus && (
+            <p role="status" style={{ margin: 0 }}>
+              {pubPagesStatus.configured
+                ? <>Pages: <strong>{pubPagesStatus.status ?? "configured"}</strong> ({pubPagesStatus.branch ?? "unknown"}{pubPagesStatus.path ?? ""}) {pubPagesStatus.url && <a href={pubPagesStatus.url} target="_blank" rel="noreferrer">{pubPagesStatus.url}</a>}</>
+                : "Pages is not yet configured for this repository."}
+            </p>
+          )}
           <label>Publishing branch <input aria-label="Publishing branch" value={pubBranch} onChange={e => { setPubBranch(e.target.value); setPubConfirm(false); setPubResult(null); }} /></label>
           <label>GitHub token <input type="password" aria-label="GitHub token" placeholder="ghp_..." value={pubToken} onChange={e => setPubToken(e.target.value)} /></label>
           <label><input type="checkbox" checked={pubConfirm} onChange={e => setPubConfirm(e.target.checked)} /> Confirm public GitHub Pages deployment</label>
