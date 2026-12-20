@@ -1288,7 +1288,13 @@ export function CodeStudioWorkspace() {
     while (files.some((candidate) => candidate.name === name)) name = `${directory}${stem} copy ${suffix++}${extension}`;
     const copy = { ...file, id: crypto.randomUUID(), name };
     rememberFileOperation(activeProject);
-    updateProject((project) => ({ ...project, files: [...project.files, copy] }));
+    updateProject((project) => {
+      const sourcePlugins = project.playground?.filePlugins?.[file.name];
+      const playground = sourcePlugins && project.playground
+        ? { ...project.playground, filePlugins: { ...project.playground.filePlugins, [name]: structuredClone(sourcePlugins) } }
+        : project.playground;
+      return { ...project, playground, files: [...project.files, copy] };
+    });
     openFile(copy.id);
   };
   const renderFileActions = (file: SandboxProject["files"][number]) => {
