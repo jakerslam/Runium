@@ -23,6 +23,8 @@ export interface PlaygroundConfig {
   bodyClass: string;
   head: string;
   viewport: boolean;
+  /** JSON object made available as the top-level Nunjucks template context. */
+  context?: Record<string, unknown>;
   resources: PlaygroundResource[];
   cssProcessing?: CssProcessing;
   plugins?: PlaygroundPluginConfig;
@@ -32,7 +34,7 @@ export interface PlaygroundConfig {
 
 export const DEFAULT_PLAYGROUND_CONFIG: PlaygroundConfig = {
   html: "html", css: "css", javascript: "javascript", title: "",
-  language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [],
+  language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [], context: {},
   plugins: DEFAULT_PLAYGROUND_PLUGINS,
 };
 
@@ -44,6 +46,7 @@ export function playgroundConfig(project: SandboxProject): PlaygroundConfig {
     plugins: normalizePlaygroundPluginConfig(project.playground?.plugins),
     filePlugins: project.playground?.filePlugins ?? {},
     resources: project.playground?.resources ?? [],
+    context: project.playground?.context ?? {},
   };
 }
 
@@ -173,7 +176,7 @@ export async function preparePlaygroundProject(
     }
     if (file.lang === "html" && /\.(?:njk|nunjucks)$/i.test(lowerName)) {
       const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
-      const output = await execute("proc/nunjucks", file.name, file.name, file.content, {}, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files) }));
+      const output = await execute("proc/nunjucks", file.name, file.name, file.content, { context: config.context }, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files, config.context) }));
       return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && /\.mjml$/i.test(lowerName)) {

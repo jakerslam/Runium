@@ -552,9 +552,8 @@ export function CodeStudioWorkspace() {
   }, [projects, projectsLoaded, showStartScreen, autoSave]);
 
   useEffect(() => {
-    if (!showHistory) return;
     void loadProjectSnapshots(activeProjectId).then(setSnapshots).catch(() => setSaveState("error"));
-  }, [showHistory, activeProjectId]);
+  }, [activeProjectId]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {

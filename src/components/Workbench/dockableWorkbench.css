@@ -46,6 +46,7 @@
 .ly-workbench-add { border-color: #365e91; background: #183250; color: #d4e7ff; }
 .ly-workbench-status { max-width: 220px; overflow: hidden; color: #7e8796; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .ly-workbench-canvas { position: relative; flex: 1 1 auto; min-width: 0; min-height: 260px; }
+.ly-workbench-mobile-panes { display: none; }
 .lycium-dockview-theme { --dv-group-view-background-color: #101114; --dv-tabs-and-actions-container-background-color: #17191e; --dv-activegroup-visiblepanel-tab-background-color: #101114; --dv-activegroup-hiddenpanel-tab-background-color: #1b1e24; --dv-inactivegroup-visiblepanel-tab-background-color: #17191e; --dv-inactivegroup-hiddenpanel-tab-background-color: #17191e; --dv-tab-divider-color: #292c33; --dv-separator-border: #292c33; --dv-paneview-header-border-color: #292c33; --dv-background-color: #101114; --dv-foreground-color: #c7c9d0; --dv-hover-color: #252932; --dv-active-sash-color: #4f8bd6; --dv-sash-color: #252830; --dv-tabs-container-scrollbar-color: #4b5565; }
 .lycium-dockview-theme,.lycium-dockview-theme * { box-sizing: border-box; }
 .ly-workbench-group-add { display: grid; width: 25px; height: 24px; place-items: center; margin-inline: 4px; border: 0; border-radius: 4px; background: transparent; color: #9499a4; cursor: pointer; }
@@ -73,4 +74,12 @@
   .ly-workbench-toolbar-end { justify-content: flex-end; }
   .ly-workbench-brand { display: none; }
   .ly-workbench-canvas { min-height: 340px; }
+  .ly-workbench-mobile-panes { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 7px; border-bottom: 1px solid #292c33; background: #17191e; }
+  .ly-workbench-mobile-panes button { flex: 0 0 auto; min-height: 34px; padding: 6px 11px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #bfc5d0; font: inherit; font-size: 12px; }
+  .ly-workbench-mobile-panes button[aria-pressed="true"] { border-color: #4d82c2; background: #183250; color: #fff; }
+  .ly-workbench-mobile-panes button:focus-visible { outline: 2px solid #76a9e5; outline-offset: 2px; }
+  .ly-workbench-canvas > .dockview-theme-abyss, .ly-workbench-canvas > .lycium-dockview-theme { position: absolute; inset: 48px 0 0; }
+  .ly-workbench-canvas .dv-groupview:not(.dv-active-group) { display: none !important; }
+  .ly-workbench-canvas .dv-groupview.dv-active-group { inset: 0 !important; width: 100% !important; height: 100% !important; }
+  .ly-workbench-canvas .dv-sash-container { display: none !important; }
 }

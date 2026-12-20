@@ -46,6 +46,8 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const [selectedFiles, setSelectedFiles] = useState<Partial<Record<"html" | "css" | "js", string>>>({});
   const [maximized, setMaximized] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [contextJson, setContextJson] = useState(() => JSON.stringify(project.playground?.context ?? {}, null, 2));
+  const [contextError, setContextError] = useState("");
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [resourceUrl, setResourceUrl] = useState("");
@@ -115,6 +117,18 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
       <header><strong>Playground settings</strong><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
       <div className="cs-playground-fields">
+        <label className="cs-wide">Nunjucks template context<textarea aria-label="Nunjucks template context" value={contextJson} onChange={event => {
+          const value = event.target.value;
+          setContextJson(value);
+          try {
+            const parsed: unknown = JSON.parse(value);
+            if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") throw new Error("Context must be a JSON object.");
+            setContextError("");
+            change({ context: parsed as Record<string, unknown> });
+          } catch (error) {
+            setContextError(error instanceof Error ? error.message : "Invalid JSON.");
+          }
+        }} aria-invalid={Boolean(contextError)} />{contextError && <span role="alert">Invalid template context: {contextError}</span>}</label>
         <label>HTML <select aria-label="HTML preprocessor" value={config.html} onChange={e => change({ html: e.target.value as PlaygroundConfig["html"] })}><option value="html">HTML</option><option value="markdown">Markdown</option><option value="pug">Pug</option></select></label>
         <label>CSS <select aria-label="CSS preprocessor" value={config.css} onChange={e => change({ css: e.target.value as PlaygroundConfig["css"] })}>{["css", "scss", "sass", "less", "stylus"].map(v => <option key={v}>{v}</option>)}</select></label>
         <label>JavaScript <select aria-label="JavaScript preprocessor" value={config.javascript} onChange={e => change({ javascript: e.target.value as PlaygroundConfig["javascript"] })}>{["javascript", "typescript", "jsx", "tsx", "coffee"].map(v => <option key={v}>{v}</option>)}</select></label>

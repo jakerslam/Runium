@@ -71,6 +71,8 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
   const [catalogQuery, setCatalogQuery] = useState("");
   const [presetId, setPresetIdState] = useState(defaultPresetId);
   const [activeType, setActiveType] = useState("");
+  const [mobilePanelId, setMobilePanelId] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
   const [layoutMessage, setLayoutMessage] = useState("");
   const [savedLayouts, setSavedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
   const setPresetId = (value: string) => { presetIdRef.current = value; setPresetIdState(value); };
@@ -229,11 +231,12 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
   useEffect(() => {
     if (!dockviewApi) return;
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
-      if (!applyingLayout.current) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
+      if (!applyingLayout.current && !window.matchMedia("(max-width: 760px)").matches) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
       setActiveType(params?.type ?? "");
+      if (window.matchMedia("(max-width: 760px)").matches) setMobilePanelId(event.panel?.id ?? null);
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
     });
     return () => {
@@ -241,6 +244,32 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
       activeSubscription.dispose();
     };
   }, [dockviewApi, onActivePanelChange, saveCurrentLayout]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!dockviewApi || !isMobile) return;
+    const panels = dockviewApi.panels;
+    if (!panels.length) return;
+    const current = panels.find(panel => panel.id === mobilePanelId);
+    const active = dockviewApi.activePanel;
+    const selected = current ?? (active && panels.includes(active) ? active : panels[0]);
+    if (selected.id !== mobilePanelId) setMobilePanelId(selected.id);
+    if (selected !== active) selected.api.setActive();
+  }, [dockviewApi, isMobile, mobilePanelId, presetId]);
+
+  const selectMobilePanel = (panelId: string) => {
+    setMobilePanelId(panelId);
+    const panel = apiRef.current?.panels.find(item => item.id === panelId);
+    if (!panel) return;
+    panel.api.setActive();
+  };
 
   useEffect(() => {
     try { localStorage.setItem(customLayoutsKey, JSON.stringify(savedLayouts)); }
@@ -311,6 +340,9 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
           {activityItems.map((item) => <button type="button" key={item.type} aria-label={item.label} aria-pressed={activeType === item.type} title={item.label} onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusDefinition(definition); }}><span aria-hidden="true">{item.icon}</span></button>)}
         </nav>}
         <div className="ly-workbench-canvas">
+          {isMobile && dockviewApi && <nav className="ly-workbench-mobile-panes" aria-label="Workspace panes">
+            {dockviewApi.panels.map(panel => <button key={panel.id} type="button" aria-pressed={mobilePanelId === panel.id} onClick={() => selectMobilePanel(panel.id)}>{panel.title}</button>)}
+          </nav>}
           <DockviewReact
             components={{ "lycium-workbench-panel": PanelContent }}
             rightHeaderActionsComponent={GroupPanelActions}
