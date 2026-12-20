@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygroundCompiler";
-import { buildSandboxedSrcDoc, type SandboxProject } from "./codePlaygroundHelpers";
+import { buildSandboxedSrcDoc, makeProject, type SandboxProject } from "./codePlaygroundHelpers";
 import * as esbuild from "esbuild-wasm";
 import { buildStudioTestFrame } from "./codeStudioTests";
 import { buildPlaygroundPages } from "./playgroundExport";
@@ -8,6 +8,15 @@ import { buildPlaygroundPages } from "./playgroundExport";
 vi.mock("esbuild-wasm", async () => {
   const esbuild = await import("esbuild");
   return { ...esbuild, initialize: async () => undefined };
+});
+
+it("compiles the Preact starter from its declared TSX entry", async () => {
+  const starter = makeProject("Preact", "preactCounter");
+  expect(starter.entryFile).toBe("src/main.tsx");
+  expect(starter.files.some(file => file.name === starter.entryFile)).toBe(true);
+  const compiled = await compileSandboxProject(starter);
+  expect(compiled.entryFile).toBe("src/main.tsx");
+  expect(compiled.files.find(file => file.name === compiled.entryFile)?.content).toContain("preact");
 });
 
 it("rejects cancelled builds without affecting an independent build", async () => {

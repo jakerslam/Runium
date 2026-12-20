@@ -141,7 +141,7 @@ export const PRESETS: Record<string, { label: string; description?: string; html
     label: "Preact component counter",
     description: "Nested components and hooks with a lightweight browser runtime",
     html: '<div id="app"></div>', css: "", js: "",
-    packages: ["preact@10.27.2"], entryFile: "src/main.js",
+    packages: ["preact@10.27.2"], entryFile: "src/main.tsx",
     files: [
       { id: "html", name: "index.html", lang: "html", content: '<div id="app"></div>' },
       { id: "main", name: "src/main.tsx", lang: "js", content: '/** @jsxImportSource preact */\nimport { render } from "preact";\nimport Counter from "./Counter";\nrender(<Counter />, document.getElementById("app")!);' },
