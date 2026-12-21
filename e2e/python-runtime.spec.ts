@@ -14,6 +14,7 @@ test("creates a Python project and executes a scientific workload in the isolate
   const editor = page.locator(".cm-content").first();
   await expect(editor).toContainText("Hello from Runium Python");
   await editor.fill("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
+  await panel.getByRole("checkbox", { name: "numpy", exact: true }).check();
   const run = panel.getByRole("button", { name: "Run Python" });
   await expect(run).toBeEnabled({ timeout: 90_000 });
   await run.click();
