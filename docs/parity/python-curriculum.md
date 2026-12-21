@@ -32,7 +32,7 @@ Status snapshot: 2026-12-21. This matrix tracks execution evidence separately fr
 | Context managers | Not yet verified | Add success and exception exit-path cases. |
 | Regular expressions | Not yet verified | Confirm the selected Pyodide regex module and workload. |
 | Type annotations | Not yet verified | Static checking is not integrated. |
-| Searching | Partially verified | Ranking tasks use sorting; linear and binary search are not tested. |
+| Searching | Not yet verified | The ranking tasks use sorting; linear and binary search are not tested. |
 | Sorting | Partially verified | Ten ranked-value tasks passed; stability and custom key behavior remain. |
 | Recursion | Partially verified | Recursive Fibonacci tasks passed; broader base cases and recursion limits remain. |
 | Trees | Not yet verified | Add traversal and tree-shape comparisons. |
