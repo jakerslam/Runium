@@ -4,6 +4,7 @@ test("creates and runs a Python project in the isolated browser runtime", async 
   test.setTimeout(120_000);
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
   page.once("dialog", dialog => dialog.accept("Python starter"));
   await page.getByRole("button", { name: "New Python project", exact: true }).click();
