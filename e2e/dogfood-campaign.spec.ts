@@ -227,6 +227,48 @@ test("editor find shortcut opens and dismisses without losing editor focus", asy
   test.info().annotations.push({ type: "usability", description: "CodeMirror Mod-F opens inline Find; Escape closes the search panel and returns focus to the active editor." });
 });
 
+test("closing the final editor tab returns to a clear empty state", async ({ page }) => {
+  const started = Date.now();
+  let interactions = 0;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
+  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); interactions++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
+  const tab = page.getByRole("tab", { name: "App.tsx" });
+  await expect(tab).toBeVisible();
+  await page.getByRole("button", { name: "Close App.tsx" }).click(); interactions++;
+  await expect(page.getByRole("tab", { name: "index.html" })).toBeFocused();
+  await page.getByRole("button", { name: "Close index.html" }).click(); interactions++;
+  await expect(page.getByRole("tablist", { name: "Open files" })).toBeFocused();
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/dx-empty-editor-after.png", fullPage: true });
+  await expect(page.getByText("Select a file from Explorer to start editing")).toBeVisible();
+  test.info().annotations.push({ type: "usability", description: "After the last tab closes, the editor now shows an explicit empty state while the running preview remains visible." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
+});
+
+test("editor tabs support arrow-key navigation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" });
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
+  const appTab = page.getByRole("tab", { name: "App.tsx" });
+  await appTab.focus();
+  await page.keyboard.press("ArrowLeft");
+  const htmlTab = page.getByRole("tab", { name: "index.html" });
+  await expect(htmlTab).toBeFocused();
+  await expect(htmlTab).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(appTab).toBeFocused();
+  await expect(appTab).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(htmlTab).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(appTab).toBeFocused();
+});
+
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");

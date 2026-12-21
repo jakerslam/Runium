@@ -26,7 +26,9 @@ Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the obser
 
 | ID | Workflow | Reproduction | Expected / actual | Frequency / severity | Evidence | Fix / replay |
 |---|---|---|---|---|---|---|
-| DX-01 | New Simple Dev project | Open Project Options, create project, select a template | Expect template control to be named and discoverable; earlier rendered selector was unnamed. | Common / medium | Add UI trace in cycle 1 | Pending |
+| DX-01 | New Simple Dev project | Open Project Options, create project, select a template | Expect template control to be named and discoverable; earlier rendered selector was unnamed. | Common / medium | Dogfood test selects it by label | Fixed: added `aria-label="Load project template"`; stable semantic locator and replay passed. |
+| DX-02 | Advanced Dev editor tabs | Open a second file, then close all open tabs | Expected the editor to reflect that no file is open; actual behavior left the first project file rendered with an empty tab strip. | Common / medium | UI replay `closing the final editor tab`; after screenshot `test-results/dx-empty-editor-after.png` | Fixed: render the existing empty state when `openFileIds` is empty; replay passed with the preview intact. |
+| DX-03 | Keyboard file navigation | Focus the active editor tab and press ArrowLeft/ArrowRight, Home, and End | Expected conventional tab navigation; actual behavior left focus/selection unchanged on arrow keys. | Common / medium | UI replay `editor tabs support arrow-key navigation`; failure context recorded in Playwright results | Fixed: roving tab focus and wraparound Left/Right plus Home/End navigation; focused replay passed. |
 
 ## Browser evidence, cycle 1 baseline
 
@@ -65,3 +67,31 @@ After adding the npm-backed React app and editor checks: `pnpm test` passed **27
 ## Returning-project maintenance and portability
 
 Extended the Project History acceptance workflow to use the visible Project Options menu to export Source ZIP, then the Import action and native file chooser to reimport the actual downloaded bytes. The first attempts exposed a test-fixture issue: Playwright's temporary download path has no `.zip` extension, so Runium correctly reported “Choose an HTML file or ZIP archive.” Passing the same bytes with `download.suggestedFilename()` through the chooser resolved it. Final replay passed in **8.3s** and verified two project options, restored Counter source in the editor, and the rendered Counter preview. Screenshot: ignored `test-results/dx-maintenance-imported-project.png`. This is the first verified Project C export/reimport loop.
+
+## Refinement cycle: closing the last editor tab
+
+**Dogfood / autopsy:** In Advanced Dev, load the React + TypeScript starter, open `App.tsx` through Explorer, then close `App.tsx` and the original `index.html` tab. Before the fix, the tablist had zero tabs while the editor still rendered `index.html` from the component's fallback-to-first-file logic. This was confirmed through the rendered DOM and a failing UI assertion.
+
+**Polish:** `CodeStudioEditorGroup` now renders its existing “Select a file from Explorer to start editing” message when there are no open tabs. The preview remains mounted and running.
+
+**Replay / fortify:** The same visible-control workflow passed after the change. It used 6 counted interactions; the focused run passed in 1.1 minutes on the local browser (including page startup). The after screenshot is `test-results/dx-empty-editor-after.png`; these Playwright outputs are ignored local evidence.
+
+## Refinement cycle: keep keyboard focus after closing a tab
+
+**Dogfood / autopsy:** Replayed the same two-tab close workflow and checked the focus target after closing `App.tsx`. The neighboring `index.html` tab became selected, but focus fell to the document body. The regression assertion failed against the rendered UI.
+
+**Polish:** Closing an active tab now focuses the newly active tab. Closing the last tab moves focus to the named Open files tablist, which remains a usable focus landmark while the editor shows its empty state.
+
+**Replay / fortify:** The combined close workflow passed with focus assertions for both outcomes. The preview remained visible. Interaction count remains 6, and test annotations record the measured end-to-end latency for each replay.
+
+## Refinement cycle: keyboard navigation between open files
+
+**Dogfood / autopsy:** In the React project, opened `App.tsx` next to `index.html`, focused the active tab, and pressed ArrowLeft. Before the fix, the index tab did not receive focus or become selected. The first UI assertion failed.
+
+**Polish:** Added standard roving focus to the editor tab strip: Left/Right wrap between open files, and Home/End select the first/last tab. The active tab is the sole tab stop.
+
+**Replay / fortify:** Replayed Left, Right, Home, and End using keyboard input. The focused test passed and asserted both focus and `aria-selected` after navigation. This completes three new focused refinement cycles in this campaign branch; the full regression and build recheck remains in the queue.
+
+## Final regression and build gate
+
+After the three refinements, `pnpm test` passed **276 tests across 63 files**. `pnpm exec playwright test e2e --reporter=line` passed **52 tests**, skipped **1** credential-gated GitHub integration test, and failed none; the dedicated dogfood suite passed **8/8**. `pnpm build` passed in **24.34s**, including TypeScript checking. The production bundle still reports large chunks (up to 7.36 MB JS and 15.84 MB WASM before gzip); bundle optimization was not part of the tab UX fixes and remains a measured follow-up candidate.
