@@ -115,7 +115,10 @@ createRoot(document.getElementById("root")!).render(<App />);`);
     name: "runium-workspace.json", mimeType: "application/json", buffer: Buffer.from(backup),
   });
   await expect(page.getByText("Imported 2 projects as copies.", { exact: true })).toBeVisible();
-  await page.getByRole("combobox", { name: "Select project" }).selectOption({ index: 3 });
+  const projectPicker = page.getByRole("combobox", { name: "Select project" });
+  const restoredProjectIndex = (await projectPicker.locator("option").allTextContents()).lastIndexOf("Course Shelf maintenance");
+  expect(restoredProjectIndex).toBeGreaterThanOrEqual(0);
+  await projectPicker.selectOption({ index: restoredProjectIndex });
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("Course shelf");
