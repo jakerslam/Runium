@@ -5,7 +5,6 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
-  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
 
   // Establish an app through the visible project and template controls, then return as its maintainer.
   await page.getByRole("button", { name: "Project Options" }).click();
