@@ -117,6 +117,8 @@ The reusable Playwright config now supports `RUNIUM_PREVIEW=1` to serve and exer
 
 **Replay / fortify:** Repeated the full UI workflow: build the site in Simple Dev, exercise the signup, verify no horizontal overflow at 390px, save, reload, and export. It passed in **5.3s** focused test time. The final mobile screenshot is `test-results/dogfood-landing-site-mobile.png`. Project A now provides evidence for real editing and interaction instead of a comment-only change.
 
+The post-merge CI replay exposed timing between the preview heading appearing and its signup handler attaching, followed by an immediate viewport-width assertion racing the iframe resize. The harness now waits for a user-visible handler-ready marker and polls the rendered iframe width until the 390px layout settles. The landing workflow passed three consecutive focused replays after this adjustment; no delay or product-side special case was added.
+
 ## Refinement cycle: status-bar contrast
 
 **Dogfood / autopsy:** Added an automated WCAG 2 A/AA axe scan for the rendered Simple and Advanced Dev primary views. Simple Dev passed. Advanced Dev exposed two status-bar labels at 11px with 3.88:1 contrast against `#141414`, below the 4.5:1 normal-text threshold. The failing nodes were the local-project label and editor position/language readout; axe captured the failing surface in `test-results/a11y-advanced-primary.png`.
@@ -137,7 +139,7 @@ The UI-only maintenance workflow now creates an isolated project, adds `date-fns
 
 - No manual screen-reader session was available; automated axe coverage is limited to the two primary views.
 - The real GitHub push test remains skipped without credentials. Local Git interactions and archive import have separate browser coverage, but no authenticated remote operation is claimed.
-- The PR Vercel preview is protected by Vercel SSO, so unauthenticated Playwright cannot inspect that preview URL. After merge, the public production URL was exercised with the same UI-only maintenance replay and accessibility audit; both passed (**2/2**) against `https://runium.vercel.app/`.
+- The PR Vercel preview is protected by Vercel SSO, so unauthenticated Playwright cannot inspect that preview URL. After merge, the public production URL was exercised with the same UI-only maintenance replay and accessibility audit; both passed (**2/2**) against `https://runium.vercel.app/`. The first main-branch release run exposed a landing-test timing race; the readiness and viewport-settle regression is now fixed and is being revalidated.
 - Project B uses in-memory React state and filtering. Persistence of its search query across preview reloads is unverified because the sandboxed iframe has an opaque origin.
 - The bundle warning remains: 7.36 MB minified JS and 3.19 MB Sass before gzip. There is no measured, safe split ready to ship.
 - Screenshots cover representative desktop and narrow-screen states, but there is no controlled pixel-diff tournament with alternative layout variants or direct VS Code/Cursor/StackBlitz timing comparisons.
