@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("creates a Python project and executes a scientific workload in the isolated browser runtime", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/");
+  page.setDefaultTimeout(15_000);
   const advancedMode = page.getByRole("button", { name: "Advanced Dev", exact: true });
   await advancedMode.click();
   await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
@@ -17,8 +18,11 @@ test("creates a Python project and executes a scientific workload in the isolate
   await expect(panel).toBeVisible();
   const editor = page.locator(".cm-content").first();
   await expect(editor).toContainText("Hello from Runium Python");
+  console.log("PYTHON_E2E: filling editor");
   await editor.fill("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
+  console.log("PYTHON_E2E: selecting NumPy");
   await panel.getByRole("checkbox", { name: "numpy", exact: true }).check();
+  console.log("PYTHON_E2E: NumPy selected");
   const run = panel.getByRole("button", { name: "Run Python" });
   console.log("PYTHON_E2E: waiting for kernel readiness");
   await expect(run).toBeEnabled({ timeout: 45_000 });
