@@ -181,6 +181,7 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
+  const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(true);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -2083,7 +2084,7 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      {vibeMode ? <CodeStudioVibeWorkspace project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {vibeMode ? <CodeStudioVibeWorkspace project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
@@ -2131,7 +2132,7 @@ export function CodeStudioWorkspace() {
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
-        <span>Ln {cursor.ln}, Col {cursor.col} · Spaces: 2 · UTF-8 · {activeFile.lang.toUpperCase()}</span>
+        <span>{vibeMode ? vibeStatus : "Ln " + cursor.ln + ", Col " + cursor.col + " · Spaces: 2 · UTF-8 · " + activeFile.lang.toUpperCase()}</span>
       </footer>
     </div>
   );

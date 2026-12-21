@@ -35,8 +35,14 @@ function json(res: ServerResponse, status: number, message: string) {
 export default async function handler(req: VibeRequest, res: ServerResponse) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-  if (req.method !== "POST") { res.setHeader("Allow", "POST"); json(res, 405, "Use POST for Vibe Code requests."); return; }
   if (!sameOrigin(req)) { json(res, 403, "Cross-origin Vibe Code requests are not permitted."); return; }
+  if (req.method === "GET") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ configured: Boolean(process.env.OPENAI_API_KEY), models: [...MODELS] }));
+    return;
+  }
+  if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); json(res, 405, "Use GET for provider status or POST for Vibe Code requests."); return; }
   const clientIp = (typeof req.headers["x-forwarded-for"] === "string" ? req.headers["x-forwarded-for"].split(",")[0]?.trim() : req.socket.remoteAddress) || "unknown";
   if (!allowRequest(clientIp)) { res.setHeader("Retry-After", "60"); json(res, 429, "Too many Vibe Code requests. Try again shortly."); return; }
   const apiKey = process.env.OPENAI_API_KEY;

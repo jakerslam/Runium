@@ -29,11 +29,21 @@ describe("Vibe server provider gateway", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("accepts POST only", async () => {
+  it("returns only the provider configuration state to a same-origin GET", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
     const response = createResponse();
     await handler(createRequest({ method: "GET" }), response);
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ configured: false, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] });
+    expect(response.body).not.toContain("OPENAI_API_KEY");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("allows only GET and POST", async () => {
+    const response = createResponse();
+    await handler(createRequest({ method: "PUT" }), response);
     expect(response.statusCode).toBe(405);
-    expect(response.headers.get("allow")).toBe("POST");
+    expect(response.headers.get("allow")).toBe("GET, POST");
   });
 
   it("rejects cross-origin calls before reading provider credentials", async () => {
