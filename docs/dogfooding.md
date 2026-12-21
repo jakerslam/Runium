@@ -18,7 +18,7 @@ pnpm test
 pnpm build
 ```
 
-The current controls harness exercises 50 view switches, 30 Vibe panel resizes, 30 Project Options open/Escape cycles, and 20 editor maximize/restore cycles. It uses visible Playwright interactions and records latency/count metrics in the test annotation and output.
+The current controls harness exercises 50 view switches, 30 Vibe panel resizes, 30 Project Options open/Escape cycles, 20 editor maximize/restore cycles, and 20 Dockview panel drags between existing groups. It uses visible Playwright interactions and records latency/count metrics, screenshots, and page errors separately from functional assertions. Edge-indicator split drops and editor tab reordering remain separate manual review items.
 
 Evaluation of importing `jakerslam/Runium` into Runium:
 

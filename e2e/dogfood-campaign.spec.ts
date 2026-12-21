@@ -299,6 +299,59 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   test.info().annotations.push({ type: "usability", description: "Repeated desktop view, resize, popover and editor maximize/restore actions completed without losing the Vibe composer, project controls or menu focus restoration. Dockview cross-panel rearrangement remains outside this sequence." });
 });
 
+test("Dockview stress: 20 panel docking rearrangements preserve both groups", async ({ page }) => {
+  const started = performance.now();
+  const latencies: number[] = [];
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
+  const targetGroup = (name: string) => page.locator(".dv-tabs-and-actions-container").filter({ hasText: name }).first();
+  await expect(panelTab()).toBeVisible();
+  await page.screenshot({ path: "test-results/dockview-stress-before.png", fullPage: true });
+  for (let index = 0; index < 20; index++) {
+    const destinationName = index % 2 === 0 ? "Editor" : "Debug Console";
+    const destination = targetGroup(destinationName);
+    const bounds = await destination.boundingBox();
+    expect(bounds, `dock target ${destinationName} has a visible target zone`).not.toBeNull();
+    const actionStarted = performance.now();
+    if (index === 0) {
+      const source = await panelTab().boundingBox();
+      expect(source).not.toBeNull();
+      await page.mouse.move(source!.x + source!.width / 2, source!.y + source!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + 18, { steps: 8 });
+      await expect(page.locator(".dv-drop-target-selection")).toBeVisible();
+      const highlightedAt = performance.now();
+      await page.screenshot({ path: "test-results/dockview-stress-drop-zone.png", fullPage: true });
+      const screenshotMs = performance.now() - highlightedAt;
+      await page.mouse.up();
+      latencies.push(performance.now() - actionStarted - screenshotMs);
+    } else {
+      await panelTab().dragTo(destination, {
+        targetPosition: { x: Math.max(10, Math.min(bounds!.width - 10, bounds!.width / 2)), y: Math.min(18, bounds!.height / 2) },
+        steps: 8,
+      });
+      latencies.push(performance.now() - actionStarted);
+    }
+    await expect(destination.locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
+    if (index === 0 || index === 9) await page.screenshot({ path: `test-results/dockview-stress-${index + 1}.png`, fullPage: true });
+  }
+  await expect(targetGroup("Debug Console").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
+  await expect(targetGroup("Editor").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toHaveCount(0);
+  await expect(page.getByTitle("Runium Preview")).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
+  await page.screenshot({ path: "test-results/dockview-stress-after.png", fullPage: true });
+  expect(pageErrors).toEqual([]);
+  const sorted = [...latencies].sort((a, b) => a - b);
+  const metrics = { dockingOperations: latencies.length, p50Ms: Math.round(sorted[9]!), p95Ms: Math.round(sorted[18]!), elapsedMs: Math.round(performance.now() - started), pageErrors: pageErrors.length };
+  console.log("[Dockview stress]", JSON.stringify(metrics));
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify(metrics) });
+  test.info().annotations.push({ type: "usability", description: "Moved the visible Problems tab back and forth between the Editor and diagnostics groups 20 times. Both docking targets, Explorer and Preview remained available. This covers tab docking into existing groups; creating nested split groups and dropping on edge indicators still need separate review." });
+});
+
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
