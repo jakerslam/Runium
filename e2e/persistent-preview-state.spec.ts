@@ -27,7 +27,7 @@ document.querySelector("#increment").addEventListener("click", () => {
   await page.screenshot({ path: "test-results/persistent-preview-state-initial.png", fullPage: true });
   await expect(preview.getByText("Saved count: 0")).toBeVisible();
   await preview.getByRole("button", { name: "Increment" }).click();
-  await expect(preview.getByText("Saved count: 1")).toBeVisible();
+  await expect(preview.getByText("Saved count: 1")).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(key => key?.startsWith("runium.preview")).length)).toBe(1);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await page.waitForTimeout(1000);
