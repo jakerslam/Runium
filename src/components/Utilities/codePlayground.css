@@ -91,9 +91,11 @@
   .rn-save-state { display: none; }
 }
 @media (max-width: 670px) {
-  .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rn-project-header .rn-mode-switch { grid-column: 2; justify-self: end; }
-  .rn-project-header .rn-project-actions { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-end; }
+  .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr); }
+  .rn-project-header .rn-project-identity { grid-column: 1; grid-row: 1; }
+  .rn-project-header .rn-mode-switch { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; overflow-x: auto; }
+  .rn-project-header .rn-mode-switch button { padding-inline: 7px; font-size: 11px; }
+  .rn-project-header .rn-project-actions { grid-column: 1; grid-row: 3; width: 100%; justify-content: flex-end; }
   .rn-save-state { display: inline; font-size: 10px; }
   .rn-project-header .cp-btn { padding-inline: 6px; }
   .rn-project-header .rn-project-actions svg { display: none; }

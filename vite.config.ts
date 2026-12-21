@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import gitGateway from "./api/git";
+import vibeGateway from "./api/vibe";
 
 const localGitGateway: Plugin = {
   name: "runium-local-git-gateway",
@@ -11,8 +12,30 @@ const localGitGateway: Plugin = {
     });
   },
 };
+const localVibeGateway: Plugin = {
+  name: "runium-local-vibe-gateway",
+  configureServer(server) {
+    server.middlewares.use("/api/vibe", (request, response, next) => {
+      if (request.method !== "POST") { void vibeGateway(request, response); return; }
+      const chunks: Buffer[] = []; let size = 0; let ended = false;
+      request.on("data", (chunk: Buffer) => {
+        size += chunk.byteLength;
+        if (size > 300_000 && !ended) { ended = true; response.statusCode = 413; response.end(JSON.stringify({ error: "Vibe request is too large." })); }
+        else if (!ended) chunks.push(chunk);
+      });
+      request.on("end", () => {
+        if (ended) return;
+        try {
+          (request as typeof request & { body?: unknown }).body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          void vibeGateway(request, response);
+        } catch { response.statusCode = 400; response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ error: "Vibe request JSON is invalid." })); }
+      });
+      request.on("error", error => { if (!response.writableEnded) next(error); });
+    });
+  },
+};
 export default defineConfig({
-  plugins: [react(), localGitGateway],
+  plugins: [react(), localGitGateway, localVibeGateway],
   resolve: { alias: { assert: "assert/" } },
   base: process.env.RUNIUM_BASE_PATH || "/",
   optimizeDeps: { esbuildOptions: { target: "es2022" } },

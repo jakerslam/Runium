@@ -2,6 +2,18 @@
 
 Campaign-specific evidence for the returning-developer and project continuity work. This record is intentionally separate from `docs/ux-playtest-campaign.md`, which is parallel campaign work and remains unchanged.
 
+## Vibe Code and controls campaign
+
+The follow-up campaign added a third project-linked Vibe Code view, a server-side OpenAI streaming gateway, structured project proposals, project-scoped conversation history, and narrow-screen workspace fixes. Work was done on isolated branch `codex/vibe-professional-controls`.
+
+- The rendered Vibe flow covers provider configuration failure, transient retry, streaming, stop/cancel, file write, stale edit protection, rename, delete, dependency addition, snapshot-before-accept, conversation archive/restore, and return to the shared project editor/preview.
+- The window stress run exercised **50 view switches, 30 panel resizes, 30 menu open/Escape cycles, and 20 maximize/restore cycles**. Latest recorded view-switch latency: **42 ms p50, 55 ms p95** for the Playwright click plus active-state assertion.
+- Independent review prompted fixes for mobile header overlap, discoverability of conversation history, no-retry guidance for missing server configuration, keyboard splitter values, and preview iframe sizing. Follow-up geometry checks then caught the conversation composer extending 23px below its 390px panel. A mobile header grid fix now keeps the history selector and New button inline; the exact replay confirms the composer bounds fit inside the chat panel. Latest screenshot: [`vibe-mobile-after.png`](design/evidence/vibe-mobile-after.png). Other evidence and findings are in [`docs/design/evidence`](design/evidence/) and [`docs/quality/interaction-audit.md`](quality/interaction-audit.md).
+- Final checks on the rebased tree: **282 unit tests passed**, **63 browser tests passed with 1 skipped**, typecheck passed, and the production build passed. A live OpenAI request could not be verified because no `OPENAI_API_KEY` server secret was present. The deployed Vibe gateway therefore reports a configuration error until the secret is set.
+- The API key is read only by the server function and is never requested in the browser. OpenAI's [key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) says not to expose keys in browser clients.
+
+Remaining: 20 Dockview docking rearrangements, exhaustive inspection of every existing control state and submenu, broader panel persistence/memory sampling, and live-provider verification after a server credential is configured. Separate Simple/Advanced mobile findings from the independent review remain unresolved where not replayed in the current local build. The attached interactive-controls audit also calls for a broad systematic state-by-state inspection; the current harness covers major paths and stress sequences but does not claim exhaustive coverage of every menu, tooltip, pointer state, or workspace arrangement.
+
 ## Verified workflows
 
 - **Responsive landing page:** created a disposable project through the UI, loaded the template, edited and saved it, switched to Advanced Dev, and downloaded a Source ZIP. The export filename had a `.zip` extension and the preview remained unchanged after a comment-only edit.

@@ -20,6 +20,7 @@ interface Props {
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
+  vibeMode: boolean; setVibeMode: Setter<boolean>;
   setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
   openWorkbenchPanel: (type: string) => void; activeProject: SandboxProject;
@@ -49,7 +50,7 @@ export function CodeStudioProjectControls(props: Props) {
   const [embedFile, setEmbedFile] = React.useState("");
   const [embedTheme, setEmbedTheme] = React.useState("dark");
   const [embedAutoRun, setEmbedAutoRun] = React.useState(false);
-  const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
+  const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
@@ -100,8 +101,9 @@ export function CodeStudioProjectControls(props: Props) {
         </div>
 
           <div className="cp-segmented rn-mode-switch" role="group" aria-label="Workspace mode">
-            <button type="button" className={playgroundMode ? "is-active" : ""} aria-pressed={playgroundMode} onClick={() => setPlaygroundMode(true)}>Simple Dev</button>
-            <button type="button" className={!playgroundMode ? "is-active" : ""} aria-pressed={!playgroundMode} onClick={() => setPlaygroundMode(false)}>Advanced Dev</button>
+            <button type="button" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}>Simple Dev</button>
+            <button type="button" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}>Advanced Dev</button>
+            <button type="button" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}>Vibe Code</button>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
           <span className="rn-save-state" role="status">{props.saveLabel}</span>
