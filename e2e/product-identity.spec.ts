@@ -82,6 +82,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.locator("#count")).toHaveText("1");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Shared cross-view prototype");
+  await page.getByRole("navigation", { name: "Workspace panes" }).getByRole("combobox", { name: "Workspace panel" }).selectOption({ label: "Preview" });
   await expect(preview.getByRole("heading", { name: "Shared cross-view prototype" })).toBeVisible();
   await expect(preview.locator("#count")).toHaveText("1");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
