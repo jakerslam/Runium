@@ -5,6 +5,8 @@ import { runPlaygroundPostcssPlugins } from "./playgroundPostcss";
 import { DEFAULT_PLAYGROUND_PLUGINS, normalizePlaygroundPluginConfig, type PlaygroundPluginConfig } from "./playgroundPlugins";
 import { getProcessor } from "../../compiler/processorRegistry";
 import { inspectableArtifact, type ProcessorTrace } from "../../compiler/processorTrace";
+import { asInlineModule, findInlineMarkupBlocks, withoutInlineLanguage, type InlineMarkupBlock } from "./playgroundInline";
+import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 
 export interface PlaygroundResource {
   id: string;
@@ -88,6 +90,14 @@ export function escapeAttribute(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function inlineCssExtension(language: string): string {
+  return language === "stylus" ? "styl" : language;
+}
+
+function replaceMarkupBlock(source: string, block: InlineMarkupBlock, replacement: string): string {
+  return source.slice(0, block.start) + replacement + source.slice(block.end);
+}
+
 export const PLAYGROUND_LIBRARIES: { name: string; kind: PlaygroundResource["kind"]; url: string; license: string }[] = [
   { name: "React 18", kind: "script", url: "https://unpkg.com/react@18.3.1/umd/react.production.min.js", license: "MIT" },
   { name: "React DOM 18", kind: "script", url: "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js", license: "MIT" },
@@ -151,15 +161,23 @@ export async function preparePlaygroundProject(
 ): Promise<SandboxProject> {
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
-  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
-  const sourceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(project)));
-  const authoredSourceId = Array.from(new Uint8Array(sourceDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const inlineBlocksByFile = new Map<string, InlineMarkupBlock[]>();
+  if (config.html === "html") {
+    for (const file of project.files) {
+      if (file.lang !== "html" || file.content.startsWith("data:") || !/\.html?$/i.test(file.name)) continue;
+      const blocks = findInlineMarkupBlocks(file.content);
+      if (blocks.length) inlineBlocksByFile.set(file.id, blocks);
+    }
+  }
+  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !inlineBlocksByFile.size &&
+    !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
+  const authoredSourceId = await studioProjectRevisionId(project);
   const preparationTrace: ProcessorTrace[] = [];
   let executionOrder = 0;
-  const execute = async (processor: string, sourceFile: string, inputPath: string, inputContent: string, configuration: Record<string, unknown>, transform: () => Promise<{ path: string; content: string }>) => {
+  const execute = async (processor: string, sourceFile: string, inputPath: string, inputContent: string, configuration: Record<string, unknown>, transform: () => Promise<{ path: string; content: string }>, authoredSourceFile = sourceFile) => {
     const order = ++executionOrder;
     const started = performance.now();
-    const base = { processor, version: getProcessor(processor)?.version ?? "internal-v1", sourceFile, order,
+    const base = { processor, version: getProcessor(processor)?.version ?? "internal-v1", sourceFile: authoredSourceFile, order,
       input: inspectableArtifact(inputPath, inputContent), configuration };
     try {
       const output = await transform();
@@ -172,7 +190,57 @@ export async function preparePlaygroundProject(
   };
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
-  const files = await Promise.all(project.files.map(async file => {
+  const inlineStyleSources = new Map<string, { htmlFileId: string; sourceFile: string; placeholder: string }>();
+  const inlineStyleIds = new Set<string>();
+  const addedInlineStyles: SandboxProject["files"] = [];
+  const markupFiles = await Promise.all(project.files.map(async file => {
+    const blocks = inlineBlocksByFile.get(file.id);
+    if (!blocks) return file;
+    const replacements: { block: InlineMarkupBlock; content: string }[] = [];
+    for (const block of blocks) {
+      options.signal?.throwIfAborted();
+      if (block.tag === "script") {
+        replacements.push({ block, content: asInlineModule(block.opening, block.language) + block.content + block.closing });
+        continue;
+      }
+      if (block.tag === "div") {
+        const processor = block.language === "md" || block.language === "markdown" ? "proc/markdown"
+          : block.language === "pug" ? "proc/pug" : "proc/nunjucks";
+        const output = await execute(processor, file.name, `${file.name}#inline:${block.language}:${block.contentLine}`, block.content,
+          { inline: true, language: block.language, context: config.context }, async () => {
+            if (block.language === "md" || block.language === "markdown") {
+              const { marked } = await import("marked");
+              return { path: file.name, content: await marked.parse(block.content) };
+            }
+            if (block.language === "pug") {
+              const { compilePlaygroundPug } = await import("./playgroundPug");
+              return { path: file.name, content: await compilePlaygroundPug(block.content) };
+            }
+            const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
+            return { path: file.name, content: compilePlaygroundNunjucks(block.content, file.name, project.files, config.context) };
+          });
+        replacements.push({ block, content: withoutInlineLanguage(block.opening) + output.content + block.closing });
+        continue;
+      }
+
+      const id = `inline-css-${crypto.randomUUID()}`;
+      const placeholder = `__RUNIUM_INLINE_STYLE_${crypto.randomUUID()}__`;
+      const extension = inlineCssExtension(block.language);
+      const folder = file.name.split("/").slice(0, -1).join("/");
+      const name = `${folder ? folder + "/" : ""}runium_inline_${crypto.randomUUID()}.${extension}`;
+      addedInlineStyles.push({ id, name, lang: "css", content: block.content });
+      inlineStyleIds.add(id);
+      inlineStyleSources.set(id, { htmlFileId: file.id, sourceFile: file.name, placeholder });
+      replacements.push({ block, content: withoutInlineLanguage(block.opening) + placeholder + block.closing });
+    }
+    let content = file.content;
+    for (const replacement of replacements.sort((left, right) => right.block.start - left.block.start)) {
+      content = replaceMarkupBlock(content, replacement.block, replacement.content);
+    }
+    return { ...file, content };
+  }));
+  const buildProject = { ...project, files: [...markupFiles, ...addedInlineStyles] };
+  let files = await Promise.all(buildProject.files.map(async file => {
     options.signal?.throwIfAborted();
     if (file.content.startsWith("data:")) return file;
     const lowerName = file.name.toLowerCase();
@@ -188,7 +256,7 @@ export async function preparePlaygroundProject(
     }
     if (file.lang === "html" && /\.(?:njk|nunjucks)$/i.test(lowerName)) {
       const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
-      const output = await execute("proc/nunjucks", file.name, file.name, file.content, { context: config.context }, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files, config.context) }));
+      const output = await execute("proc/nunjucks", file.name, file.name, file.content, { context: config.context }, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, buildProject.files, config.context) }));
       return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && /\.mjml$/i.test(lowerName)) {
@@ -229,12 +297,12 @@ export async function preparePlaygroundProject(
         importers: [{
           canonicalize(url, context) {
             if (url.startsWith("sass:")) return null;
-            const resolved = resolveVirtualSassPath(url, context.containingUrl, project.files);
+            const resolved = resolveVirtualSassPath(url, context.containingUrl, buildProject.files);
             return resolved ? new URL(`lycium-sass:///${encodeURIComponent(resolved)}`) : null;
           },
           load(canonicalUrl) {
             const path = decodeURIComponent(canonicalUrl.pathname.replace(/^\/+/, ""));
-            const target = project.files.find(f => f.name === path);
+            const target = buildProject.files.find(f => f.name === path);
             if (!target) return null;
             return { contents: target.content, syntax: path.endsWith(".sass") ? "indented" : path.endsWith(".css") ? "css" : "scss" };
           },
@@ -272,15 +340,31 @@ export async function preparePlaygroundProject(
   const renamedEntry = project.entryFile === "script.js" ? files.find(f => f.id === project.files.find(o => o.name === "script.js")?.id)?.name : project.entryFile;
   const processing = config.cssProcessing ?? DEFAULT_CSS_PROCESSING;
   if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
-    const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:"));
+    const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:") && !inlineStyleIds.has(f.id));
     const cssInput = cssFiles.map(f => f.content).join("\n");
-    const content = (await execute("proc/css-processing", cssFiles[0]?.name ?? "styles.css", "styles.css", cssInput,
-      { processing, plugins: postcssPlugins }, async () => ({ path: "styles.css", content: await processPlaygroundCss(cssInput, processing, "styles.css", postcssPlugins, options) }))).content;
     if (cssFiles.length) {
-      const first = cssFiles[0];
-      return { ...project, entryFile: renamedEntry, files: files.filter(f => f.lang !== "css" || f.content.startsWith("data:") || f.id === first.id).map(f => f.id === first.id ? { ...f, content } : f), preparationTrace, authoredSourceId };
+      const first = cssFiles[0]!;
+      const content = (await execute("proc/css-processing", first.name, "styles.css", cssInput,
+        { processing, plugins: postcssPlugins }, async () => ({ path: "styles.css", content: await processPlaygroundCss(cssInput, processing, "styles.css", postcssPlugins, options) }))).content;
+      files = files.map(file => file.id === first.id ? { ...file, content } : file)
+        .filter(file => file.lang !== "css" || file.content.startsWith("data:") || file.id === first.id || inlineStyleIds.has(file.id));
     }
-    files.push({ id: "processed-css", name: "styles.css", lang: "css", content });
+  }
+
+  if (inlineStyleSources.size) {
+    const inlineCss = new Map(files.filter(file => inlineStyleIds.has(file.id)).map(file => [file.id, file.content]));
+    for (const [id, origin] of inlineStyleSources) {
+      let css = inlineCss.get(id);
+      if (css === undefined) throw new Error(`Inline stylesheet processor output is missing for ${origin.sourceFile}.`);
+      if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
+        css = await processPlaygroundCss(css, processing, origin.sourceFile, postcssPlugins, options);
+      }
+      const safeCss = css.replace(/<\/style/gi, "<\\/style");
+      files = files.map(file => file.id === origin.htmlFileId
+        ? { ...file, content: file.content.replace(origin.placeholder, safeCss) }
+        : file);
+    }
+    files = files.filter(file => !inlineStyleIds.has(file.id));
   }
   return { ...project, files, entryFile: renamedEntry, preparationTrace, authoredSourceId };
 }

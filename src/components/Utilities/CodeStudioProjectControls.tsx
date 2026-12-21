@@ -155,7 +155,7 @@ export function CodeStudioProjectControls(props: Props) {
           {pubPagesStatus && (
             <p role="status" style={{ margin: 0 }}>
               {pubPagesStatus.configured
-                ? <>Pages: <strong>{pubPagesStatus.status ?? "configured"}</strong> ({pubPagesStatus.branch ?? "unknown"}{pubPagesStatus.path ?? ""}) {pubPagesStatus.url && <a href={pubPagesStatus.url} target="_blank" rel="noreferrer">{pubPagesStatus.url}</a>}</>
+                ? <>Pages: <strong>{pubPagesStatus.status ?? "configured"}</strong> ({pubPagesStatus.branch ?? "unknown"}{pubPagesStatus.path ?? ""}) {pubPagesStatus.url && <a href={pubPagesStatus.url} target="_blank" rel="noreferrer">{pubPagesStatus.url}</a>}{pubPagesStatus.latestBuild && <> · latest build {pubPagesStatus.latestBuild.status ?? "unknown"} for commit {pubPagesStatus.latestBuild.commit?.slice(0, 7) ?? "unknown"}</>}</>
                 : "Pages is not yet configured for this repository."}
             </p>
           )}
@@ -166,7 +166,12 @@ export function CodeStudioProjectControls(props: Props) {
           {pubError && <p role="alert" style={{ color: "#ffd6d6", margin: 0 }}>{pubError}</p>}
           {pubResult && (
             <p role="status" style={{ margin: 0 }}>
-              Commit sent. Hosting not verified: <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)})
+              {pubPagesStatus?.latestBuild?.commit === pubResult.commitSha && pubPagesStatus.latestBuild.status === "built"
+                ? <>GitHub Pages reports this commit built: <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)})</>
+                : pubPagesStatus?.latestBuild?.commit === pubResult.commitSha && pubPagesStatus.latestBuild.errorMessage
+                  ? <>GitHub Pages reported a build issue for {pubResult.commitSha.slice(0, 7)}: {pubPagesStatus.latestBuild.errorMessage}</>
+                  : <>Commit sent. Hosting not verified: <a href={pubResult.url} target="_blank" rel="noreferrer">{pubResult.url}</a> ({pubResult.commitSha.slice(0, 7)}). Check Pages status for provider confirmation.</>}
+              <br /><small>Source {pubResult.sourceRevisionId.slice(0, 12)} · build {pubResult.buildId.slice(0, 12)} · deployment {pubResult.deploymentId.slice(0, 12)} · {pubResult.artifacts.length} hashed artifacts</small>
             </p>
           )}
           <div style={{ display: "flex", gap: "6px" }}>
@@ -176,6 +181,8 @@ export function CodeStudioProjectControls(props: Props) {
               try {
                 const res = await publishProjectToGitHubPages(activeProject, { owner, repo, branch: pubBranch, token: pubToken, allowLegacyAdoption: pubLegacyAdopt });
                 setPubResult(res);
+                try { setPubPagesStatus(await getGitHubPagesStatus({ owner, repo, token: pubToken })); }
+                catch { setPubPagesStatus(null); }
               } catch (err) {
                 setPubError(err instanceof Error ? err.message : "Publish failed.");
               } finally {

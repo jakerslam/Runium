@@ -841,3 +841,6 @@
   overflow: auto; z-index: 2; background: #e5e5e5;
 }
 .runium-preview-surface .cp-iframe { flex: none; transition: none; }
+/* The shared preview iframe sits above dockview panels. Lift its panel only while
+   a preview overflow menu is open so the menu stays clickable above the iframe. */
+.dv-render-overlay:has(.cp-preview-toolbar .cs-panel-overflow[open]) { z-index: 3 !important; }

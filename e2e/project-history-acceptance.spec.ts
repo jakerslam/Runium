@@ -41,7 +41,7 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
     expect(confirmation.message()).toContain("A recovery snapshot of the current project will be saved first.");
     await confirmation.accept();
   });
-  await beforeEdits.getByRole("button", { name: "Preview and restore" }).click();
+  await beforeEdits.getByRole("button", { name: "Restore revision" }).click();
   await confirmationPromise;
 
   await editorTab.click();

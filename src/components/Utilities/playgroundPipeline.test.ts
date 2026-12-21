@@ -66,6 +66,23 @@ describe("Playground pipeline", () => {
     expect(project.files[0].content).toBe("# A heading");
   });
 
+  it("compiles inline Markdown, SCSS, and TypeScript inside an HTML document", async () => {
+    const project = makeProject("Inline blocks", "blank");
+    const html = '<!doctype html><html><body><main><div class="rendered"><div lang="md">**Inline markdown**</div></div></main><style lang="scss">$accent: #123456; .box { color: $accent; }</style><script lang="ts">const amount: number = 3; (window as any).inlineAmount = amount;</script></body></html>';
+    project.files.find(file => file.lang === "html")!.content = html;
+    const prepared = await preparePlaygroundProject(project);
+    const preparedHtml = prepared.files.find(file => file.lang === "html")!.content;
+    expect(preparedHtml).toContain("<strong>Inline markdown</strong>");
+    expect(preparedHtml).toContain('<div class="rendered"><div><p><strong>Inline markdown</strong></p>');
+    expect(preparedHtml).toContain("color: #123456");
+    expect(preparedHtml).toContain('data-runium-inline-lang="ts"');
+    expect(preparedHtml).not.toContain("lang=\"scss\"");
+    expect(prepared.files.some(file => file.name.includes("runium_inline_") && file.lang === "css")).toBe(false);
+    expect(project.files.find(file => file.lang === "html")!.content).toBe(html);
+
+    expect(prepared.files.find(file => file.lang === "html")!.content).toContain("inlineAmount = amount");
+  });
+
   it("rejects unsafe resource URLs and preserves configured order", () => {
     expect(safeResourceUrl("javascript:alert(1)")).toBeNull();
     expect(safeResourceUrl("https://user:pass@example.com")).toBeNull();

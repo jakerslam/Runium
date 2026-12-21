@@ -4,6 +4,7 @@ import { buildSandboxedSrcDoc, makeProject, type SandboxProject } from "./codePl
 import * as esbuild from "esbuild-wasm";
 import { buildStudioTestFrame } from "./codeStudioTests";
 import { buildPlaygroundPages } from "./playgroundExport";
+import { preparePlaygroundProject } from "./playgroundPipeline";
 
 vi.mock("esbuild-wasm", async () => {
   const esbuild = await import("esbuild");
@@ -17,6 +18,24 @@ it("compiles the Preact starter from its declared TSX entry", async () => {
   const compiled = await compileSandboxProject(starter);
   expect(compiled.entryFile).toBe("src/main.tsx");
   expect(compiled.files.find(file => file.name === compiled.entryFile)?.content).toContain("preact");
+});
+
+it("bundles inline TypeScript modules and retains their HTML source location", async () => {
+  const project: SandboxProject = { id: "inline-module", name: "Inline module", packages: [], files: [
+    { id: "html", name: "index.html", lang: "html", content: '<html><body>\n<script lang="ts">\nconst amount: number = 3;\n(window as any).inlineAmount = amount;\n</script>\n</body></html>' },
+  ] };
+  const prepared = await preparePlaygroundProject(project);
+  const compiled = await compileSandboxProject(prepared);
+  expect(compiled.compiledDocumentModules).toBe(true);
+  expect(compiled.files.find(file => file.name === "__lycium_document_entry__.js")?.content).toContain("inlineAmount");
+  const inlineSource = Object.values(compiled.inlineDocumentSources ?? {})[0];
+  expect(inlineSource).toMatchObject({ fileName: "index.html", lineOffset: 1 });
+  expect(inlineSource?.columnOffset).toBeGreaterThan(0);
+  expect(compiled.buildManifest?.status).toBe("complete");
+  expect(compiled.buildManifest?.artifacts.every(artifact => /^[a-f0-9]{64}$/.test(artifact.sha256))).toBe(true);
+  const preview = buildSandboxedSrcDoc(compiled, "inline-module").srcDoc;
+  expect(preview).not.toContain("data-runium-inline-lang");
+  expect(preview).toContain("inlineAmount");
 });
 
 it("rejects cancelled builds without affecting an independent build", async () => {
