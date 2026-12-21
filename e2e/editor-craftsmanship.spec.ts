@@ -20,7 +20,8 @@ test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the v
   await expect(editor).toContainText("const pair = 1;(draft)");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(editor).toContainText("const pair = 1;()");
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  const redoShortcut = await page.evaluate(() => navigator.platform.includes("Mac") ? "Meta+Shift+z" : "Control+y");
+  await page.keyboard.press(redoShortcut);
   await expect(editor).toContainText("const pair = 1;(draft)");
 
   await editor.fill("const item = 1;\nconst item = 2;");
