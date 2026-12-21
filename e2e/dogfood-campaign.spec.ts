@@ -82,6 +82,7 @@ footer { padding: 1.5rem clamp(1.25rem, 5vw, 4rem); background: #19283b; color: 
   const status = document.getElementById("signup-status");
   if (!button || !status) return;
   button.addEventListener("click", () => { status.textContent = "Thanks for joining Field Notes."; });
+  button.dataset.ready = "true";
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", connectSignup);
 else connectSignup();`); metrics.count++;
@@ -91,12 +92,16 @@ else connectSignup();`); metrics.count++;
   await expect(preview.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")).toHaveCount(3);
   await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible();
   await checkpoint(page, "landing-site-desktop", metrics);
+  await expect(preview.locator('#signup-button[data-ready="true"]')).toBeVisible();
   await preview.getByRole("textbox", { name: "Your email" }).fill("reader@example.test"); metrics.count++;
   await preview.getByRole("button", { name: "Get updates" }).click(); metrics.count++;
   await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
-  expect(await preview.locator("body").evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect.poll(() => preview.locator("body").evaluate(element => element.scrollWidth), {
+    message: "the rendered preview should finish resizing to the 390px viewport",
+    timeout: 10_000,
+  }).toBeLessThanOrEqual(390);
   await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
