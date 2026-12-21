@@ -3,7 +3,7 @@ import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { findUndeclaredImports, searchNpmPackages } from "./codeStudioNpmSearch";
 
 describe("npm package search and import discovery", () => {
-  it("detects undeclared bare imports while ignoring relative, URL, and Node built-in imports", () => {
+  it("detects undeclared bare imports while ignoring relative, URL, and Node built-in imports", async () => {
     const project = makeProject("Imports", "blank");
     project.packages = ["react@19.2.0"];
     project.files = [
@@ -21,7 +21,7 @@ describe("npm package search and import discovery", () => {
         ].join("\n"),
       },
     ];
-    expect(findUndeclaredImports(project)).toEqual(["canvas-confetti", "@date-fns/tz"]);
+    await expect(findUndeclaredImports(project)).resolves.toEqual(["canvas-confetti", "@date-fns/tz"]);
   });
 
   it("queries npm registry search, caches results, and handles rate limits", async () => {
@@ -44,7 +44,7 @@ describe("npm package search and import discovery", () => {
     fetchSpy.mockRestore();
   });
 
-  it("extracts imports from Vue and Svelte <script> blocks without parsing template markup", () => {
+  it("extracts imports from Vue and Svelte <script> blocks without parsing template markup", async () => {
     const project = makeProject("Frameworks", "blank");
     project.packages = [];
     project.files = [
@@ -61,6 +61,6 @@ describe("npm package search and import discovery", () => {
         content: '<script>\nimport confetti from "canvas-confetti";\n</script>\n<button>Hi</button>',
       },
     ];
-    expect(findUndeclaredImports(project)).toEqual(["vue", "canvas-confetti"]);
+    await expect(findUndeclaredImports(project)).resolves.toEqual(["vue", "canvas-confetti"]);
   });
 });

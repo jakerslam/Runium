@@ -1,5 +1,5 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
-import { getGitHubPagesStatus, listGitHubRepositories, publishProjectToGitHubPages, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult } from "../../runtime/codeStudioPublish";
+import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult, type StudioPublicationRecord } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 "use client";
 import React from "react";
@@ -70,6 +70,7 @@ export function CodeStudioProjectControls(props: Props) {
   const [pubRepos, setPubRepos] = React.useState<GitHubRepoSummary[]>([]);
   const [pubReposBusy, setPubReposBusy] = React.useState(false);
   const [pubPagesStatus, setPubPagesStatus] = React.useState<GitHubPagesStatus | null>(null);
+  const [pubHistory, setPubHistory] = React.useState<StudioPublicationRecord[]>(() => loadProjectPublicationHistory(activeProject.id));
   const [pubStatusBusy, setPubStatusBusy] = React.useState(false);
   const projectTrigger = React.useRef<HTMLButtonElement>(null);
   const publishTrigger = React.useRef<HTMLButtonElement>(null);
@@ -79,7 +80,7 @@ export function CodeStudioProjectControls(props: Props) {
     if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("button")?.focus();
     if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [showProjectMenu, showPublish]);
-  React.useEffect(() => { setPubConfirm(false); setPubResult(null); }, [activeProject]);
+  React.useEffect(() => { setPubConfirm(false); setPubResult(null); setPubHistory(loadProjectPublicationHistory(activeProject.id)); }, [activeProject]);
   return <div className="rn-project-chrome" onKeyDown={event => {
     if (event.key !== "Escape") return;
     if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
@@ -174,6 +175,7 @@ export function CodeStudioProjectControls(props: Props) {
               <br /><small>Source {pubResult.sourceRevisionId.slice(0, 12)} · build {pubResult.buildId.slice(0, 12)} · deployment {pubResult.deploymentId.slice(0, 12)} · {pubResult.artifacts.length} hashed artifacts</small>
             </p>
           )}
+          {pubHistory.length > 0 && <details><summary>Runium publication history ({pubHistory.length})</summary><ul>{pubHistory.slice(0, 10).map(record => <li key={record.id}>{new Date(record.submittedAt).toLocaleString()} · {record.owner}/{record.repo}@{record.branch} · {record.commitSha.slice(0, 7)} · {record.providerStatus ?? "provider status unverified"}{record.providerReportedUrl && <> · <a href={record.providerReportedUrl} target="_blank" rel="noreferrer">provider URL</a></>}</li>)}</ul></details>}
           <div style={{ display: "flex", gap: "6px" }}>
             <button type="button" className="cp-btn cp-btn-primary" disabled={pubBusy || !pubConfirm} onClick={async () => {
               const [owner = "", repo = ""] = pubRepo.trim().split("/");
@@ -181,8 +183,19 @@ export function CodeStudioProjectControls(props: Props) {
               try {
                 const res = await publishProjectToGitHubPages(activeProject, { owner, repo, branch: pubBranch, token: pubToken, allowLegacyAdoption: pubLegacyAdopt });
                 setPubResult(res);
-                try { setPubPagesStatus(await getGitHubPagesStatus({ owner, repo, token: pubToken })); }
+                let provider: GitHubPagesStatus | null = null;
+                try { provider = await getGitHubPagesStatus({ owner, repo, token: pubToken }); setPubPagesStatus(provider); }
                 catch { setPubPagesStatus(null); }
+                const providerBuild = provider?.latestBuild;
+                recordProjectPublication({
+                  projectId: activeProject.id, projectName: activeProject.name, owner, repo, branch: res.branch, commitSha: res.commitSha,
+                  deploymentId: res.deploymentId, sourceRevisionId: res.sourceRevisionId, buildId: res.buildId, artifactHashes: res.artifacts,
+                  submittedAt: res.publishedAt,
+                  providerStatus: providerBuild?.commit === res.commitSha ? providerBuild.status : null,
+                  providerCommit: providerBuild?.commit ?? null,
+                  providerReportedUrl: providerBuild?.commit === res.commitSha && providerBuild.status === "built" ? provider?.url ?? null : null,
+                });
+                setPubHistory(loadProjectPublicationHistory(activeProject.id));
               } catch (err) {
                 setPubError(err instanceof Error ? err.message : "Publish failed.");
               } finally {
@@ -280,7 +293,8 @@ export function CodeStudioProjectControls(props: Props) {
             <label className="cp-autorun"><input type="checkbox" checked={formatOnSave} onChange={e => setFormatOnSave(e.target.checked)} /> Format on manual save</label>
             <label className="cp-autorun"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> Auto-run</label>
             <label>Debounce (ms) <input type="number" min="100" max="5000" step="100" value={debounceMs} onChange={e => setDebounceMs(Math.max(100, Math.min(5000, Number(e.target.value) || 100)))} /></label>
-            <label className="cp-autorun" title="Uses Tailwind's development Play CDN in preview and exported pages; this is not a build-time CSS compiler."><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(e) => updateProject((p) => ({ ...p, tailwind: e.target.checked }))} />Tailwind Play CDN</label>
+            <label className="cp-autorun"><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(e) => updateProject((p) => ({ ...p, tailwind: e.target.checked }))} />Tailwind utilities</label>
+            <label>Tailwind mode <select aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></select></label>
             <button type="button" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map((f) => ({ ...f })) }; setProjects((p) => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }} className="cp-btn">Duplicate</button>
             <button type="button" onClick={() => downloadArchive(activeProject.name, files, activeProject.folders ?? [])} className="cp-btn" disabled={!files.length}>Download Project ZIP</button>
             <button type="button" onClick={() => setShowHistory((visible) => !visible)} className="cp-btn"><History size={13} />Versions ({snapshots.length})</button>

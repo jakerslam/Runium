@@ -30,7 +30,7 @@ import { searchStudioProject, replaceStudioMatches } from "../../runtime/codeStu
 import { runStudioRegex } from "../../runtime/codeStudioSearchClient";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
 import { analyzeProjectImports, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
-import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage } from "./codeStudioTypecheckClient";
+import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject } from "./codeStudioTypecheckClient";
 import { studioLanguageFiles } from "../../runtime/codeStudioBrowserPackages";
 import type { TypeScriptDiagnostic, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
 import { browserPathForRoute } from "../../utils/courseRouting";
@@ -62,6 +62,7 @@ import { CodeStudioNetworkPanel } from "./CodeStudioNetworkPanel";
 import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioProblemsPanel";
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
+import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
 
 const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
 
@@ -127,6 +128,16 @@ export function CodeStudioWorkspace() {
   const [activeFileId, setActiveFileId] = useState("html");
   const [editorNavigation, setEditorNavigation] = useState<EditorNavigationRequest | null>(null);
   const [pendingShared, setPendingShared] = useState<SandboxProject | null>(null);
+  const localDirectorySessionsRef = useRef(new Map<string, { handle: StudioDirectoryHandle; baseline: Map<string, string> }>());
+  const [localDirectoryConnection, setLocalDirectoryConnection] = useState<{ projectId: string; name: string } | null>(null);
+  const [localDirectoryNotice, setLocalDirectoryNotice] = useState("");
+  const [localDirectoryConflicts, setLocalDirectoryConflicts] = useState<string[]>([]);
+  useEffect(() => {
+    const session = localDirectorySessionsRef.current.get(activeProjectId);
+    setLocalDirectoryConnection(session ? { projectId: activeProjectId, name: session.handle.name } : null);
+    setLocalDirectoryNotice("");
+    setLocalDirectoryConflicts([]);
+  }, [activeProjectId]);
   const [showStartScreen, setShowStartScreen] = useState(false);
   const [userTemplates, setUserTemplates] = useState<SandboxProject[]>([]);
   const playgroundImportRef = useRef<HTMLInputElement>(null);
@@ -703,28 +714,34 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => {
     const projectFiles = activeProject.files;
-    const lintDiags: ProjectLanguageDiagnostic[] = lintProjectFiles(activeProject).map(d => {
-      const file = projectFiles.find(f => f.name === d.file);
-      return {
-        fileId: file?.id ?? d.file,
-        fileName: d.file,
-        line: d.line,
-        column: d.column,
-        severity: d.severity,
-        message: `[${d.rule}] ${d.message}`,
-      };
-    });
-    setProjectDiagnostics([...analyzeProjectImports(projectFiles), ...lintDiags]);
+    const importDiags = analyzeProjectImports(projectFiles);
+    setProjectDiagnostics(importDiags);
     const hasCode = projectFiles.some((file) => /\.[cm]?[jt]sx?$/.test(file.name) && !file.content.startsWith("data:"));
-    if (!hasCode) { setTypeDiagnostics([]); setLanguageServiceError(""); return; }
     let cancelled = false;
-    const timeout = window.setTimeout(() => {
-      void analyzeCodeStudioProject(studioLanguageFiles(activeProject), browserPathForRoute("/code-studio/typescript-libs.json"))
+    const languageFiles = studioLanguageFiles(activeProject);
+    const lintTimeout = window.setTimeout(() => {
+      void Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([])])
+        .then(([localLint, scriptLint]) => {
+          if (cancelled) return;
+          const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint].map(d => {
+            const file = projectFiles.find(f => f.name === d.file);
+            return { fileId: file?.id ?? d.file, fileName: d.file, line: d.line, column: d.column, severity: d.severity, message: `[${d.rule}] ${d.message}` };
+          });
+          setProjectDiagnostics([...importDiags, ...lintDiags]);
+        })
+        .catch(() => undefined);
+    }, 250);
+    if (!hasCode) {
+      setTypeDiagnostics([]); setLanguageServiceError("");
+      return () => { cancelled = true; window.clearTimeout(lintTimeout); };
+    }
+    const typeTimeout = window.setTimeout(() => {
+      void analyzeCodeStudioProject(languageFiles, browserPathForRoute("/code-studio/typescript-libs.json"))
         .then((diagnostics) => { if (!cancelled) { setTypeDiagnostics(diagnostics); setLanguageServiceError(""); } })
         .catch((error: unknown) => { if (!cancelled) setLanguageServiceError(error instanceof Error ? error.message : "Type checking could not start."); });
     }, 500);
-    return () => { cancelled = true; window.clearTimeout(timeout); };
-  }, [activeProject.files, activeProject.browserTypeFiles]);
+    return () => { cancelled = true; window.clearTimeout(lintTimeout); window.clearTimeout(typeTimeout); };
+  }, [activeProject.files, activeProject.browserTypeFiles, activeProject.packages]);
 
   const updateProject = (updater: (p: SandboxProject) => SandboxProject) => {
     const capture = pendingUndoCapture.current;
@@ -1373,6 +1390,96 @@ export function CodeStudioWorkspace() {
     try { importFiles(await readStudioUploads(uploaded), [], "replace"); }
     catch (error) { window.alert(error instanceof Error ? error.message : "Import failed."); }
   };
+  const connectLocalFolder = async () => {
+    try {
+      const handle = await pickStudioDirectory();
+      const contents = await readStudioDirectory(handle);
+      const starter = makeProject(handle.name, "blank");
+      const project = { ...starter, files: contents.files.length ? contents.files : [{ id: crypto.randomUUID(), name: "index.html", lang: "html" as const, content: "" }], folders: contents.folders };
+      localDirectorySessionsRef.current.set(project.id, { handle, baseline: studioDirectorySnapshot(contents) });
+      try { localStorage.setItem(`runium:view:${project.id}`, playgroundMode ? "simple" : "advanced"); } catch { /* optional per-project view preference */ }
+      setProjects(current => [...current, project]);
+      setActiveProjectId(project.id);
+      setActiveFileId(project.files[0]?.id ?? "");
+      setRunProject(project);
+      setPreviewingSnapshotId(null);
+      setPreviewStopped(false);
+      setRunKey(key => key + 1);
+      setLocalDirectoryNotice(`Opened “${handle.name}” locally. File access stays connected in this tab until you disconnect.`);
+      setShowAddMenu(false);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setLocalDirectoryNotice(error instanceof Error ? error.message : "Could not open this folder.");
+    }
+  };
+
+  const syncLocalFolder = async (overwriteConflicts = false) => {
+    const session = localDirectorySessionsRef.current.get(activeProject.id);
+    if (!session) return;
+    try {
+      const diskContents = await readStudioDirectory(session.handle);
+      const disk = studioDirectorySnapshot(diskContents);
+      const local = studioDirectorySnapshot(activeProject);
+      const changes = compareStudioDirectoryChanges(session.baseline, local, disk);
+      if (changes.conflicts.length && !overwriteConflicts) {
+        setLocalDirectoryConflicts(changes.conflicts);
+        setLocalDirectoryNotice(`${changes.conflicts.length} file(s) changed both in Runium and in the connected folder. Choose whether to overwrite those disk files or reload the folder.`);
+        return;
+      }
+      if (changes.conflicts.length && !window.confirm(`Overwrite these externally changed files with the Runium versions?\n\n${changes.conflicts.slice(0, 20).join("\n")}${changes.conflicts.length > 20 ? "\n…and more" : ""}`)) return;
+      for (const path of changes.writePaths) {
+        const content = local.get(path);
+        if (content !== undefined) await writeStudioDirectoryFile(session.handle, path, content);
+      }
+      const written = new Set(changes.writePaths);
+      for (const path of changes.conflicts) {
+        if (written.has(path)) continue;
+        const content = local.get(path);
+        if (content !== undefined) await writeStudioDirectoryFile(session.handle, path, content);
+      }
+      for (const [path, content] of local) {
+        if (written.has(path) || changes.conflicts.includes(path)) session.baseline.set(path, content);
+      }
+      setLocalDirectoryConflicts([]);
+      const details = [
+        `Saved ${changes.writePaths.length + changes.conflicts.length} changed file(s) to “${session.handle.name}”.`,
+        changes.externalOnly.length ? `${changes.externalOnly.length} external change(s) remain; use Reload from folder to import them.` : "",
+        changes.removedInRunium.length ? `${changes.removedInRunium.length} file(s) removed in Runium remain on disk until you remove them there.` : "",
+      ].filter(Boolean).join(" ");
+      setLocalDirectoryNotice(details);
+    } catch (error) { setLocalDirectoryNotice(error instanceof Error ? error.message : "Could not save changes to the connected folder."); }
+  };
+
+  const reloadLocalFolder = async () => {
+    const session = localDirectorySessionsRef.current.get(activeProject.id);
+    if (!session) return;
+    try {
+      const contents = await readStudioDirectory(session.handle);
+      const local = studioDirectorySnapshot(activeProject);
+      const changes = compareStudioDirectoryChanges(session.baseline, local, studioDirectorySnapshot(contents));
+      if ((changes.conflicts.length || changes.writePaths.length) && !window.confirm("Reload the connected folder and discard unsaved Runium file changes?")) return;
+      const priorIds = new Map(activeProject.files.map(file => [file.name, file.id]));
+      const files = contents.files.length
+        ? contents.files.map(file => ({ ...file, id: priorIds.get(file.name) ?? file.id }))
+        : [{ id: priorIds.get("index.html") ?? crypto.randomUUID(), name: "index.html", lang: "html" as const, content: "" }];
+      const reloaded = { ...activeProject, files, folders: contents.folders };
+      session.baseline = studioDirectorySnapshot(contents);
+      setProjects(current => current.map(project => project.id === reloaded.id ? reloaded : project));
+      setActiveFileId(reloaded.files[0]?.id ?? "");
+      setRunProject(reloaded);
+      setPreviewStopped(false);
+      setRunKey(key => key + 1);
+      setLocalDirectoryConflicts([]);
+      setLocalDirectoryNotice(`Reloaded “${session.handle.name}” from disk.`);
+    } catch (error) { setLocalDirectoryNotice(error instanceof Error ? error.message : "Could not reload the connected folder."); }
+  };
+
+  const disconnectLocalFolder = () => {
+    localDirectorySessionsRef.current.delete(activeProject.id);
+    setLocalDirectoryConnection(null);
+    setLocalDirectoryConflicts([]);
+    setLocalDirectoryNotice("Folder access disconnected. The Runium project remains in IndexedDB.");
+  };
   const importArchive = async (archive: File | undefined) => {
     if (!archive) return;
     const result = await readStudioArchive(archive);
@@ -1586,9 +1693,18 @@ export function CodeStudioWorkspace() {
           <button type="button" onClick={() => { setShowAddMenu(false); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
           <button type="button" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
+          <button type="button" onClick={() => { void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
           <button type="button" onClick={() => { setShowAddMenu(false); archiveUploadRef.current?.click(); }}><FolderDown size={13} />Import ZIP</button>
         </div>}
       </div>
+      {localDirectoryConnection?.projectId === activeProject.id && <section className="cp-explorer-toolbar" aria-label="Connected local folder">
+        <span>Connected folder: <strong>{localDirectoryConnection.name}</strong></span>
+        <button type="button" onClick={() => { void syncLocalFolder(); }}>Save changes to folder</button>
+        <button type="button" onClick={() => { void reloadLocalFolder(); }}>Reload from folder</button>
+        {localDirectoryConflicts.length > 0 && <button type="button" onClick={() => { void syncLocalFolder(true); }}>Overwrite external changes</button>}
+        <button type="button" onClick={disconnectLocalFolder}>Disconnect</button>
+      </section>}
+      {localDirectoryNotice && <p className="cp-explorer-toolbar" role="status">{localDirectoryNotice}</p>}
       <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => {
         rememberFileOperation(activeProject);
         updateProject(updater);
@@ -1844,7 +1960,8 @@ export function CodeStudioWorkspace() {
       <label>Indent using <select value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select></label>
       <label>Indentation <select value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</select></label>
       <label>Preview viewport <select value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</select></label>
-      <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind CDN in preview</label>
+      <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind utilities</label>
+      <label>Tailwind mode <select aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></select></label>
       <label>Preview document <select value={activeProject.previewDocument ?? ""} onChange={(event) => updateProject((project) => ({ ...project, previewDocument: event.target.value || undefined }))} disabled={!activeProject.files.some((file) => file.lang === "html")}><option value="">Automatic</option>{activeProject.files.filter((file) => file.lang === "html").map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</select></label>
       <label>Entry file <select value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</select></label>
       <small>{CODE_STUDIO_CAPABILITIES.runtime} · {CODE_STUDIO_CAPABILITIES.security}</small>

@@ -71,6 +71,8 @@
     "source-map-js": "1.2.1",
     "stylus-lang-bundle": "0.64.0",
     "svelte": "5.39.6",
+    "tailwindcss": "4.3.5",
+    "tailwindcss-iso": "1.0.7",
     "typescript": "~5.9.3",
     "vite": "^7.0.0",
     "zod": "^4"

@@ -1,6 +1,9 @@
 import type { TypeScriptDefinition, TypeScriptDiagnostic, TypeScriptProjectFile, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
+import type { LintDiagnostic } from "../../compiler/browserLinter";
+import type { StudioImportScanResult } from "../../runtime/codeStudioImportScanner";
 
 type Response = { id: number; result?: unknown; error?: string };
+type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; packages?: string[] };
 type Pending = { resolve: (value: Response) => void; reject: (error: Error) => void };
 let worker: Worker | null = null;
 let nextRequestId = 0;
@@ -27,7 +30,7 @@ function getWorker() {
   return worker;
 }
 
-function request<T>(payload: Omit<{ id: number; action: "analyze" | "definition" | "intelligence"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl: string; fileName?: string; offset?: number; completionIndex?: number }, "id">) {
+function request<T>(payload: Omit<WorkerRequest, "id">) {
   const id = ++nextRequestId;
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: (response) => resolve(response.result as T), reject });
@@ -46,4 +49,12 @@ export function findCodeStudioDefinition(files: TypeScriptProjectFile[], fileNam
 
 export function queryCodeStudioLanguage(files: TypeScriptProjectFile[], fileName: string, offset: number, kind: StudioLanguageQuery, librariesUrl: string, completionIndex?: number) {
   return request<StudioLanguageResult>({ action: "intelligence", files, fileName, offset, kind, librariesUrl, completionIndex });
+}
+
+export function lintCodeStudioProject(files: TypeScriptProjectFile[]) {
+  return request<LintDiagnostic[]>({ action: "lint", files });
+}
+
+export function analyzeStudioImports(files: TypeScriptProjectFile[], packages: string[]) {
+  return request<StudioImportScanResult>({ action: "imports", files, packages });
 }

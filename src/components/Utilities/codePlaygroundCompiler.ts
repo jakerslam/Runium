@@ -30,6 +30,30 @@ export type StudioBuildManifest = {
 export type StudioCompiledProject = SandboxProject & { buildGraph?: StudioBuildGraph; buildManifest?: StudioBuildManifest };
 let esbuildPromise: Promise<EsbuildBrowser> | undefined;
 
+async function completeDocumentBuild(project: SandboxProject, started: number, overrides: Partial<SandboxProject> = {}): Promise<StudioCompiledProject> {
+  const sourceId = project.authoredSourceId ?? await studioProjectRevisionId(project);
+  const builtProject = { ...project, ...overrides };
+  const vfs = new VirtualBuildFs(builtProject);
+  for (const file of builtProject.files) {
+    const processors = (project.preparationTrace ?? []).filter(trace => trace.sourceFile === file.name || trace.processor === "proc/tailwindcss").map(trace => trace.processor);
+    if (file.content.startsWith("data:")) {
+      vfs.writeArtifact({ path: file.name, kind: "asset", content: file.content, processors });
+    } else if (file.lang === "html" || file.lang === "css" || file.lang === "js") {
+      vfs.writeArtifact({ path: file.name, kind: file.lang, content: file.content, processors });
+    }
+  }
+  const plan = createBuildPlan(builtProject);
+  const buildManifest: StudioBuildManifest = {
+    buildId: crypto.randomUUID(), sourceId, createdAt: new Date().toISOString(), status: "complete", elapsedMs: performance.now() - started,
+    executed: (project.preparationTrace ?? []).map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })),
+    sources: vfs.listSources(),
+    artifacts: await Promise.all(vfs.listArtifacts().map(async ({ path, kind, bytes, content }) => ({ path, kind, bytes, sha256: await studioSha256Hex(new TextEncoder().encode(content)) }))),
+    plan: plan.nodes,
+    diagnostics: plan.diagnostics,
+  };
+  return { ...builtProject, buildManifest };
+}
+
 async function loadEsbuild() {
   esbuildPromise ??= import("esbuild-wasm").then(async (esbuild) => {
     const wasmURL = esbuildWasmUrl;
@@ -172,7 +196,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   const implicitClassicEntry = previewPage && project.files.filter(file => file.lang === "html").length === 1
     ? entries.find(file => file.name === (project.entryFile ?? "script.js")) : undefined;
   if (!explicitEntry && previewPage && !implicitClassicEntry && !/<script\b[^>]*(?:\bsrc=["']([^"']+)["']|\btype\s*=\s*["']module["'])[^>]*>/i.test(previewPage.content)) {
-    return { ...project, entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) };
+    return completeDocumentBuild(project, started, { entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) });
   }
   const jsxMode = config.compilerOptions.jsx;
   if (jsxMode !== undefined && !["react", "react-jsx", "react-jsxdev"].includes(String(jsxMode).toLowerCase())) {
@@ -181,7 +205,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   if (explicitEntry && !entries.some(file => cleanPath(file.name) === cleanPath(explicitEntry))) throw new Error("Unknown JavaScript or TypeScript entry: " + explicitEntry);
   const page = previewPage ?? project.files.find(file => file.lang === "html" && file.name === "index.html");
   if (!explicitEntry && page && canInlineClassicDocument(page.content, page.name, project.files)) {
-    return { ...project, entryFile: undefined, classicDocumentScripts: true };
+    return completeDocumentBuild(project, started, { entryFile: undefined, classicDocumentScripts: true });
   }
   const inlineModules = !explicitEntry && page ? [...page.content.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)] : [];
   const scripts = !explicitEntry && page ? [...page.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
@@ -190,7 +214,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   for (const script of scripts) {
     if (!entries.some(file => cleanPath(file.name) === script)) throw new Error("HTML script not found or unsupported: " + script);
   }
-  if (!entries.length && !inlineModules.length) return project;
+  if (!entries.length && !inlineModules.length) return completeDocumentBuild(project, started);
   const htmlEntry = project.files
     .filter((file) => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
     .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]

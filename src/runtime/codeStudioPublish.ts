@@ -32,6 +32,42 @@ export interface GitHubPagesBuildStatus {
   errorMessage: string | null;
 }
 
+export interface StudioPublicationRecord {
+  id: string;
+  projectId: string;
+  projectName: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  commitSha: string;
+  deploymentId: string;
+  sourceRevisionId: string;
+  buildId: string;
+  artifactHashes: { path: string; sha256: string; bytes: number }[];
+  submittedAt: number;
+  providerStatus: string | null;
+  providerCommit: string | null;
+  providerReportedUrl: string | null;
+}
+
+const PUBLICATION_HISTORY_KEY = "runium.project-publications.v1";
+
+export function loadProjectPublicationHistory(projectId: string): StudioPublicationRecord[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(PUBLICATION_HISTORY_KEY) ?? "[]");
+    return Array.isArray(value) ? (value as StudioPublicationRecord[]).filter(record => record.projectId === projectId).sort((a, b) => b.submittedAt - a.submittedAt) : [];
+  } catch { return []; }
+}
+
+export function recordProjectPublication(record: Omit<StudioPublicationRecord, "id">): void {
+  const previous: StudioPublicationRecord[] = (() => {
+    try { const value: unknown = JSON.parse(localStorage.getItem(PUBLICATION_HISTORY_KEY) ?? "[]"); return Array.isArray(value) ? value as StudioPublicationRecord[] : []; }
+    catch { return []; }
+  })();
+  const next = [{ ...record, id: crypto.randomUUID() }, ...previous.filter(item => item.commitSha !== record.commitSha || item.projectId !== record.projectId)].slice(0, 100);
+  localStorage.setItem(PUBLICATION_HISTORY_KEY, JSON.stringify(next));
+}
+
 function encodeBase64Utf8(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";

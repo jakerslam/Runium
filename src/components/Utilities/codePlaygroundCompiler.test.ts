@@ -38,6 +38,18 @@ it("bundles inline TypeScript modules and retains their HTML source location", a
   expect(preview).toContain("inlineAmount");
 });
 
+it("records source and artifact hashes for HTML/CSS builds without a JavaScript entry", async () => {
+  const project: SandboxProject = { id: "static-build", name: "Static", packages: [], files: [
+    { id: "html", name: "index.html", lang: "html", content: "<main>Static app</main>" },
+    { id: "css", name: "styles.css", lang: "css", content: "main { color: rebeccapurple; }" },
+  ] };
+  const compiled = await compileSandboxProject(project);
+  expect(compiled.buildManifest?.sourceId).toMatch(/^[a-f0-9]{64}$/);
+  expect(compiled.buildManifest?.executed).toEqual([]);
+  expect(compiled.buildManifest?.artifacts.map(artifact => artifact.path)).toEqual(["index.html", "styles.css"]);
+  expect(compiled.buildManifest?.artifacts.every(artifact => /^[a-f0-9]{64}$/.test(artifact.sha256))).toBe(true);
+});
+
 it("rejects cancelled builds without affecting an independent build", async () => {
   const project: SandboxProject = { id: "cancel", name: "Cancel", packages: [], files: [
     { id: "entry", name: "main.js", lang: "js", content: "console.log('ready')" },
