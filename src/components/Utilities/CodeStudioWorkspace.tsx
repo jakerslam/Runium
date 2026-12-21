@@ -86,7 +86,6 @@ import {
 
 declare global {
   interface Window {
-    __lyciumPendingWorkbenchPanel?: { type: string; projectId: string; requestId: string };
     lyciumCodeStudio?: {
       getCapabilities: () => typeof CODE_STUDIO_CAPABILITIES;
       getAgentManifest: () => typeof CODE_STUDIO_AGENT_MANIFEST;
@@ -126,6 +125,7 @@ export function CodeStudioWorkspace() {
   }, [deletedProjects, trashLoaded]);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "error">("saved");
   const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0].id);
+  const [workbenchPanelRequest, setWorkbenchPanelRequest] = useState<{ type: string; projectId: string; requestId: string } | null>(null);
   const [activeFileId, setActiveFileId] = useState("html");
   const [editorNavigation, setEditorNavigation] = useState<EditorNavigationRequest | null>(null);
   const [pendingShared, setPendingShared] = useState<SandboxProject | null>(null);
@@ -1648,10 +1648,8 @@ export function CodeStudioWorkspace() {
       return;
     }
     if (projectId) {
-      const request = { type, projectId, requestId: crypto.randomUUID() };
-      window.__lyciumPendingWorkbenchPanel = request;
+      setWorkbenchPanelRequest({ type, projectId, requestId: crypto.randomUUID() });
       if (playgroundMode) setPlaygroundMode(false);
-      window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: request }));
       return;
     }
     if (playgroundMode) {
@@ -2102,6 +2100,7 @@ export function CodeStudioWorkspace() {
         key={activeProject.id}
         id="code-studio"
         projectId={activeProject.id}
+        openPanelRequest={workbenchPanelRequest}
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
         layoutVersion={2}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}

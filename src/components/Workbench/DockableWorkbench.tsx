@@ -50,11 +50,11 @@ function WorkbenchTab(props: IDockviewPanelHeaderProps) {
 }
 
 type WorkbenchOpenPanelRequest = { type: string; projectId: string; requestId: string };
-declare global { interface Window { __lyciumPendingWorkbenchPanel?: WorkbenchOpenPanelRequest } }
 
 export interface DockableWorkbenchProps {
   id: string;
   projectId?: string;
+  openPanelRequest?: WorkbenchOpenPanelRequest | null;
   layoutStorageKey: string;
   layoutVersion?: number;
   definitions: WorkbenchPanelDefinition[];
@@ -68,7 +68,7 @@ export interface DockableWorkbenchProps {
   onActivePanelChange?: (panelId: string | null, type: string | null) => void;
 }
 
-export function DockableWorkbench({ id, projectId, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
+export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
   const apiRef = useRef<DockviewApi | null>(null);
   const [dockviewApi, setDockviewApi] = useState<DockviewApi | null>(null);
   const panelSequence = useRef(0);
@@ -289,14 +289,7 @@ export function DockableWorkbench({ id, projectId, layoutStorageKey, layoutVersi
 
   useEffect(() => {
     const onOpenPanel = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail;
-      const request = detail && typeof detail === "object" ? detail as Partial<WorkbenchOpenPanelRequest> : null;
-      let type = typeof detail === "string" ? detail : request?.type;
-      if (request) {
-        if (typeof request.type !== "string" || typeof request.requestId !== "string" || request.projectId !== projectId || handledOpenRequest.current === request.requestId || !apiRef.current) return;
-        handledOpenRequest.current = request.requestId;
-        if (window.__lyciumPendingWorkbenchPanel?.requestId === request.requestId) delete window.__lyciumPendingWorkbenchPanel;
-      }
+      const type = (event as CustomEvent<unknown>).detail;
       if (typeof type !== "string") return;
       const definition = definitions.find((candidate) => candidate.id === type);
       // On small screens, open requested panels as tabs in the active group
@@ -312,12 +305,16 @@ export function DockableWorkbench({ id, projectId, layoutStorageKey, layoutVersi
       if (definition) openDefinition(definition);
     };
     window.addEventListener("lycium-workbench-open-panel", onOpenPanel);
-    const pending = window.__lyciumPendingWorkbenchPanel;
-    if (pending?.projectId === projectId && pending.requestId !== handledOpenRequest.current) {
-      onOpenPanel(new CustomEvent("lycium-workbench-open-panel", { detail: pending }));
-    }
     return () => window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
-  }, [definitions, dockviewApi, openDefinition, projectId]);
+  }, [definitions, openDefinition]);
+
+  useEffect(() => {
+    if (!dockviewApi || !openPanelRequest || openPanelRequest.projectId !== projectId || handledOpenRequest.current === openPanelRequest.requestId) return;
+    const definition = definitions.find((candidate) => candidate.id === openPanelRequest.type);
+    if (!definition) return;
+    handledOpenRequest.current = openPanelRequest.requestId;
+    openDefinition(definition);
+  }, [definitions, dockviewApi, openDefinition, openPanelRequest, projectId]);
 
   const saveNamedLayout = () => {
     const api = apiRef.current;
