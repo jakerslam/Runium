@@ -70,6 +70,6 @@ The evidence supports a strong refinement, but the 9/10 goal is not claimed acro
 
 ## Verification status
 
-- TypeScript check passed; Vitest passed 69 files and 305 tests; the production Vite build completed.
-- Playwright passed 77 browser tests, with one GitHub-authenticated real-Git test skipped. Vibe coverage includes deterministic streaming/error/retry, file edits and stale-conflict protection, rename/delete/dependency changes, history, cancellation, project continuity, the MarketDemand workflow, six widths, zoom, and resize/collapse persistence.
+- TypeScript check passed; Vitest passed 70 files and 307 tests; the production Vite build completed.
+- Playwright passed 79 browser tests, with one GitHub-authenticated real-Git test skipped. Vibe coverage includes deterministic streaming/error/retry, file edits and stale-conflict protection, rename/delete/dependency changes, history, cancellation, project continuity, the MarketDemand workflow, six widths, zoom, and resize/collapse persistence.
 - Live streaming, returned usage metadata, and cancellation against a real authorized OpenAI key remain unverified because no `OPENAI_API_KEY` is configured in this workspace.
