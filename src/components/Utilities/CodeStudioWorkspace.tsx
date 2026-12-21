@@ -278,9 +278,6 @@ export function CodeStudioWorkspace() {
     setPlaygroundModeState(selected === "simple");
   }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple]);
   const [clearOnRun, setClearOnRun] = useState(true);
-  const [formatRequest, setFormatRequest] = useState(0);
-  const [formatRequestFileId, setFormatRequestFileId] = useState<string | null>(null);
-  const [formatSelectionOnly, setFormatSelectionOnly] = useState(false);
   const [formatStatus, setFormatStatus] = useState("");
   const [viewport, setViewport] = useState<string>("100%");
   const [viewportHeight, setViewportHeight] = useState<string>("100%");
@@ -803,6 +800,10 @@ export function CodeStudioWorkspace() {
     return () => window.removeEventListener("keydown", handleSave);
   }, [saveNow]);
   const activeFile = files.find((f) => f.id === activeFileId) ?? files[0];
+  const activeEditorFileIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    activeEditorFileIdRef.current = activeFile.id;
+  }, [activeProjectId, activeFile.id]);
   const isFileDirty = (file: SandboxProject["files"][number]) => {
     const savedProject = knownProjectsRef.current.get(activeProject.id);
     const savedFile = savedProject?.files.find((candidate) => candidate.id === file.id);
@@ -1010,6 +1011,7 @@ export function CodeStudioWorkspace() {
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
   const selectFile = (fileId: string) => {
+    activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
     try { localStorage.setItem(`lycium.code-studio.active-file.v1:${activeProjectId}`, fileId); } catch { /* optional workspace preference */ }
   };
@@ -1081,12 +1083,14 @@ export function CodeStudioWorkspace() {
     setPreviewPath(target.startsWith("/") || target.startsWith("#") ? target : `/${target}`);
     iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-navigate", token: sessionToken, path: target.startsWith("/") || target.startsWith("#") ? target : `/${target}` }, "*");
   };
-  const requestFormat = (selectionOnly = false) => {
-    if (!activeFile || activeFile.content.startsWith("data:")) return;
+  const requestFormat = (selectionOnly = false, fileId = activeEditorFileIdRef.current ?? activeFile.id) => {
+    const project = projectsRef.current.find((candidate) => candidate.id === activeProjectId) ?? activeProject;
+    const file = project.files.find((candidate) => candidate.id === fileId);
+    if (!file || file.content.startsWith("data:")) return;
     setFormatStatus("Formatting…");
-    setFormatSelectionOnly(selectionOnly);
-    setFormatRequestFileId(activeFile.id);
-    setFormatRequest((request) => request + 1);
+    window.dispatchEvent(new CustomEvent("lycium-code-studio-format-request", {
+      detail: { fileId: `${project.id}:file:${file.id}`, selectionOnly, projectFiles: project.files },
+    }));
   };
   const formatProjectWithPreview = async () => {
     setFormatStatus("Preparing project formatting preview…");
@@ -1775,15 +1779,15 @@ export function CodeStudioWorkspace() {
     indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
     selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
-    formatRequest={isActive && file.id === formatRequestFileId ? formatRequest : 0}
-    formatSelection={formatSelectionOnly}
+    formatRequest={0}
+    formatSelection={false}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
     onChange={(value) => updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }))}
     onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}
     onRun={triggerRun}
-    onFormatRequest={isActive ? requestFormat : () => undefined}
-    onFormatStatus={isActive ? (message) => { setFormatStatus(message); if (!message.startsWith("Formatting")) setFormatRequestFileId(null); } : () => undefined}
+    onFormatRequest={isActive ? () => requestFormat(false, file.id) : () => undefined}
+    onFormatStatus={isActive ? setFormatStatus : () => undefined}
     onDiagnostics={isActive ? (items) => setSyntaxDiagnostics(items.map((item) => ({ ...item, fileId: file.id, fileName: file.name }))) : () => undefined}
     onOpenFile={(path) => { const target = files.find((candidate) => candidate.name === path); if (!target) return false; openFile(target.id); return true; }}
     onOpenSymbol={(position) => openTypeScriptSymbol(file.name, position)}
