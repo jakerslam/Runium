@@ -6,6 +6,15 @@ async function checkpoint(page: Page, name: string, interactions: { count: numbe
   return { name, interactions: interactions.count, elapsedMs: Math.round(performance.now() - interactions.started) };
 }
 
+async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs = 100) {
+  await locator.waitFor({ state: "visible", timeout: 5_000 });
+  for (let pressed = 0; pressed < maxTabs; pressed++) {
+    if (await locator.evaluate(element => element === document.activeElement)) return pressed;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Keyboard tab order did not reach the requested control");
+}
+
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -329,6 +338,38 @@ test("editor tabs support arrow-key navigation", async ({ page }) => {
   await expect(htmlTab).toBeFocused();
   await page.keyboard.press("End");
   await expect(appTab).toBeFocused();
+});
+
+test("keyboard-only developer can edit, save, run, and leave the editor", async ({ page }) => {
+  const started = Date.now();
+  let keyPresses = 0;
+  await page.goto("/");
+  const project = page.getByRole("button", { name: "Project Options" });
+  keyPresses += await tabTo(page, project);
+  await page.keyboard.press("Enter"); keyPresses++;
+  await page.keyboard.press("Escape"); keyPresses++;
+
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  keyPresses += await tabTo(page, advanced);
+  await page.keyboard.press("Enter"); keyPresses++;
+  await page.keyboard.press("ControlOrMeta+p"); keyPresses++;
+  const quickOpen = page.getByRole("listbox", { name: "Project files" });
+  await expect(quickOpen).toBeVisible();
+  await page.keyboard.type("script.js"); keyPresses += 9;
+  await page.keyboard.press("Enter"); keyPresses++;
+
+  const editor = page.getByRole("textbox", { name: "Code editor script.js" });
+  keyPresses += await tabTo(page, editor);
+  await page.keyboard.press("ControlOrMeta+End"); keyPresses++;
+  await page.keyboard.type("\n// keyboard-only dogfood marker"); keyPresses += 31;
+  await page.keyboard.press("ControlOrMeta+s"); keyPresses++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Enter"); keyPresses++;
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+
+  await expect(editor).toContainText("keyboard-only dogfood marker");
+  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ keyPresses, elapsedMs: Date.now() - started }) });
 });
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {

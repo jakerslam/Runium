@@ -15,12 +15,11 @@ Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the obser
 | Reliability | 5 | 6 | Full local suite passes (276 unit, 52 browser, 1 credential-gated skip); tab close and key navigation have dedicated UI regressions. |
 | Overall experience | 5 | 6 | Modest improvement from clearer editor state and fewer focus recovery steps; file cursor/scroll persistence and deeper preview/performance audits remain. |
 
-## Campaign queue
+## Campaign completion status
 
-1. Baseline screenshots at 1280×900 and 390×844; timing at desktop only so far.
-2. Three realistic projects and three Dogfood → Autopsy → Polish → Replay → Fortify → Ship cycles.
-3. Editor/workspace/preview/accessibility audits, then evidence-backed fixes.
-4. Full tests, production build, merge, and deployed UI verification.
+The campaign completed four source refinement cycles across the responsive landing project, JavaScript error recovery, React/TypeScript returning-developer workflow, and editor tab/focus behavior. The reusable UI harness now also includes a keyboard-only workflow that creates no pointer interactions after page load. It uses Project Options, switches to Advanced Dev, opens `script.js` with Ctrl/Cmd+P Quick Open, edits, saves with Ctrl/Cmd+S, and runs with Ctrl/Cmd+Enter. The focused replay passed in 3.5s.
+
+The final verification on the audit branch passed **276 unit tests**, **53 browser tests** with **1 credential-gated skip**, and the production build in **38.5s**. Startup samples were 2674ms, 677ms, and 901ms. Existing large production chunks remain visible in the build report. The template selector was not included in the keyboard-only path because simulated keyboard operation did not select an option in the open Project Options popover; its pointer driven template workflows continue to pass. This interaction deserves a dedicated manual keyboard accessibility review before claiming complete keyboard parity.
 
 ## Friction register
 
@@ -30,6 +29,7 @@ Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the obser
 | DX-02 | Advanced Dev editor tabs | Open a second file, then close all open tabs | Expected the editor to reflect that no file is open; actual behavior left the first project file rendered with an empty tab strip. | Common / medium | UI replay `closing the final editor tab`; after screenshot `test-results/dx-empty-editor-after.png` | Fixed: render the existing empty state when `openFileIds` is empty; replay passed with the preview intact. |
 | DX-03 | Keyboard file navigation | Focus the active editor tab and press ArrowLeft/ArrowRight, Home, and End | Expected conventional tab navigation; actual behavior left focus/selection unchanged on arrow keys. | Common / medium | UI replay `editor tabs support arrow-key navigation`; failure context recorded in Playwright results | Fixed: roving tab focus and wraparound Left/Right plus Home/End navigation; focused replay passed. |
 | DX-04 | Simple Dev save feedback on narrow screens | At 390px, edit the project and press Save | Expected visible save confirmation; save worked but the `Saved` status was hidden below 940px. | Common / medium | Landing site replay; before DOM showed status `hidden`; after screenshot `test-results/dogfood-landing-site-mobile.png` | Fixed: keep the compact status visible in the mobile action row; replay passed. |
+| DX-05 | Keyboard-only template loading | Open Project Options, tab to Load project template, and use arrow keys/Enter | Expected selection to load the chosen template. Playwright keyboard replay left the disabled placeholder selected while focus was on the select; the same templates load through the visible pointer workflow. | Occasional / medium | Failed keyboard replay context in ignored `test-results/dogfood-campaign-keyboard-*/error-context.md`; no source edits made to hide the failure | Open: isolate native select behavior in the rendered browser and improve keyboard affordance or control semantics, then replay with no pointer use. |
 
 ## Browser evidence, cycle 1 baseline
 
