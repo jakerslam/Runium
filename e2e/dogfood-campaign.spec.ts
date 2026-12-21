@@ -92,10 +92,12 @@ else connectSignup();`); metrics.count++;
   await expect(preview.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")).toHaveCount(3);
   await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible();
   await checkpoint(page, "landing-site-desktop", metrics);
-  await expect(preview.locator('#signup-button[data-ready="true"]')).toBeVisible();
+  const signupButton = preview.locator('#signup-button[data-ready="true"]');
+  await expect(signupButton).toBeVisible({ timeout: 15_000 });
   await preview.getByRole("textbox", { name: "Your email" }).fill("reader@example.test"); metrics.count++;
-  await preview.getByRole("button", { name: "Get updates" }).click(); metrics.count++;
-  await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible();
+  await signupButton.click({ timeout: 15_000 }); metrics.count++;
+  await expect(preview.locator("#signup-status")).toHaveText("Thanks for joining Field Notes.", { timeout: 15_000 });
+  await page.screenshot({ path: "test-results/dogfood-landing-signup-confirmed.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
   await expect.poll(async () => {

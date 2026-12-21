@@ -74,10 +74,11 @@
   .ly-workbench-toolbar-end { justify-content: flex-end; }
   .ly-workbench-brand { display: none; }
   .ly-workbench-canvas { min-height: 340px; }
-  .ly-workbench-mobile-panes { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 7px; border-bottom: 1px solid #292c33; background: #17191e; }
-  .ly-workbench-mobile-panes button { flex: 0 0 auto; min-height: 34px; padding: 6px 11px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #bfc5d0; font: inherit; font-size: 12px; }
-  .ly-workbench-mobile-panes button[aria-pressed="true"] { border-color: #4d82c2; background: #183250; color: #fff; }
-  .ly-workbench-mobile-panes button:focus-visible { outline: 2px solid #76a9e5; outline-offset: 2px; }
+  .ly-workbench-activity { display: none; }
+  .ly-workbench-mobile-panes { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; min-width: 0; padding: 7px; border-bottom: 1px solid #292c33; background: #17191e; }
+  .ly-workbench-mobile-panes label { display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; color: #aab4c1; font-size: 11px; }
+  .ly-workbench-mobile-panes select { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid #3b4655; border-radius: 5px; background: #202733; color: #e4eaf3; font: inherit; font-size: 12px; }
+  .ly-workbench-mobile-panes select:focus-visible { outline: 2px solid #76a9e5; outline-offset: 2px; }
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) { position: absolute; inset: 49px 0 0; }
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .dockview-theme-abyss,
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .lycium-dockview-theme { position: absolute; inset: 0; }
