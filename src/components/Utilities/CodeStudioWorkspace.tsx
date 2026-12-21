@@ -352,6 +352,8 @@ export function CodeStudioWorkspace() {
   const fileUploadRef = useRef<HTMLInputElement>(null);
   const folderUploadRef = useRef<HTMLInputElement>(null);
   const archiveUploadRef = useRef<HTMLInputElement>(null);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const standalonePreviewRef = useRef<{ window: Window; frame: HTMLIFrameElement; status: HTMLElement; projectId: string; blobUrls: string[] } | null>(null);
   const standalonePreviewRunKeyRef = useRef(-1);
@@ -405,6 +407,38 @@ export function CodeStudioWorkspace() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [openFileActionsId]);
+
+  useEffect(() => {
+    if (!showAddMenu) return;
+    const menu = addMenuRef.current;
+    const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+    items()[0]?.focus();
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target !== addMenuTriggerRef.current && !menu?.contains(event.target as Node)) setShowAddMenu(false);
+    };
+    const handleMenuKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowAddMenu(false);
+        addMenuTriggerRef.current?.focus();
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const enabledItems = items();
+      if (enabledItems.length === 0) return;
+      const current = enabledItems.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? enabledItems.length - 1
+        : (current + (event.key === "ArrowDown" ? 1 : -1) + enabledItems.length) % enabledItems.length;
+      event.preventDefault();
+      enabledItems[next]?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", handleMenuKey);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", handleMenuKey);
+    };
+  }, [showAddMenu]);
 
   useEffect(() => {
     const api = {
@@ -1861,14 +1895,14 @@ export function CodeStudioWorkspace() {
       <div className="cp-explorer-toolbar">
         <span className="cp-explorer-title">{activeProject.name}</span>
         <button type="button" onClick={() => setShowSearch((value) => !value)} className={`cp-icon-btn ${showSearch ? "is-active" : ""}`} title="Search files" aria-label="Search files"><Search size={13} /></button>
-        <button type="button" onClick={() => setShowAddMenu((menu) => !menu)} className="cp-icon-btn" title="New File or Folder" aria-label="New file or folder"><Plus size={13} /></button>
-        {showAddMenu && <div className="cp-explorer-add-menu">
-          <button type="button" onClick={() => { setShowAddMenu(false); setCreatingFile(true); setNewFileName(""); }}>New File</button>
-          <button type="button" onClick={() => { setShowAddMenu(false); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
-          <button type="button" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
-          <button type="button" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
-          <button type="button" onClick={() => { void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
-          <button type="button" onClick={() => { setShowAddMenu(false); archiveUploadRef.current?.click(); }}><FolderDown size={13} />Import ZIP</button>
+        <button ref={addMenuTriggerRef} type="button" onClick={() => setShowAddMenu((menu) => !menu)} className="cp-icon-btn" title="New File or Folder" aria-label="New file or folder" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><Plus size={13} /></button>
+        {showAddMenu && <div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-explorer-add-menu" role="menu" aria-label="Create or import files">
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCreatingFile(true); setNewFileName(""); }}>New File</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); archiveUploadRef.current?.click(); }}><FolderDown size={13} />Import ZIP</button>
         </div>}
       </div>
       {localDirectoryConnection?.projectId === activeProject.id && <section className="cp-explorer-toolbar" aria-label="Connected local folder">

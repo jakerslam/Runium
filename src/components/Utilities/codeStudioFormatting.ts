@@ -1,6 +1,8 @@
 import type { Linter } from "eslint-linter-browserify";
 import type { Options as PrettierOptions, Plugin as FormatterPlugin } from "prettier";
 import type { LintDiagnostic } from "../../compiler/browserLinter";
+import ruffWasmUrl from "@astral-sh/ruff-wasm-web/ruff_wasm_bg.wasm?url";
+import stylelintBundleUrl from "stylelint-bundle/dist/stylelint-bundle.min.js?url";
 
 type FormattingFile = { name: string; content: string };
 type FormatRequest = {
@@ -99,8 +101,7 @@ let ruffInitPromise: Promise<void> | null = null;
 async function getRuffModule() {
   ruffModulePromise ??= import("@astral-sh/ruff-wasm-web");
   const module = await ruffModulePromise;
-  ruffInitPromise ??= import("@astral-sh/ruff-wasm-web/ruff_wasm_bg.wasm?url")
-    .then(({ default: wasmUrl }) => module.default(wasmUrl))
+  ruffInitPromise ??= module.default(ruffWasmUrl)
     .then(() => undefined)
     .catch(error => { ruffInitPromise = null; throw error; });
   await ruffInitPromise;
@@ -260,10 +261,9 @@ async function getBrowserStylelint() {
   const scope = globalThis as typeof globalThis & { stylelint?: BrowserStylelint };
   if (scope.stylelint) return scope.stylelint;
   stylelintPromise ??= (async () => {
-    const { default: bundleUrl } = await import("stylelint-bundle/dist/stylelint-bundle.min.js?url");
     await new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = bundleUrl;
+      script.src = stylelintBundleUrl;
       script.async = true;
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("Stylelint browser bundle could not be loaded."));

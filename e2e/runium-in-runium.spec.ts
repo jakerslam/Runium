@@ -12,8 +12,9 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await acceptRuniumDialog(page, "Runium source dogfood");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
 
+  await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "New file or folder" }).click();
-  await page.getByRole("button", { name: "Import ZIP", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import ZIP", exact: true }).click();
   const archiveInput = page.locator('input[type="file"][accept=".zip,application/zip"]').last();
   await archiveInput.setInputFiles({ name: "runium-source.zip", mimeType: "application/zip", buffer: sourceArchive });
   await acceptRuniumDialog(page, "keep-both");

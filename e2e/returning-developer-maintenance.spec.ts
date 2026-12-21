@@ -38,8 +38,9 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.getByRole("tab", { name: "Editor", exact: true }).click();
 
   const createFile = async (path: string, contents: string) => {
+    await page.getByRole("button", { name: "Files", exact: true }).click();
     await page.getByRole("button", { name: "New file or folder" }).click();
-    await page.getByRole("button", { name: "New File", exact: true }).click();
+    await page.getByRole("menuitem", { name: "New File", exact: true }).click();
     const input = page.getByPlaceholder("src/utils.js");
     await input.fill(path);
     await input.press("Enter");
@@ -95,6 +96,7 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   await expect(before.locator(".cp-snapshot-diff")).toContainText("Changed: App.tsx");
 
   await page.reload();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
   const fileTree = page.getByRole("tree", { name: "Project files" });
   await expect(fileTree.getByRole("button", { name: "BookSearch.tsx", exact: true })).toBeVisible();
   await expect(fileTree.getByRole("button", { name: "catalog.ts", exact: true })).toBeVisible();

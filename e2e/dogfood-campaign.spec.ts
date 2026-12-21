@@ -566,7 +566,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await checkpoint(page, "react-multifile-before-edit", metrics);
 
   await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
-  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  await page.getByRole("menuitem", { name: "New File", exact: true }).click(); metrics.count++;
   const newFile = page.getByPlaceholder("src/utils.js");
   await newFile.fill("catalog.ts");
   await newFile.press("Enter"); metrics.count++;
@@ -574,14 +574,14 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await expect(catalog).toBeVisible();
   await catalog.fill('export const books = ["Signals", "Systems", "Software"];'); metrics.count++;
   await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
-  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  await page.getByRole("menuitem", { name: "New File", exact: true }).click(); metrics.count++;
   await newFile.fill("brand.svg");
   await newFile.press("Enter"); metrics.count++;
   const brand = page.getByRole("textbox", { name: "Code editor brand.svg" });
   await expect(brand).toBeVisible();
   await brand.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2"/></svg>'); metrics.count++;
   await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
-  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  await page.getByRole("menuitem", { name: "New File", exact: true }).click(); metrics.count++;
   await newFile.fill("BookSearch.tsx");
   await newFile.press("Enter"); metrics.count++;
   const searchComponent = page.getByRole("textbox", { name: "Code editor BookSearch.tsx" });

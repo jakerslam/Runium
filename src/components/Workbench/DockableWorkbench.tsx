@@ -10,12 +10,26 @@ import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
 
 interface WorkbenchPanelContentProps { type: string; instanceId: string; visible: boolean; onClose: () => void }
-export interface WorkbenchActivityItem { type: string; label: string; icon: React.ReactNode }
+export interface WorkbenchActivityItem { type: string; label: string; icon: React.ReactNode; tooltip?: string }
 interface SavedWorkbenchLayout { id: string; label: string; layout: ReturnType<DockviewApi["toJSON"]> }
 interface WorkbenchContextValue { renderPanel: (panel: WorkbenchPanelContentProps) => React.ReactNode; addPanelToGroup: (groupId: string) => void }
 
 const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
 const CUSTOM_LAYOUT = "custom";
+
+function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>) {
+  const sidebar = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "explorer")
+    ?? api.panels.find((panel) => activityTypes.has((panel.params as WorkbenchPanelParams).type));
+  for (const group of api.groups) {
+    const types = group.panels.map((panel) => (panel.params as WorkbenchPanelParams).type);
+    group.element.dataset.workbenchPanelTypes = types.join(" ");
+    group.element.classList.toggle("ly-workbench-sidebar-group", group.id === sidebar?.group.id);
+  }
+  for (const panel of api.panels) {
+    const wrapper = document.querySelector<HTMLElement>(`.ly-workbench-panel-content[data-workbench-instance="${CSS.escape(panel.id)}"]`);
+    wrapper?.classList.toggle("ly-workbench-sidebar-panel", panel.group.id === sidebar?.group.id);
+  }
+}
 
 function readSavedLayouts(storageKey: string): SavedWorkbenchLayout[] {
   if (typeof window === "undefined") return [];
@@ -28,19 +42,34 @@ function readSavedLayouts(storageKey: string): SavedWorkbenchLayout[] {
 function PanelContent({ params, api }: IDockviewPanelProps<WorkbenchPanelParams>) {
   const context = useContext(WorkbenchContext);
   const [visible, setVisible] = useState(api.isVisible);
+  const [inSidebar, setInSidebar] = useState(() => api.group.element.classList.contains("ly-workbench-sidebar-group"));
   useEffect(() => {
     setVisible(api.isVisible);
     const subscription = api.onDidVisibilityChange((event) => setVisible(event.isVisible));
     return () => subscription.dispose();
   }, [api]);
+  useEffect(() => {
+    const update = () => setInSidebar(api.group.element.classList.contains("ly-workbench-sidebar-group"));
+    update();
+    const subscription = api.onDidGroupChange(update);
+    return () => subscription.dispose();
+  }, [api]);
   if (!context) return null;
-  return <>{context.renderPanel({ type: params.type, instanceId: params.instanceId, visible, onClose: () => api.close() })}</>;
+  return <div className={`ly-workbench-panel-content${inSidebar ? " ly-workbench-sidebar-panel" : ""}`} data-workbench-panel-type={params.type} data-workbench-instance={params.instanceId}>
+    {context.renderPanel({ type: params.type, instanceId: params.instanceId, visible, onClose: () => api.close() })}
+  </div>;
 }
 
 function GroupPanelActions({ group }: IDockviewHeaderActionsProps) {
   const context = useContext(WorkbenchContext);
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const subscription = group.api.onDidActivePanelChange(() => refresh(value => value + 1));
+    return () => subscription.dispose();
+  }, [group]);
   const collapsed = group.api.isCollapsed();
   return <div className="ly-workbench-group-actions">
+    <span className="ly-workbench-group-active-title">{group.activePanel?.title}</span>
     <button type="button" className="ly-workbench-group-tool" aria-label={collapsed ? `Expand group ${group.id}` : `Collapse edge group ${group.id}`} title={collapsed ? "Expand group" : "Collapse edge group"} onClick={() => collapsed ? group.api.expand() : group.api.collapse()}><PanelLeftClose size={13} /></button>
     <button type="button" className="ly-workbench-group-tool" aria-label={`Add panel to group ${group.id}`} title="Add panel to this group" onClick={() => context?.addPanelToGroup(group.id)}><Plus size={14} /></button>
     {group.activePanel && <button type="button" className="ly-workbench-group-tool" aria-label={`Close ${group.activePanel.title}`} title={`Close ${group.activePanel.title}`} onClick={() => group.activePanel?.api.close()}><X size={13} /></button>}
@@ -79,14 +108,24 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const applyingLayout = useRef(false);
   const presetIdRef = useRef(defaultPresetId);
   const customLayoutsKey = `${layoutStorageKey}:saved-layouts`;
+  const activityViewKey = `${layoutStorageKey}:activity-view`;
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [presetId, setPresetIdState] = useState(defaultPresetId);
-  const [activeType, setActiveType] = useState("");
+  const [activeType, setActiveType] = useState(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const savedType = window.localStorage.getItem(activityViewKey);
+        if (savedType && activityItems.some((item) => item.type === savedType)) return savedType;
+      } catch { /* Use the default destination when browser storage is unavailable. */ }
+    }
+    return activityItems.find((item) => item.type === "explorer")?.type ?? activityItems[0]?.type ?? "";
+  });
   const [mobilePanelId, setMobilePanelId] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [layoutMessage, setLayoutMessage] = useState("");
   const [savedLayouts, setSavedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
+  const activityButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const setPresetId = (value: string) => { presetIdRef.current = value; setPresetIdState(value); };
   const supportedTypes = useMemo(() => new Set(definitions.map((definition) => definition.id)), [definitions]);
   const presetById = useMemo(() => new Map(presets.map((preset) => [preset.id, preset])), [presets]);
@@ -124,18 +163,52 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     setCatalogOpen(false);
   }, [setPanel]);
 
-  const focusDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
+  const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
     if (!api) return;
-    const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
-    if (existing) {
-      existing.api.setActive();
-      setCatalogOpen(false);
-      catalogTargetGroup.current = null;
+    const activityTypes = new Set(activityItems.map((item) => item.type));
+    const getType = (panel: typeof api.panels[number]) => (panel.params as WorkbenchPanelParams).type;
+    let target = api.panels.find((panel) => getType(panel) === definition.id);
+    let sidebar = api.panels.find((panel) => getType(panel) === "explorer")
+      ?? api.panels.find((panel) => activityTypes.has(getType(panel)));
+    const nextId = (type: string) => makeWorkbenchPanelId(type, ++panelSequence.current);
+
+    // A custom layout may have closed Explorer. Reuse another existing
+    // activity destination if one remains; otherwise restore the Files anchor
+    // next to the editor before adding the requested destination.
+    if (!sidebar && definition.id === "explorer") {
+      const reference = api.panels.find((panel) => getType(panel) === "editor") ?? api.panels[0];
+      setPanel({ id: nextId(definition.id), type: definition.id, title: definition.title, ...(reference ? { referencePanelId: reference.id, direction: "left" as const } : {}) });
+      sidebar = api.panels.find((panel) => getType(panel) === definition.id);
+      target = sidebar;
+    } else if (!sidebar && !target) {
+      const explorer = definitions.find((candidate) => candidate.id === "explorer");
+      const reference = api.panels.find((panel) => getType(panel) === "editor") ?? api.panels[0];
+      if (explorer) {
+        setPanel({ id: nextId(explorer.id), type: explorer.id, title: explorer.title, ...(reference ? { referencePanelId: reference.id, direction: "left" as const } : {}) });
+        sidebar = api.panels.find((panel) => getType(panel) === explorer.id);
+      }
+    }
+
+    if (!target && sidebar) {
+      setPanel({ id: nextId(definition.id), type: definition.id, title: definition.title, referencePanelId: sidebar.id, direction: "within" });
+      target = api.panels.find((panel) => getType(panel) === definition.id);
+    }
+    if (!target) {
+      openDefinition(definition);
       return;
     }
-    openDefinition(definition);
-  }, [openDefinition]);
+    if (sidebar && target.id !== sidebar.id && target.group.id !== sidebar.group.id) {
+      const targetId = target.id;
+      target.api.moveTo({ group: sidebar.group, position: "center", skipSetActive: true });
+      target = api.panels.find((panel) => panel.id === targetId) ?? target;
+    }
+    if (target.group.api.isCollapsed()) target.group.api.expand();
+    syncActivityGroup(api, activityTypes);
+    target.api.setActive();
+    setCatalogOpen(false);
+    catalogTargetGroup.current = null;
+  }, [activityItems, definitions, openDefinition, setPanel]);
 
   const applyPreset = useCallback((nextPresetId: string, reset = false) => {
     const api = apiRef.current;
@@ -243,20 +316,27 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
 
   useEffect(() => {
     if (!dockviewApi) return;
+    const activityTypes = new Set(activityItems.map((item) => item.type));
+    syncActivityGroup(dockviewApi, activityTypes);
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
+      syncActivityGroup(dockviewApi, activityTypes);
       if (!applyingLayout.current && !window.matchMedia("(max-width: 760px)").matches) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
-      setActiveType(params?.type ?? "");
+      if (params && activityItems.some((item) => item.type === params.type)) {
+        setActiveType(params.type);
+        try { window.localStorage.setItem(activityViewKey, params.type); } catch { /* The visible activity state still updates in memory. */ }
+      }
       if (window.matchMedia("(max-width: 760px)").matches) setMobilePanelId(event.panel?.id ?? null);
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
+      if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
     });
     return () => {
       layoutSubscription.dispose();
       activeSubscription.dispose();
     };
-  }, [dockviewApi, onActivePanelChange, saveCurrentLayout]);
+  }, [activityItems, activityViewKey, dockviewApi, onActivePanelChange, saveCurrentLayout]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 760px)");
@@ -357,8 +437,25 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         </div>
       </header>
       <div className="ly-workbench-main">
-        {activityItems.length > 0 && <nav className="ly-workbench-activity" aria-label="Workspace views">
-          {activityItems.map((item) => <button type="button" key={item.type} aria-label={item.label} aria-pressed={activeType === item.type} title={item.label} onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusDefinition(definition); }}><span aria-hidden="true">{item.icon}</span></button>)}
+        {activityItems.length > 0 && <nav className="ly-workbench-activity" role="toolbar" aria-label="Workspace views" aria-orientation="vertical" data-active-panel-type={activeType}>
+          {activityItems.map((item, index) => <button
+            type="button"
+            key={item.type}
+            ref={(element) => { activityButtonRefs.current[index] = element; }}
+            tabIndex={activeType === item.type || (!activeType && index === 0) ? 0 : -1}
+            aria-label={item.label}
+            aria-pressed={activeType === item.type}
+            title={item.tooltip ?? item.label}
+            onKeyDown={(event) => {
+              const next = event.key === "Home" ? 0 : event.key === "End" ? activityItems.length - 1
+                : event.key === "ArrowDown" ? (index + 1) % activityItems.length
+                  : event.key === "ArrowUp" ? (index - 1 + activityItems.length) % activityItems.length : -1;
+              if (next < 0) return;
+              event.preventDefault();
+              activityButtonRefs.current[next]?.focus();
+            }}
+            onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusActivityDefinition(definition); }}
+          ><span aria-hidden="true">{item.icon}</span></button>)}
         </nav>}
         <div className="ly-workbench-canvas">
           {isMobile && dockviewApi && <nav className="ly-workbench-mobile-panes" aria-label="Workspace panes">
