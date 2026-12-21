@@ -146,7 +146,7 @@ section { padding: 2rem; }`,
     label: "Interactive Counter",
     html: `<div class="card">\n  <h2>Counter</h2>\n  <p id="count">0</p>\n  <div class="row">\n    <button id="dec">-</button>\n    <button id="inc">+</button>\n  </div>\n</div>`,
     css: `body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f7f7f8; color: #171717; }\n.card { background: #fff; border: 1px solid #e2e2e5; border-radius: 10px; padding: 24px 32px; text-align: center; }\n#count { font-size: 2.5rem; font-weight: 700; margin: 12px 0; }\n.row { display: flex; gap: 8px; justify-content: center; }\nbutton { padding: 8px 16px; border-radius: 6px; border: 1px solid #e2e2e5; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }`,
-    js: `let n = 0;\nconst el = document.getElementById("count");\ndocument.getElementById("inc").onclick = () => { n++; el.textContent = n; console.log("Incremented:", { count: n }); };\ndocument.getElementById("dec").onclick = () => { n--; el.textContent = n; console.log("Decremented:", { count: n }); };\nconsole.log("Counter initialized");`,
+    js: `let n = 0;\nconst count = document.getElementById("count");\nconst increment = document.getElementById("inc");\nconst decrement = document.getElementById("dec");\nif (!count || !increment || !decrement) throw new Error("Counter controls are missing.");\nincrement.onclick = () => { n++; count.textContent = String(n); console.log("Incremented:", { count: n }); };\ndecrement.onclick = () => { n--; count.textContent = String(n); console.log("Decremented:", { count: n }); };\nconsole.log("Counter initialized");`,
   },
   canvas: {
     label: "Canvas Wave",

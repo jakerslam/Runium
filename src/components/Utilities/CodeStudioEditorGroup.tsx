@@ -81,12 +81,14 @@ export function CodeStudioEditorGroup({ instanceId, files, initialFileId, naviga
   };
 
   return <div className="cp-editor-pane cp-dock-panel" data-workbench-instance={instanceId} onFocusCapture={() => onFocus(instanceId)}>
-    <div ref={tabListRef} className="cp-tabs-bar" role="tablist" aria-label="Open files" tabIndex={-1}>
-      {files.filter((file) => openFileIds.includes(file.id) && !file.content.startsWith("data:")).map((file) => <div key={file.id} className={`cp-tab ${activeFileId === file.id ? "is-active" : ""}`}>
-        <button ref={(element) => { if (element) tabButtonRefs.current.set(file.id, element); else tabButtonRefs.current.delete(file.id); }} type="button" role="tab" tabIndex={activeFileId === file.id ? 0 : -1} aria-selected={activeFileId === file.id} onClick={() => selectFile(file.id)} onKeyDown={(event) => handleTabKeyDown(event, file.id)}><span>{file.name}</span></button>
-        {isDirty(file) && <span className="cp-tab-dirty" aria-label="Unsaved changes">●</span>}
-        <button type="button" onClick={() => closeFile(file.id)} title={`Close ${file.name}`} aria-label={`Close ${file.name}`}><X size={12} /></button>
-      </div>)}
+    <div className="cp-tabs-bar">
+      <div ref={tabListRef} className="cp-tabs-list" role="tablist" aria-label="Open files" tabIndex={-1}>
+        {files.filter((file) => openFileIds.includes(file.id) && !file.content.startsWith("data:")).map((file) => <button key={file.id} ref={(element) => { if (element) tabButtonRefs.current.set(file.id, element); else tabButtonRefs.current.delete(file.id); }} className={`cp-tab ${activeFileId === file.id ? "is-active" : ""}`} type="button" role="tab" tabIndex={activeFileId === file.id ? 0 : -1} aria-selected={activeFileId === file.id} onClick={() => selectFile(file.id)} onKeyDown={(event) => handleTabKeyDown(event, file.id)}>
+          <span>{file.name}</span>
+          {isDirty(file) && <span className="cp-tab-dirty" aria-label="Unsaved changes">●</span>}
+        </button>)}
+      </div>
+      {activeFile && openFileIds.length > 0 && <button className="cp-tab-close-active" type="button" onClick={() => closeFile(activeFile.id)} title={`Close ${activeFile.name}`} aria-label={`Close ${activeFile.name}`}><X size={12} /></button>}
     </div>
     {!activeFile || openFileIds.length === 0 ? <div className="cp-editor-empty">Select a file from Explorer to start editing</div>
       : activeFile.content.startsWith("data:") ? <div className="cp-editor-empty">Select a text file from Explorer to edit it.</div>

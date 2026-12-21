@@ -33,7 +33,7 @@ export function CodeStudioProblemsPanel({ problems, serviceError }: { problems: 
         <code className="cp-problem-location">{item.location}</code>
         <span className="cp-problem-message">{item.message}</span>
       </button>)}
-      {!visible.length && <div className="cp-console-empty">{serviceError ? `TypeScript service: ${serviceError}` : query.trim() ? "No problems match this filter." : "No problems found."}</div>}
+      {!visible.length && <div className="cp-console-empty" role="listitem">{serviceError ? `TypeScript service: ${serviceError}` : query.trim() ? "No problems match this filter." : "No problems found."}</div>}
     </div>
     <PanelStatusStrip className="cp-problems-status"><span>{problems.length} problem{problems.length === 1 ? "" : "s"}</span><span>{errors} error{errors === 1 ? "" : "s"}</span><span>{warnings} warning{warnings === 1 ? "" : "s"}</span>{serviceError && <span title={serviceError}>Service limited</span>}</PanelStatusStrip>
   </section>;

@@ -8,6 +8,14 @@
 .runium-library .library-primary{background:#2861df;border-color:#2861df;color:white}
 .library-controls{margin:24px 0 12px}
 .library-controls input{flex:1;min-width:150px}
+.library-ownership{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:22px;padding:14px 16px;border:1px solid #333943;border-radius:8px;background:#171a1f}
+.library-storage-summary{display:grid;gap:5px;min-width:min(100%,300px);flex:1}
+.library-storage-summary strong{font-size:13px}
+.library-storage-summary p,.library-storage-summary small{margin:0}
+.library-storage-summary progress{width:min(100%,420px);height:6px;accent-color:#6e9cff}
+.library-backup-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.library-backup-actions button:disabled{opacity:.6;cursor:default}
+.runium-library .library-notice{margin:10px 0 0;color:#b8d3ff}
 .library-list article{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #333943}
 .runium-library .library-title{padding:0;background:none;border:0;font-weight:600;font-size:16px;text-align:left}
 .library-details{width:100%;display:flex;flex-wrap:wrap;gap:8px}

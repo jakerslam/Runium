@@ -12,7 +12,7 @@ Campaign evidence is collected in the current isolated branch from actual render
 | Feedback | 7 | 7 | Save status, runtime error/recovery, diagnostics, completion and preview feedback are visible in replays. Preview storage quota errors surface in the console. |
 | Visual quality | 7 | 7 | Desktop and 390px screenshots were inspected. The app preview is responsive and readable; Advanced Dev mobile navigation is crowded. |
 | Accessibility | 6 | 7 | Keyboard-only project, template, file, edit, save and run workflow; focus restoration; semantic labels; and automated WCAG 2 A/AA checks on both primary views pass. No screen reader session or full assistive-technology audit was performed. |
-| Reliability | 7 | 7 | Full browser suite passed 55 tests with 1 credential-gated skip; unit suite passed 276 tests serially; production build succeeded. The 7.36 MB JS chunk remains a startup concern. |
+| Reliability | 7 | 7 | Current local unit suite passed 279 tests; browser acceptance passed 61 with 1 credential-gated GitHub skip; production build and focused production-preview checks passed. The 7.37 MB JS chunk remains a startup concern. |
 | Overall experience | 7 | 7 | Core development workflows are coherent and recoverable, with proven keyboard, tab, mobile feedback, and preview-state improvements. Narrow navigation, bundle weight, and broad competitor timing still constrain the score. |
 
 ## Current campaign status
@@ -168,3 +168,31 @@ The campaign now has explicit replay coverage for durable app state in Project B
 Final local regression after this refinement: `pnpm test` passed **279 tests across 64 files**; `pnpm exec playwright test --reporter=line` passed **60**, skipped **1** credential-gated GitHub test, and failed none. `pnpm build` passed in **22.63s**. The production preview passed persistent state, Runium-in-Runium import/edit/save, and the Simple/Advanced axe audit (**3/3**). The full imported Runium source still cannot run inside the current preview size and dependency limits, as recorded above.
 
 PR [#8](https://github.com/jakerslam/Runium/pull/8) merged as `553bddf250521742c2fd9d1814670e61a0c6c015`. Its main-branch release and Pages jobs both passed, producing Runium `0.1.0-build.117`. The public Vercel interface then passed the same persistence, Runium-in-Runium source-edit, and axe workflows (**3/3**).
+
+## Competitive campaign checkpoint — 2026-12-21
+
+The persistent competitor register and ten-item opportunity queue live in [competitor-pain-points.md](../research/competitor-pain-points.md); implementation and evidence status live in [competitive-advantages.md](competitive-advantages.md). This checkpoint extends the existing dogfood and benchmark record above. It adds local ownership/recovery and starter-diagnostics observations without treating public complaint counts as prevalence.
+
+### Measured workflow change
+
+| Measure | Before | After | Evidence and scope |
+|---|---:|---:|---|
+| Workspace-backup actions, starting in Project Library | 3 clicks | 1 click | Open project → Project Options → Back up workspace became one Back up workspace action in the library. |
+| Per-project ZIP export from Project Library | Not available | 1 click | Export ZIP is now present on each live project row. |
+| Default JavaScript starter diagnostics | 6 problems | 0 problems | Direct rendered-app dogfood found nullable-element and text-assignment diagnostics; default-starter E2E asserts “No problems found” in Advanced Dev after the fix. |
+| Simple Dev → Advanced Dev → Simple Dev continuity | JavaScript source and preview count 2 retained | JavaScript source and preview count 2 retained | Local rendered-app observation; existing browser state-continuity coverage remains in place. No switch-latency sample was captured. |
+| JSFiddle preview-only counter | 5 interactions | — | Signed-out, 1280×680 direct observation: edit HTML/JS/CSS, Run, click counter; reached 0→1. Sponsored overlay covered part of result. No saved project or timed comparison. |
+
+Project Library now displays the browser-provided storage estimate and persistence status, offers a persistence request, downloads a full workspace JSON backup, imports backups as new copies, and exports a project's files as ZIP. Browser tests mock the Storage API for a deterministic estimate and permission result; the displayed values on real installations remain browser-specific and approximate.
+
+### Competitive dogfood boundaries
+
+Direct hands-on access in this cycle was limited to JSFiddle's signed-out preview workflow and Runium's local rendered app. The remaining product findings are attributed to linked vendor docs, release notes, issue trackers, public reviews, and community reports in the register. No AI provider account or disposable GitHub repository was used, so agent billing, private project recovery, authenticated import, remote push, and publish/deployment comparisons remain unverified. No capability is labeled “demonstrably superior.”
+
+### Final local validation
+
+`corepack pnpm test` passed **279 tests across 64 files**. `corepack pnpm exec playwright test --reporter=line` passed **61 tests**, skipped **1** credential-gated GitHub integration test, and had no failures. Focused tests against the built production preview passed **3/3**, covering the accessibility audit, clean starter diagnostics, and Project Library storage/backup/export recovery. `corepack pnpm build` passed in **25.71s**, including TypeScript checking.
+
+The full browser-run performance sample (single local Chromium run with five workers) recorded preview edit-to-visible samples of **359, 152, 228, and 178 ms**, a visible file switch of **490 ms**, a 2,000-line input/update of **9,449 ms**, and **91.7 MB** heap before and after. Workspace readiness samples were **1,177, 1,170, and 799 ms** (median 1,170 ms; maximum 1,177 ms). Large-input timing includes app update work, and these single-machine results are not device-independent targets or competitor comparisons.
+
+The production bundle still warns about a **7.37 MB** JavaScript chunk (**2.12 MB gzip**) and large WASM assets. Build output also reports browser externalization for `vm`/`fs` and mixed static/dynamic imports. The campaign does not claim these warnings were resolved.
