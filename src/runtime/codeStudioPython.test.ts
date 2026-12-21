@@ -87,7 +87,7 @@ describe("Python project adapter", () => {
       const code = buildPythonProjectCode(input, "marketdemand/python_app/main.py").replace('"/tmp/lycium-code-project"', JSON.stringify(join(temporary, "project")));
       const collector = new PythonResultCollector();
       collector.add(execFileSync("python3", ["-c", code], { encoding: "utf8" }));
-      expect(collector.result().stdout).toBe("9\\n");
+      expect(collector.result().stdout).toBe("9\n");
       expect(collector.result().error).toBeNull();
     } finally { rmSync(temporary, { recursive: true, force: true }); }
   });
