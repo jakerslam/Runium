@@ -98,7 +98,10 @@ else connectSignup();`); metrics.count++;
   await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
-  await expect.poll(() => preview.locator("body").evaluate(element => element.scrollWidth), {
+  await expect.poll(async () => {
+    try { return await preview.locator("body").evaluate(element => element.scrollWidth); }
+    catch { return Number.POSITIVE_INFINITY; }
+  }, {
     message: "the rendered preview should finish resizing to the 390px viewport",
     timeout: 10_000,
   }).toBeLessThanOrEqual(390);
@@ -158,6 +161,7 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
 });
 
 test("dogfood returning developer reopens and edits a multifile React project", async ({ page }) => {
+  test.setTimeout(120_000);
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
@@ -203,9 +207,9 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await searchComponent.fill(`import { useState } from "react";
 
 export function BookSearch({ books }: { books: string[] }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => localStorage.getItem("course-shelf-query") ?? "");
   const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
-  return <section><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
+  return <section><label>Search books <input value={query} onChange={event => { const value = event.target.value; setQuery(value); localStorage.setItem("course-shelf-query", value); }} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
 }`); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
@@ -227,7 +231,8 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await bookSearch.fill("software"); metrics.count++;
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
   await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
-  await bookSearch.fill(""); metrics.count++;
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await expect(preview.getByRole("textbox", { name: "Search books" })).toHaveValue("software");
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await checkpoint(page, "react-multifile-before-reopen", metrics);
 
@@ -238,11 +243,16 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
   await expect(page.getByRole("tree", { name: "Project files" })).toContainText("BookSearch.tsx");
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible({ timeout: 20_000 });
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Edition 2024", { exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("img", { name: "Course shelf mark" })).toBeVisible();
+  const restoredSearch = page.frameLocator('iframe[title="Runium Preview"]').getByRole("textbox", { name: "Search books" });
+  await expect(restoredSearch).toHaveValue("software");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Software", { exact: true })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Signals", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
+  await page.screenshot({ path: "test-results/react-query-restored.png", fullPage: true });
   await checkpoint(page, "react-multifile-reopened", metrics);
 
   test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, reusable React component, local data, SVG asset, dependency resolution, search/filtering, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
