@@ -8,12 +8,12 @@ Campaign evidence is collected in the current isolated branch from actual render
 | Workspace | 6 | 7 | File switching, tab close/focus, arrow navigation, resize, view changes, layout presets, and workspace restore are covered. Narrow pane destinations remain partially off-screen. |
 | Discoverability | 6 | 6 | Named template control and keyboard handoff work. Advanced controls remain dense and the narrow pane strip gives a weak cue that more views are off-screen. |
 | Efficiency | 6 | 6 | Four edit/run/preview cycles measured; template selection, Quick Open, save/run shortcuts, and file navigation have UI replays. No competitor timing benchmark was captured. |
-| Continuity | 7 | 7 | Source, active project, preview, project snapshots, compare/restore, and ZIP export/reimport have UI coverage. Cursor/scroll restoration across all project-switch cases is not fully measured. |
-| Feedback | 7 | 7 | Save status, runtime error/recovery, diagnostics, completion and preview feedback are visible in replays. Query state inside the isolated iframe is not claimed to persist. |
+| Continuity | 8 | 8 | Source, active project, preview, project snapshots, compare/restore, ZIP export/reimport, and project-scoped preview storage have UI coverage. Cursor/scroll restoration across all project-switch cases is not fully measured. |
+| Feedback | 7 | 7 | Save status, runtime error/recovery, diagnostics, completion and preview feedback are visible in replays. Preview storage quota errors surface in the console. |
 | Visual quality | 7 | 7 | Desktop and 390px screenshots were inspected. The app preview is responsive and readable; Advanced Dev mobile navigation is crowded. |
 | Accessibility | 6 | 7 | Keyboard-only project, template, file, edit, save and run workflow; focus restoration; semantic labels; and automated WCAG 2 A/AA checks on both primary views pass. No screen reader session or full assistive-technology audit was performed. |
 | Reliability | 7 | 7 | Full browser suite passed 55 tests with 1 credential-gated skip; unit suite passed 276 tests serially; production build succeeded. The 7.36 MB JS chunk remains a startup concern. |
-| Overall experience | 6 | 7 | Core development workflows are coherent and recoverable, with several proven keyboard and tab improvements. Narrow navigation, bundle weight, iframe state limitations, and broad competitor comparison still constrain the score. |
+| Overall experience | 7 | 7 | Core development workflows are coherent and recoverable, with proven keyboard, tab, mobile feedback, and preview-state improvements. Narrow navigation, bundle weight, and broad competitor timing still constrain the score. |
 
 ## Current campaign status
 
@@ -29,7 +29,7 @@ PR #4 was merged as `8b5b1b593a16778a79ae8e4986a70771b7b9ae59`. After the main-b
 
 ## Screenshot evidence
 
-Screenshots are committed under `docs/quality/evidence/`. They show the formatted starter, finished landing page at desktop and mobile sizes, Advanced Dev desktop and mobile layouts, and TypeScript completion. They are representative checkpoints rather than a pixel-diff tournament; no baseline-vs-after screenshot pair exists for every refinement.
+Screenshots are committed under `docs/quality/evidence/`. They show the formatted starter, finished landing page at desktop and mobile sizes, Advanced Dev desktop and mobile layouts, TypeScript completion, persistent preview state, and Runium source editing. Direct visual inspection across the 1440px and 390px captures found that the Simple Dev actions stay available while the product preview reflows, and that Advanced Dev keeps the active editor full width while its pane strip clips horizontally on narrow screens. The desktop workbench gives Explorer, Editor, and Preview simultaneous space; the narrow view deliberately switches panes. The current minimalist dark chrome with a light app preview remains coherent. No additional decorative redesign was selected; the narrow pane strip remains a recorded discoverability issue. These are inspected responsive comparisons, not a controlled pixel-diff tournament, and no before/after screenshot pair exists for every refinement.
 
 ## Friction register
 
@@ -40,6 +40,7 @@ Screenshots are committed under `docs/quality/evidence/`. They show the formatte
 | DX-03 | Keyboard file navigation | Focus the active editor tab and press ArrowLeft/ArrowRight, Home, and End | Expected conventional tab navigation; actual behavior left focus/selection unchanged on arrow keys. | Common / medium | UI replay `editor tabs support arrow-key navigation`; failure context recorded in Playwright results | Fixed: roving tab focus and wraparound Left/Right plus Home/End navigation; focused replay passed. |
 | DX-04 | Simple Dev save feedback on narrow screens | At 390px, edit the project and press Save | Expected visible save confirmation; save worked but the `Saved` status was hidden below 940px. | Common / medium | Landing site replay; before DOM showed status `hidden`; after screenshot `test-results/dogfood-landing-site-mobile.png` | Fixed: keep the compact status visible in the mobile action row; replay passed. |
 | DX-05 | Keyboard template selection handoff | Open Project Options, tab to Load project template, type `r` | The responsive template loaded, but closing the popover dropped focus to the document body and interrupted keyboard progress. | Occasional / medium | Keyboard-only Replay assertion reproduced the focus loss after the rendered template changed | Fixed: after template load, return focus to the Project Options trigger; replay asserts focus then continues to Advanced Dev. |
+| DX-06 | App state in embedded preview | Create a Simple Dev app that reads and writes `localStorage`, increment its counter, rerun, then reload Runium | Expected app state to survive a preview restart; actual iframe storage access threw `SecurityError` because the preview has an opaque origin. | Common for apps using browser storage / medium | Initial UI reproduction; persistent counter replay and screenshot | Fixed: project-scoped synchronous storage shim over the existing message bridge; iframe isolation remains, and rerun plus full application reload preserve the counter. Quota errors are surfaced. |
 
 ## Browser evidence, cycle 1 baseline
 
@@ -165,3 +166,5 @@ The same workflow presses **Run**. Runium reports unresolved project imports in 
 The campaign now has explicit replay coverage for durable app state in Project B. Its local storage is project scoped and local to the Runium browser profile; it is not synced to a remote account.
 
 Final local regression after this refinement: `pnpm test` passed **279 tests across 64 files**; `pnpm exec playwright test --reporter=line` passed **60**, skipped **1** credential-gated GitHub test, and failed none. `pnpm build` passed in **22.63s**. The production preview passed persistent state, Runium-in-Runium import/edit/save, and the Simple/Advanced axe audit (**3/3**). The full imported Runium source still cannot run inside the current preview size and dependency limits, as recorded above.
+
+PR [#8](https://github.com/jakerslam/Runium/pull/8) merged as `553bddf250521742c2fd9d1814670e61a0c6c015`. Its main-branch release and Pages jobs both passed, producing Runium `0.1.0-build.117`. The public Vercel interface then passed the same persistence, Runium-in-Runium source-edit, and axe workflows (**3/3**).
