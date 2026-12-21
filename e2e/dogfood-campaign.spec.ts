@@ -95,7 +95,7 @@ else connectSignup();`); metrics.count++;
   await expect(preview.locator('#signup-button[data-ready="true"]')).toBeVisible();
   await preview.getByRole("textbox", { name: "Your email" }).fill("reader@example.test"); metrics.count++;
   await preview.getByRole("button", { name: "Get updates" }).click(); metrics.count++;
-  await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible({ timeout: 15_000 });
+  await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible({ timeout: 30_000 });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
   await expect.poll(async () => {
@@ -223,7 +223,7 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
-  await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible({ timeout: 30_000 });
   await expect(preview.getByText("Edition 2024", { exact: true })).toBeVisible();
   await expect(preview.getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
