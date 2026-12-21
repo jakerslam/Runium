@@ -89,11 +89,11 @@ test("build-time Tailwind applies compiled CSS in the visible workspace preview"
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const target = preview.locator("#tailwind-target");
   await expect(target).toContainText("Compiled Tailwind");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("173px");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 52, 86)");
+  await expect(target).toHaveCSS("width", "173px");
+  await expect(target).toHaveCSS("background-color", "rgb(18, 52, 86)");
 
   await editor.fill('<main id="tailwind-target" class="w-[211px] bg-[#123456]">Updated Tailwind</main>');
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(target).toContainText("Updated Tailwind");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("211px");
+  await expect(target).toHaveCSS("width", "211px");
 });

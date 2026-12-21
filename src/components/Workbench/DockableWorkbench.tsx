@@ -49,8 +49,12 @@ function WorkbenchTab(props: IDockviewPanelHeaderProps) {
   return <DockviewDefaultTab {...props} hideClose />;
 }
 
+type WorkbenchOpenPanelRequest = { type: string; projectId: string; requestId: string };
+
 export interface DockableWorkbenchProps {
   id: string;
+  projectId?: string;
+  openPanelRequest?: WorkbenchOpenPanelRequest | null;
   layoutStorageKey: string;
   layoutVersion?: number;
   definitions: WorkbenchPanelDefinition[];
@@ -64,10 +68,11 @@ export interface DockableWorkbenchProps {
   onActivePanelChange?: (panelId: string | null, type: string | null) => void;
 }
 
-export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
+export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
   const apiRef = useRef<DockviewApi | null>(null);
   const [dockviewApi, setDockviewApi] = useState<DockviewApi | null>(null);
   const panelSequence = useRef(0);
+  const handledOpenRequest = useRef("");
   const catalogTargetGroup = useRef<string | null>(null);
   const applyingLayout = useRef(false);
   const presetIdRef = useRef(defaultPresetId);
@@ -101,6 +106,7 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
     const numericSuffix = Number(panelId.split("-").at(-1));
     if (Number.isFinite(numericSuffix)) panelSequence.current = Math.max(panelSequence.current, numericSuffix);
     api.addPanel({ id: panelId, component: "lycium-workbench-panel", title: placement.title, params: { type: placement.type, instanceId: panelId } satisfies WorkbenchPanelParams, renderer: "always", ...(position ? { position } : {}) });
+    api.panels.find((panel) => panel.id === panelId)?.api.setActive();
   }, [supportedTypes]);
 
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
@@ -301,6 +307,14 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
     window.addEventListener("lycium-workbench-open-panel", onOpenPanel);
     return () => window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
   }, [definitions, openDefinition]);
+
+  useEffect(() => {
+    if (!dockviewApi || !openPanelRequest || openPanelRequest.projectId !== projectId || handledOpenRequest.current === openPanelRequest.requestId) return;
+    const definition = definitions.find((candidate) => candidate.id === openPanelRequest.type);
+    if (!definition) return;
+    handledOpenRequest.current = openPanelRequest.requestId;
+    openDefinition(definition);
+  }, [definitions, dockviewApi, openDefinition, openPanelRequest, projectId]);
 
   const saveNamedLayout = () => {
     const api = apiRef.current;

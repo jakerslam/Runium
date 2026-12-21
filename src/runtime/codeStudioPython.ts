@@ -1,10 +1,21 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { createProjectDirectory, projectPath, writeProjectText } from "./codeStudioFilesystem";
+import type { NotebookOutput } from "../components/Utilities/notebookModel";
 
-export const PYTHON_SCIENCE_PACKAGES = ["numpy", "pandas", "scipy", "matplotlib", "sympy"] as const;
+export const PYTHON_PACKAGE_IMPORTS: Readonly<Record<string, string>> = {
+  numpy: "numpy",
+  pandas: "pandas",
+  scipy: "scipy",
+  matplotlib: "matplotlib",
+  sympy: "sympy",
+  "scikit-learn": "sklearn",
+  networkx: "networkx",
+  pillow: "PIL",
+};
+export const PYTHON_SCIENCE_PACKAGES = Object.keys(PYTHON_PACKAGE_IMPORTS);
 export const PYTHON_RESULT_MARKER = "__LYCIUM_PROJECT__";
 export interface PythonArtifact { path: string; base64: string }
-export interface PythonProjectResult { stdout: string; stderr: string; error: string | null; artifacts: PythonArtifact[]; tests?: { name: string; passed: boolean; skipped?: boolean; durationMs: number; error?: string }[] }
+export interface PythonProjectResult { stdout: string; stderr: string; error: string | null; artifacts: PythonArtifact[]; figures?: string[]; tests?: { name: string; passed: boolean; skipped?: boolean; durationMs: number; error?: string }[] }
 
 /** Builds a project entry point for the existing isolated Notebook Pyodide kernel. */
 export function buildPythonProjectCode(project: SandboxProject, entry: string, packages: readonly string[] = [], testMode = false): string {
@@ -21,7 +32,7 @@ export function buildPythonProjectCode(project: SandboxProject, entry: string, p
     return { name, data: match ? match[1] : file.content, binary: Boolean(match) };
   });
   const payload = JSON.stringify(JSON.stringify({ entry: path, files }));
-  const code = `${packages.map(name => "import " + name).join("\n")}
+  const code = `${packages.map(name => "import " + PYTHON_PACKAGE_IMPORTS[name]).join("\n")}
 def __lycium_project_run():
     import os, sys, json, base64, io, contextlib, traceback, runpy, shutil
     payload = json.loads(${payload})
@@ -44,7 +55,12 @@ def __lycium_project_run():
     out, err, failure = BoundedText(), BoundedText(), None
     oldcwd = os.getcwd()
     os.chdir(root)
+    entry_dir = os.path.dirname(os.path.join(root, payload["entry"])) if payload["entry"] != "*" else None
+    runtime_paths = [root]
     sys.path.insert(0, root)
+    if entry_dir and entry_dir != root:
+        sys.path.insert(0, entry_dir)
+        runtime_paths.append(entry_dir)
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             tests = []
@@ -110,7 +126,8 @@ def __lycium_project_run():
         failure = traceback.format_exc()[-16000:]
     finally:
         os.chdir(oldcwd)
-        if root in sys.path: sys.path.remove(root)
+        for runtime_path in runtime_paths:
+            if runtime_path in sys.path: sys.path.remove(runtime_path)
         for module_name, module in list(sys.modules.items()):
             module_file = getattr(module, "__file__", None)
             if isinstance(module_file, str) and os.path.realpath(module_file).startswith(root + "/"):
@@ -138,6 +155,16 @@ __lycium_project_run()
 `;
   if (code.length > 490000) throw new Error("Python project exceeds the kernel input limit.");
   return code;
+}
+
+export function collectPythonFigures(outputs: readonly NotebookOutput[]): string[] {
+  const figures: string[] = [];
+  for (const output of outputs) {
+    if (output.output_type !== "display_data" && output.output_type !== "execute_result") continue;
+    const image = output.data["image/png"];
+    if (typeof image === "string" && image.length <= 8_000_000 && /^[A-Za-z0-9+/]*={0,2}$/.test(image)) figures.push(image);
+  }
+  return figures.slice(0, 20);
 }
 
 export class PythonResultCollector {

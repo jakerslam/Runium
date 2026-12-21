@@ -126,6 +126,7 @@ export function CodeStudioWorkspace() {
   }, [deletedProjects, trashLoaded]);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "error">("saved");
   const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0].id);
+  const [workbenchPanelRequest, setWorkbenchPanelRequest] = useState<{ type: string; projectId: string; requestId: string } | null>(null);
   const [activeFileId, setActiveFileId] = useState("html");
   const [editorNavigation, setEditorNavigation] = useState<EditorNavigationRequest | null>(null);
   const [pendingShared, setPendingShared] = useState<SandboxProject | null>(null);
@@ -1656,9 +1657,15 @@ export function CodeStudioWorkspace() {
     }}
   />;
 
-  const openWorkbenchPanel = (type: string) => {
+  const openWorkbenchPanel = (type: string, projectId?: string) => {
     if (playgroundMode && type === "settings") {
       window.dispatchEvent(new Event("lycium-playground-settings"));
+      return;
+    }
+    if (projectId) {
+      setWorkbenchPanelRequest({ type, projectId, requestId: crypto.randomUUID() });
+      try { localStorage.setItem("runium:view:" + projectId, "advanced"); } catch { /* optional preference */ }
+      if (playgroundMode) setPlaygroundMode(false);
       return;
     }
     if (playgroundMode) {
@@ -2108,6 +2115,8 @@ export function CodeStudioWorkspace() {
         }} /> : <Suspense fallback={<div role="status">Loading workspace…</div>}><DockableWorkbench
         key={activeProject.id}
         id="code-studio"
+        projectId={activeProject.id}
+        openPanelRequest={workbenchPanelRequest}
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
         layoutVersion={2}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}
