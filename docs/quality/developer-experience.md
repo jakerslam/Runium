@@ -1,0 +1,39 @@
+# Developer experience benchmark
+
+Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the observed interface and are provisional until sustained dogfood sessions are replayed. Scale: 1 = blocking, 5 = usable with recurring friction, 10 = polished and dependable.
+
+| Category | Simple Dev | Advanced Dev | Evidence / next measurement |
+|---|---:|---:|---|
+| Editor | 5 | 5 | CodeMirror edits worked in landing, JavaScript, and React tasks; keybinding/latency audit remains. |
+| Workspace | 5 | 5 | Advanced file tree and tabs supported adding files and returning after reload; full layout/scroll audit remains. |
+| Discoverability | 5 | 4 | Templates are in a selector inside Project Options; naming was missing and is fixed in campaign branch. |
+| Efficiency | 5 | 5 | Landing: 8 UI actions to create, template, edit, run and save; timed samples need a stable browser benchmark. |
+| Continuity | 5 | 5 | React project reloaded with source and preview restored; cursor/scroll restoration not assessed. |
+| Feedback | 5 | 5 | JavaScript runtime error was surfaced, then preview recovered after repair and reopen. |
+| Visual quality | 6 | 6 | Dark editor / light preview is coherent; compare narrow and desktop screenshots. |
+| Accessibility | 4 | 4 | Some controls expose names; verify keyboard-only flow and focus return. |
+| Reliability | 5 | 5 | Existing tests cover parts of preview and project operations; test recovery over longer sessions. |
+| Overall experience | 5 | 5 | Initial estimate; update after full sessions. |
+
+## Campaign queue
+
+1. Baseline screenshots at 1280×900 and 390×844; timing at desktop only so far.
+2. Three realistic projects and three Dogfood → Autopsy → Polish → Replay → Fortify → Ship cycles.
+3. Editor/workspace/preview/accessibility audits, then evidence-backed fixes.
+4. Full tests, production build, merge, and deployed UI verification.
+
+## Friction register
+
+| ID | Workflow | Reproduction | Expected / actual | Frequency / severity | Evidence | Fix / replay |
+|---|---|---|---|---|---|---|
+| DX-01 | New Simple Dev project | Open Project Options, create project, select a template | Expect template control to be named and discoverable; earlier rendered selector was unnamed. | Common / medium | Add UI trace in cycle 1 | Pending |
+
+## Browser evidence, cycle 1 baseline
+
+The reusable `e2e/dogfood-campaign.spec.ts` drove controls and editor fields through Playwright, not app internals. `pnpm exec playwright test e2e/dogfood-campaign.spec.ts --reporter=line` passed **3/3** on this branch (12.2s). It exercised a responsive landing template and comment-only edit, JavaScript runtime error and recovery, and a returning developer reopening a multifile React project. Screenshot checkpoints are in ignored local `test-results/dogfood-*.png` artifacts. Functional assertions passed; the UX score table above remains provisional.
+
+Observed actions: landing path counted 8 clicks/keyboard operations before its checkpoint; selecting a template took two menu interactions plus the selector. Main friction confirmed during the earlier run: the template selector lacked an accessible name, making stable semantic automation impossible. The branch adds `aria-label="Load project template"`; the same UI workflow now passes with `getByLabel`. Before/after rendered text matched around a comment-only edit. Replay is technically verified; visual screenshot comparison and measured editor latency remain open.
+
+## Interaction replay: file continuity and resize
+
+An added UI-only regression test in `e2e/dogfood-campaign.spec.ts` opens the React template in Advanced Dev, types a marker at the end of `App.tsx`, switches to `index.html` and back, then returns to Simple Dev and drags the accessible editor/preview splitter. Initial attempt exposed that the separator exists only in Simple Dev; moving resize verification to Simple Dev fixed the test setup. Final focused replay passed in 5.3s. It verifies source continuity and a changed splitter coordinate. This is a measured workflow improvement in verification quality; no code fix was necessary because both interactions already worked.

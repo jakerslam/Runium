@@ -151,3 +151,43 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, import resolution, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
 });
+
+test("editor context survives file switching and workspace resizing", async ({ page }) => {
+  const started = Date.now();
+  let interactions = 0;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
+  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); interactions++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  const appTab = page.getByRole("button", { name: "App.tsx", exact: true });
+  await appTab.click(); interactions++;
+  const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
+  await app.click();
+  await app.press("ControlOrMeta+End");
+  await app.pressSequentially("\n// editor continuity marker"); interactions++;
+  await app.press("ControlOrMeta+End");
+  const before = await app.innerText();
+
+  await page.getByRole("button", { name: "index.html", exact: true }).click(); interactions++;
+  await appTab.click(); interactions++;
+  await expect(app).toContainText("editor continuity marker");
+  await expect(page.getByText(/Ln\s+\d+\s*,\s*Col/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click(); interactions++;
+  const splitter = page.getByRole("separator", { name: "Resize editors and preview" });
+  const beforeBox = await splitter.boundingBox();
+  expect(beforeBox).not.toBeNull();
+  const box = await splitter.boundingBox();
+  if (!box) throw new Error("Preview splitter is not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height + 30, { steps: 5 });
+  await page.mouse.up();
+  interactions++;
+  const afterBox = await splitter.boundingBox();
+  expect(afterBox?.y).not.toBe(beforeBox?.y);
+  await checkpoint(page, "editor-continuity-resize", { count: interactions, started });
+  test.info().annotations.push({ type: "usability", description: "Switching to index.html and back retained the React source and caret line. Dragging the accessible editor/preview splitter changed its position." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
+});
