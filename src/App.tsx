@@ -1,10 +1,10 @@
 import version from "./version.generated.json";
 import { Suspense, lazy } from "react";
-import { CodeStudioEmbed } from "./components/Utilities/CodeStudioEmbed";
 import "./shell.css";
-import { ProjectLibrary } from "./components/ProjectLibrary";
 import { RuniumDialogHost } from "./components/Utilities/RuniumDialog";
 const Workspace = lazy(() => import("./components/Utilities/CodeStudioWorkspace").then(m => ({ default: m.CodeStudioWorkspace })));
+const ProjectLibrary = lazy(() => import("./components/ProjectLibrary").then(m => ({ default: m.ProjectLibrary })));
+const CodeStudioEmbed = lazy(() => import("./components/Utilities/CodeStudioEmbed").then(m => ({ default: m.CodeStudioEmbed })));
 export default function App() {
   const library = window.location.pathname.replace(/\/$/, "").endsWith("/projects");
   const embed = window.location.pathname.replace(/\/$/, "").endsWith("/embed/code-studio");

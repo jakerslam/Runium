@@ -5,7 +5,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Bug, Code2, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
+import { AlignLeft, Bug, Code2, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Search, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -30,8 +30,7 @@ interface Props {
   setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
-  activeFile: SandboxProject["files"][number]; setQuickOpenMode: Setter<any>; setQuickOpenQuery: Setter<string>;
-  setQuickOpenIndex: Setter<number>; setQuickOpen: Setter<boolean>; saveNow: () => Promise<unknown>;
+  activeFile: SandboxProject["files"][number]; onOpenQuickOpen: (mode: "files" | "commands", trigger: HTMLButtonElement) => void; saveNow: () => Promise<unknown>;
   setShared: Setter<boolean>; shared: boolean; triggerRun: () => void; stopPreview: () => void; previewStopped: boolean;
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
@@ -55,7 +54,7 @@ export function CodeStudioProjectControls(props: Props) {
   const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
-    formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
+    formatStatus, activeFile, onOpenQuickOpen, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
     formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
@@ -103,10 +102,16 @@ export function CodeStudioProjectControls(props: Props) {
           </button>
         </div>
 
-          <div className="cp-segmented rn-mode-switch" data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-            <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
-            <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><PanelLeft size={13} aria-hidden="true" />Advanced Dev</button>
-            <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
+          <div className="rn-project-navigation">
+            <div className="cp-segmented rn-mode-switch" data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
+              <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
+              <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><PanelLeft size={13} aria-hidden="true" />Advanced Dev</button>
+              <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
+            </div>
+            {!playgroundMode && !vibeMode && <div className="rn-advanced-actions" role="group" aria-label="Advanced Dev commands">
+              <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => onOpenQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
+              <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => onOpenQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
+            </div>}
           </div>
         <div className="cp-toolbar-group rn-project-actions">
           <span className="rn-save-state" role="status">{props.saveLabel}</span>
@@ -211,7 +216,7 @@ export function CodeStudioProjectControls(props: Props) {
         </section>
       )}
       {showProjectMenu && (
-        <section ref={projectPanel} id="runium-project-options" className="rn-project-popover" aria-label="Project options">
+        <section ref={projectPanel} id="runium-project-options" className="rn-project-popover rn-project-options-popover" aria-label="Project options">
           <div className="rn-project-menu-grid">
           <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
           <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
@@ -236,10 +241,10 @@ export function CodeStudioProjectControls(props: Props) {
           {!playgroundMode && <><button type="button" onClick={() => openWorkbenchPanel("problems")} className="cp-icon-btn" title="Problems" aria-label="Open Problems panel"><Bug size={15} /></button>
           <button type="button" onClick={() => { void publishDemoRef.current?.().catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Could not create a lecture demo.")); }} className="cp-btn" title="Save project versions as a Slideshow-ready interactive code demonstration">Lecture demo</button>
           <button type="button" onClick={() => setShowCapabilities((visible) => !visible)} className={`cp-btn ${showCapabilities ? "cp-btn-active" : ""}`} title="Show the supported language, runtime, and security manifest">Runtime</button>
-          <button type="button" onClick={requestFormat} className="cp-icon-btn" title={formatStatus || "Format current file (Ctrl/Cmd+Shift+F)"} aria-label="Format current file" disabled={!activeFile || activeFile.content.startsWith("data:")}>
+          <button type="button" onClick={() => requestFormat()} className="cp-icon-btn" title={formatStatus || "Format current file (Ctrl/Cmd+Shift+F)"} aria-label="Format current file" disabled={!activeFile || activeFile.content.startsWith("data:")}>
             <AlignLeft size={15} />
           </button>
-          <button type="button" onClick={() => { setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} className="cp-icon-btn" title="Command Palette (Ctrl/Cmd+Shift+P)" aria-label="Open command palette"><Command size={15} /></button></>}
+          </>}
 
             <label className="cp-autorun">Default view <RuniumSelect className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
             <RuniumSelect aria-label="Load project template" onChange={(event) => {

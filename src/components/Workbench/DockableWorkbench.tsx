@@ -64,13 +64,18 @@ function GroupPanelActions({ group }: IDockviewHeaderActionsProps) {
   const context = useContext(WorkbenchContext);
   const [, refresh] = useState(0);
   useEffect(() => {
-    const subscription = group.api.onDidActivePanelChange(() => refresh(value => value + 1));
-    return () => subscription.dispose();
+    const activeSubscription = group.api.onDidActivePanelChange(() => refresh(value => value + 1));
+    const locationSubscription = group.api.onDidLocationChange(() => refresh(value => value + 1));
+    return () => {
+      activeSubscription.dispose();
+      locationSubscription.dispose();
+    };
   }, [group]);
   const collapsed = group.api.isCollapsed();
+  const canCollapse = group.api.location.type === "edge";
   return <div className="ly-workbench-group-actions">
     <span className="ly-workbench-group-active-title">{group.activePanel?.title}</span>
-    <button type="button" className="ly-workbench-group-tool" aria-label={collapsed ? `Expand group ${group.id}` : `Collapse edge group ${group.id}`} title={collapsed ? "Expand group" : "Collapse edge group"} onClick={() => collapsed ? group.api.expand() : group.api.collapse()}><PanelLeftClose size={13} /></button>
+    {canCollapse && <button type="button" className="ly-workbench-group-tool" aria-label={collapsed ? `Expand group ${group.id}` : `Collapse edge group ${group.id}`} title={collapsed ? "Expand group" : "Collapse edge group"} onClick={() => collapsed ? group.api.expand() : group.api.collapse()}><PanelLeftClose size={13} /></button>}
     <button type="button" className="ly-workbench-group-tool" aria-label={`Add panel to group ${group.id}`} title="Add panel to this group" onClick={() => context?.addPanelToGroup(group.id)}><Plus size={14} /></button>
     {group.activePanel && <button type="button" className="ly-workbench-group-tool" aria-label={`Close ${group.activePanel.title}`} title={`Close ${group.activePanel.title}`} onClick={() => group.activePanel?.api.close()}><X size={13} /></button>}
   </div>;
@@ -106,6 +111,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const handledOpenRequest = useRef("");
   const catalogTargetGroup = useRef<string | null>(null);
   const applyingLayout = useRef(false);
+  const nonTerminalSidebarWidth = useRef<number | null>(null);
   const presetIdRef = useRef(defaultPresetId);
   const customLayoutsKey = `${layoutStorageKey}:saved-layouts`;
   const activityViewKey = `${layoutStorageKey}:activity-view`;
@@ -126,6 +132,15 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const [layoutMessage, setLayoutMessage] = useState("");
   const [savedLayouts, setSavedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
   const activityButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const workbenchRootRef = useRef<HTMLElement | null>(null);
+  const contextMenuInvokerRef = useRef<{ panelId: string | null; element: HTMLElement | null }>({ panelId: null, element: null });
+  const restoreContextMenuFocus = () => {
+    const { panelId, element } = contextMenuInvokerRef.current;
+    const currentTab = panelId
+      ? workbenchRootRef.current?.querySelector<HTMLElement>(`.dv-tab[data-tab-panel-id="${CSS.escape(panelId)}"]`)
+      : null;
+    (currentTab ?? element)?.focus();
+  };
   const setPresetId = (value: string) => { presetIdRef.current = value; setPresetIdState(value); };
   const supportedTypes = useMemo(() => new Set(definitions.map((definition) => definition.id)), [definitions]);
   const presetById = useMemo(() => new Map(presets.map((preset) => [preset.id, preset])), [presets]);
@@ -149,6 +164,20 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     api.addPanel({ id: panelId, component: "lycium-workbench-panel", title: placement.title, params: { type: placement.type, instanceId: panelId } satisfies WorkbenchPanelParams, renderer: "always", ...(position ? { position } : {}) });
     api.panels.find((panel) => panel.id === panelId)?.api.setActive();
   }, [supportedTypes]);
+
+  const ensureExplorerEdgeGroup = useCallback((api: DockviewApi) => {
+    const explorer = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "explorer");
+    if (!explorer) return;
+    const edgeGroupApi = api.getEdgeGroup("left") ?? api.addEdgeGroup("left", {
+      id: `${id}-left-activity`,
+      initialSize: 230,
+      minimumSize: 160,
+      collapsedSize: 36,
+    });
+    edgeGroupApi.setHeaderPosition("top");
+    const edgeGroup = api.groups.find((group) => group.api === edgeGroupApi);
+    if (edgeGroup && explorer.group.id !== edgeGroup.id) explorer.api.moveTo({ group: edgeGroup, position: "center", skipSetActive: true });
+  }, [id]);
 
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
@@ -203,12 +232,13 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       target.api.moveTo({ group: sidebar.group, position: "center", skipSetActive: true });
       target = api.panels.find((panel) => panel.id === targetId) ?? target;
     }
+    if (definition.id === "explorer") ensureExplorerEdgeGroup(api);
     if (target.group.api.isCollapsed()) target.group.api.expand();
     syncActivityGroup(api, activityTypes);
     target.api.setActive();
     setCatalogOpen(false);
     catalogTargetGroup.current = null;
-  }, [activityItems, definitions, openDefinition, setPanel]);
+  }, [activityItems, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel]);
 
   const applyPreset = useCallback((nextPresetId: string, reset = false) => {
     const api = apiRef.current;
@@ -227,6 +257,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         continue;
       }
       if (existing.title !== placement.title) existing.api.setTitle(placement.title);
+      if (placement.type === "explorer") continue;
       if (!placement.referencePanelId) continue;
       const previousPlacement = previousPreset?.placements.find((candidate) => candidate.id === placement.id);
       if (previousPlacement?.referencePanelId === placement.referencePanelId && previousPlacement.direction === placement.direction) continue;
@@ -238,6 +269,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     }
     const visiblePanelIds = new Set(preset.placements.map((placement) => placement.id));
     api.panels.filter((panel) => !visiblePanelIds.has(panel.id)).forEach((panel) => panel.api.close());
+    if (preset.placements.some((placement) => placement.type === "explorer")) ensureExplorerEdgeGroup(api);
     if (preset.id === "default-development") {
       // Size only on explicit preset application, never when restoring a saved layout.
       const sizeDefault = () => {
@@ -259,7 +291,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: layoutVersion, layout: api!.toJSON(), selectedLayoutId: nextPresetId })); }
       catch { setLayoutMessage("Workspace layout could not be saved in this browser."); }
     }
-  }, [presetById, setPanel, setPresetId, supportedTypes, layoutStorageKey, layoutVersion]);
+  }, [ensureExplorerEdgeGroup, presetById, setPanel, setPresetId, supportedTypes, layoutStorageKey, layoutVersion]);
 
   const restoreSavedLayout = useCallback((savedId: string) => {
     const saved = savedLayouts.find((layout) => layout.id === savedId);
@@ -300,6 +332,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
           } else {
             api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
             const selected = stored.selectedLayoutId;
+            if (selected === defaultPresetId) ensureExplorerEdgeGroup(api);
             setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
             setLayoutMessage("Workspace restored");
             if (stored.version < layoutVersion) localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
@@ -312,7 +345,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     } catch { setLayoutMessage("Saved workspace could not be restored; the default layout was loaded."); }
     if (!restored) applyPreset(defaultPresetId);
     onLayoutRestored?.();
-  }, [applyPreset, defaultPresetId, layoutStorageKey, layoutVersion, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
+  }, [applyPreset, defaultPresetId, ensureExplorerEdgeGroup, layoutStorageKey, layoutVersion, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
 
   useEffect(() => {
     if (!dockviewApi) return;
@@ -330,7 +363,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       }
       if (window.matchMedia("(max-width: 760px)").matches) setMobilePanelId(event.panel?.id ?? null);
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
-      if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
+      if (!applyingLayout.current && nonTerminalSidebarWidth.current === null) saveCurrentLayout(dockviewApi);
     });
     return () => {
       layoutSubscription.dispose();
@@ -356,6 +389,29 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (selected.id !== mobilePanelId) setMobilePanelId(selected.id);
     if (selected !== active) selected.api.setActive();
   }, [dockviewApi, isMobile, mobilePanelId, presetId]);
+
+  useEffect(() => {
+    if (!dockviewApi || isMobile) return;
+    const edgeGroup = dockviewApi.getEdgeGroup("left");
+    if (!edgeGroup) return;
+    const currentSidebarWidth = () => workbenchRootRef.current?.querySelector<HTMLElement>(".ly-workbench-sidebar-group")?.getBoundingClientRect().width ?? 230;
+    if (activeType === "terminal") {
+      if (nonTerminalSidebarWidth.current === null) nonTerminalSidebarWidth.current = Math.max(230, currentSidebarWidth());
+      const targetWidth = Math.max(520, nonTerminalSidebarWidth.current);
+      if (currentSidebarWidth() < targetWidth) {
+        const wasApplyingLayout = applyingLayout.current;
+        applyingLayout.current = true;
+        try { edgeGroup.setSize({ width: targetWidth }); }
+        finally { applyingLayout.current = wasApplyingLayout; }
+      }
+    } else if (nonTerminalSidebarWidth.current !== null) {
+      const wasApplyingLayout = applyingLayout.current;
+      applyingLayout.current = true;
+      try { edgeGroup.setSize({ width: nonTerminalSidebarWidth.current }); }
+      finally { applyingLayout.current = wasApplyingLayout; }
+      nonTerminalSidebarWidth.current = null;
+    }
+  }, [activeType, dockviewApi, isMobile]);
 
   const selectMobilePanel = (panelId: string) => {
     setMobilePanelId(panelId);
@@ -418,7 +474,65 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const selectedSaved = savedLayouts.find((layout) => layout.id === presetId);
 
   return <WorkbenchContext.Provider value={contextValue}>
-    <section className={`ly-workbench ${className ?? ""}`} aria-label={`${id} workspace`}>
+    <section
+      ref={workbenchRootRef}
+      className={`ly-workbench ${className ?? ""}`}
+      aria-label={`${id} workspace`}
+      onContextMenuCapture={(event) => {
+        if (!(event.target instanceof HTMLElement)) return;
+        const tab = event.target.closest<HTMLElement>(".dv-tab");
+        if (!tab) return;
+        contextMenuInvokerRef.current = { panelId: tab.getAttribute("data-tab-panel-id"), element: tab };
+        tab.setAttribute("aria-keyshortcuts", "Shift+F10, ContextMenu");
+        window.requestAnimationFrame(() => {
+          const menu = workbenchRootRef.current?.querySelector<HTMLElement>(".dv-context-menu");
+          if (!menu) return;
+          const items = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')];
+          items.forEach((item, index) => { item.tabIndex = index === 0 ? 0 : -1; });
+          menu.addEventListener("click", () => window.requestAnimationFrame(restoreContextMenuFocus), { once: true });
+          items[0]?.focus();
+        });
+      }}
+      onKeyDownCapture={(event) => {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        const menu = target?.closest<HTMLElement>(".dv-context-menu");
+        if (menu) {
+          const items = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')];
+          const activeIndex = items.indexOf(document.activeElement as HTMLElement);
+          const focusItem = (index: number) => {
+            if (!items.length) return;
+            const bounded = (index + items.length) % items.length;
+            items.forEach((item, itemIndex) => { item.tabIndex = itemIndex === bounded ? 0 : -1; });
+            items[bounded]?.focus();
+          };
+          if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            focusItem(event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : activeIndex + (event.key === "ArrowDown" ? 1 : -1));
+            return;
+          }
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            items[activeIndex]?.click();
+            window.requestAnimationFrame(restoreContextMenuFocus);
+            return;
+          }
+          if (event.key === "Escape") window.requestAnimationFrame(restoreContextMenuFocus);
+        }
+        const requestsContextMenu = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
+        if (!requestsContextMenu || !target) return;
+        const tab = target.closest<HTMLElement>(".dv-tab");
+        if (!tab) return;
+        event.preventDefault();
+        const bounds = tab.getBoundingClientRect();
+        tab.dispatchEvent(new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          clientX: bounds.left + Math.min(bounds.width / 2, 24),
+          clientY: bounds.bottom,
+        }));
+      }}
+    >
       <header className="ly-workbench-toolbar">
         <div className="ly-workbench-toolbar-start">
           <label className="ly-workbench-layout-label">View
@@ -475,7 +589,20 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
             defaultRenderer="always"
             proportionalLayout
             dndStrategy="pointer"
-            getTabContextMenuItems={() => ["close", "closeOthers", "closeAll", "separator", "maximize", "float", "popout"]}
+            getTabContextMenuItems={({ panel, group }) => [
+              "close",
+              "closeOthers",
+              "closeAll",
+              "separator",
+              { label: "Move to new group on the left", action: () => { panel.api.moveTo({ group, position: "left" }); setLayoutMessage(`${panel.title ?? "Panel"} moved to a new group on the left.`); } },
+              { label: "Move to new group on the right", action: () => { panel.api.moveTo({ group, position: "right" }); setLayoutMessage(`${panel.title ?? "Panel"} moved to a new group on the right.`); } },
+              { label: "Move to new group above", action: () => { panel.api.moveTo({ group, position: "top" }); setLayoutMessage(`${panel.title ?? "Panel"} moved to a new group above.`); } },
+              { label: "Move to new group below", action: () => { panel.api.moveTo({ group, position: "bottom" }); setLayoutMessage(`${panel.title ?? "Panel"} moved to a new group below.`); } },
+              "separator",
+              "maximize",
+              "float",
+              "popout",
+            ]}
           />
         </div>
       </div>

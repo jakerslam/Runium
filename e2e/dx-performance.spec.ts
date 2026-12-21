@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("preview, file switching, and a large source file have measured interaction baselines", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
+  const workspaceStarted = performance.now();
   await page.goto("/");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
-  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 15_000 });
+  const workspaceToPreviewMs = Math.round(performance.now() - workspaceStarted);
   const startupJavaScript = await page.evaluate(() => {
     const assets = performance.getEntriesByType("resource")
       .filter((entry) => entry.name.startsWith(location.origin) && /\.js(?:\?|$)/.test(entry.name))
@@ -40,17 +42,42 @@ test("preview, file switching, and a large source file have measured interaction
 
   const heapBefore = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);
   const largeSource = Array.from({ length: 2_000 }, (_, index) => `const sample${index} = ${index};`).join("\n");
-  const largeFileStarted = performance.now();
-  await scriptEditor.fill(largeSource);
-  const largeFileInputMs = Math.round(performance.now() - largeFileStarted);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+  await page.evaluate(async source => navigator.clipboard.writeText(source), largeSource);
+  await scriptEditor.click();
+  await page.evaluate(() => {
+    const starts = new WeakMap<Event, number>();
+    const tracker = { pasteHandlerMs: null as number | null, pasteToPaintMs: null as number | null };
+    (window as Window & { __runiumPasteTracker?: typeof tracker }).__runiumPasteTracker = tracker;
+    document.addEventListener("paste", event => starts.set(event, performance.now()), true);
+    document.addEventListener("paste", event => {
+      const started = starts.get(event);
+      if (started === undefined) return;
+      tracker.pasteHandlerMs = performance.now() - started;
+      requestAnimationFrame(() => requestAnimationFrame(() => { tracker.pasteToPaintMs = performance.now() - started; }));
+    }, false);
+  });
+  await page.keyboard.press("ControlOrMeta+A");
+  const pasteStarted = performance.now();
+  await page.keyboard.press("ControlOrMeta+V");
+  await expect(scriptEditor).toContainText("const sample1999 = 1999;", { timeout: 15_000 });
+  const clipboardPasteToVisibleMs = Math.round(performance.now() - pasteStarted);
+  await page.waitForFunction(() => (window as Window & { __runiumPasteTracker?: { pasteToPaintMs: number | null } }).__runiumPasteTracker?.pasteToPaintMs !== null);
+  const pasteProcessing = await page.evaluate(() => {
+    const tracker = (window as Window & { __runiumPasteTracker?: { pasteHandlerMs: number | null; pasteToPaintMs: number | null } }).__runiumPasteTracker;
+    return { pasteHandlerMs: tracker?.pasteHandlerMs ?? null, pasteToPaintMs: tracker?.pasteToPaintMs ?? null };
+  });
+  expect(pasteProcessing.pasteHandlerMs).not.toBeNull();
+  expect(pasteProcessing.pasteToPaintMs).not.toBeNull();
   await expect(scriptEditor).toContainText("const sample1999 = 1999;");
   const heapAfter = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);
   await page.screenshot({ path: "test-results/dx-perf-large-file.png", fullPage: true });
 
-  const metrics = { startupJavaScript, previewLatenciesMs: previewLatencies, fileSwitchMs, largeFileLines: 2_000, largeFileInputMs, heapBefore, heapAfter };
+  const metrics = { startupJavaScript, workspaceToPreviewMs, previewLatenciesMs: previewLatencies, fileSwitchMs, largeFileLines: 2_000, largeFileCharacters: largeSource.length, clipboardPasteToVisibleMs, ...pasteProcessing, heapBefore, heapAfter };
   console.info("[DX benchmark] " + JSON.stringify(metrics));
   test.info().annotations.push({ type: "metrics", description: JSON.stringify(metrics) });
-  test.info().annotations.push({ type: "usability", description: "Measured four visible edit-run-preview cycles, one visible Explorer file switch, and a 2,000-line paste through CodeMirror. Heap readings use Chromium performance.memory when available and are informational only." });
+  test.info().annotations.push({ type: "usability", description: "Measured four visible edit-run-preview cycles, one visible Explorer file switch, and a real 2,000-line clipboard paste. Paste-event handling and next-paint timing are recorded inside Chromium separately from the automation wall time. Heap readings use Chromium performance.memory when available and are informational only." });
+  expect(workspaceToPreviewMs).toBeLessThan(8_000);
 });
 
 test("workspace startup and reload readiness baseline", async ({ page }) => {

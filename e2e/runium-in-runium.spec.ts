@@ -10,6 +10,8 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "New Project", exact: true }).click();
   await acceptRuniumDialog(page, "Runium source dogfood");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await expect(page.getByRole("region", { name: "Project options" })).toBeHidden();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
 
   await page.getByRole("button", { name: "Files", exact: true }).click();

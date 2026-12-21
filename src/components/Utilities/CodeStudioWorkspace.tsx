@@ -10,7 +10,7 @@ import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lazy, Suspense } from "react";
-import { Code2, Command, Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, PanelLeft, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Sparkles, Square, Trash2, Upload } from "lucide-react";
+import { Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -278,9 +278,6 @@ export function CodeStudioWorkspace() {
     setPlaygroundModeState(selected === "simple");
   }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple]);
   const [clearOnRun, setClearOnRun] = useState(true);
-  const [formatRequest, setFormatRequest] = useState(0);
-  const [formatRequestFileId, setFormatRequestFileId] = useState<string | null>(null);
-  const [formatSelectionOnly, setFormatSelectionOnly] = useState(false);
   const [formatStatus, setFormatStatus] = useState("");
   const [viewport, setViewport] = useState<string>("100%");
   const [viewportHeight, setViewportHeight] = useState<string>("100%");
@@ -803,6 +800,10 @@ export function CodeStudioWorkspace() {
     return () => window.removeEventListener("keydown", handleSave);
   }, [saveNow]);
   const activeFile = files.find((f) => f.id === activeFileId) ?? files[0];
+  const activeEditorFileIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    activeEditorFileIdRef.current = activeFile.id;
+  }, [activeProjectId, activeFile.id]);
   const isFileDirty = (file: SandboxProject["files"][number]) => {
     const savedProject = knownProjectsRef.current.get(activeProject.id);
     const savedFile = savedProject?.files.find((candidate) => candidate.id === file.id);
@@ -814,10 +815,13 @@ export function CodeStudioWorkspace() {
     const importDiags = analyzeProjectImports(projectFiles);
     setProjectDiagnostics(importDiags);
     const hasCode = projectFiles.some((file) => /\.[cm]?[jt]sx?$/.test(file.name) && !file.content.startsWith("data:"));
+    const hasTypeScript = projectFiles.some((file) => /\.(?:ts|tsx|mts|cts)$/i.test(file.name) && !file.content.startsWith("data:"));
+    const isSimpleJavaScriptProject = playgroundMode && !vibeMode && !hasTypeScript;
+    const shouldAnalyzeProject = hasCode && !isSimpleJavaScriptProject;
     let cancelled = false;
     const languageFiles = studioLanguageFiles(activeProject);
     const lintTimeout = window.setTimeout(() => {
-      void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles), lintSqlProject(projectFiles)]))
+      void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasTypeScript ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles), lintSqlProject(projectFiles)]))
         .then(([localLint, scriptLint, eslintLint, pythonLint, styleLint, sqlLint]) => {
           if (cancelled) return;
           const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint, ...eslintLint, ...pythonLint, ...styleLint, ...sqlLint].map(d => {
@@ -828,7 +832,7 @@ export function CodeStudioWorkspace() {
         })
         .catch(() => undefined);
     }, 250);
-    if (!hasCode) {
+    if (!shouldAnalyzeProject) {
       setTypeDiagnostics([]); setLanguageServiceError("");
       return () => { cancelled = true; window.clearTimeout(lintTimeout); };
     }
@@ -838,7 +842,7 @@ export function CodeStudioWorkspace() {
         .catch((error: unknown) => { if (!cancelled) setLanguageServiceError(error instanceof Error ? error.message : "Type checking could not start."); });
     }, 500);
     return () => { cancelled = true; window.clearTimeout(lintTimeout); window.clearTimeout(typeTimeout); };
-  }, [activeProject.files, activeProject.browserTypeFiles, activeProject.packages]);
+  }, [activeProject.files, activeProject.browserTypeFiles, activeProject.packages, playgroundMode, vibeMode]);
 
   const updateProject = (updater: (p: SandboxProject) => SandboxProject) => {
     const capture = pendingUndoCapture.current;
@@ -1007,6 +1011,7 @@ export function CodeStudioWorkspace() {
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
   const selectFile = (fileId: string) => {
+    activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
     try { localStorage.setItem(`lycium.code-studio.active-file.v1:${activeProjectId}`, fileId); } catch { /* optional workspace preference */ }
   };
@@ -1078,13 +1083,27 @@ export function CodeStudioWorkspace() {
     setPreviewPath(target.startsWith("/") || target.startsWith("#") ? target : `/${target}`);
     iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-navigate", token: sessionToken, path: target.startsWith("/") || target.startsWith("#") ? target : `/${target}` }, "*");
   };
-  const requestFormat = (selectionOnly = false) => {
-    if (!activeFile || activeFile.content.startsWith("data:")) return;
+  const requestFormat = (selectionOnly = false, fileId = activeEditorFileIdRef.current ?? activeFile.id) => {
+    const project = projectsRef.current.find((candidate) => candidate.id === activeProjectId) ?? activeProject;
+    const file = project.files.find((candidate) => candidate.id === fileId);
+    if (!file || file.content.startsWith("data:")) return;
     setFormatStatus("Formatting…");
-    setFormatSelectionOnly(selectionOnly);
-    setFormatRequestFileId(activeFile.id);
-    setFormatRequest((request) => request + 1);
+    window.dispatchEvent(new CustomEvent("lycium-code-studio-format-request", {
+      detail: { fileId: `${project.id}:file:${file.id}`, selectionOnly, projectFiles: project.files },
+    }));
   };
+  useEffect(() => {
+    const onFormatShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey || event.key.toLowerCase() !== "f") return;
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest(".cm-content")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestFormat();
+    };
+    window.addEventListener("keydown", onFormatShortcut, true);
+    return () => window.removeEventListener("keydown", onFormatShortcut, true);
+  }, [requestFormat]);
   const formatProjectWithPreview = async () => {
     setFormatStatus("Preparing project formatting preview…");
     try {
@@ -1772,15 +1791,15 @@ export function CodeStudioWorkspace() {
     indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
     selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
-    formatRequest={isActive && file.id === formatRequestFileId ? formatRequest : 0}
-    formatSelection={formatSelectionOnly}
+    formatRequest={0}
+    formatSelection={false}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
     onChange={(value) => updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }))}
     onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}
     onRun={triggerRun}
-    onFormatRequest={isActive ? requestFormat : () => undefined}
-    onFormatStatus={isActive ? (message) => { setFormatStatus(message); if (!message.startsWith("Formatting")) setFormatRequestFileId(null); } : () => undefined}
+    onFormatRequest={isActive ? () => requestFormat(false, file.id) : () => undefined}
+    onFormatStatus={isActive ? setFormatStatus : () => undefined}
     onDiagnostics={isActive ? (items) => setSyntaxDiagnostics(items.map((item) => ({ ...item, fileId: file.id, fileName: file.name }))) : () => undefined}
     onOpenFile={(path) => { const target = files.find((candidate) => candidate.name === path); if (!target) return false; openFile(target.id); return true; }}
     onOpenSymbol={(position) => openTypeScriptSymbol(file.name, position)}
@@ -2278,21 +2297,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
-
-      <div className="rn-view-identity" role="group" data-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} aria-label={`${vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"} workspace identity`}>
-        <span className="rn-view-identity-icon" aria-hidden="true">{vibeMode ? <Sparkles size={17} /> : playgroundMode ? <Code2 size={17} /> : <PanelLeft size={17} />}</span>
-        <span className="rn-view-identity-copy">
-          <strong>{vibeMode ? "AI pairing" : playgroundMode ? "Frontend playground" : "Professional workbench"}</strong>
-          <span>{vibeMode ? "Describe a change, preview it, and review each proposal." : playgroundMode ? "HTML, CSS, JavaScript, and live preview stay together." : "Navigate project files, editor groups, diagnostics, and tools."}</span>
-        </span>
-        {vibeMode ? <span className="rn-view-identity-tag">Review before applying</span>
-          : playgroundMode ? <span className="rn-view-identity-tag">Edit ↔ preview</span>
-            : <span className="rn-view-identity-actions">
-              <button type="button" aria-label="Open file" title="Open file" onClick={(event) => { quickOpenReturnFocusRef.current = event.currentTarget; setQuickOpenMode("files"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }}><Search size={12} aria-hidden="true" /><span>Open file</span></button>
-              <button type="button" aria-label="Command palette" title="Command palette" onClick={(event) => { quickOpenReturnFocusRef.current = event.currentTarget; setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }}><Command size={12} aria-hidden="true" /><span>Command palette</span></button>
-            </span>}
-      </div>
+      }} onOpenQuickOpen={(mode, trigger) => { quickOpenReturnFocusRef.current = trigger; setQuickOpenMode(mode); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 

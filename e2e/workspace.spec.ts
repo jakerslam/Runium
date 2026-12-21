@@ -381,7 +381,11 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await section.getByRole("button", { name: "Edit description" }).click();
   await acceptRuniumDialog(page, "Reusable counter starter");
   await expect(section.getByText("Reusable counter starter", { exact: true })).toBeVisible();
-  await chooseRuniumOption(page, section.getByRole("combobox", { name: /Source project for/ }), { index: 1 });
+  await section.getByRole("button", { name: "Use template" }).click();
+  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("My Sandbox Project");
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(section.locator("article")).toHaveCount(1);
+  await chooseRuniumOption(page, section.getByRole("combobox", { name: /Source project for/ }), "My Sandbox Project");
 
   await page.reload();
   await expect(section.locator("article")).toHaveCount(1);

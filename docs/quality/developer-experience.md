@@ -243,3 +243,19 @@ These ratings represent the tested local rendered experience, not controlled use
 - `npm run build`: passed in **34.19s**. Existing browser-externalization, mixed static/dynamic import, and large-chunk warnings remain.
 - `PLAYWRIGHT_BASE_URL=http://127.0.0.1:5182 npm run test:browser -- --workers=1 --reporter=line`: **82 passed, 1 skipped**, no failures. The skipped real GitHub test requires a disposable remote credential.
 - The primary-control audit reports **26/55/26** visible named buttons in Simple/Advanced/Vibe at 1440px and **25/37/23** at 390px. The Advanced mobile Quick Open and Command Palette actions retain explicit accessible names when their visible text is hidden.
+
+## Integrated final-closure candidate — 2026-12-21
+
+This addendum supersedes earlier browser and control counts in this historical log. The final development run passed **92/93** E2E tests; the only skip is the credential-gated GitHub integration test. Unit tests passed **312/312** across **72 files**, and `tsc --noEmit` passed. The build passed in **28.34s**, transformed **4,182 modules**, and retained the previously known browser `vm`/`fs` externalization, mixed static/dynamic import, and large-chunk warnings.
+
+The final development browser sample measured a 2,000-line / 47,779-character clipboard paste at **32ms to visible text**, **21.5ms paste-handler time**, and **26.4ms to the next paint**. Chromium reported **97.4MB** JS heap before and after; this excludes WASM memory. Preview updates were 153, 122, 112 and 111ms; one file switch was 256ms; workspace readiness after reload was 865, 373 and 898ms. These are local diagnostic samples, not controlled competitor comparisons.
+
+Stress evidence: **50** view switches at **39ms p50 / 66ms p95**; **30** resizes; **30** project-menu open/dismiss cycles; **20** maximize/restore cycles; **20** docking rearrangements at **215ms p50 / 224ms p95**; and **20** nested splits at **98ms p50 / 113ms p95**. The docking and split flows emitted zero browser page errors.
+
+The final integrated addendum below records the supported browser suite against the built local production preview. Static chunks still include large, deferred compiler and WASM assets: the initial app chunk is 719KB, `CodeStudioWorkspace` 729KB, Sass 3.19MB, Ruff WASM 11.03MB, esbuild WASM 13.98MB, and lightningcss WASM 15.84MB before gzip. The warnings and sizes are not represented as resolved.
+
+### Built local production-preview sample
+
+The first supported browser pass against the final local `dist` measured **13 JavaScript assets**, **1,925,773 encoded bytes**, **6,772,348 decoded bytes**, and **1,929,673 transferred bytes** at startup. Workspace-to-preview was **952ms**; four preview cycles measured **154, 91, 74, 68ms**; file switching was **366ms**. The 2,000-line paste was visible in **37ms**, with **23.1ms** in the paste handler and **29.5ms** to next paint. Chromium reported **47.4MB** heap before and after; this excludes WASM memory. Three workspace-ready samples were **416, 360, 340ms**. These are one local browser run, not live Vercel measurements.
+
+The production-compatible browser set passed **55/55** against the final local `dist` in **1.9 minutes**, with **zero page errors** during the docking and nested split stress flows. It covers the axe audit, product identity and cross-view continuity, mobile sizing, shared sidebar and terminal behavior, formatter and diagnostics flows, static-host deep routes, project backup/recovery and template lifecycle, workspace editing/preview, and window-management operations. This verifies supported user-level paths against the built app; it does not execute the fourteen dev-only harness cases that import Vite `/src` modules directly. The local static-host run also does not verify Vercel deployment or live provider integrations.

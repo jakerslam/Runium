@@ -11,6 +11,7 @@ import { studioPrompt } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { browserFilesystemBackend, completeBrowserTerminal, type BrowserTerminalContext } from "../../runtime/browserFilesystemTerminal";
 import { TerminalSessionService, type TerminalSessionRecord } from "../../runtime/terminalSessionService";
+import { nextTerminalCursor, previousTerminalCursor, removeTerminalGraphemeBefore, terminalCellsAfterCursor, terminalCellsBetween } from "../../runtime/terminalInput";
 import "@xterm/xterm/css/xterm.css";
 
 const services = new Map<string, TerminalSessionService<BrowserTerminalContext>>();
@@ -40,10 +41,13 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
   const previousClearRevisionRef = useRef(session.clearRevision);
   const inputRef = useRef("");
   const inputCursorRef = useRef(0);
+  const renderedLineRef = useRef("");
+  const renderedCursorRef = useRef(0);
   const historyIndexRef = useRef(-1);
   const commandSequenceRef = useRef(0);
   const searchRef = useRef<SearchAddon | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   projectRef.current = project;
@@ -68,24 +72,97 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     terminal.loadAddon(search);
     terminal.loadAddon(new WebLinksAddon((event, uri) => { event.preventDefault(); window.open(uri, "_blank", "noopener,noreferrer"); }));
     terminal.open(hostRef.current);
+    terminal.write("\x1b[?2004h");
+    terminal.attachCustomKeyEventHandler((event) => {
+      if (event.type !== "keydown" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return true;
+      if (event.key.toLowerCase() === "c" && terminal.hasSelection()) {
+        const selected = terminal.getSelection();
+        if (!selected || !navigator.clipboard?.writeText) return true;
+        event.preventDefault();
+        void navigator.clipboard.writeText(selected).catch(() => undefined);
+        return false;
+      }
+      if (event.key.toLowerCase() === "v" && navigator.clipboard?.readText) {
+        event.preventDefault();
+        void navigator.clipboard.readText().then((text) => { if (text) terminal.paste(text); }).catch(() => undefined);
+        return false;
+      }
+      return true;
+    });
     terminalRef.current = terminal;
     searchRef.current = search;
     const sessionAtMount = service.list().find((candidate) => candidate.id === session.id);
     if (sessionAtMount?.output.length) terminal.write(`${sessionAtMount.output.join("\r\n")}\r\n`);
+    const promptText = () => `${projectRef.current.name}:${sessionRef.current.cwd} $ `;
     const prompt = () => `\x1b[38;5;75m${projectRef.current.name}\x1b[0m:\x1b[38;5;110m${sessionRef.current.cwd}\x1b[0m $ `;
+    const positionForCells = (cells: number, columns: number) => ({
+      row: cells === 0 ? 0 : Math.floor((cells - 1) / columns),
+      column: cells === 0 ? 1 : (cells % columns === 0 ? columns : (cells % columns) + 1),
+    });
     const redraw = () => {
       const line = inputRef.current;
       const cursor = inputCursorRef.current;
-      terminal.write(`\r\x1b[2K${prompt()}${line}\x1b[K`);
-      const afterCursor = line.length - cursor;
-      if (afterCursor > 0) terminal.write(`\x1b[${afterCursor}D`);
+      const columns = Math.max(1, terminal.cols);
+      const promptCells = terminalCellsAfterCursor(promptText(), 0);
+      const oldCursorCells = promptCells + terminalCellsBetween(renderedLineRef.current, 0, renderedCursorRef.current);
+      const oldPosition = positionForCells(oldCursorCells, columns);
+      if (oldPosition.row > 0) terminal.write(`\x1b[${oldPosition.row}A`);
+      terminal.write(`\r\x1b[J${prompt()}${line}`);
+      const endCells = promptCells + terminalCellsAfterCursor(line, 0);
+      const cursorCells = promptCells + terminalCellsBetween(line, 0, cursor);
+      const endPosition = positionForCells(endCells, columns);
+      const cursorPosition = positionForCells(cursorCells, columns);
+      const rowsUp = Math.max(0, endPosition.row - cursorPosition.row);
+      if (rowsUp > 0) terminal.write(`\x1b[${rowsUp}A`);
+      terminal.write(`\x1b[${cursorPosition.column}G`);
+      renderedLineRef.current = line;
+      renderedCursorRef.current = cursor;
     };
     terminal.write(prompt());
-    const resize = () => { try { fit.fit(); } catch { /* the panel may not have a measurable size yet */ } };
+    const reportDimensions = () => {
+      hostRef.current?.setAttribute("data-terminal-cols", String(terminal.cols));
+      hostRef.current?.setAttribute("data-terminal-rows", String(terminal.rows));
+    };
+    const resize = () => {
+      try {
+        fit.fit();
+        reportDimensions();
+      } catch { /* the panel may not have a measurable size yet */ }
+    };
+    const resizeSubscription = terminal.onResize(reportDimensions);
     const observer = new ResizeObserver(() => requestAnimationFrame(resize));
     observer.observe(hostRef.current);
     requestAnimationFrame(resize);
+    let isBracketedPaste = false;
+    let bracketedPasteBuffer = "";
+    const insertPastedText = (text: string) => {
+      const pasted = text.replace(/\r\n?/g, " ").replace(/[\n\t]+/g, " ");
+      const cursor = inputCursorRef.current;
+      inputRef.current = `${inputRef.current.slice(0, cursor)}${pasted}${inputRef.current.slice(cursor)}`;
+      inputCursorRef.current += pasted.length;
+      redraw();
+    };
     const inputSubscription = terminal.onData((data) => {
+      const pasteStart = "\x1b[200~";
+      const pasteEnd = "\x1b[201~";
+      if (isBracketedPaste || data.includes(pasteStart)) {
+        let chunk = data;
+        if (!isBracketedPaste) {
+          chunk = chunk.slice(chunk.indexOf(pasteStart) + pasteStart.length);
+          isBracketedPaste = true;
+        }
+        const end = chunk.indexOf(pasteEnd);
+        if (end < 0) {
+          bracketedPasteBuffer += chunk;
+          return;
+        }
+        bracketedPasteBuffer += chunk.slice(0, end);
+        const pasted = bracketedPasteBuffer;
+        bracketedPasteBuffer = "";
+        isBracketedPaste = false;
+        insertPastedText(pasted);
+        return;
+      }
       if (data === "\t") {
         const cursor = inputCursorRef.current;
         const completion = completeBrowserTerminal(inputRef.current.slice(0, cursor), sessionRef.current.cwd, projectRef.current);
@@ -98,11 +175,29 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
         return;
       }
       if (data === "\u001b[D") {
-        if (inputCursorRef.current > 0) { inputCursorRef.current -= 1; terminal.write("\x1b[D"); }
+        if (inputCursorRef.current > 0) {
+          const previous = previousTerminalCursor(inputRef.current, inputCursorRef.current);
+          const cells = terminalCellsBetween(inputRef.current, previous, inputCursorRef.current);
+          inputCursorRef.current = previous;
+          if (cells > 0) terminal.write(`\x1b[${cells}D`);
+          renderedCursorRef.current = previous;
+        }
         return;
       }
       if (data === "\u001b[C") {
-        if (inputCursorRef.current < inputRef.current.length) { inputCursorRef.current += 1; terminal.write("\x1b[C"); }
+        if (inputCursorRef.current < inputRef.current.length) {
+          const next = nextTerminalCursor(inputRef.current, inputCursorRef.current);
+          const cells = terminalCellsBetween(inputRef.current, inputCursorRef.current, next);
+          inputCursorRef.current = next;
+          if (cells > 0) terminal.write(`\x1b[${cells}C`);
+          renderedCursorRef.current = next;
+        }
+        return;
+      }
+      if (data.includes("\n") || (data.length > 1 && data.includes("\r"))) {
+        // xterm sends a multiline paste as one data event. Keep it as a single
+        // command line so a paste cannot accidentally execute each line.
+        insertPastedText(data);
         return;
       }
       if (data === "\u001b[A" || data === "\u001b[B") {
@@ -117,9 +212,13 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
       for (const character of data) {
         if (character === "\r") {
           const command = inputRef.current;
+          inputCursorRef.current = command.length;
+          redraw();
           terminal.write("\r\n");
           inputRef.current = "";
           inputCursorRef.current = 0;
+          renderedLineRef.current = "";
+          renderedCursorRef.current = 0;
           historyIndexRef.current = -1;
           if (!command.trim()) { terminal.write(prompt()); continue; }
           const commandSequence = ++commandSequenceRef.current;
@@ -137,9 +236,9 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
         }
         if (character === "\u007f" || character === "\b") {
           if (inputCursorRef.current > 0) {
-            const cursor = inputCursorRef.current;
-            inputRef.current = `${inputRef.current.slice(0, cursor - 1)}${inputRef.current.slice(cursor)}`;
-            inputCursorRef.current -= 1;
+            const next = removeTerminalGraphemeBefore(inputRef.current, inputCursorRef.current);
+            inputRef.current = next.value;
+            inputCursorRef.current = next.cursor;
             redraw();
           }
           continue;
@@ -147,13 +246,32 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
         if (character === "\u0003") {
           commandSequenceRef.current += 1;
           service.cancel(session.id);
+          inputCursorRef.current = inputRef.current.length;
+          redraw();
           terminal.write("^C\r\n");
           inputRef.current = "";
           inputCursorRef.current = 0;
+          renderedLineRef.current = "";
+          renderedCursorRef.current = 0;
           terminal.write(prompt());
           continue;
         }
-        if (character === "\u000c") { terminal.clear(); terminal.write(prompt() + inputRef.current); continue; }
+        if (character === "\u000c") {
+          terminal.clear();
+          renderedLineRef.current = inputRef.current;
+          renderedCursorRef.current = inputCursorRef.current;
+          const columns = Math.max(1, terminal.cols);
+          const promptCells = terminalCellsAfterCursor(promptText(), 0);
+          terminal.write(prompt() + inputRef.current);
+          const endCells = promptCells + terminalCellsAfterCursor(inputRef.current, 0);
+          const cursorCells = promptCells + terminalCellsBetween(inputRef.current, 0, inputCursorRef.current);
+          const endPosition = positionForCells(endCells, columns);
+          const cursorPosition = positionForCells(cursorCells, columns);
+          const rowsUp = Math.max(0, endPosition.row - cursorPosition.row);
+          if (rowsUp > 0) terminal.write(`\x1b[${rowsUp}A`);
+          terminal.write(`\x1b[${cursorPosition.column}G`);
+          continue;
+        }
         if (character >= " " && character !== "\u007f") {
           const cursor = inputCursorRef.current;
           inputRef.current = `${inputRef.current.slice(0, cursor)}${character}${inputRef.current.slice(cursor)}`;
@@ -164,6 +282,7 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     });
     return () => {
       observer.disconnect();
+      resizeSubscription.dispose();
       inputSubscription.dispose();
       terminal.dispose();
       terminalRef.current = null;
@@ -175,7 +294,21 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     const terminal = terminalRef.current;
     if (terminal && session.clearRevision !== previousClearRevisionRef.current) {
       terminal.clear();
-      terminal.write(`\x1b[38;5;75m${projectRef.current.name}\x1b[0m:\x1b[38;5;110m${session.cwd}\x1b[0m $ ${inputRef.current}`);
+      const line = inputRef.current;
+      const cursor = inputCursorRef.current;
+      const promptText = `${projectRef.current.name}:${session.cwd} $ `;
+      const promptCells = terminalCellsAfterCursor(promptText, 0);
+      const columns = Math.max(1, terminal.cols);
+      const endCells = promptCells + terminalCellsAfterCursor(line, 0);
+      const cursorCells = promptCells + terminalCellsBetween(line, 0, cursor);
+      const endRow = endCells === 0 ? 0 : Math.floor((endCells - 1) / columns);
+      const cursorRow = cursorCells === 0 ? 0 : Math.floor((cursorCells - 1) / columns);
+      const cursorColumn = cursorCells === 0 ? 1 : (cursorCells % columns === 0 ? columns : (cursorCells % columns) + 1);
+      terminal.write(`\x1b[38;5;75m${projectRef.current.name}\x1b[0m:\x1b[38;5;110m${session.cwd}\x1b[0m $ ${line}`);
+      if (endRow > cursorRow) terminal.write(`\x1b[${endRow - cursorRow}A`);
+      terminal.write(`\x1b[${cursorColumn}G`);
+      renderedLineRef.current = line;
+      renderedCursorRef.current = cursor;
     }
     previousClearRevisionRef.current = session.clearRevision;
   }, [project.name, session.clearRevision, session.cwd]);
@@ -194,8 +327,23 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
   return <div className="cs-terminal-surface">
     <PanelToolbar label={`${session.name} controls`} className={`cs-terminal-toolbar${searchOpen ? " is-search-open" : ""}`}>
       <span className="cs-terminal-runtime-state">{session.status === "running" ? "Command running" : "Browser filesystem"}</span>
-      <div className={`cs-panel-search cs-terminal-search${searchOpen ? " is-open" : ""}`}><input ref={searchInputRef} aria-label="Search terminal output" type="search" placeholder="Find in output" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); find(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter") find(event.currentTarget.value, event.shiftKey); }} /></div>
-      <PanelIconButton label={searchOpen ? "Close terminal search" : "Search terminal output"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchInputRef.current?.focus(), 0); }}><Search size={14} /></PanelIconButton>
+      <div className={`cs-panel-search cs-terminal-search${searchOpen ? " is-open" : ""}`}><input ref={searchInputRef} aria-label="Search terminal output" type="search" disabled={!searchOpen} placeholder="Find in output" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); find(event.target.value); }} onKeyDown={(event) => {
+        if (event.key === "Enter") find(event.currentTarget.value, event.shiftKey);
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setSearchOpen(false);
+          window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
+        }
+      }} /></div>
+      <button ref={searchTriggerRef} type="button" className="cs-panel-icon-button" aria-label={searchOpen ? "Close terminal search" : "Search terminal output"} title={searchOpen ? "Close terminal search" : "Search terminal output"} aria-expanded={searchOpen} onClick={() => {
+        if (searchOpen) {
+          setSearchOpen(false);
+          window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
+        } else {
+          setSearchOpen(true);
+          window.requestAnimationFrame(() => searchInputRef.current?.focus());
+        }
+      }}><Search size={14} /></button>
       {searchOpen && <><PanelIconButton label="Find previous" onClick={() => find(searchQuery, true)} disabled={!searchQuery.trim()}><span aria-hidden="true">↑</span></PanelIconButton><PanelIconButton label="Find next" onClick={() => find(searchQuery)} disabled={!searchQuery.trim()}><span aria-hidden="true">↓</span></PanelIconButton></>}
     </PanelToolbar>
     <div className="cs-terminal-host" ref={hostRef} role="application" aria-label={`Terminal session ${session.name}`} />
@@ -239,7 +387,16 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
     <div className="cs-terminal-sessionbar">
       <div className="cs-terminal-sessions" role="tablist" aria-label="Terminal sessions">
         {sessions.map((session) => <div className="cs-terminal-session" key={session.id}>
-          <button type="button" role="tab" aria-selected={session.id === activeId} onClick={() => setActiveId(session.id)} onDoubleClick={async () => { const next = (await studioPrompt("Terminal session name", session.name))?.trim(); if (next) service.rename(session.id, next); }} title="Double-click to rename">
+          <button type="button" role="tab" tabIndex={session.id === activeId ? 0 : -1} aria-selected={session.id === activeId} onClick={() => setActiveId(session.id)} onKeyDown={(event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
+            const tabs = [...(event.currentTarget.closest("[role='tablist']")?.querySelectorAll<HTMLButtonElement>("[role='tab']") ?? [])];
+            const current = tabs.indexOf(event.currentTarget);
+            if (current < 0 || !tabs.length) return;
+            const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            event.preventDefault();
+            tabs[next].focus();
+            setActiveId(sessions[next].id);
+          }} onDoubleClick={async () => { const next = (await studioPrompt("Terminal session name", session.name))?.trim(); if (next) service.rename(session.id, next); }} title="Double-click to rename">
             <span className={session.status === "running" ? "is-running" : ""} />{session.name}
           </button>
           <button type="button" aria-label={`Close ${session.name}`} title={`Close ${session.name}`} onClick={() => closeSession(session.id)}><X size={11} /></button>
