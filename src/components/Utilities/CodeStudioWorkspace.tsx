@@ -86,6 +86,7 @@ import {
 
 declare global {
   interface Window {
+    __lyciumPendingWorkbenchPanel?: { type: string; projectId: string; requestId: string };
     lyciumCodeStudio?: {
       getCapabilities: () => typeof CODE_STUDIO_CAPABILITIES;
       getAgentManifest: () => typeof CODE_STUDIO_AGENT_MANIFEST;
@@ -1641,9 +1642,16 @@ export function CodeStudioWorkspace() {
     }}
   />;
 
-  const openWorkbenchPanel = (type: string) => {
+  const openWorkbenchPanel = (type: string, projectId?: string) => {
     if (playgroundMode && type === "settings") {
       window.dispatchEvent(new Event("lycium-playground-settings"));
+      return;
+    }
+    if (projectId) {
+      const request = { type, projectId, requestId: crypto.randomUUID() };
+      window.__lyciumPendingWorkbenchPanel = request;
+      if (playgroundMode) setPlaygroundMode(false);
+      window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: request }));
       return;
     }
     if (playgroundMode) {
@@ -2093,6 +2101,7 @@ export function CodeStudioWorkspace() {
         }} /> : <Suspense fallback={<div role="status">Loading workspace…</div>}><DockableWorkbench
         key={activeProject.id}
         id="code-studio"
+        projectId={activeProject.id}
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
         layoutVersion={2}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}
