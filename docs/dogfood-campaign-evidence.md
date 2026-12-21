@@ -34,6 +34,7 @@ The Playwright test emits checkpoints in ignored `test-results/` for the created
 ## Limits and follow-up
 
 - Actual GitHub clone/pull/push verification remains unverified because this campaign has no designated disposable remote and the real Git E2E test is credential-gated. The test was skipped rather than represented as successful.
-- No production deployment was triggered from this isolated branch. The preceding main checkpoint `e3ca34f098b8b079c47aff99fbd3150ae6aa551a` has successful GitHub Actions release and Pages workflows.
+- The isolated branch push did not deploy by itself. PR #1 was subsequently merged as `f9110db08cce976442166bf4eaa0411e0a0c4065`; main-branch release and Pages workflows both succeeded. The production site `https://runium.vercel.app` returned HTTP 200 after merge, and the served workspace bundle contained the new project-import diagnostic implementation.
+- The parallel `docs/ux-playtest-campaign.md` evidence remains preserved and unchanged. This file records the later developer-workflow dogfood cycle; use both records when synthesizing campaign-wide findings rather than replacing either evidence set.
 - The production build reports existing large-chunk and mixed static/dynamic import warnings. This campaign does not alter compiler chunking or claim those warnings are resolved.
 - Remaining dogfood work should prioritize an authorized disposable Git repository, then a dedicated keyboard/screen-reader pass and mobile viewport captures.
