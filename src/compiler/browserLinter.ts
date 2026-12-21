@@ -1,5 +1,3 @@
-import ts from "typescript";
-import postcss from "postcss";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 
 export interface LintDiagnostic {
@@ -11,54 +9,10 @@ export interface LintDiagnostic {
   message: string;
 }
 
-function lintScriptAst(filename: string, content: string): LintDiagnostic[] {
-  const diagnostics: LintDiagnostic[] = [];
-  const kind = filename.endsWith(".tsx")
-    ? ts.ScriptKind.TSX
-    : filename.endsWith(".jsx")
-      ? ts.ScriptKind.JSX
-      : filename.endsWith(".ts") || filename.endsWith(".mts") || filename.endsWith(".cts")
-        ? ts.ScriptKind.TS
-        : ts.ScriptKind.JS;
-  const sourceFile = ts.createSourceFile(filename, content, ts.ScriptTarget.Latest, true, kind);
-
-  const visit = (node: ts.Node) => {
-    if (ts.isDebuggerStatement(node)) {
-      const pos = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
-      diagnostics.push({
-        file: filename,
-        line: pos.line + 1,
-        column: pos.character + 1,
-        severity: "error",
-        rule: "js/no-debugger",
-        message: "Unexpected 'debugger' statement.",
-      });
-    } else if (
-      ts.isBinaryExpression(node) &&
-      (node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken ||
-        node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsToken)
-    ) {
-      const pos = sourceFile.getLineAndCharacterOfPosition(node.operatorToken.getStart(sourceFile));
-      const op = node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken ? "==" : "!=";
-      const strict = op === "==" ? "===" : "!==";
-      diagnostics.push({
-        file: filename,
-        line: pos.line + 1,
-        column: pos.character + 1,
-        severity: "warning",
-        rule: "js/eqeqeq",
-        message: `Expected '${strict}' instead of '${op}'.`,
-      });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return diagnostics;
-}
-
-function lintCssAst(filename: string, content: string): LintDiagnostic[] {
+async function lintCssAst(filename: string, content: string): Promise<LintDiagnostic[]> {
   const diagnostics: LintDiagnostic[] = [];
   try {
+    const postcss = (await import("postcss")).default;
     const root = postcss.parse(content, { from: filename });
     root.walkRules(rule => {
       if (rule.nodes.length === 0) {
@@ -168,14 +122,12 @@ function lintHtmlDom(filename: string, content: string): LintDiagnostic[] {
   return diagnostics;
 }
 
-export function lintProjectFiles(project: SandboxProject): LintDiagnostic[] {
+export async function lintProjectFiles(project: SandboxProject): Promise<LintDiagnostic[]> {
   const diagnostics: LintDiagnostic[] = [];
   for (const file of project.files) {
     if (file.content.startsWith("data:")) continue;
-    if (file.lang === "js" && /\.[cm]?[jt]sx?$/i.test(file.name)) {
-      diagnostics.push(...lintScriptAst(file.name, file.content));
-    } else if (file.lang === "css" && /\.css$/i.test(file.name)) {
-      diagnostics.push(...lintCssAst(file.name, file.content));
+    if (file.lang === "css" && /\.css$/i.test(file.name)) {
+      diagnostics.push(...await lintCssAst(file.name, file.content));
     } else if (file.lang === "html" && /\.html?$/i.test(file.name)) {
       diagnostics.push(...lintHtmlDom(file.name, file.content));
     }

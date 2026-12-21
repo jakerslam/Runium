@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
-import { getGitHubPagesStatus, listGitHubRepositories, publishProjectToGitHubPages } from "./codeStudioPublish";
+import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
+  it("stores source, build, commit, and provider status in local publication history", () => {
+    const storage = new Map<string, string>();
+    const previous = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) } });
+    try {
+      recordProjectPublication({ projectId: "p1", projectName: "Site", owner: "alice", repo: "demo", branch: "gh-pages", commitSha: "commit1", deploymentId: "deploy1", sourceRevisionId: "source1", buildId: "build1", artifactHashes: [{ path: "index.html", sha256: "hash1", bytes: 24 }], submittedAt: 10, providerStatus: "built", providerCommit: "commit1", providerReportedUrl: "https://alice.github.io/demo/" });
+      expect(loadProjectPublicationHistory("p1")).toMatchObject([{ commitSha: "commit1", sourceRevisionId: "source1", buildId: "build1", providerStatus: "built", providerCommit: "commit1" }]);
+      expect(loadProjectPublicationHistory("other")).toEqual([]);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "localStorage", { configurable: true, value: previous });
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
+  });
   it("publishes nested HTML, binary assets and public static files in one tree", async () => {
     const project = makeProject("Site", "blank");
     project.files = [

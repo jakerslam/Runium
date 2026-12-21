@@ -20,11 +20,11 @@ describe("portable playground imports", () => {
     expect(project.files.find(f => f.name === "index.html")?.content).toContain('lang="fr"');
   });
   it("restores an exported build manifest without reusing project identities", async () => {
-    const original = { id: "old", name: "Example", files: [{ id: "file", name: "src/main.ts", lang: "js", content: "export const x = 1" }], packages: ["react@19.2.0"], entryFile: "src/main.ts", folders: ["src"], browserPackageLock: { react: { requested: "19.2.0", version: "19.2.0" } }, browserTypeFiles: { "node_modules/react/index.d.ts": "export {}" }, playground: { ...DEFAULT_PLAYGROUND_CONFIG, javascript: "typescript" } };
+    const original = { id: "old", name: "Example", files: [{ id: "file", name: "src/main.ts", lang: "js", content: "export const x = 1" }], packages: ["react@19.2.0"], entryFile: "src/main.ts", folders: ["src"], tailwind: true, tailwindMode: "build", browserPackageLock: { react: { requested: "19.2.0", version: "19.2.0" } }, browserTypeFiles: { "node_modules/react/index.d.ts": "export {}" }, playground: { ...DEFAULT_PLAYGROUND_CONFIG, javascript: "typescript" } };
     const project = await importPlayground(archive({ "playground.json": JSON.stringify(original), "dist/index.html": "built" }));
     expect(project.id).not.toBe(original.id);
     expect(project.files[0].id).not.toBe("file");
-    expect(project).toMatchObject({ name: original.name, entryFile: original.entryFile, folders: original.folders, packages: original.packages, browserPackageLock: original.browserPackageLock, browserTypeFiles: original.browserTypeFiles, playground: original.playground });
+    expect(project).toMatchObject({ name: original.name, entryFile: original.entryFile, folders: original.folders, tailwind: true, tailwindMode: "build", packages: original.packages, browserPackageLock: original.browserPackageLock, browserTypeFiles: original.browserTypeFiles, playground: original.playground });
   });
   it("preserves bounded Tailwind Play CDN configuration and rejects oversized values", async () => {
     const tailwindConfig = { theme: { extend: { colors: { brand: "#123456" } } } };

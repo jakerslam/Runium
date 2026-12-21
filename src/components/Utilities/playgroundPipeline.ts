@@ -64,6 +64,81 @@ export function tailwindRuntimeConfigScript(config: PlaygroundConfig): string {
   return `<script>tailwind.config = ${json};</script>`;
 }
 
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+/** Build mode intentionally accepts a small, declarative subset of Tailwind's v3 JSON theme shape. */
+export function tailwindBuildThemeCss(config: PlaygroundConfig): string {
+  const root = record(config.tailwindConfig) ?? {};
+  const invalid = (path: string): never => { throw new Error(`Build-time Tailwind supports only theme colors and screens; unsupported configuration at ${path}.`); };
+  for (const key of Object.keys(root)) if (key !== "theme" && key !== "content") invalid(key);
+  if (root.theme !== undefined && !record(root.theme)) invalid("theme");
+  const theme = record(root.theme) ?? {};
+  for (const key of Object.keys(theme)) if (!["colors", "screens", "extend"].includes(key)) invalid(`theme.${key}`);
+  for (const key of ["colors", "screens"] as const) if (theme[key] !== undefined && !record(theme[key])) invalid(`theme.${key}`);
+  if (theme.extend !== undefined && !record(theme.extend)) invalid("theme.extend");
+  const extend = record(theme.extend) ?? {};
+  for (const key of Object.keys(extend)) if (!["colors", "screens"].includes(key)) invalid(`theme.extend.${key}`);
+  for (const key of ["colors", "screens"] as const) if (extend[key] !== undefined && !record(extend[key])) invalid(`theme.extend.${key}`);
+
+  const declarations: string[] = [];
+  const colors = { ...(record(theme.colors) ?? {}), ...(record(extend.colors) ?? {}) };
+  const addColors = (entries: Record<string, unknown>, prefix: string[] = []) => {
+    for (const [key, value] of Object.entries(entries)) {
+      if (!/^[a-zA-Z0-9_-]+$/.test(key)) invalid(`theme.colors.${[...prefix, key].join(".")}`);
+      if (typeof value === "string") {
+        if (!value.trim() || value.length > 200 || /[{};<>\\]|\/\*/.test(value)) invalid(`theme.colors.${[...prefix, key].join(".")}`);
+        const token = key.toLowerCase() === "default" && prefix.length ? prefix.join("-") : [...prefix, key].join("-");
+        declarations.push(`--color-${token}: ${value.trim()};`);
+      } else {
+        const nested = record(value);
+        if (!nested) return invalid(`theme.colors.${[...prefix, key].join(".")}`);
+        addColors(nested, [...prefix, key]);
+      }
+    }
+  };
+  addColors(colors);
+
+  const screens = { ...(record(theme.screens) ?? {}), ...(record(extend.screens) ?? {}) };
+  for (const [name, value] of Object.entries(screens)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(name) || (typeof value !== "string" && typeof value !== "number")) invalid(`theme.screens.${name}`);
+    const length = String(value);
+    if (!/^(?:0|\d+(?:\.\d+)?(?:px|rem|em))$/.test(length)) invalid(`theme.screens.${name}`);
+    declarations.push(`--breakpoint-${name}: ${length};`);
+  }
+  return declarations.length ? `@theme {\n  ${declarations.join("\n  ")}\n}` : "";
+}
+
+export function tailwindBuildConfig(project: SandboxProject, config: PlaygroundConfig): PlaygroundConfig {
+  const configFiles = project.files.filter(file => file.name.split("/").at(-1)?.toLowerCase() === "tailwind.config.json" && !file.content.startsWith("data:"));
+  if (configFiles.length > 1) throw new Error("Build-time Tailwind found more than one tailwind.config.json file.");
+  let fileConfig: Record<string, unknown> = {};
+  const file = configFiles[0];
+  if (file) {
+    if (file.content.length > 20_000) throw new Error("tailwind.config.json must be 20 KB or smaller in build mode.");
+    let parsed: unknown;
+    try { parsed = JSON.parse(file.content); }
+    catch { throw new Error("tailwind.config.json is not valid JSON."); }
+    const value = record(parsed);
+    if (!value) throw new Error("tailwind.config.json must contain a JSON object.");
+    fileConfig = value;
+  }
+  const fileTheme = record(fileConfig.theme) ?? {};
+  const settings = record(config.tailwindConfig) ?? {};
+  const settingsTheme = record(settings.theme) ?? {};
+  const theme = {
+    ...fileTheme,
+    ...settingsTheme,
+    extend: { ...(record(fileTheme.extend) ?? {}), ...(record(settingsTheme.extend) ?? {}) },
+  };
+  return { ...config, tailwindConfig: { ...fileConfig, ...settings, theme } };
+}
+
+function tailwindFileExtension(filename: string): string {
+  return filename.split(".").at(-1)?.toLowerCase() ?? "html";
+}
+
 export function safeResourceUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -169,7 +244,7 @@ export async function preparePlaygroundProject(
       if (blocks.length) inlineBlocksByFile.set(file.id, blocks);
     }
   }
-  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !inlineBlocksByFile.size &&
+  if (!project.playground && !(project.tailwind && project.tailwindMode === "build") && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !inlineBlocksByFile.size &&
     !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
   const authoredSourceId = await studioProjectRevisionId(project);
   const preparationTrace: ProcessorTrace[] = [];
@@ -365,6 +440,47 @@ export async function preparePlaygroundProject(
         : file);
     }
     files = files.filter(file => !inlineStyleIds.has(file.id));
+  }
+
+  if (project.tailwind && project.tailwindMode === "build") {
+    if (config.css !== "css" || files.some(file => /\.(?:scss|sass|less|styl)$/i.test(file.name)) ||
+      [...inlineBlocksByFile.values()].flat().some(block => block.tag === "style" && block.language !== "css")) {
+      throw new Error("Tailwind CSS v4 build mode does not support Sass, Less, or Stylus stylesheets. Use plain CSS for the Tailwind build.");
+    }
+    const output = await execute("proc/tailwindcss", "project", "tailwind.input", JSON.stringify({
+      files: files.filter(file => !file.content.startsWith("data:")).map(file => ({ name: file.name, content: file.content })),
+      config: config.tailwindConfig ?? {},
+    }), { mode: "build", tailwindVersion: "4.3.5", configSubset: ["theme.colors", "theme.extend.colors", "theme.screens", "theme.extend.screens"] }, async () => {
+      const inputBytes = new TextEncoder().encode(files.filter(file => !file.content.startsWith("data:")).map(file => file.content).join("\n")).byteLength;
+      if (inputBytes > 2 * 1024 * 1024) throw new Error("Tailwind build input exceeds the 2 MiB browser compiler limit.");
+      const buildConfig = tailwindBuildConfig(project, config);
+      const themeCss = tailwindBuildThemeCss(buildConfig);
+      const { generateTailwindCSS, getTailwindClasses } = await import("tailwindcss-iso/browser");
+      const candidates = new Set<string>();
+      const sourceByExtension = new Map<string, string[]>();
+      for (const file of files) {
+        if (file.content.startsWith("data:") || file.name.split("/").at(-1)?.toLowerCase() === "tailwind.config.json") continue;
+        const extension = tailwindFileExtension(file.name);
+        sourceByExtension.set(extension, [...(sourceByExtension.get(extension) ?? []), file.content]);
+      }
+      for (const [extension, sources] of sourceByExtension) {
+        options.signal?.throwIfAborted();
+        const found = await getTailwindClasses({ content: sources.join("\n"), extension });
+        for (const candidate of found) candidates.add(typeof candidate === "string" ? candidate : candidate.candidate);
+      }
+      const authoredCss = files.filter(file => file.lang === "css" && !file.content.startsWith("data:"))
+        .map(file => file.content.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["']\s*;?/gi, "")).join("\n");
+      if (/@(?:config|plugin)\b/i.test(authoredCss)) throw new Error("Tailwind @config and @plugin directives load executable modules and are not supported in the browser build. Use JSON theme colors/screens or CSS @theme instead.");
+      if (/@import\s+["'](?!tailwindcss(?:\/[^"']*)?["'])/i.test(authoredCss)) throw new Error("Build-time Tailwind currently accepts only its built-in tailwindcss import; combine local CSS files in the project instead.");
+      const generated = await generateTailwindCSS({
+        candidates: [...candidates],
+        css: [themeCss, authoredCss].filter(Boolean).join("\n"),
+        importCSS: '@import "tailwindcss";',
+      });
+      if (new TextEncoder().encode(generated).byteLength > 4 * 1024 * 1024) throw new Error("Generated Tailwind CSS exceeds the 4 MiB browser compiler limit.");
+      return { path: "__runium_tailwind_generated__.css", content: generated };
+    });
+    files = [...files, { id: crypto.randomUUID(), name: output.path, lang: "css", content: output.content }];
   }
   return { ...project, files, entryFile: renamedEntry, preparationTrace, authoredSourceId };
 }

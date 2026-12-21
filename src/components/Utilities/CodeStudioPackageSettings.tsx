@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { detectProjectProcessors } from "../../compiler/processorDetection";
 import { getProcessor } from "../../compiler/processorRegistry";
-import { findUndeclaredImports, findUnsupportedNodeImports, searchNpmPackages, type NpmSearchResult } from "../../runtime/codeStudioNpmSearch";
+import { searchNpmPackages, type NpmSearchResult } from "../../runtime/codeStudioNpmSearch";
+import { analyzeStudioImports } from "./codeStudioTypecheckClient";
 
 export function CodeStudioPackageSettings({
   project,
@@ -17,10 +18,24 @@ export function CodeStudioPackageSettings({
   const [results, setResults] = useState<NpmSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [undeclared, setUndeclared] = useState<string[]>([]);
+  const [nodeWarnings, setNodeWarnings] = useState<{ file: string; module: string }[]>([]);
 
   const detected = useMemo(() => detectProjectProcessors(project), [project]);
-  const undeclared = useMemo(() => findUndeclaredImports(project), [project]);
-  const nodeWarnings = useMemo(() => findUnsupportedNodeImports(project), [project]);
+  useEffect(() => {
+    let cancelled = false;
+    const files = project.files.map(({ id, name, content }) => ({ id, name, content }));
+    if (!files.some(file => !file.content.startsWith("data:") && /\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name))) {
+      setUndeclared([]); setNodeWarnings([]);
+      return () => { cancelled = true; };
+    }
+    void analyzeStudioImports(files, project.packages).then(result => {
+      if (!cancelled) { setUndeclared(result.undeclared); setNodeWarnings(result.unsupportedNode); }
+    }).catch(() => {
+      if (!cancelled) { setUndeclared([]); setNodeWarnings([]); }
+    });
+    return () => { cancelled = true; };
+  }, [project.files, project.packages]);
 
   const addPackage = (spec: string) => {
     const name = spec.startsWith("@") ? spec.replace(/^(@[^/]+\/[^@]+)@.*$/, "$1") : spec.split("@")[0]!;

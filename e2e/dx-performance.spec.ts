@@ -5,6 +5,21 @@ test("preview, file switching, and a large source file have measured interaction
   await page.goto("/");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
+  const startupJavaScript = await page.evaluate(() => {
+    const assets = performance.getEntriesByType("resource")
+      .filter((entry) => entry.name.startsWith(location.origin) && /\.js(?:\?|$)/.test(entry.name))
+      .map((entry) => {
+        const resource = entry as PerformanceResourceTiming;
+        return { name: new URL(resource.name).pathname, encodedBytes: resource.encodedBodySize, decodedBytes: resource.decodedBodySize, transferredBytes: resource.transferSize };
+      });
+    return {
+      assetCount: assets.length,
+      encodedBytes: assets.reduce((total, asset) => total + asset.encodedBytes, 0),
+      decodedBytes: assets.reduce((total, asset) => total + asset.decodedBytes, 0),
+      transferredBytes: assets.reduce((total, asset) => total + asset.transferredBytes, 0),
+      assets,
+    };
+  });
   const editor = page.getByRole("textbox", { name: "Code editor index.html" });
   const previewLatencies: number[] = [];
 
@@ -32,7 +47,7 @@ test("preview, file switching, and a large source file have measured interaction
   const heapAfter = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);
   await page.screenshot({ path: "test-results/dx-perf-large-file.png", fullPage: true });
 
-  const metrics = { previewLatenciesMs: previewLatencies, fileSwitchMs, largeFileLines: 2_000, largeFileInputMs, heapBefore, heapAfter };
+  const metrics = { startupJavaScript, previewLatenciesMs: previewLatencies, fileSwitchMs, largeFileLines: 2_000, largeFileInputMs, heapBefore, heapAfter };
   console.info("[DX benchmark] " + JSON.stringify(metrics));
   test.info().annotations.push({ type: "metrics", description: JSON.stringify(metrics) });
   test.info().annotations.push({ type: "usability", description: "Measured four visible edit-run-preview cycles, one visible Explorer file switch, and a 2,000-line paste through CodeMirror. Heap readings use Chromium performance.memory when available and are informational only." });

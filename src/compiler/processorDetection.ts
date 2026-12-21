@@ -47,6 +47,7 @@ const RECOGNIZED_CONFIG_FILES = new Set([
   "babel.config.json",
   ".babelrc",
   "postcss.config.json",
+  "tailwind.config.json",
   ".browserslistrc",
 ]);
 
@@ -125,6 +126,8 @@ export function detectProjectProcessors(project: SandboxProject): ProjectDetecti
     files.push(detected);
     for (const id of detected.processorIds) active.add(id);
   }
+
+  if (project.tailwind && project.tailwindMode === "build") active.add("proc/tailwindcss");
 
   return { files, activeProcessors: [...active], configFiles };
 }

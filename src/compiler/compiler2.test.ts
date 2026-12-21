@@ -14,6 +14,7 @@ describe("Runium Compiler 2.0", () => {
     expect(findProcessorsByConfigFile("tsconfig.json").some(p => p.id === "proc/esbuild")).toBe(true);
     expect(findProcessorsByExtension("index.njk").some(p => p.id === "proc/nunjucks")).toBe(true);
     expect(findProcessorsByExtension("email.mjml").some(p => p.id === "proc/mjml")).toBe(true);
+    expect(findProcessorsByConfigFile("tailwind.config.json").some(p => p.id === "proc/tailwindcss")).toBe(true);
     expect(listProcessors("framework-compiler").map(p => p.id)).toEqual(["proc/vue", "proc/svelte"]);
   });
 
@@ -50,6 +51,20 @@ describe("Runium Compiler 2.0", () => {
     project.files[1]!.content = 'import "./a";';
     const cyclic = createBuildPlan(project);
     expect(cyclic.diagnostics.some(d => d.level === "error" && d.message.includes("Circular dependency"))).toBe(true);
+  });
+
+  it("places build-time Tailwind after each project source and detects its JSON config", () => {
+    const project = makeProject("Tailwind plan", "blank");
+    project.tailwind = true;
+    project.tailwindMode = "build";
+    project.files = [
+      { id: "html", name: "index.html", lang: "html", content: '<main class="p-4">Hi</main>' },
+      { id: "config", name: "tailwind.config.json", lang: "js", content: '{"theme":{}}' },
+    ];
+    const report = detectProjectProcessors(project);
+    expect(report.activeProcessors).toContain("proc/tailwindcss");
+    expect(report.configFiles).toContain("tailwind.config.json");
+    expect(createBuildPlan(project).nodes.every(node => node.processorIds.at(-1) === "proc/tailwindcss")).toBe(true);
   });
 
   it("compiles multifile Sass partials through the virtual filesystem without mutating sources", async () => {

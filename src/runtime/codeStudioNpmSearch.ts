@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
+import { scanStudioImports } from "./codeStudioImportScanner";
 
 export interface NpmSearchResult {
   name: string;
@@ -49,80 +49,12 @@ export async function searchNpmPackages(query: string, signal?: AbortSignal): Pr
   return results;
 }
 
-const NODE_BUILTINS = new Set([
-  "assert", "buffer", "child_process", "crypto", "events", "fs", "http", "https",
-  "os", "path", "process", "stream", "url", "util", "zlib",
-]);
-
-function normalizePackageName(specifier: string): string | null {
-  if (!specifier || specifier.startsWith(".") || specifier.startsWith("/") || /^(?:[a-z]+:|\/\/)/i.test(specifier)) {
-    return null;
-  }
-  const clean = specifier.startsWith("@")
-    ? specifier.split("/").slice(0, 2).join("/")
-    : specifier.split("/")[0]!;
-  if (clean.startsWith("node:") || NODE_BUILTINS.has(clean)) return null;
-  return /^[a-z0-9@._/-]+$/i.test(clean) ? clean : null;
+export async function findUndeclaredImports(project: SandboxProject): Promise<string[]> {
+  const ts = await import("typescript");
+  return scanStudioImports(ts, project.files, project.packages).undeclared;
 }
 
-function extractScriptContent(filename: string, content: string): string {
-  if (!/\.(?:vue|svelte)$/i.test(filename)) return content;
-  return [...content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(m => m[1]!).join("\n");
-}
-
-function extractModuleSpecifiers(filename: string, content: string): string[] {
-  const specs: string[] = [];
-  const scriptSource = extractScriptContent(filename, content);
-  const kind = filename.endsWith(".tsx")
-    ? ts.ScriptKind.TSX
-    : filename.endsWith(".jsx")
-      ? ts.ScriptKind.JSX
-      : filename.endsWith(".ts") || filename.endsWith(".mts") || filename.endsWith(".cts")
-        ? ts.ScriptKind.TS
-        : ts.ScriptKind.JS;
-  const sourceFile = ts.createSourceFile(filename, scriptSource, ts.ScriptTarget.Latest, false, kind);
-  const visit = (node: ts.Node) => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-      specs.push(node.moduleSpecifier.text);
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0]!)
-    ) {
-      specs.push(node.arguments[0]!.text);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return specs;
-}
-
-export function findUndeclaredImports(project: SandboxProject): string[] {
-  const declared = new Set(
-    project.packages.map(pkg => (pkg.startsWith("@") ? pkg.replace(/^(@[^/]+\/[^@]+)@.*$/, "$1") : pkg.split("@")[0]!)),
-  );
-  const missing = new Set<string>();
-  for (const file of project.files) {
-    if (file.content.startsWith("data:") || !/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name)) continue;
-    for (const spec of extractModuleSpecifiers(file.name, file.content)) {
-      const pkg = normalizePackageName(spec);
-      if (pkg && !declared.has(pkg)) missing.add(pkg);
-    }
-  }
-  return [...missing];
-}
-
-export function findUnsupportedNodeImports(project: SandboxProject): { file: string; module: string }[] {
-  const findings: { file: string; module: string }[] = [];
-  for (const file of project.files) {
-    if (file.content.startsWith("data:") || !/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.name)) continue;
-    for (const spec of extractModuleSpecifiers(file.name, file.content)) {
-      const bare = spec.startsWith("node:") ? spec.slice(5) : spec;
-      if (spec.startsWith("node:") || NODE_BUILTINS.has(bare)) {
-        findings.push({ file: file.name, module: spec });
-      }
-    }
-  }
-  return findings;
+export async function findUnsupportedNodeImports(project: SandboxProject): Promise<{ file: string; module: string }[]> {
+  const ts = await import("typescript");
+  return scanStudioImports(ts, project.files, project.packages).unsupportedNode;
 }

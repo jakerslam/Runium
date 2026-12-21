@@ -1,7 +1,9 @@
 import * as ts from "typescript";
 import { createCodeStudioTypeScriptService, type TypeScriptProjectFile, type StudioLanguageQuery } from "./codeStudioTypeScriptService";
+import { lintTypeScriptProject } from "../../compiler/typeScriptLint";
+import { scanStudioImports } from "../../runtime/codeStudioImportScanner";
 
-type Request = { id: number; action: "analyze" | "definition" | "intelligence"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl: string; fileName?: string; offset?: number; completionIndex?: number };
+type Request = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; packages?: string[] };
 let servicePromise: Promise<ReturnType<typeof createCodeStudioTypeScriptService>> | undefined;
 let initializedUrl = "";
 
@@ -20,6 +22,18 @@ async function getService(librariesUrl: string) {
 
 self.addEventListener("message", (event: MessageEvent<Request>) => {
   const request = event.data;
+  if (request.action === "lint") {
+    self.postMessage({ id: request.id, result: lintTypeScriptProject(ts, request.files) });
+    return;
+  }
+  if (request.action === "imports") {
+    self.postMessage({ id: request.id, result: scanStudioImports(ts, request.files, request.packages ?? []) });
+    return;
+  }
+  if (!request.librariesUrl) {
+    self.postMessage({ id: request.id, error: "TypeScript worker request requires a standard-library URL." });
+    return;
+  }
   void getService(request.librariesUrl).then((service) => {
     service.update(request.files);
     const result = request.action === "analyze"

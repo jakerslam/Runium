@@ -98,6 +98,9 @@ export function createBuildPlan(project: SandboxProject): BuildPlan {
   for (const file of textFiles) {
     const path = cleanPath(file.name);
     const detected = detectFileProcessors(file, project);
+    const processorIds = project.tailwind && project.tailwindMode === "build"
+      ? [...detected.processorIds, "proc/tailwindcss"]
+      : detected.processorIds;
     const { resolved, missing } = extractLocalDependencies(file, knownPaths);
     for (const ref of missing) {
       diagnostics.push({ level: "warning", file: file.name, message: `Unresolved local reference "${ref}".` });
@@ -117,7 +120,7 @@ export function createBuildPlan(project: SandboxProject): BuildPlan {
       fileId: file.id,
       filename: file.name,
       outputPath,
-      processorIds: detected.processorIds,
+      processorIds,
       dependencies: resolved,
       stage: 0,
     });

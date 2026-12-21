@@ -57,10 +57,43 @@ test("Tailwind CDN configuration is editable and validates JSON in workspace set
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.locator(".cs-playground-bar").getByRole("button", { name: /Settings/ }).click();
-  const config = page.getByRole("textbox", { name: "Tailwind Play CDN configuration" });
+  const config = page.getByRole("textbox", { name: "Tailwind configuration" });
   await config.fill("[");
   await expect(config).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator('[role="alert"]').filter({ hasText: "Invalid Tailwind configuration" })).toBeVisible();
   await config.fill('{"theme":{"extend":{"spacing":{"sidebar":"18rem"}}}}');
   await expect(config).toHaveAttribute("aria-invalid", "false");
+});
+
+test("Tailwind build mode is available in project options", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const mode = page.getByRole("combobox", { name: "Tailwind mode" });
+  await expect(mode).toHaveValue("runtime");
+  await mode.selectOption("build");
+  await expect(mode).toHaveValue("build");
+  await expect(page.getByRole("checkbox", { name: "Tailwind utilities" })).toBeVisible();
+});
+
+test("build-time Tailwind applies compiled CSS in the visible workspace preview", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("checkbox", { name: "Tailwind utilities" }).check();
+  await page.getByRole("combobox", { name: "Tailwind mode" }).selectOption("build");
+  await page.keyboard.press("Escape");
+
+  const editor = page.getByRole("textbox", { name: "Code editor index.html" });
+  await editor.fill('<main id="tailwind-target" class="w-[173px] bg-[#123456]">Compiled Tailwind</main>');
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  const target = preview.locator("#tailwind-target");
+  await expect(target).toContainText("Compiled Tailwind");
+  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("173px");
+  await expect.poll(() => target.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 52, 86)");
+
+  await editor.fill('<main id="tailwind-target" class="w-[211px] bg-[#123456]">Updated Tailwind</main>');
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(target).toContainText("Updated Tailwind");
+  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("211px");
 });

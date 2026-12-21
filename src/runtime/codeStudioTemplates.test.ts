@@ -6,6 +6,9 @@ import {
   duplicateCustomTemplate,
   instantiateProjectFromTemplate,
   updateCustomTemplate,
+  updateCustomTemplateProject,
+  importCustomTemplates,
+  serializeCustomTemplates,
 } from "./codeStudioTemplates";
 
 describe("custom project templates", () => {
@@ -17,6 +20,8 @@ describe("custom project templates", () => {
     };
     try {
       const source = makeProject("Starter", "blank");
+      source.tailwind = true;
+      source.tailwindMode = "build";
       source.packages = ["preact@10.25.4"];
       source.files.push(
         { id: "env", name: ".env.local", lang: "js", content: "TOKEN=private" },
@@ -26,6 +31,7 @@ describe("custom project templates", () => {
       );
       const tpl = createTemplateFromProject(source, "Preact Starter", "Minimal Preact template");
       expect(tpl.name).toBe("Preact Starter");
+      expect(tpl.project).toMatchObject({ tailwind: true, tailwindMode: "build" });
       expect(tpl.project.files.map(file => file.name)).toContain(".env.example");
       expect(tpl.project.files.map(file => file.name)).not.toContain(".env.local");
       expect(tpl.project.files.map(file => file.name)).not.toContain(".npmrc");
@@ -46,9 +52,21 @@ describe("custom project templates", () => {
 
       const duped = duplicateCustomTemplate(tpl.id);
       expect(duped).toHaveLength(2);
+      expect(duped[0]?.project.id).not.toBe(tpl.project.id);
+
+      const refreshed = makeProject("New source", "blank");
+      refreshed.files[0]!.content = "<h1>Updated template</h1>";
+      const replaced = updateCustomTemplateProject(tpl.id, refreshed);
+      expect(replaced.find(item => item.id === tpl.id)?.project.files[0]?.content).toBe("<h1>Updated template</h1>");
+
+      const exported = serializeCustomTemplates(replaced);
+      const imported = importCustomTemplates(exported);
+      expect(imported).toHaveLength(4);
+      expect(imported[0]?.id).not.toBe(replaced[0]?.id);
+      expect(imported.find(item => item.name === "Preact v2")?.project.files[0]?.content).toBe("<h1>Updated template</h1>");
 
       const remaining = deleteCustomTemplate(tpl.id);
-      expect(remaining).toHaveLength(1);
+      expect(remaining).toHaveLength(3);
     } finally {
       delete (globalThis as unknown as { localStorage?: unknown }).localStorage;
     }

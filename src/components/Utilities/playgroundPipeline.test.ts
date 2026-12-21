@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeProject, buildSandboxedSrcDoc } from "./codePlaygroundHelpers";
-import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, safeResourceUrl } from "./playgroundPipeline";
+import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, safeResourceUrl, tailwindBuildConfig, tailwindBuildThemeCss } from "./playgroundPipeline";
 import { inlinePortableAssets, portablePlaygroundHtml } from "./playgroundExport";
 
 describe("Playground pipeline", () => {
@@ -54,6 +54,25 @@ describe("Playground pipeline", () => {
     project.playground.css = "less";
     project.files.find(f => f.lang === "css")!.content = "@color: #abcdef; .box { color: @color; }";
     expect((await preparePlaygroundProject(project)).files.find(f => f.lang === "css")?.content).toContain("color: #abcdef");
+  });
+
+  it("validates the documented build-time theme subset", () => {
+    expect(tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { theme: { extend: { colors: { brand: "#123456" } } } } }))
+      .toContain("--color-brand: #123456");
+    expect(() => tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { plugins: ["arbitrary-code"] } }))
+      .toThrow("unsupported configuration at plugins");
+    expect(() => tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { theme: { extend: { colors: { bad: "red;body{display:none}" } } } } }))
+      .toThrow("theme.colors.bad");
+  });
+
+  it("discovers and validates declarative tailwind.config.json", () => {
+    const project = makeProject("Build config", "blank");
+    project.files.push({ id: "twconfig", name: "tailwind.config.json", lang: "js", content: '{"theme":{"extend":{"colors":{"brand":"#123456"},"screens":{"wide":"900px"}}}}' });
+    const config = tailwindBuildConfig(project, DEFAULT_PLAYGROUND_CONFIG);
+    expect(tailwindBuildThemeCss(config)).toContain("--color-brand: #123456");
+    expect(tailwindBuildThemeCss(config)).toContain("--breakpoint-wide: 900px");
+    project.files.find(file => file.name === "tailwind.config.json")!.content = "not json";
+    expect(() => tailwindBuildConfig(project, DEFAULT_PLAYGROUND_CONFIG)).toThrow("tailwind.config.json is not valid JSON");
   });
 
   it("renders Markdown and transforms TypeScript only in the preview copy", async () => {
