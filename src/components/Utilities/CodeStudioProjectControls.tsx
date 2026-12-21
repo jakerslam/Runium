@@ -24,7 +24,7 @@ interface Props {
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
   setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
   openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
-  openWorkbenchPanel: (type: string) => void; activeProject: SandboxProject;
+  openWorkbenchPanel: (type: string, projectId?: string) => void; activeProject: SandboxProject;
   projects: SandboxProject[]; setProjects: Setter<SandboxProject[]>; setActiveProjectId: Setter<string>; setActiveFileId: Setter<string>;
   setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
@@ -215,6 +215,9 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
           <button type="button" onClick={async () => { const name = (await studioPrompt("New project name:", `Project ${projects.length + 1}`))?.trim(); if (!name) return; const proj = makeProject(name, "blank"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-btn" title="New Project" aria-label="New Project">
             <Plus size={15} /> New project
+          </button>
+          <button type="button" onClick={() => { const name = window.prompt("New Python project name:", `Python project ${projects.length + 1}`); if (!name?.trim()) return; const proj = makeProject(name.trim(), "python"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); openWorkbenchPanel("python", proj.id); }} className="cp-btn" title="New Python project" aria-label="New Python project">
+            <Plus size={15} /> New Python project
           </button>
           {!playgroundMode && <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Source ZIP</button>}
           <button type="button" className="cp-btn" onClick={() => {

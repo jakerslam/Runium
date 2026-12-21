@@ -152,12 +152,16 @@ const WORKER_TEMPLATE = String.raw`(() => {
       catch (error) { send({ type: "file-result", fileName: name, error: String(error).slice(0, 500) }); }
     }
   };
-  const runPython = async (requestId, code) => {
+  const runPython = async (requestId, code, stdinLines) => {
     if (activeRequestId) { send({ type: "result", requestId, output: [{ output_type: "error", ename: "KernelBusyError", evalue: "Wait for the active cell to finish.", traceback: [] }] }); return; }
     activeRequestId = requestId;
     status(pyodide ? "busy" : "starting", pyodide ? "Running Python in a dedicated worker" : "Downloading the Python runtime for the first run", requestId);
     try {
       const runtime = await loadPyodideRuntime();
+      if (stdinLines !== undefined) {
+        const queuedInput = stdinLines.slice();
+        runtime.setStdin({ stdin: () => queuedInput.length ? queuedInput.shift() : undefined, isatty: false });
+      }
       if (currentFiles.length) await writeFiles(currentFiles);
       await runtime.runPythonAsync("import os as __lycium_os; __lycium_os.environ.setdefault('MPLBACKEND', 'Agg')");
       status("loading-packages", "Loading packages used by this cell", requestId);
@@ -208,9 +212,10 @@ const WORKER_TEMPLATE = String.raw`(() => {
       writeFiles(currentFiles).then(() => send({ type: "file-result", fileName: "__project_files_ready__", requestId: message.requestId })).catch(error => send({ type: "file-result", fileName: "__project_files_ready__", error: String(error).slice(0, 1000), requestId: message.requestId }));
       return;
     }
-    if (message.type === "run" && typeof message.requestId === "string" && typeof message.code === "string" && message.code.length <= 500000) {
+    if (message.type === "run" && typeof message.requestId === "string" && typeof message.code === "string" && message.code.length <= 500000 &&
+        (message.stdin === undefined || (Array.isArray(message.stdin) && message.stdin.length <= 1000 && message.stdin.every(line => typeof line === "string" && line.length <= 10000) && message.stdin.reduce((total, line) => total + line.length, 0) <= 100000))) {
       if (message.language === "javascript") void runJavaScript(message.requestId, message.code);
-      else void runPython(message.requestId, message.code);
+      else void runPython(message.requestId, message.code, message.stdin);
       return;
     }
     if (message.type === "package" && typeof message.packageName === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(message.packageName)) {
