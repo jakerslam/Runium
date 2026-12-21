@@ -37,6 +37,21 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await page.screenshot({ path: "test-results/simple-workbench-390.png" });
 });
 
+test("project library deep route survives navigation and reload on static hosting", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
+
+  await page.screenshot({ path: "test-results/projects-route-after.png", fullPage: true });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
+  await page.getByRole("link", { name: "Workspace", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+});
+
 test("workspace backup can be restored as a separate project", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();

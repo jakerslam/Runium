@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/projects", "destination": "/index.html" },
+    { "source": "/embed/code-studio", "destination": "/index.html" }
+  ]
+}
