@@ -9,7 +9,7 @@ test("detached preview follows browser edits and keeps a manual refresh control"
   const previewTools = page.locator('details.cs-panel-overflow > summary[aria-label="Preview tools and settings"]');
   await expect(previewTools).toBeVisible();
   await previewTools.click();
-  const popupPromise = page.waitForEvent("popup");
+  const popupPromise = page.context().waitForEvent("page");
   await page.getByRole("group", { name: "Preview tools and settings" }).getByRole("button", { name: "Open in new tab" }).click();
   const popup = await popupPromise;
   const preview = popup.frameLocator("iframe[title$='preview']");
