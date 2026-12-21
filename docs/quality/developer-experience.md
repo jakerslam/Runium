@@ -5,15 +5,15 @@ Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the obser
 | Category | Simple Dev | Advanced Dev | Evidence / next measurement |
 |---|---:|---:|---|
 | Editor | 5 | 5 | CodeMirror edits worked in landing, JavaScript, and React tasks; keybinding/latency audit remains. |
-| Workspace | 5 | 5 | Advanced file tree and tabs supported adding files and returning after reload; full layout/scroll audit remains. |
+| Workspace | 5 | 6 | Advanced file tree and tabs supported adding files and returning after reload; cycle 1 confirmed that closing all tabs now clears the editor instead of showing an unselected file. Full layout/scroll audit remains. |
 | Discoverability | 5 | 4 | Templates are in a selector inside Project Options; naming was missing and is fixed in campaign branch. |
 | Efficiency | 5 | 5 | Landing: 8 UI actions to create, template, edit, run and save; timed samples need a stable browser benchmark. |
-| Continuity | 5 | 5 | React project reloaded with source and preview restored; cursor/scroll restoration not assessed. |
+| Continuity | 5 | 5 | React project reloaded with source and preview restored; closing an active tab now transfers focus to the selected neighbor. Cursor/scroll restoration not assessed. |
 | Feedback | 5 | 5 | JavaScript runtime error was surfaced, then preview recovered after repair and reopen. |
 | Visual quality | 6 | 6 | Dark editor / light preview is coherent; compare narrow and desktop screenshots. |
-| Accessibility | 4 | 4 | Some controls expose names; verify keyboard-only flow and focus return. |
-| Reliability | 5 | 5 | Existing tests cover parts of preview and project operations; test recovery over longer sessions. |
-| Overall experience | 5 | 5 | Initial estimate; update after full sessions. |
+| Accessibility | 4 | 6 | Keyboard tab navigation now uses Left/Right, Home/End and roving focus; close returns focus predictably. Screen-reader announcements remain unverified. |
+| Reliability | 5 | 6 | Full local suite passes (276 unit, 52 browser, 1 credential-gated skip); tab close and key navigation have dedicated UI regressions. |
+| Overall experience | 5 | 6 | Modest improvement from clearer editor state and fewer focus recovery steps; file cursor/scroll persistence and deeper preview/performance audits remain. |
 
 ## Campaign queue
 
