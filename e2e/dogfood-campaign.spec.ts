@@ -6,6 +6,15 @@ async function checkpoint(page: Page, name: string, interactions: { count: numbe
   return { name, interactions: interactions.count, elapsedMs: Math.round(performance.now() - interactions.started) };
 }
 
+async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs = 100) {
+  await locator.waitFor({ state: "visible", timeout: 5_000 });
+  for (let pressed = 0; pressed < maxTabs; pressed++) {
+    if (await locator.evaluate(element => element === document.activeElement)) return pressed;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Keyboard tab order did not reach the requested control");
+}
+
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -31,7 +40,8 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
   await checkpoint(page, "landing-formatted", metrics);
 
-  await html.fill(`<header><a class="brand" href="#home">Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
+
+  await html.fill(`<header><a class="brand" href="#home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#176b58"/><path d="M20 8v24M8 20h24" stroke="#f6f4ee" stroke-width="2"/></svg> Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
 <main id="home"><section class="hero"><p class="eyebrow">A journal for curious people</p><h1>Ideas worth exploring.</h1><p>Small observations can lead to meaningful change. Find a story, follow your curiosity, and bring one good idea into your week.</p><a class="button" href="#stories">Explore the journal</a></section>
 <section id="stories" class="section"><p class="eyebrow">From the journal</p><h2>Start with a question.</h2><div class="cards"><article><h3>Notice more</h3><p>Make space for details that usually pass by.</p></article><article><h3>Make a small thing</h3><p>Try a tiny experiment and learn from the result.</p></article><article><h3>Share the spark</h3><p>Invite someone else to add their perspective.</p></article></div></section>
 <section id="principles" class="section principles"><h2>Make room for wonder.</h2><p>Field Notes is a quiet corner for people who like to learn by making, observing, and sharing.</p></section>
@@ -77,6 +87,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 else connectSignup();`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
+  await expect(preview.locator("header svg")).toBeVisible();
   await expect(preview.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")).toHaveCount(3);
   await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible();
   await checkpoint(page, "landing-site-desktop", metrics);
@@ -329,6 +340,47 @@ test("editor tabs support arrow-key navigation", async ({ page }) => {
   await expect(htmlTab).toBeFocused();
   await page.keyboard.press("End");
   await expect(appTab).toBeFocused();
+});
+
+test("keyboard-only developer can edit, save, run, and leave the editor", async ({ page }) => {
+  const started = Date.now();
+  let keyPresses = 0;
+  await page.goto("/");
+  const project = page.getByRole("button", { name: "Project Options" });
+  keyPresses += await tabTo(page, project);
+  await page.keyboard.press("Enter"); keyPresses++;
+  await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
+  const template = page.getByRole("combobox", { name: "Load project template" });
+  keyPresses += await tabTo(page, template);
+  await expect(template).toBeFocused();
+  // Native select typeahead selects the first matching starter and fires its change event.
+  await page.keyboard.press("r"); keyPresses++;
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
+  await expect(project).toBeFocused();
+  await page.screenshot({ path: "test-results/dx-keyboard-template-selected.png", fullPage: true });
+
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  keyPresses += await tabTo(page, advanced);
+  await page.keyboard.press("Enter"); keyPresses++;
+  await page.keyboard.press("ControlOrMeta+p"); keyPresses++;
+  const quickOpen = page.getByRole("listbox", { name: "Project files" });
+  await expect(quickOpen).toBeVisible();
+  await page.keyboard.type("script.js"); keyPresses += 9;
+  await page.keyboard.press("Enter"); keyPresses++;
+
+  const editor = page.getByRole("textbox", { name: "Code editor script.js" });
+  keyPresses += await tabTo(page, editor);
+  await page.keyboard.press("ControlOrMeta+End"); keyPresses++;
+  await page.keyboard.type("\n// keyboard-only dogfood marker"); keyPresses += 31;
+  await page.keyboard.press("ControlOrMeta+s"); keyPresses++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Enter"); keyPresses++;
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
+
+  await expect(editor).toContainText("keyboard-only dogfood marker");
+  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, loads the responsive landing template with native select typeahead, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ keyPresses, elapsedMs: Date.now() - started }) });
 });
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {

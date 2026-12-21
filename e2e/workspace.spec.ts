@@ -15,6 +15,7 @@ test("advanced default workbench groups diagnostics and retains preview", async 
   await expect(diagnosticTabs.getByText("Build Output", { exact: true })).toBeVisible();
   const preview = await page.getByTitle("Runium Preview").boundingBox();
   expect(preview?.height ?? 0).toBeGreaterThan(560);
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "test-results/advanced-workbench-1440.png" });
 });
 
@@ -31,6 +32,7 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(project).toBeFocused();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "test-results/simple-workbench-390.png" });
 });
 

@@ -6,6 +6,7 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   const header = page.locator(".rn-project-header");
   const mode = header.getByRole("button", { name: "Simple Dev", exact: true });
   await expect(mode).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const switcher = page.getByRole("navigation", { name: "Workspace panes" });
@@ -25,6 +26,7 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   await expect(page.getByRole("tab").filter({ hasText: "Editor" })).toBeVisible();
   await expect(page.getByRole("tab").filter({ hasText: "Preview" })).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/dx-advanced-desktop-1280.png", fullPage: true });
 });
