@@ -162,6 +162,7 @@ export function CodeStudioWorkspace() {
   const [snapshotDescription, setSnapshotDescription] = useState("");
   const [historyRetention, setHistoryRetention] = useState(getProjectSnapshotRetention);
   const [previewingSnapshotId, setPreviewingSnapshotId] = useState<string | null>(null);
+  const [savingSnapshot, setSavingSnapshot] = useState(false);
   const [compareSnapshotId, setCompareSnapshotId] = useState<string | null>(null);
   const [inspectSnapshotId, setInspectSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
@@ -1047,9 +1048,15 @@ export function CodeStudioWorkspace() {
   };
 
   const saveSnapshot = async (name?: string, description?: string) => {
-    await saveProjectSnapshot(activeProject, true, { label: name, description, kind: "manual", always: Boolean(name?.trim() || description?.trim()) });
-    setSnapshots(await loadProjectSnapshots(activeProject.id));
-    setSnapshotName(""); setSnapshotDescription("");
+    if (savingSnapshot) return;
+    setSavingSnapshot(true);
+    try {
+      await saveProjectSnapshot(activeProject, true, { label: name, description, kind: "manual", always: Boolean(name?.trim() || description?.trim()) });
+      setSnapshots(await loadProjectSnapshots(activeProject.id));
+      setSnapshotName(""); setSnapshotDescription("");
+    } finally {
+      setSavingSnapshot(false);
+    }
   };
 
   const editSnapshotDetails = async (snapshot: SandboxSnapshot, label: string, description: string) => {
@@ -1810,9 +1817,9 @@ export function CodeStudioWorkspace() {
       {addingPkg ? <form onSubmit={(event) => { event.preventDefault(); commitNewPkg(); }}><input autoFocus value={newPkgName} onChange={(event) => setNewPkgName(event.target.value)} onBlur={commitNewPkg} placeholder="package-name" aria-label="New package name" /></form> : <button type="button" onClick={() => { setAddingPkg(true); setNewPkgName(""); }}>+ Add package</button>}
     </section>;
 
-    if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" onClick={() => { void saveSnapshot(snapshotName, snapshotDescription).catch(() => setSaveState("error")); }}>Save snapshot</button></header>
-      <label>Name <input aria-label="New snapshot name" value={snapshotName} onChange={event => setSnapshotName(event.target.value)} maxLength={100} placeholder="Optional name" /></label>
-      <label>Description <textarea aria-label="New snapshot description" value={snapshotDescription} onChange={event => setSnapshotDescription(event.target.value)} maxLength={500} placeholder="What changed?" /></label>
+    if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" disabled={savingSnapshot} onClick={() => { void saveSnapshot(snapshotName, snapshotDescription).catch(() => setSaveState("error")); }}>Save snapshot</button></header>
+      <label>Name <input aria-label="New snapshot name" value={snapshotName} onChange={event => setSnapshotName(event.target.value)} maxLength={100} placeholder="Optional name" disabled={savingSnapshot} /></label>
+      <label>Description <textarea aria-label="New snapshot description" value={snapshotDescription} onChange={event => setSnapshotDescription(event.target.value)} maxLength={500} placeholder="What changed?" disabled={savingSnapshot} /></label>
       <label>History retention <select aria-label="Project history retention" value={historyRetention} onChange={event => {
         const retention = Number(event.target.value);
         try { setProjectSnapshotRetention(retention); setHistoryRetention(retention); void trimProjectSnapshotHistory(activeProject.id).then(setSnapshots).catch(() => setSaveState("error")); }

@@ -7,13 +7,19 @@ test("forking a history revision creates a separately selectable project", async
 
   const history = page.locator("section[aria-label='Project History']");
   await history.getByRole("combobox", { name: "Project history retention" }).selectOption("10");
+  const saveSnapshot = history.getByRole("button", { name: "Save snapshot" });
   for (let index = 0; index < 11; index += 1) {
+    await expect(saveSnapshot).toBeEnabled();
     await history.getByRole("textbox", { name: "New snapshot name" }).fill(`Retention check ${index}`);
-    await history.getByRole("button", { name: "Save snapshot" }).click();
+    await saveSnapshot.click();
+    await expect(saveSnapshot).toBeEnabled();
+    await expect(history.getByText(`Retention check ${index}`, { exact: true }).first()).toBeVisible();
   }
   await expect(history.locator("article")).toHaveCount(10);
   await history.getByRole("textbox", { name: "New snapshot name" }).fill("Independent fork point");
-  await history.getByRole("button", { name: "Save snapshot" }).click();
+  await saveSnapshot.click();
+  await expect(saveSnapshot).toBeEnabled();
+  await expect(history.getByText("Independent fork point", { exact: true }).first()).toBeVisible();
   await expect(history.locator("article")).toHaveCount(10);
   const revision = history.locator("article").filter({ hasText: "Independent fork point" }).first();
   await expect(revision).toBeVisible();

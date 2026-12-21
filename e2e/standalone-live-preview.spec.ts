@@ -2,8 +2,10 @@ import { test, expect } from "@playwright/test";
 
 test("detached preview follows browser edits and keeps a manual refresh control", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Preview tools and settings" }).click();
+  const popupPromise = page.waitForEvent("popup");
   await page.getByRole("group", { name: "Preview tools and settings" }).getByRole("button", { name: "Open in new tab" }).click();
-  const popup = await page.waitForEvent("popup");
+  const popup = await popupPromise;
   const preview = popup.frameLocator("iframe[title$='preview']");
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
 
