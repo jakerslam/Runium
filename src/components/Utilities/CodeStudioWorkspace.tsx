@@ -446,7 +446,8 @@ export function CodeStudioWorkspace() {
           const lastId = localStorage.getItem("lycium.code-studio.active-project.v1");
           const restored = saved.find(project => project.id === lastId) ?? saved[0];
           setActiveProjectId(restored.id);
-          setActiveFileId(restored.files[0]?.id ?? "html");
+          const rememberedFileId = localStorage.getItem(`lycium.code-studio.active-file.v1:${restored.id}`);
+          setActiveFileId(restored.files.find(file => file.id === rememberedFileId)?.id ?? restored.files[0]?.id ?? "html");
           setRunProject(restored);
         }
       } catch {
@@ -834,13 +835,17 @@ export function CodeStudioWorkspace() {
     if (activeEditorInstanceRef.current === instanceId) activeEditorInstanceRef.current = editorInstancesRef.current.values().next().value ?? null;
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
+  const selectFile = (fileId: string) => {
+    setActiveFileId(fileId);
+    try { localStorage.setItem(`lycium.code-studio.active-file.v1:${activeProjectId}`, fileId); } catch { /* optional workspace preference */ }
+  };
   const selectEditorFile = useCallback((instanceId: string, fileId: string) => {
     activeEditorInstanceRef.current = instanceId;
-    setActiveFileId(fileId);
-  }, []);
+    selectFile(fileId);
+  }, [activeProjectId]);
 
   const openFile = (id: string) => {
-    setActiveFileId(id);
+    selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
     if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
   };
@@ -1013,7 +1018,7 @@ export function CodeStudioWorkspace() {
       const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
       const next = writeProjectText(prepared, name, "");
       updateProject(() => next);
-      setActiveFileId(next.files.find(file => file.name === name)!.id);
+      openFile(next.files.find(file => file.name === name)!.id);
       setCreatingFile(false);
       setNewFileName("");
     } catch (error) { window.alert(error instanceof Error ? error.message : "Invalid file path."); }
@@ -1831,7 +1836,7 @@ export function CodeStudioWorkspace() {
 
       {playgroundMode ? <CodeStudioPlayground openGit={() => { setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
-        activeFileId={activeFileId} onSelectFile={id => setActiveFileId(id)}
+        activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
           try {
             let next = activeProject;

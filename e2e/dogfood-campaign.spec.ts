@@ -48,3 +48,88 @@ test("dogfood landing template through creation, edit, preview, save, and export
   test.info().annotations.push({ type: "usability", description: "Template selection takes Project Options then the template selector (2 clicks); formatted HTML/CSS expose structure across lines. Preview text remained unchanged after a comment-only edit." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
 });
+
+test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
+  const metrics = { count: 0, started: performance.now() };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  const javascript = page.getByRole("textbox", { name: "Code editor script.js" });
+
+  await expect(preview.getByRole("button", { name: "+" })).toBeVisible();
+  await preview.getByRole("button", { name: "+" }).click(); metrics.count++;
+  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  await checkpoint(page, "javascript-before-error", metrics);
+
+  await javascript.fill("throw new Error('dogfood recovery marker');"); metrics.count++;
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
+  const errors = page.getByRole("list", { name: "Problem list" });
+  await expect(errors).toContainText("dogfood recovery marker");
+  await checkpoint(page, "javascript-error-visible", metrics);
+
+  await page.getByRole("button", { name: "script.js", exact: true }).click(); metrics.count++;
+  await javascript.fill("document.body.innerHTML = '<main><h1>Recovered preview</h1></main>';"); metrics.count++;
+  await expect(javascript).toContainText("Recovered preview");
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await expect(preview.getByRole("heading", { name: "Recovered preview" })).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(javascript).toContainText("Recovered preview");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toContainText("Recovered preview");
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Recovered preview" })).toBeVisible();
+  await checkpoint(page, "javascript-recovered-reopened", metrics);
+
+  test.info().annotations.push({ type: "usability", description: "The visible editor, explicit Run action, Debug Console, Save, and reload completed the JavaScript error/recovery workflow without project setup or data-reset steps." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
+});
+
+test("dogfood returning developer reopens and edits a multifile React project", async ({ page }) => {
+  const metrics = { count: 0, started: performance.now() };
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
+  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); metrics.count++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
+
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(page.getByRole("tree", { name: "Project files" })).toContainText("App.tsx");
+  await expect(page.getByRole("tree", { name: "Project files" })).toContainText("index.html");
+  await expect(preview.locator("body")).toContainText("Count:");
+  await checkpoint(page, "react-multifile-before-edit", metrics);
+
+  await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
+  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  const newFile = page.getByPlaceholder("src/utils.js");
+  await newFile.fill("catalog.ts");
+  await newFile.press("Enter"); metrics.count++;
+  const catalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
+  await expect(catalog).toBeVisible();
+  await catalog.fill('export const books = ["Signals", "Systems", "Software"];'); metrics.count++;
+  await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
+  const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
+  await app.fill(`import { createRoot } from "react-dom/client";
+import { books } from "./catalog";
+function App() {
+  return <main><h1>Course shelf</h1><ul>{books.map(book => <li key={book}>{book}</li>)}</ul></main>;
+}
+createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(preview.getByText("Software", { exact: true })).toBeVisible();
+  await checkpoint(page, "react-multifile-before-reopen", metrics);
+
+  await page.getByRole("button", { name: "catalog.ts", exact: true }).click(); metrics.count++;
+  await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.reload();
+  const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
+  await expect(reopenedCatalog).toContainText('"Software"');
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Software", { exact: true })).toBeVisible();
+  await checkpoint(page, "react-multifile-reopened", metrics);
+
+  test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, import resolution, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
+});
