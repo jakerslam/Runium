@@ -59,3 +59,28 @@ Scores summarize tested workflow experience, not code completeness. Each dimensi
 | Simple Dev landing page | 7 | 7 | 7 | 7 | 7 | 6 | 7 | Medium; representative create/edit/run/save/export workflow replayed |
 | Advanced Dev returning developer | 6 | 6 | 6 | 6 | 6 | 7 | 6 | Medium; existing browser suite and reviewer narrow-screen findings |
 | Vibe Code | 7 | 6 | 7 | 7 | 7 | 7 | 7 | Medium; mock-stream path replayed, live provider unavailable |
+
+## Product identity and cross-view replay — 2026-12-21
+
+| Surface / action | Expected behavior | Observed behavior | Visual evidence | Reference | Severity | Resolution / regression |
+| --- | --- | --- | --- | --- | --- | --- |
+| Simple Dev at 390px | Name the quick playground while leaving source and live preview usable | The compact teal identity row keeps the view name and Edit ↔ preview cue visible; HTML source and the full Counter preview remain visible without document overflow | `docs/design/evidence/product-identity-simple-390.png` | CodePen editor view and live preview | Low | Fixed; screenshot and preview heading/overflow assertion in `e2e/product-identity.spec.ts` |
+| Advanced Dev identity and navigation | Make the professional workbench distinct and expose common keyboard navigation paths | Blue identity row names the workbench and offers Open file and Command palette. Both actions open their existing dialogs; Escape closes and returns focus to the invoking action. At 390px the icons stay named and in bounds | `docs/design/evidence/product-identity-advanced-1440.png`, `product-identity-advanced-390.png` | VS Code user interface and Quick Open | Medium | Fixed; dialog, focus return, and mobile overflow replay in `e2e/product-identity.spec.ts` |
+| Vibe Code identity | Keep conversational development and review states distinct from IDE navigation | Violet identity row labels AI pairing and review-before-applying; prompt, Chat/Preview/Source/Changes, and preview remain the primary flow at desktop and mobile sizes | `docs/design/evidence/product-identity-vibe-1440.png`, `product-identity-vibe-390.png` | Cursor, Lovable and Bolt conversational development patterns | Low | Fixed; view identity, prompt visibility, preview, and mobile overflow replay in `e2e/product-identity.spec.ts` |
+| Vibe Code identity height and composer at 390×540 | Keep the mobile identity cue without pushing the composer outside the conversation panel | The initial 34px row left the composer 6px below the chat at a 540px viewport. A Vibe-only 28px mobile row with a 22px icon keeps the composer inside the panel | `docs/design/evidence/vibe-code-mobile-keyboard-390.png`, `product-identity-vibe-390.png` | Compact mobile prompt and workspace headers | Medium | Fixed; `e2e/dogfood-campaign.spec.ts` checks composer bounds at 390×540 |
+| Shared project continuity | Preserve an edit and runtime while moving from playground to workbench to AI workspace | Playwright edited the project in Simple Dev, saw the edited source/runtime in Advanced Dev, then opened the same source and preview through Vibe Code; the selected project ID stayed stable | `docs/design/evidence/product-identity-cross-view-source-390.png`, `product-identity-cross-view-preview-390.png` | Shared workspace and project models | High | Regression added to `e2e/product-identity.spec.ts`; live provider generation remains separately unverified |
+
+### Product identity assessment
+
+Scores below rate category fit, not feature completeness. They use the 1440×900 and 390×844 rendered layouts, primary interaction replays, shared-project regression, and the documented boundaries above. They are not controlled competitor tests.
+
+| Dimension | Score | Evidence and limitation |
+| --- | ---: | --- |
+| Simple Dev — CodePen workflow quality | 8/10 | Three source languages and preview are immediate; mobile screenshot retains the complete Counter app. Touch resizing and task-time comparison were not measured |
+| Advanced Dev — VS Code interaction quality | 8/10 | Shared sidebar, editor groups, diagnostics, terminal, Quick Open and Command Palette are present. Nested split/dock and exhaustive popup-state coverage remain incomplete |
+| Vibe Code — conversational workflow quality | 8/10 | Prompt, context, preview, Source and Changes are distinct. Mock-stream flows are covered; live provider calls were not tested without server credentials |
+| View identity and differentiation | 9/10 | The three views now name separate jobs, use restrained category accents, and expose one view-specific Advanced shortcut pair; screenshots and switch regression support the rating |
+| Shared design consistency | 8/10 | Common project chrome and interaction semantics persist with shared typography, buttons and focus treatment; view-specific layouts intentionally differ |
+| Cross-view continuity | 9/10 | One source edit and live preview were verified through all three views without changing project identity |
+| Control placement | 8/10 | Primary workflow controls remain prominent and Advanced navigation is discoverable; exhaustive state-by-state control inspection is still outstanding |
+| Visual professionalism | 8/10 | Desktop and narrow screenshots show clear hierarchy and no page overflow; the scores do not claim full touch or assistive-technology certification |

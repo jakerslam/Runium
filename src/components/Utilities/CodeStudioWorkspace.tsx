@@ -10,7 +10,7 @@ import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lazy, Suspense } from "react";
-import { Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
+import { Code2, Command, Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, PanelLeft, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Sparkles, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -196,6 +196,7 @@ export function CodeStudioWorkspace() {
   const [quickOpenQuery, setQuickOpenQuery] = useState("");
   const [quickOpenMode, setQuickOpenMode] = useState<"files" | "commands">("files");
   const [quickOpenIndex, setQuickOpenIndex] = useState(0);
+  const quickOpenReturnFocusRef = useRef<HTMLElement | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [replaceQuery, setReplaceQuery] = useState("");
@@ -760,6 +761,7 @@ export function CodeStudioWorkspace() {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "p") {
         event.preventDefault();
+        quickOpenReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setQuickOpen(true);
         setQuickOpenQuery("");
         setQuickOpenMode(event.shiftKey ? "commands" : "files");
@@ -2210,7 +2212,7 @@ export function CodeStudioWorkspace() {
   if (!projectsLoaded) return <div role="status" className="cp-loading">Loading local projects…</div>;
 
   return (
-    <div className="cp-ide">
+    <div className="cp-ide" data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} stopped={previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
@@ -2244,10 +2246,10 @@ export function CodeStudioWorkspace() {
         <section><header><strong>{readOnlySharePreview.name} · Read-only preview</strong><button type="button" className="cp-btn" onClick={() => setReadOnlySharePreview(null)}>Close</button></header><iframe title={`${readOnlySharePreview.name} read-only preview`} sandbox="allow-scripts" srcDoc={readOnlySharePreview.srcDoc} /></section>
       </div>}
 
-      {quickOpen && <div className="cp-quick-open-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickOpen(false); }}>
+      {quickOpen && <div className="cp-quick-open-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setQuickOpen(false); requestAnimationFrame(() => quickOpenReturnFocusRef.current?.focus()); } }}>
         <section className="cp-quick-open" role="dialog" aria-modal="true" aria-label={quickOpenMode === "files" ? "Open file" : "Command palette"}>
           <input autoFocus type="search" value={quickOpenQuery} onChange={(event) => { setQuickOpenQuery(event.target.value); setQuickOpenIndex(0); }} onKeyDown={(event) => {
-            if (event.key === "Escape") setQuickOpen(false);
+            if (event.key === "Escape") { setQuickOpen(false); requestAnimationFrame(() => quickOpenReturnFocusRef.current?.focus()); }
             else if (event.key === "ArrowDown" && quickOpenItems.length) { event.preventDefault(); setQuickOpenIndex((index) => (index + 1) % quickOpenItems.length); }
             else if (event.key === "ArrowUp" && quickOpenItems.length) { event.preventDefault(); setQuickOpenIndex((index) => (index - 1 + quickOpenItems.length) % quickOpenItems.length); }
             else if (event.key === "Enter" && quickOpenItems[quickOpenIndex]) { event.preventDefault(); quickOpenItems[quickOpenIndex].run(); setQuickOpen(false); }
@@ -2277,6 +2279,20 @@ export function CodeStudioWorkspace() {
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+
+      <div className="rn-view-identity" role="group" data-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} aria-label={`${vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"} workspace identity`}>
+        <span className="rn-view-identity-icon" aria-hidden="true">{vibeMode ? <Sparkles size={17} /> : playgroundMode ? <Code2 size={17} /> : <PanelLeft size={17} />}</span>
+        <span className="rn-view-identity-copy">
+          <strong>{vibeMode ? "AI pairing" : playgroundMode ? "Frontend playground" : "Professional workbench"}</strong>
+          <span>{vibeMode ? "Describe a change, preview it, and review each proposal." : playgroundMode ? "HTML, CSS, JavaScript, and live preview stay together." : "Navigate project files, editor groups, diagnostics, and tools."}</span>
+        </span>
+        {vibeMode ? <span className="rn-view-identity-tag">Review before applying</span>
+          : playgroundMode ? <span className="rn-view-identity-tag">Edit ↔ preview</span>
+            : <span className="rn-view-identity-actions">
+              <button type="button" aria-label="Open file" title="Open file" onClick={(event) => { quickOpenReturnFocusRef.current = event.currentTarget; setQuickOpenMode("files"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }}><Search size={12} aria-hidden="true" /><span>Open file</span></button>
+              <button type="button" aria-label="Command palette" title="Command palette" onClick={(event) => { quickOpenReturnFocusRef.current = event.currentTarget; setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }}><Command size={12} aria-hidden="true" /><span>Command palette</span></button>
+            </span>}
+      </div>
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 

@@ -235,6 +235,8 @@
 }
 @media (max-width: 760px) {
   .rn-vibe,.rn-vibe[data-collapsed="true"] { grid-template-columns: minmax(0,1fr); grid-template-rows: 36px minmax(0,1fr); overflow: hidden; }
+  .cp-ide[data-workspace-mode="vibe"] .rn-view-identity { min-height: 28px; padding-block: 2px; }
+  .cp-ide[data-workspace-mode="vibe"] .rn-view-identity-icon { width: 22px; height: 22px; flex-basis: 22px; }
   .rn-vibe-mobile-nav { display: flex; min-width: 0; align-items: center; gap: 2px; overflow-x: auto; padding: 0 6px; border-bottom: 1px solid var(--vibe-line); background: #171d24; scrollbar-width: none; }
   .rn-vibe-mobile-nav::-webkit-scrollbar { display: none; }
   .rn-vibe-mobile-nav button { min-height: 27px; flex: 0 0 auto; padding: 3px 7px; color: #aeb9c6; border: 1px solid transparent; border-radius: 4px; background: transparent; font-size: 10px; cursor: pointer; }
