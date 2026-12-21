@@ -137,7 +137,7 @@ The UI-only maintenance workflow now creates an isolated project, adds `date-fns
 
 - No manual screen-reader session was available; automated axe coverage is limited to the two primary views.
 - The real GitHub push test remains skipped without credentials. Local Git interactions and archive import have separate browser coverage, but no authenticated remote operation is claimed.
-- The PR Vercel preview is ready but protected by Vercel SSO, so unauthenticated Playwright cannot inspect it. The same maintenance workflow passes against the currently public production URL; post-merge production verification is still required.
+- The PR Vercel preview is protected by Vercel SSO, so unauthenticated Playwright cannot inspect that preview URL. After merge, the public production URL was exercised with the same UI-only maintenance replay and accessibility audit; both passed (**2/2**) against `https://runium.vercel.app/`.
 - Project B uses in-memory React state and filtering. Persistence of its search query across preview reloads is unverified because the sandboxed iframe has an opaque origin.
 - The bundle warning remains: 7.36 MB minified JS and 3.19 MB Sass before gzip. There is no measured, safe split ready to ship.
 - Screenshots cover representative desktop and narrow-screen states, but there is no controlled pixel-diff tournament with alternative layout variants or direct VS Code/Cursor/StackBlitz timing comparisons.
