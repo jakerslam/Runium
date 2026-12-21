@@ -101,6 +101,7 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
     const numericSuffix = Number(panelId.split("-").at(-1));
     if (Number.isFinite(numericSuffix)) panelSequence.current = Math.max(panelSequence.current, numericSuffix);
     api.addPanel({ id: panelId, component: "lycium-workbench-panel", title: placement.title, params: { type: placement.type, instanceId: panelId } satisfies WorkbenchPanelParams, renderer: "always", ...(position ? { position } : {}) });
+    api.panels.find((panel) => panel.id === panelId)?.api.setActive();
   }, [supportedTypes]);
 
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
