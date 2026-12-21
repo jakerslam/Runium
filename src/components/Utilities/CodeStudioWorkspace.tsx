@@ -1649,6 +1649,7 @@ export function CodeStudioWorkspace() {
     }
     if (projectId) {
       setWorkbenchPanelRequest({ type, projectId, requestId: crypto.randomUUID() });
+      try { localStorage.setItem("runium:view:" + projectId, "advanced"); } catch { /* optional preference */ }
       if (playgroundMode) setPlaygroundMode(false);
       return;
     }
