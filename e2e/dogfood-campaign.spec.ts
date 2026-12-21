@@ -97,6 +97,14 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); metrics.count++;
+  await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
+  const npmSearch = page.getByRole("searchbox", { name: "Search npm packages" });
+  await npmSearch.fill("date-fns");
+  await page.getByRole("button", { name: "Search", exact: true }).click(); metrics.count++;
+  await expect(page.getByText(/date-fns@/).first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Add", exact: true }).first().click(); metrics.count++;
+  await expect(page.getByRole("button", { name: /date-fns@/ })).toBeVisible();
+  await page.getByRole("button", { name: "Close settings" }).click(); metrics.count++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
 
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
@@ -124,16 +132,18 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
   await app.fill(`import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { format } from "date-fns";
 import logo from "./brand.svg?url";
 import { books } from "./catalog";
 function App() {
   const [query, setQuery] = useState("");
   const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
-  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></main>;
+  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><p>Edition {format(new Date(2024, 0, 1), "yyyy")}</p><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(preview.getByText("Edition 2024", { exact: true })).toBeVisible();
   await expect(preview.getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
   const bookSearch = preview.getByRole("textbox", { name: "Search books" });
@@ -151,6 +161,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Edition 2024", { exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Software", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
