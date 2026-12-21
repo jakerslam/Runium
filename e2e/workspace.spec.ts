@@ -8,6 +8,7 @@ test("advanced default workbench groups diagnostics and retains preview", async 
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await expect(page.getByText("Debug Console", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Build Output", { exact: true }).first()).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
@@ -105,6 +106,42 @@ test("local project library manages favorites and metadata", async ({ page }) =>
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await page.getByRole("combobox", { name: "Filter projects" }).selectOption("all");
   await expect(page.getByRole("button", { name: "My Sandbox" })).toBeVisible();
+});
+
+test("project library exposes storage status, backup recovery, and per-project export", async ({ page }) => {
+  await page.addInitScript(() => {
+    let persisted = false;
+    Object.defineProperty(navigator, "storage", { configurable: true, value: {
+      estimate: async () => ({ usage: 512, quota: 2048 }),
+      persisted: async () => persisted,
+      persist: async () => { persisted = true; return true; },
+    } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  const ownership = page.getByRole("region", { name: "Local storage and backups" });
+  await expect(ownership).toContainText("512 B used of 2.0 KB available");
+  await ownership.getByRole("button", { name: "Request persistent storage" }).click();
+  await expect(page.getByRole("status")).toContainText("Persistent storage is enabled");
+
+  const zipPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export ZIP" }).click();
+  expect((await zipPromise).suggestedFilename()).toBe("My-Sandbox.zip");
+
+  const backupPromise = page.waitForEvent("download");
+  await ownership.getByRole("button", { name: "Back up workspace" }).click();
+  const backupDownload = await backupPromise;
+  const backupPath = await backupDownload.path();
+  expect(backupPath).toBeTruthy();
+  const downloadedBackup = JSON.parse(await readFile(backupPath!, "utf8"));
+  expect(downloadedBackup.format).toBe("runium-workspace");
+  expect(downloadedBackup.projects).toHaveLength(1);
+
+  page.once("dialog", dialog => dialog.accept());
+  await ownership.locator('input[type="file"]').setInputFiles(backupPath!);
+  await expect(page.getByRole("button", { name: "My Sandbox" })).toHaveCount(2);
+  await expect(page.getByRole("status")).toContainText("Restored 1 project as new copies");
 });
 
 test("legacy project collection migrates without losing projects", async ({ page }) => {

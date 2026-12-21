@@ -30,6 +30,7 @@ Runium automatically detects processors from file extensions (`.md`, `.pug`, `.s
 ## Persistence, Export & Sharing
 
 - Projects are stored locally in IndexedDB with no arbitrary project-count limits.
+- The Project Library shows the browser's storage estimate and whether persistent storage is enabled. You can request persistence and download or restore a workspace backup from that screen. Browser estimates are approximate; keep a downloaded backup for portable recovery.
 - Export portable **HTML** or **ZIP** archives (`src/` + `dist/` + `playground.json`), or generate compressed `z1.` share links (up to 16,000 characters).
 - Embeddable examples (`/embed/code-studio`) support editable, read-only, results-only, and exercise-check modes.
 

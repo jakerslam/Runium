@@ -32,6 +32,31 @@ Repeat all five gates at least three times. Record blocked workflows explicitly;
 | 2 | Pending | — | — | — |
 | 3 | Pending | — | — | — |
 
+## Competitive campaign checkpoint — 2026-12-21
+
+The companion [competitor pain register](research/competitor-pain-points.md) contains 42 distinct findings across 15 products, and the [competitive advantages tracker](quality/competitive-advantages.md) records ten ranked opportunities. Evidence types and resolution status are labeled per finding; reports are not treated as market prevalence.
+
+### Hands-on and Runium replay evidence
+
+| Workflow | Baseline / direct observation | Change and replay | Measure and limit |
+|---|---|---|---|
+| JSFiddle signed-out counter | At 1280×680, edited the HTML, JavaScript, and CSS panes, ran the fiddle, then clicked the result counter: 5 recorded interactions to reach a working 0→1 counter. No account was needed for this preview. A sponsored overlay covered part of the result pane. | A Runium mode round trip retained the selected JavaScript file/source and the preview count (2) when switching Simple Dev → Advanced Dev → Simple Dev. | No shared starting project or equivalent save/publish step, so elapsed time and completion speed are not compared. No JSFiddle project was saved or published. |
+| Runium default JavaScript starter | Advanced Dev initially displayed six TypeScript diagnostics for nullable DOM elements and numeric text assignment in the shipped counter starter. | Added null guards and explicit text conversion; the visible Advanced Dev problems panel now reports “No problems found.” | Browser regression asserts the default starter has no reported problems. This is the starter only; it does not cover all templates. |
+| Workspace recovery from Project Library | Before this change, starting from Project Library took three clicks: open a project, open Project Options, then choose Back up workspace. Per-project ZIP export was not available in the library. | Backup and restore are now directly available in Project Library; each project also has an Export ZIP action. | Workspace backup path fell from 3 clicks to 1 (67% fewer); project ZIP export is now 1 click from its row. No elapsed-time sample was captured. |
+| Browser storage visibility | Project Library did not surface browser usage/quota or persistence status. | It now displays the browser estimate and persistence status and lets the user request persistent storage. | E2E uses a controlled browser Storage API response to verify the estimate, permission request, and updated status. Actual quotas and persistence decisions vary by browser/profile. |
+
+### Bounded improvements shipped in this campaign branch
+
+1. Show the browser-reported local storage usage and quota in Project Library.
+2. Show persistent-storage state and expose the browser permission request with its result.
+3. Add direct workspace backup download from Project Library.
+4. Add validated workspace restore as new project copies, with existing projects preserved.
+5. Add per-project source ZIP export directly in the library.
+6. Repair the default JavaScript counter starter so its Advanced Dev diagnostics are clean.
+7. Keep file and workbench tab close controls outside their tab lists, and bring the empty Problems message above the AA contrast threshold.
+
+The test and build totals, repeatable startup/preview/file-switch measurements, and release verification are recorded in [the developer experience assessment](quality/developer-experience.md) after the final branch checks. These are local Runium results. The signed-out JSFiddle observation is deliberately not presented as an apples-to-apples performance win.
+
 ## Initial friction register
 
 | Objective | Reproduction | Expected | Actual | Interactions | Severity / frequency | Proposed improvement | Before/after |

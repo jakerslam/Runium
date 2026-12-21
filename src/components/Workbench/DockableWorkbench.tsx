@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from "dockview-react";
+import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from "dockview-react";
 import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
@@ -41,7 +41,12 @@ function GroupPanelActions({ group }: IDockviewHeaderActionsProps) {
   return <div className="ly-workbench-group-actions">
     <button type="button" className="ly-workbench-group-tool" aria-label={collapsed ? `Expand group ${group.id}` : `Collapse edge group ${group.id}`} title={collapsed ? "Expand group" : "Collapse edge group"} onClick={() => collapsed ? group.api.expand() : group.api.collapse()}><PanelLeftClose size={13} /></button>
     <button type="button" className="ly-workbench-group-tool" aria-label={`Add panel to group ${group.id}`} title="Add panel to this group" onClick={() => context?.addPanelToGroup(group.id)}><Plus size={14} /></button>
+    {group.activePanel && <button type="button" className="ly-workbench-group-tool" aria-label={`Close ${group.activePanel.title}`} title={`Close ${group.activePanel.title}`} onClick={() => group.activePanel?.api.close()}><X size={13} /></button>}
   </div>;
+}
+
+function WorkbenchTab(props: IDockviewPanelHeaderProps) {
+  return <DockviewDefaultTab {...props} hideClose />;
 }
 
 export interface DockableWorkbenchProps {
@@ -345,6 +350,7 @@ export function DockableWorkbench({ id, layoutStorageKey, layoutVersion = 1, def
           </nav>}
           <DockviewReact
             components={{ "lycium-workbench-panel": PanelContent }}
+            defaultTabComponent={WorkbenchTab}
             rightHeaderActionsComponent={GroupPanelActions}
             onReady={handleReady}
             popoutUrl={popoutUrl}
