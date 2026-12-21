@@ -1,6 +1,6 @@
 # Runium
 
-Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. It provides Simple and Advanced editing, isolated browser previews, project files and assets, compilation, diagnostics, local Git, tests, and portable exports.
+Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. Simple Dev is a low-friction HTML/CSS/JavaScript playground, Advanced Dev is a multi-file IDE workbench, and Vibe Code is a project-aware prompt and change-review workspace. All three views share the same browser-local project files and isolated preview, with project files and assets, compilation, diagnostics, local Git, tests, and portable exports available as the work grows.
 
 ## Local development
 

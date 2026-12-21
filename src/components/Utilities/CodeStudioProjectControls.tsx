@@ -5,7 +5,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Bug, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
+import { AlignLeft, Bug, Code2, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -103,10 +103,10 @@ export function CodeStudioProjectControls(props: Props) {
           </button>
         </div>
 
-          <div className="cp-segmented rn-mode-switch" role="group" aria-label="Workspace mode">
-            <button type="button" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}>Simple Dev</button>
-            <button type="button" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}>Advanced Dev</button>
-            <button type="button" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}>Vibe Code</button>
+          <div className="cp-segmented rn-mode-switch" data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
+            <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
+            <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><PanelLeft size={13} aria-hidden="true" />Advanced Dev</button>
+            <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
           <span className="rn-save-state" role="status">{props.saveLabel}</span>

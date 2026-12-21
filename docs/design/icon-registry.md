@@ -28,6 +28,11 @@ Runium uses Lucide React as its shared icon language. Prefer these symbols for t
 | Stop generation | `Square` | `Stop generation` | Same stop convention as execution; label distinguishes scope. |
 | View changes | `GitCompareArrows` | `View changes` | Diff surface, not source-control destination. |
 | Attach context | `Paperclip` | `Attach context` | Keep selected files visible after attachment. |
+| Simple Dev view | `Code2` | `Simple Dev` | Category icon for the lightweight frontend playground. |
+| Advanced Dev view | `PanelLeft` | `Advanced Dev` | Category icon for the professional workbench. |
+| Vibe Code view | `Sparkles` | `Vibe Code` | Category icon for the AI pairing workspace. |
+| Open file | `Search` | `Open file` | Opens Quick Open in file mode. |
+| Command Palette | `Command` | `Command palette` | Opens the workbench command list. |
 
 ## Use rules
 
@@ -41,3 +46,5 @@ Runium uses Lucide React as its shared icon language. Prefer these symbols for t
 ## Current coverage
 
 Advanced Dev panel primitives use labeled icon buttons, shared toolbar groups, and overflow menus in `CodeStudioPanelPrimitives.tsx`. The vertical activity rail uses `Files`, `Search`, `Package`, `History`, `GitBranch`, `Bug`, `BugPlay`, `FileCode2`, and `SquareTerminal` for Files, Search, Packages, History, Git, Tests, JavaScript Debugger, Python, and Terminal. All nine icons render at 18px with a 1.75 stroke in uniform 42px hit targets; each button has a task-specific accessible name and tooltip. At mobile widths the redundant rail is hidden and the named workspace pane selector remains available. The rail's selected activity is independent of editor focus and persists with the workbench layout. See `e2e/shared-sidebar-navigation.spec.ts` and `docs/quality/interaction-audit.md` for measured behavior and coverage.
+
+The shared development-view switch uses `Code2`, `PanelLeft`, and `Sparkles` for Simple Dev, Advanced Dev, and Vibe Code, while retaining visible text labels. Advanced Dev's compact Quick Open and Command Palette actions expose explicit `aria-label` values when their labels visually collapse at 390px. Their dialogs return focus to the invoking button after Escape.

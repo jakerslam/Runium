@@ -216,3 +216,30 @@ The production bundle still warns about a **7.37 MB** JavaScript chunk (**2.12 M
 The chunk autopsy reduced the largest minified JavaScript file from **7.39 MB (2.13 MB gzip)** to **3.74 MB (1.08 MB gzip)**. Production output now has a **466.65 KB** TypeScript chunk (127.41 KB gzip), a **352.23 KB** Tailwind browser chunk (89.00 KB gzip), and a **1.73 MB** Tailwind WASM scanner (547.75 KB gzip). The former compiler AST work is served by the existing worker, and CSS parsing is deferred. The measured startup resources still include the **3.58 MB** TypeScript worker (about **1.03 MB** encoded); this is part of the captured 2.33 MB startup transfer.
 
 Large deferred outputs remain: Sass **3.19 MB** (685 KB gzip), esbuild WASM **13.98 MB** (3.79 MB gzip), and lightningcss WASM **15.84 MB** (3.78 MB gzip). Vite still reports chunks above 500 KB and browser externalization for `vm`/`fs`. No direct competitor timing, cross-device performance guarantee, full screen-reader session, authenticated GitHub Pages publication, or hosted collaboration parity is claimed. The campaign result is functional parity for the documented local browser workflows, with those boundaries explicit.
+
+## Product identity pass — 2026-12-21
+
+This follow-up evaluates each development view against its own product category. It adds a compact category identity row, distinct restrained active accents, and direct Advanced Dev Quick Open and Command Palette actions. The shared project header stays in place. Before/after captures, the control-placement assessment, and rendered screenshots at desktop and narrow widths are in [`product-identities.md`](../design/product-identities.md).
+
+The product-identity browser regression passes in 4.2 seconds. It checks all three view identities, project ID continuity, the shared preview, Quick Open and Command Palette activation plus Escape focus restoration, 390px layout width, and a source edit carried from Simple Dev through Advanced Dev and Vibe Code Source/Preview. Captures include a before pass (`simple-baseline-1440.png`, `advanced-baseline-1440.png`, `vibe-after-1440.png`) and the current Simple, Advanced and Vibe layouts at desktop and 390px.
+
+| Campaign target | Evidence-based score | Reason and remaining boundary |
+|---|---:|---|
+| Simple Dev — CodePen workflow quality | 8/10 | Immediate HTML/CSS/JavaScript editing and live preview; touch resizing and competitor task-time comparison were not measured |
+| Advanced Dev — VS Code interaction quality | 8/10 | Shared sidebar, project tools, editor groups, terminal, diagnostics and two discoverable navigation actions; nested docking and exhaustive popup-state coverage remain open |
+| Vibe Code — conversational workflow quality | 8/10 | Conversation, context, preview and reviewed changes have separate surfaces; deterministic streaming was tested, live provider generation was unavailable |
+| View identity and differentiation | 9/10 | Each view names its intended workflow and applies restrained category color; cross-view identity and source continuity passed in the browser |
+| Shared design consistency | 8/10 | Common project chrome, typography, semantics and focus treatment remain; view arrangements intentionally differ |
+| Cross-view continuity | 9/10 | One source edit and its rendered preview were seen across all three views without a project switch |
+| Control placement | 8/10 | High-frequency controls stay in the active workflow; exhaustive menu, hover, loading and touch-state coverage is still incomplete |
+| Visual professionalism | 8/10 | Screenshots show distinct, orderly desktop and 390px experiences without page overflow; no complete assistive-technology or device matrix is claimed |
+
+These ratings represent the tested local rendered experience, not controlled user research or feature parity with the referenced commercial products. The full interaction-state limits remain recorded in [`interaction-audit.md`](interaction-audit.md).
+
+### Final validation after identity and mobile refinements
+
+- `npm run typecheck`: passed.
+- `npm run test -- --maxWorkers=1`: **307/307 passed** across 70 files.
+- `npm run build`: passed in **34.19s**. Existing browser-externalization, mixed static/dynamic import, and large-chunk warnings remain.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:5182 npm run test:browser -- --workers=1 --reporter=line`: **82 passed, 1 skipped**, no failures. The skipped real GitHub test requires a disposable remote credential.
+- The primary-control audit reports **26/55/26** visible named buttons in Simple/Advanced/Vibe at 1440px and **25/37/23** at 390px. The Advanced mobile Quick Open and Command Palette actions retain explicit accessible names when their visible text is hidden.
