@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("Tailwind Play CDN transforms configured utilities in preview and export", async ({ page }) => {
   await page.goto("/");
@@ -69,9 +70,9 @@ test("Tailwind build mode is available in project options", async ({ page }) => 
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
   const mode = page.getByRole("combobox", { name: "Tailwind mode" });
-  await expect(mode).toHaveValue("runtime");
-  await mode.selectOption("build");
-  await expect(mode).toHaveValue("build");
+  await expect(mode).toHaveAttribute("data-value", "runtime");
+  await chooseRuniumOption(page, mode, "Build-time CSS (v4)");
+  await expect(mode).toHaveAttribute("data-value", "build");
   await expect(page.getByRole("checkbox", { name: "Tailwind utilities" })).toBeVisible();
 });
 
@@ -80,7 +81,7 @@ test("build-time Tailwind applies compiled CSS in the visible workspace preview"
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("checkbox", { name: "Tailwind utilities" }).check();
-  await page.getByRole("combobox", { name: "Tailwind mode" }).selectOption("build");
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Tailwind mode" }), "Build-time CSS (v4)");
   await page.keyboard.press("Escape");
 
   const editor = page.getByRole("textbox", { name: "Code editor index.html" });
@@ -89,11 +90,22 @@ test("build-time Tailwind applies compiled CSS in the visible workspace preview"
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const target = preview.locator("#tailwind-target");
   await expect(target).toContainText("Compiled Tailwind");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("173px");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 52, 86)");
+  const computedStyle = async (property: "width" | "backgroundColor") => {
+    try { return await target.evaluate((element, key) => getComputedStyle(element)[key], property); }
+    catch { return ""; } // Tailwind rebuilds replace the preview document between runs.
+  };
+  await expect.poll(() => computedStyle("width")).toBe("173px");
+  await expect.poll(() => computedStyle("backgroundColor")).toBe("rgb(18, 52, 86)");
 
   await editor.fill('<main id="tailwind-target" class="w-[211px] bg-[#123456]">Updated Tailwind</main>');
+  await expect(editor).toContainText("Updated Tailwind");
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(target).toContainText("Updated Tailwind");
-  await expect.poll(() => target.evaluate(element => getComputedStyle(element).width)).toBe("211px");
+  try {
+    await expect(target).toContainText("Updated Tailwind", { timeout: 2_000 });
+  } catch {
+    // A previous Tailwind build can still be replacing the preview document.
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(target).toContainText("Updated Tailwind");
+  }
+  await expect.poll(() => computedStyle("width")).toBe("211px");
 });

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { StepCommand, StepResult } from "../../runtime/codeStudioStepper";
 
@@ -58,10 +59,10 @@ export function CodeStudioStepperPanel({ project, onLocation }: {
     <header><strong>JavaScript step debugger</strong></header>
     <p>Isolated classic scripts, executed in file order when debugging all files. No DOM, imports, or browser APIs. This does not pause the live preview.</p>
     <label><input type="checkbox" checked={allFiles} onChange={event => setAllFiles(event.target.checked)} /> Debug all JavaScript files</label>
-    <label>Source <select value={file?.name ?? ""} onChange={event => setSelected(event.target.value)}>
+    <label>Source <RuniumSelect value={file?.name ?? ""} onChange={event => setSelected(event.target.value)}>
       {!files.length && <option value="">No JavaScript files</option>}
       {files.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
-    </select></label>
+    </RuniumSelect></label>
     <label>Breakpoint lines <input value={points} onChange={event => setPoints(event.target.value)} placeholder={allFiles ? "main.js:3, utils.js:8" : "3, 8"} /></label>
     <label>Condition <input value={condition} onChange={event => setCondition(event.target.value)} placeholder="count >= 3" /></label>
     <p>Optional condition: one variable compared with a literal.</p>

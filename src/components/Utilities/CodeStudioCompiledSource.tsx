@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
 import { buildPlaygroundExport } from "./playgroundExport";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { StudioCompiledProject } from "./codePlaygroundCompiler";
@@ -71,9 +72,9 @@ export function CodeStudioCompiledSource({ project, onClose }: { project: Sandbo
       <button type="button" aria-pressed={sourceMode === "compiled"} onClick={() => setSourceMode("compiled")}>Compiled</button>
       <button type="button" aria-pressed={sourceMode === "authored"} onClick={() => setSourceMode("authored")}>Authored</button>
     </div>
-    {sourceMode === "authored" ? <label>Source file <select value={selected?.id ?? ""} onChange={e => setSourceId(e.target.value)}>
+    {sourceMode === "authored" ? <label>Source file <RuniumSelect value={selected?.id ?? ""} onChange={e => setSourceId(e.target.value)}>
       {authored.map(file => <option key={file.id} value={file.id}>{file.name}</option>)}
-    </select></label> : <div role="group" aria-label="Compiled output format">
+    </RuniumSelect></label> : <div role="group" aria-label="Compiled output format">
       {(["html", "css", "js", "bundle", "manifest"] as const).map(t => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "bundle" ? "Browser document" : t === "manifest" ? "Build manifest" : t.toUpperCase()}</button>)}
     </div>}
     {sourceMode === "compiled" && error ? <p role="alert">{error}</p> : output || sourceMode === "authored" ? <>

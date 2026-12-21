@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the visible editor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -48,7 +49,7 @@ test("TypeScript completion is discoverable from the visible editor", async ({ p
   await page.goto("/");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" });
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();

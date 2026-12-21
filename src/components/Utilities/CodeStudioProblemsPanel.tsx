@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, WandSparkles } from "lucide-react";
 import { PanelIconButton, PanelStatusStrip, PanelToolbar } from "./CodeStudioPanelPrimitives";
 
 export interface CodeStudioProblem {
@@ -13,7 +13,7 @@ export interface CodeStudioProblem {
   onSelect: () => void;
 }
 
-export function CodeStudioProblemsPanel({ problems, serviceError }: { problems: CodeStudioProblem[]; serviceError: string }) {
+export function CodeStudioProblemsPanel({ problems, serviceError, onFixAll }: { problems: CodeStudioProblem[]; serviceError: string; onFixAll: () => void }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -24,6 +24,7 @@ export function CodeStudioProblemsPanel({ problems, serviceError }: { problems: 
   return <section className="cp-problems-panel cp-dock-panel" aria-label="Problems">
     <PanelToolbar label="Problems controls" className={`cp-problems-toolbar${searchOpen ? " is-search-open" : ""}`}>
       <div className={`cs-panel-search cp-problems-search${searchOpen ? " is-open" : ""}`}><input ref={searchRef} type="search" aria-label="Search problems" placeholder="Filter problems" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      <PanelIconButton label="Fix All Auto-Fixable Problems" onClick={onFixAll} disabled={!problems.length}><WandSparkles size={14} /></PanelIconButton>
       <PanelIconButton label={searchOpen ? "Close problems search" : "Search problems"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }}><Search size={14} /></PanelIconButton>
     </PanelToolbar>
     <div className="cp-problem-rows" role="list" aria-label="Problem list">

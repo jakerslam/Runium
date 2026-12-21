@@ -63,10 +63,11 @@
   border-color: var(--rn-border, #2a313c);
 }
 .rn-project-header .rn-project-identity { grid-column: 1; grid-row: 1; min-width: 0; flex-wrap: nowrap; gap: 5px; }
-.rn-project-header .rn-project-identity > .cp-select { flex: 0 1 210px; width: 100%; min-width: 0; text-overflow: ellipsis; }
+.rn-project-header .rn-project-identity > .runium-select { flex: 0 1 210px; width: 100%; min-width: 0; }
+.rn-project-header .rn-project-identity > .runium-select .runium-select-trigger { width: 100%; }
 .rn-project-header .rn-mode-switch { grid-column: 2; grid-row: 1; white-space: nowrap; }
 .rn-project-header .rn-project-actions { grid-column: 3; grid-row: 1; justify-self: end; flex-wrap: nowrap; gap: 4px; }
-.rn-project-header .cp-btn, .rn-project-header .cp-select { min-height: 30px; }
+.rn-project-header .cp-btn, .rn-project-header .runium-select-trigger { min-height: 30px; }
 .rn-project-header .cp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
 .rn-save-state { color: #aab3c1; font-size: 11px; white-space: nowrap; }
 .rn-project-popover {
@@ -611,7 +612,13 @@
 .cp-dependencies > p,.cp-history-panel > p,.cp-settings-panel > small,.cp-inspection-result > p { color: #9299a5; font-size: 10px; line-height: 1.45; }
 .cp-dependencies > div,.cp-history-panel > article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px; border: 1px solid #2e323a; border-radius: 4px; }
 .cp-settings-panel > label { display: flex; min-height: 28px; align-items: center; gap: 7px; color: #c0c5ce; }
-.cp-settings-panel select { min-width: 100px; margin-left: auto; }
+.cp-settings-panel .runium-select-trigger { min-width: 100px; margin-left: auto; }
+.cp-formatting-settings { display: grid; gap: 8px; min-width: 0; margin: 10px 0; padding: 10px; border: 1px solid #343b47; border-radius: 6px; color: #cbd3df; }
+.cp-formatting-settings legend { padding: 0 5px; color: #e5eaf1; font-weight: 600; }
+.cp-formatting-settings > label { display: flex; align-items: center; gap: 6px; }
+.cp-formatting-settings > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-formatting-settings > p { margin: 0; color: #9da7b5; font-size: 11px; line-height: 1.45; }
+.cp-formatting-settings > p[role="status"] { color: #a8cfff; }
 .cp-change-review-panel > header,.cp-change-review-panel > footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .cp-empty-panel { display: flex; align-items: center; justify-content: center; gap: 8px; color: #9096a1; font-size: 11px; }
 .lycium-dockview-theme .dv-groupview { min-width: 0; min-height: 0; }
@@ -651,7 +658,7 @@
 .cs-panel-search input { display: block; width: 100%; min-width: 0; height: 25px; box-sizing: border-box; padding: 3px 7px; border: 1px solid #353a44; border-radius: 4px; outline: none; background: #111318; color: #e0e3e9; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .cs-panel-search input:focus { border-color: #567dac; box-shadow: 0 0 0 1px rgb(104 168 247 / 20%); }
 .cs-panel-status { display: flex; min-width: 0; min-height: 24px; flex: 0 0 auto; align-items: center; gap: 12px; padding: 2px 8px; border-top: 1px solid #292c33; background: #17191e; color: #858b96; font: 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
-.cp-console-toolbar select { max-width: 112px; height: 25px; padding: 2px 5px; border: 1px solid #353a44; border-radius: 4px; background: #111318; color: #cbd0d9; font: 10px var(--lycium-font-body, system-ui, sans-serif); }
+.cp-console-toolbar .runium-select-trigger { max-width: 112px; height: 25px; min-height: 25px; padding: 2px 5px; border: 1px solid #353a44; border-radius: 4px; background: #111318; color: #cbd0d9; font: 10px var(--lycium-font-body, system-ui, sans-serif); }
 .cp-console-logs,.cp-build-log,.cp-network-rows,.cp-problem-rows { min-width: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .cp-console-entry { display: grid; grid-template-columns: 62px minmax(0,1fr) auto; align-items: baseline; gap: 7px; min-width: 0; padding: 5px 8px; border-bottom: 1px solid rgb(255 255 255 / 5%); border-left: 2px solid transparent; line-height: 1.45; }
 .cp-console-entry.is-log { color: #c4c9d2; }
@@ -738,7 +745,7 @@
 }
 @container code-panel (max-width: 300px) {
   .cp-console-toolbar,.cp-build-toolbar,.cp-network-toolbar,.cp-problems-toolbar { gap: 2px; padding-inline: 4px; }
-  .cp-console-toolbar select { width: 68px; }
+  .cp-console-toolbar .runium-select-trigger { width: 68px; }
   .cp-console-copy,.cp-build-copy { display: none; }
   .cp-build-state { width: 8px; overflow: hidden; font-size: 0; }
   .cp-build-state i { flex: 0 0 7px; }

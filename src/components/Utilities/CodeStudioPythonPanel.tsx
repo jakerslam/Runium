@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { NotebookKernelFrame, type NotebookKernelHandle } from "./NotebookKernelFrame";
 import type { NotebookDataFile } from "./notebookModel";
@@ -39,18 +40,18 @@ export function CodeStudioPythonPanel({ project, onChange }: { project: SandboxP
   return <section className="cp-dock-panel cp-history-panel" aria-label="Python project runtime">
     <header><strong>Python project</strong></header>
     <p>Runs in the isolated Notebook Pyodide kernel. Runtime and selected packages download from jsDelivr.</p>
-    <label>Entry file <select value={entry || entries[0]?.name || ""} onChange={event => setEntry(event.target.value)}>
+    <label>Entry file <RuniumSelect value={entry || entries[0]?.name || ""} onChange={event => setEntry(event.target.value)}>
       {!entries.length && <option value="">Create a .py file first</option>}
       {entries.map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
-    </select></label>
+    </RuniumSelect></label>
     <fieldset><legend>Scientific packages</legend>{PYTHON_SCIENCE_PACKAGES.map(name => <label key={name} style={{ display: "block" }}>
       <input type="checkbox" checked={packages.includes(name)} onChange={event => setPackages(previous => event.target.checked ? [...previous, name] : previous.filter(item => item !== name))} /> {name}
     </label>)}</fieldset>
     <p role="status">{status}</p>
     <button type="button" className="cp-btn" disabled={!ready || running || !entries.length} onClick={() => { void run(); }}>Run Python</button>
-    <label>Test suite <select value={testEntry} onChange={event => setTestEntry(event.target.value)}>
+    <label>Test suite <RuniumSelect value={testEntry} onChange={event => setTestEntry(event.target.value)}>
       <option value="*">All test files</option>{testFiles.map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
-    </select></label>
+    </RuniumSelect></label>
     <button type="button" className="cp-btn" disabled={!ready || running || !testFiles.length || testEntry !== "*" && !testFiles.some(file => file.name === testEntry)} onClick={() => { void run(true); }}>Run unittest</button>
     <button type="button" className="cp-btn" disabled={!running} onClick={() => { kernel.current?.restart("Execution cancelled."); }}>Cancel</button>
     {error && <p role="alert">{error}</p>}

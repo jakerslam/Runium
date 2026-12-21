@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+
+test("browser formatting and deterministic lint engines run without a server", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const tooling = await import("/src/components/Utilities/codeStudioFormatting.ts");
+    const js = await tooling.formatCode("const greeting='hello'", "src/main.js", 0, {
+      projectFiles: [{ name: ".prettierrc.json", content: '{"singleQuote":false,"semi":false}' }],
+    });
+    const python = await tooling.formatCode("value=  1\n", "main.py", 0);
+    const sql = await tooling.formatCode("select id,name from books where id=1", "query.sql", 0);
+    const eslint = await tooling.lintJavaScriptProject([{ name: "main.js", content: "debugger;\n" }]);
+    const pythonLint = await tooling.lintPythonProject([{ name: "main.py", content: "import os\nvalue = 1\n" }]);
+    const pythonFixes = await tooling.fixPythonProjectFiles([{ name: "main.py", content: "import os\nvalue = 1\n" }]);
+    const styles = [
+      { name: "styles.css", content: "a { color: #FFFFFF; unknown-property: 1; }" },
+      { name: "styles.scss", content: "$space: 1px; .card { margin: $space; }" },
+    ];
+    const styleLint = await tooling.lintStyleProject(styles);
+    const styleFixes = await tooling.fixStyleProjectFiles(styles);
+    return {
+      js: js.formatted,
+      python: python.formatted,
+      sql: sql.formatted,
+      eslint: eslint.map(item => item.rule),
+      pythonLint: pythonLint.map(item => item.rule),
+      pythonFixes: pythonFixes.map(item => item.content),
+      styleLint: styleLint.map(item => item.rule),
+      styleFixes: styleFixes.map(item => item.content),
+    };
+  });
+
+  expect(result.js).toContain('const greeting = "hello"');
+  expect(result.js).not.toMatch(/;\s*$/);
+  expect(result.python).toBe("value = 1\n");
+  expect(result.sql).toContain("SELECT\n  id,");
+  expect(result.eslint).toContain("eslint/no-debugger");
+  expect(result.pythonLint).toContain("ruff/F401");
+  expect(result.pythonFixes).toContain("value = 1\n");
+  expect(result.styleLint).toContain("stylelint/property-no-unknown");
+  expect(result.styleFixes.some(content => /#fff/i.test(content))).toBe(true);
+});
