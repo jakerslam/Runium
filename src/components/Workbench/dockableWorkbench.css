@@ -40,7 +40,7 @@
 .ly-workbench-toolbar-end { min-width: 0; gap: 9px; }
 .ly-workbench-brand { gap: 7px; color: #aaaeb8; font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 .ly-workbench-layout-label { gap: 6px; color: #858a95; font-size: 11px; }
-.ly-workbench-layout-label select { max-width: 155px; padding: 4px 24px 4px 7px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #d7d9df; font: inherit; }
+.ly-workbench-layout-label .runium-select-trigger { max-width: 155px; padding: 4px 24px 4px 7px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #d7d9df; font: inherit; }
 .ly-workbench-toolbar-button { min-height: 27px; gap: 6px; padding: 4px 8px; border: 1px solid #30343d; border-radius: 5px; background: #20232a; color: #c8cad1; font: inherit; font-size: 11px; cursor: pointer; }
 .ly-workbench-toolbar-button:hover,.ly-workbench-toolbar-button:focus-visible { border-color: #4b5565; background: #292d36; color: white; outline: none; }
 .ly-workbench-add { border-color: #365e91; background: #183250; color: #d4e7ff; }

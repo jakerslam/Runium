@@ -67,7 +67,7 @@
  .cs-playground-bar{padding:4px 6px;gap:4px}
  .cs-playground-bar button,.cs-playground-bar select{padding:3px 5px}
  .cs-playground-bar label{font-size:0}
- .cs-playground-bar label select{font-size:11px}
+ .cs-playground-bar label select,.cs-playground-bar label .runium-select-trigger{font-size:11px}
  .cs-layout-top,.cs-layout-left,.cs-layout-right,.cs-layout-editors{display:flex;flex-direction:column;overflow:hidden}
  .cs-mobile-tabs{display:flex;gap:2px;background:#252830;padding:3px 5px}
  .cs-mobile-tabs button[aria-pressed=true]{background:#364454}

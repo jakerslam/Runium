@@ -7,6 +7,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal } from "@xterm/xterm";
 import { Pencil, Plus, Search, Split, Square, X } from "lucide-react";
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import { studioPrompt } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { browserFilesystemBackend, completeBrowserTerminal, type BrowserTerminalContext } from "../../runtime/browserFilesystemTerminal";
 import { TerminalSessionService, type TerminalSessionRecord } from "../../runtime/terminalSessionService";
@@ -228,9 +229,9 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
     if (!remaining.length) service.create("Terminal 1");
     else if (activeId === id) setActiveId(remaining[0].id);
   };
-  const renameActive = () => {
+  const renameActive = async () => {
     if (!active) return;
-    const name = window.prompt("Terminal session name", active.name);
+    const name = await studioPrompt("Terminal session name", active.name);
     if (name?.trim()) service.rename(active.id, name);
   };
 
@@ -238,7 +239,7 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
     <div className="cs-terminal-sessionbar">
       <div className="cs-terminal-sessions" role="tablist" aria-label="Terminal sessions">
         {sessions.map((session) => <div className="cs-terminal-session" key={session.id}>
-          <button type="button" role="tab" aria-selected={session.id === activeId} onClick={() => setActiveId(session.id)} onDoubleClick={() => { const next = window.prompt("Terminal session name", session.name); if (next?.trim()) service.rename(session.id, next); }} title="Double-click to rename">
+          <button type="button" role="tab" aria-selected={session.id === activeId} onClick={() => setActiveId(session.id)} onDoubleClick={async () => { const next = (await studioPrompt("Terminal session name", session.name))?.trim(); if (next) service.rename(session.id, next); }} title="Double-click to rename">
             <span className={session.status === "running" ? "is-running" : ""} />{session.name}
           </button>
           <button type="button" aria-label={`Close ${session.name}`} title={`Close ${session.name}`} onClick={() => closeSession(session.id)}><X size={11} /></button>

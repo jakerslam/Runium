@@ -3,6 +3,8 @@ import { loadSandboxProjects, saveSandboxProjects } from "./Utilities/codePlaygr
 import { makeProject, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
 import { createWorkspaceBackup, readWorkspaceBackup } from "../runtime/workspaceBackup";
+import { RuniumSelect } from "./Utilities/RuniumSelect";
+import { studioConfirm, studioPrompt } from "./Utilities/RuniumDialog";
 import {
   deleteCustomTemplate,
   duplicateCustomTemplate,
@@ -114,7 +116,7 @@ export function ProjectLibrary() {
     setError("");
     setNotice("");
     void readWorkspaceBackup(file).then(async copies => {
-      if (!window.confirm(`Import ${copies.length} projects as new copies? Existing projects will not be replaced.`)) return;
+      if (!await studioConfirm(`Import ${copies.length} projects as new copies? Existing projects will not be replaced.`)) return;
       if (await save([...projects, ...copies])) {
         const modified = Date.now();
         setMetadata(previous => {
@@ -154,7 +156,7 @@ export function ProjectLibrary() {
       [p.name, m.description, ...m.tags].join(" ").toLowerCase().includes(query.toLowerCase());
   }).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : (metadata[b.id]?.modified ?? 0) - (metadata[a.id]?.modified ?? 0)), [projects, metadata, filter, query, sort]);
   const create = async () => {
-    const name = window.prompt("Project name", "Untitled Project")?.trim();
+    const name = (await studioPrompt("Project name", "Untitled Project"))?.trim();
     if (!name) return;
     const p = makeProject(name, "blank");
     if (await save([...projects, p])) { updateMetadata(p.id, { modified: Date.now() }); editor(p.id); }
@@ -180,11 +182,11 @@ export function ProjectLibrary() {
     {notice && <p className="library-notice" role="status">{notice}</p>}
     <div className="library-controls">
       <input type="search" aria-label="Search projects" placeholder="Search projects, tags…" value={query} onChange={e => setQuery(e.target.value)} />
-      <select aria-label="Filter projects" value={filter} onChange={e => setFilter(e.target.value)}>
+      <RuniumSelect aria-label="Filter projects" value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="all">All projects</option><option value="favorites">Favorites</option><option value="archived">Archived</option><option value="trash">Trash</option>
         {collections.map(c => <option key={c} value={"collection:" + c}>{c}</option>)}
-      </select>
-      <select aria-label="Sort projects" value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently modified</option><option value="name">Name</option></select>
+      </RuniumSelect>
+      <RuniumSelect aria-label="Sort projects" value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently modified</option><option value="name">Name</option></RuniumSelect>
       {selectedIds.length > 0 && <div role="group" aria-label="Bulk actions">
         <button type="button" onClick={() => bulkUpdate({ archived: true })}>Archive selected ({selectedIds.length})</button>
         <button type="button" onClick={() => bulkUpdate({ archived: false, deleted: false })}>Restore selected</button>
@@ -205,7 +207,7 @@ export function ProjectLibrary() {
               <button onClick={() => downloadArchive(p.name, p.files, p.folders ?? [])}>Export ZIP</button>
               <button onClick={() => { const copy = { ...structuredClone(p), id: crypto.randomUUID(), name: p.name + " (Copy)" }; void save([...projects, copy]).then(ok => { if (ok) updateMetadata(copy.id, { modified: Date.now() }); }); }}>Duplicate</button>
               <button onClick={() => updateMetadata(p.id, { archived: !m.archived })}>{m.archived ? "Unarchive" : "Archive"}</button>
-              <button onClick={() => { if (window.confirm("Move project to library trash?")) updateMetadata(p.id, { deleted: true }); }}>Trash</button>
+              <button onClick={async () => { if (await studioConfirm("Move project to library trash?", "Move to trash")) updateMetadata(p.id, { deleted: true }); }}>Trash</button>
             </>}
           </div>
           {editing === p.id && <form className="library-details" onSubmit={e => {
@@ -251,16 +253,16 @@ export function ProjectLibrary() {
               if (await save([...projects, p])) { updateMetadata(p.id, { modified: Date.now() }); editor(p.id); }
             }}>Use template</button>
             <button type="button" aria-pressed={previewTemplateId === tpl.id} onClick={() => setPreviewTemplateId(value => value === tpl.id ? null : tpl.id)}>{previewTemplateId === tpl.id ? "Hide preview" : "Preview template"}</button>
-            <button type="button" onClick={() => {
-              const description = window.prompt("Template description", tpl.description);
+            <button type="button" onClick={async () => {
+              const description = await studioPrompt("Template description", tpl.description);
               if (description !== null) setTemplates(updateCustomTemplate(tpl.id, { description }));
             }}>Edit description</button>
-            <label>Update from project <select aria-label={`Source project for ${tpl.name}`} value="" onChange={event => {
+            <label>Update from project <RuniumSelect aria-label={`Source project for ${tpl.name}`} value="" onChange={event => {
               const source = projects.find(project => project.id === event.target.value);
               if (source) setTemplates(updateCustomTemplateProject(tpl.id, source));
-            }}><option value="">Choose project…</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
-            <button type="button" onClick={() => {
-              const name = window.prompt("Rename template", tpl.name)?.trim();
+            }}><option value="">Choose project…</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</RuniumSelect></label>
+            <button type="button" onClick={async () => {
+              const name = (await studioPrompt("Rename template", tpl.name))?.trim();
               if (name) setTemplates(updateCustomTemplate(tpl.id, { name }));
             }}>Rename</button>
             <button type="button" onClick={() => setTemplates(duplicateCustomTemplate(tpl.id))}>Duplicate</button>

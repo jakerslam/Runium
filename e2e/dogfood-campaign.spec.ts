@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
@@ -24,14 +25,13 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await expect(page.getByRole("button", { name: "New Project" })).toBeVisible();
   await page.getByRole("button", { name: "New Project" }).click(); metrics.count++;
-  page.once("dialog", dialog => dialog.accept("Dogfood landing template"));
-  await page.getByRole("button", { name: "New Project" }).click(); metrics.count++;
+  await acceptRuniumDialog(page, "Dogfood landing template");
   await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Dogfood landing template");
   await checkpoint(page, "landing-created", metrics);
 
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await page.getByLabel("Load project template").selectOption({ label: "Responsive landing page" }); metrics.count++;
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "Responsive landing page"); metrics.count++;
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
   const css = page.getByRole("textbox", { name: "Code editor styles.css" });
   await expect(html).toContainText("<main class=\"hero\">\n");
@@ -166,7 +166,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); metrics.count++;
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
   const npmSearch = page.getByRole("searchbox", { name: "Search npm packages" });
   await npmSearch.fill("date-fns");
@@ -265,7 +265,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); interactions++;
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
   const appTab = page.getByRole("button", { name: "App.tsx", exact: true });
   await appTab.click(); interactions++;
@@ -320,7 +320,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
   let interactions = 0;
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" }); interactions++;
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const tab = page.getByRole("tab", { name: "App.tsx" });
@@ -339,7 +339,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
 test("editor tabs support arrow-key navigation", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" });
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   const appTab = page.getByRole("tab", { name: "App.tsx" });
@@ -367,9 +367,12 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
   const template = page.getByRole("combobox", { name: "Load project template" });
   keyPresses += await tabTo(page, template);
+  // The options menu closes after loading; focus returns to the Project Options trigger.
   await expect(template).toBeFocused();
-  // Native select typeahead selects the first matching starter and fires its change event.
+  // The custom combobox uses typeahead to highlight a match and Enter to select it.
   await page.keyboard.press("r"); keyPresses++;
+  await expect(page.getByRole("option", { name: /Responsive landing page/ })).toBeVisible();
+  await page.keyboard.press("Enter"); keyPresses++;
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
   await expect(project).toBeFocused();
@@ -394,8 +397,23 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
 
   await expect(editor).toContainText("keyboard-only dogfood marker");
-  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, loads the responsive landing template with native select typeahead, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
+  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, uses combobox typeahead and Enter to load the responsive landing template, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ keyPresses, elapsedMs: Date.now() - started }) });
+});
+
+test("project prompt moves focus into the dialog and restores it after Escape", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const newProject = page.getByRole("button", { name: "New Project" });
+  await newProject.click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByRole("textbox");
+  await expect(dialog).toHaveAttribute("aria-modal", "true");
+  await expect(name).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(newProject).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("My Sandbox");
 });
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {

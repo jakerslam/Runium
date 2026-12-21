@@ -32,6 +32,9 @@ type Props = {
   editorTheme: "dark" | "light";
   selection?: { from: number; to: number; id: number };
   formatRequest: number;
+  formatSelection?: boolean;
+  formatOnPaste?: boolean;
+  formattingFiles?: { name: string; content: string }[];
   onChange: (value: string) => void;
   onCursor: (line: number, column: number) => void;
   onRun: () => void;
@@ -91,15 +94,15 @@ const lightTheme = EditorView.theme({
   ".cm-scroller": { overflow: "auto", lineHeight: "1.55" },
 }, { dark: false });
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [tabFocus, setTabFocus] = useState(false);
-  const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction });
+  const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles });
   const wrapCompartment = useMemo(() => new Compartment(), []);
   const indentCompartment = useMemo(() => new Compartment(), []);
   const themeCompartment = useMemo(() => new Compartment(), []);
-  callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction };
+  callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles };
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {
     const lowerName = editorName.toLowerCase();
@@ -181,7 +184,24 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
         language,
         indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
-        EditorView.domEventHandlers({ click: (event, view) => {
+        EditorView.domEventHandlers({ paste: (event, view) => {
+          if (!callbacks.current.formatOnPaste || readOnly) return false;
+          const pastedText = event.clipboardData?.getData("text/plain");
+          if (!pastedText || !/\.(?:[cm]?[jt]sx?|html?|css|scss|sass|less|json|jsonc|md|markdown|ya?ml)$/i.test(editorName)) return false;
+          event.preventDefault();
+          const range = view.state.selection.main;
+          const pastedSource = view.state.doc.sliceString(0, range.from) + pastedText + view.state.doc.sliceString(range.to);
+          const pastedCursor = range.from + pastedText.length;
+          view.dispatch({ changes: { from: range.from, to: range.to, insert: pastedText }, selection: { anchor: pastedCursor }, userEvent: "input.paste" });
+          void import("./codeStudioFormatting").then(({ formatCode }) => formatCode(pastedSource, editorName, pastedCursor, {
+            projectFiles: callbacks.current.formattingFiles,
+            range: { from: range.from, to: pastedCursor },
+          })).then(({ formatted, cursorOffset }) => {
+            if (view.state.doc.toString() !== pastedSource || !view.dom.isConnected) return;
+            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: formatted }, selection: { anchor: cursorOffset >= 0 ? cursorOffset : pastedCursor }, userEvent: "input.format.paste" });
+          }).catch((error: unknown) => callbacks.current.onFormatStatus(error instanceof Error ? `Pasted code kept as-is: ${error.message}` : "Pasted code kept as-is."));
+          return true;
+        }, click: (event, view) => {
           if (!event.metaKey && !event.ctrlKey) return false;
           const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
           if (position === null) return false;
@@ -267,20 +287,35 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     if (!formatRequest) return;
     const view = viewRef.current;
     if (!view) return;
+    if (formatSelection && view.state.selection.main.empty) {
+      callbacks.current.onFormatStatus("Select code first to format a selection.");
+      return;
+    }
     let cancelled = false;
+    const source = view.state.doc.toString();
+    const selection = view.state.selection.main;
+    const cursor = selection.head;
     void import("./codeStudioFormatting").then(({ formatCode }) => formatCode(
-      view.state.doc.toString(),
+      source,
       editorName,
-      view.state.selection.main.head,
+      cursor,
+      {
+        projectFiles: callbacks.current.formattingFiles,
+        range: formatSelection ? { from: selection.from, to: selection.to } : undefined,
+      },
     )).then(({ formatted, cursorOffset }) => {
       if (cancelled) return;
+      if (!view.dom.isConnected || view.state.doc.toString() !== source) {
+        callbacks.current.onFormatStatus("Document changed while formatting. Run Format again.");
+        return;
+      }
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: formatted }, selection: { anchor: cursorOffset } });
-      callbacks.current.onFormatStatus("Formatted");
+      callbacks.current.onFormatStatus(formatSelection ? "Formatted selection" : "Formatted document");
     }).catch((error: unknown) => {
       if (!cancelled) callbacks.current.onFormatStatus(error instanceof Error ? error.message : "Could not format this file.");
     });
     return () => { cancelled = true; };
-  }, [formatRequest, name]);
+  }, [formatRequest, name, formatSelection]);
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: wrapCompartment.reconfigure(wordWrap ? EditorView.lineWrapping : []) });

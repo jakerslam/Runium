@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { studioConfirm } from "./RuniumDialog";
 
 export type SimpleFileOperation = "file" | "folder" | "move" | "copy" | "delete";
 
@@ -14,9 +15,9 @@ export function CodeStudioSimpleFiles({ project, onSelect, onOperation }: {
   const [selected, setSelected] = useState("");
   const [destination, setDestination] = useState("");
   const paths = [...new Set([...(project.folders ?? []), ...project.files.map(f => f.name)])].sort();
-  const perform = (operation: SimpleFileOperation, source: string, target?: string) => {
+  const perform = async (operation: SimpleFileOperation, source: string, target?: string) => {
     if (!source.trim()) return;
-    if (operation === "delete" && !window.confirm("Delete this path and its contents?")) return;
+    if (operation === "delete" && !await studioConfirm("Delete this path and its contents?", "Delete path")) return;
     if (onOperation(operation, source.trim(), target?.trim())) {
       setPath(""); setDestination(""); setSelected("");
       if (operation === "file") setOpen(false);

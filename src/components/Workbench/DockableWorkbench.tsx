@@ -3,6 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from "dockview-react";
 import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
+import { RuniumSelect } from "../Utilities/RuniumSelect";
+import { studioPrompt } from "../Utilities/RuniumDialog";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
@@ -316,10 +318,10 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     openDefinition(definition);
   }, [definitions, dockviewApi, openDefinition, openPanelRequest, projectId]);
 
-  const saveNamedLayout = () => {
+  const saveNamedLayout = async () => {
     const api = apiRef.current;
     if (!api) return;
-    const label = window.prompt("Name this workspace layout")?.trim();
+    const label = (await studioPrompt("Name this workspace layout"))?.trim();
     if (!label) return;
     const id = `saved-${crypto.randomUUID()}`;
     const layout = api.toJSON();
@@ -340,11 +342,11 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       <header className="ly-workbench-toolbar">
         <div className="ly-workbench-toolbar-start">
           <label className="ly-workbench-layout-label">View
-            <select aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
+            <RuniumSelect aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
               {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
               {savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.label}</option>)}
               {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
-            </select>
+            </RuniumSelect>
           </label>
           <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
           <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} aria-label="Save layout" title="Save current workspace layout"><Save size={14} /></button>

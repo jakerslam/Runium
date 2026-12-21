@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Search, Trash2 } from "lucide-react";
+import { RuniumSelect } from "./RuniumSelect";
 import type { ConsoleEntry } from "./codePlaygroundHelpers";
 import { groupCodeStudioConsoleEntries, parseStructuredCodeStudioValue } from "../../runtime/codeStudioConsole";
 import { PanelIconButton, PanelOverflowMenu, PanelStatusStrip, PanelToolbar } from "./CodeStudioPanelPrimitives";
@@ -64,9 +65,9 @@ export function CodeStudioDebugConsole({
         <input ref={searchRef} type="search" aria-label="Search debug console" placeholder="Filter output" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       <PanelIconButton label={searchOpen ? "Close console search" : "Search console"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }} className="cp-console-search-toggle"><Search size={14} /></PanelIconButton>
-      <select aria-label="Filter console severity" value={level} onChange={(event) => setLevel(event.target.value as typeof level)}>
+      <RuniumSelect aria-label="Filter console severity" value={level} onChange={(event) => setLevel(event.target.value as typeof level)}>
         <option value="all">All levels</option><option value="log">Logs</option><option value="info">Info</option><option value="debug">Debug</option><option value="warn">Warnings</option><option value="error">Errors</option>
-      </select>
+      </RuniumSelect>
       <PanelIconButton label="Copy console output" onClick={copy} disabled={!entries.length} className="cp-console-copy"><Copy size={14} /></PanelIconButton>
       <PanelOverflowMenu label="Console settings and actions">
         <label className="cs-panel-overflow-item"><input type="checkbox" checked={clearOnRun} onChange={(event) => onClearOnRunChange(event.target.checked)} />Clear on run</label>

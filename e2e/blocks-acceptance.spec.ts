@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
   await page.goto("/");
@@ -15,14 +16,14 @@ test("file Blocks transform a multifile project in order and survive reload", as
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
-  await settings.getByLabel("Block file").selectOption("script.js");
-  await settings.getByLabel("Babel plugins file Block choice").selectOption("babel/proposal-pipeline-operator");
+  await chooseRuniumOption(page, settings.getByLabel("Block file"), "script.js");
+  await chooseRuniumOption(page, settings.getByLabel("Babel plugins file Block choice"), "Pipeline Operator (|>)");
   await settings.getByRole("button", { name: "Add Babel plugins file Block" }).click();
 
-  await settings.getByLabel("Block file").selectOption("styles.css");
-  await settings.getByLabel("Custom PostCSS plugins file Block choice").selectOption("postcss/postcss-calc");
+  await chooseRuniumOption(page, settings.getByLabel("Block file"), "styles.css");
+  await chooseRuniumOption(page, settings.getByLabel("Custom PostCSS plugins file Block choice"), "PostCSS Calc");
   await settings.getByRole("button", { name: "Add Custom PostCSS plugins file Block" }).click();
-  await settings.getByLabel("Custom PostCSS plugins file Block choice").selectOption("postcss/postcss-simple-vars");
+  await chooseRuniumOption(page, settings.getByLabel("Custom PostCSS plugins file Block choice"), "PostCSS Simple Vars");
   await settings.getByRole("button", { name: "Add Custom PostCSS plugins file Block" }).click();
   await settings.getByRole("button", { name: "Move PostCSS Simple Vars up" }).click();
   const cards = settings.locator(".cs-plugin-settings").filter({ has: page.getByRole("heading", { name: "Blocks for styles.css" }) }).locator(".cs-plugin-card");
@@ -48,10 +49,10 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await settings.getByLabel("Block file").selectOption("styles.css");
+  await chooseRuniumOption(page, settings.getByLabel("Block file"), "styles.css");
   await expect(cards.nth(0)).toContainText("PostCSS Simple Vars");
   await expect(cards.nth(1)).toContainText("PostCSS Calc");
-  await settings.getByLabel("Block file").selectOption("script.js");
+  await chooseRuniumOption(page, settings.getByLabel("Block file"), "script.js");
   await expect(settings.getByRole("checkbox", { name: "Enable Pipeline Operator (|>)" })).toBeChecked();
   await settings.getByRole("button", { name: "Close settings" }).click();
 

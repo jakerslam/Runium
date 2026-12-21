@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
   const sourceArchive = execFileSync("git", ["archive", "--format=zip", "HEAD"], { maxBuffer: 20 * 1024 * 1024 });
@@ -8,15 +9,14 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
 
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "New Project", exact: true }).click();
-  page.once("dialog", dialog => dialog.accept("Runium source dogfood"));
-  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await acceptRuniumDialog(page, "Runium source dogfood");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
 
   await page.getByRole("button", { name: "New file or folder" }).click();
   await page.getByRole("button", { name: "Import ZIP", exact: true }).click();
-  page.once("dialog", dialog => dialog.accept("keep-both"));
   const archiveInput = page.locator('input[type="file"][accept=".zip,application/zip"]').last();
   await archiveInput.setInputFiles({ name: "runium-source.zip", mimeType: "application/zip", buffer: sourceArchive });
+  await acceptRuniumDialog(page, "keep-both");
 
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tree.getByRole("button", { name: "codePlayground.css", exact: true })).toBeVisible({ timeout: 20_000 });
