@@ -293,7 +293,7 @@ export function DockableWorkbench({ id, projectId, layoutStorageKey, layoutVersi
       const request = detail && typeof detail === "object" ? detail as Partial<WorkbenchOpenPanelRequest> : null;
       let type = typeof detail === "string" ? detail : request?.type;
       if (request) {
-        if (typeof request.type !== "string" || typeof request.requestId !== "string" || request.projectId !== projectId || handledOpenRequest.current === request.requestId) return;
+        if (typeof request.type !== "string" || typeof request.requestId !== "string" || request.projectId !== projectId || handledOpenRequest.current === request.requestId || !apiRef.current) return;
         handledOpenRequest.current = request.requestId;
         if (window.__lyciumPendingWorkbenchPanel?.requestId === request.requestId) delete window.__lyciumPendingWorkbenchPanel;
       }
@@ -317,7 +317,7 @@ export function DockableWorkbench({ id, projectId, layoutStorageKey, layoutVersi
       onOpenPanel(new CustomEvent("lycium-workbench-open-panel", { detail: pending }));
     }
     return () => window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
-  }, [definitions, openDefinition, projectId]);
+  }, [definitions, dockviewApi, openDefinition, projectId]);
 
   const saveNamedLayout = () => {
     const api = apiRef.current;
