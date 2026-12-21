@@ -1,20 +1,21 @@
 # MarketDemand dogfood audit
 
-Status snapshot: 2026-12-21. This is a source compatibility audit, not a claim that the application has been ported or run in Runium.
+Status snapshot: 2026-12-21. This records an offline analysis-path compatibility run and the limits on full application startup.
 
 ## Repository findings
 
-The public MarketDemand Analyzer describes itself as a Python 3.13 data analysis project using local JSON datasets and external data sources. Its dependency file claims the project uses only the standard library, while the application source imports pandas in `marketdemand/python_app/analyzer.py` and requests in `marketdemand/python_app/data_sources.py`. The declared environment therefore does not match the imports that the application currently needs.
+The [MarketDemand Analyzer README](https://github.com/jakerslam/MarketDemandAnalizer/blob/043a7fbe7d47209ee217400936cf71cae2bbaf53/README.md) describes a Python 3.13 data-analysis project. Its [requirements file](https://github.com/jakerslam/MarketDemandAnalizer/blob/043a7fbe7d47209ee217400936cf71cae2bbaf53/requirements.txt) claims no external dependencies, while the [analyzer](https://github.com/jakerslam/MarketDemandAnalizer/blob/043a7fbe7d47209ee217400936cf71cae2bbaf53/marketdemand/python_app/analyzer.py) imports pandas and [data_sources.py](https://github.com/jakerslam/MarketDemandAnalizer/blob/043a7fbe7d47209ee217400936cf71cae2bbaf53/marketdemand/python_app/data_sources.py) imports requests. The declared environment therefore does not match the application imports.
 
-The entry point is nested at `marketdemand/python_app/main.py`, alongside sibling modules. Its workflow calls `input()` through filter setup and also includes Census and Google Places requests. Runium currently has no interactive `input()` bridge, and the Pyodide worker's browser network policy does not permit those live API calls. Selecting a curated package cannot remove those runtime and network constraints.
+The [entry point](https://github.com/jakerslam/MarketDemandAnalizer/blob/043a7fbe7d47209ee217400936cf71cae2bbaf53/marketdemand/python_app/main.py) is nested with sibling modules. It calls input() through filter setup and selects live Census and Google Places API sources. Runium's worker has no live prompt bridge and its browser network policy does not permit those live API calls.
 
-## Compatibility route
+## Offline dogfood workload
 
-The useful offline slice is the analyzer logic, with a small checked-in fixture and explicit expected results. It can exercise the pandas path without starting the interactive or network-backed workflow. Runium's curated package selector includes pandas. The project runner now adds a nested entry file's containing directory to `sys.path`, covering the repository's sibling-module layout.
+The acceptance test uses the upstream analyzer source snapshot at e2e/fixtures/marketdemand/analyzer.py and calls analyze_market with deterministic local business and population records. It selects pandas and checks the resulting TAM, business count, and DataFrame summary. This exercises the real analyzer code without launching interactive filter setup or making API requests.
+
+A separate host-CPython wrapper regression test checks that a nested entry can import a sibling module. Browser acceptance does not yet run MarketDemand's full nested main.py project layout.
 
 ## Evidence and remaining gates
 
-- A wrapper regression case covers a nested entry importing a sibling module under host CPython. Browser acceptance for a real nested project and pandas workload is still pending.
-- The current Python browser acceptance case exercises NumPy, not MarketDemand's analyzer.
-- A future dogfood run should stage `analyzer.py` and a deterministic fixture, select pandas, run an offline calculation, and compare exact or tolerance-based output.
-- Full MarketDemand startup remains outside the current compatibility claim until input handling and live API access have explicit supported designs.
+- The offline analyzer workload runs in the isolated Pyodide worker; it does not validate Census or Google Places.
+- The package workload checks pandas plus the other curated package imports in bounded examples; it does not establish full scientific-stack compatibility.
+- Full MarketDemand startup remains outside the current compatibility claim until live input and API access have supported designs.

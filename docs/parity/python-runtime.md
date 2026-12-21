@@ -26,17 +26,17 @@ The Code Studio Python panel runs a project entry file and can run unittest file
 
 The corpus is a reproducible baseline for those specific tasks. It does not promote every curriculum subject in the matrix to supported, and it does not test all valid learner approaches.
 
-The Python adapter has host-CPython unit tests and a browser acceptance flow for project creation, nested imports, NumPy, prefilled input(), Matplotlib figure rendering, and 150 deterministic curriculum contracts. The corpus checks two correct solutions and one known incorrect solution per case in Pyodide. These checks do not establish complete CPython compatibility.
+Host-CPython unit tests cover project imports and artifact handling. Browser acceptance covers NumPy, Unicode prefilled input(), two Matplotlib figures, 150 deterministic curriculum contracts, MarketDemand's analyzer, package workloads, and cancellation. The corpus checks two correct solutions and one known incorrect solution per case in Pyodide. These checks do not establish complete CPython compatibility.
 
 The integration still has these limits:
 
-- input() has no interactive prompt bridge. The panel is a run-and-result surface, not a terminal REPL.
+- Project runs accept bounded, prefilled Unicode input lines. There is no live prompt bridge, so this is still not a terminal REPL.
 - Project files are copied into a temporary runtime directory for each project run. There is no persistent Python virtual filesystem or reliable package environment per project yet.
 - The project panel exposes curated runtime wheels. This is not a full PyPI installation workflow; native extensions and packages that need operating-system services remain unsupported.
-- Package visibility is not the same as successful representative workloads. The eight scientific packages still need browser execution evidence.
+- The browser workload checks one small task for each of the eight curated scientific packages. This is package execution evidence, not broad compatibility coverage.
 - Python tracebacks are returned as text. There are no breakpoints, stepping controls, or variable inspector.
 - Browser memory and execution time remain shared with the host. The worker can be terminated, but the browser cannot enforce container-grade memory or security limits.
-- Python output and generated files are handled by the existing panel. A general-purpose artifact viewer, persistent datasets, and downloadable artifact management still need work.
+- Python stdout, stderr, test results, generated files, and Matplotlib figures are shown in the project panel. A general-purpose artifact viewer, persistent datasets, and downloadable artifact management still need work.
 
 ## Capability ratings
 
@@ -45,21 +45,21 @@ The integration still has these limits:
 | Python language compatibility | 6/9 | CPython via Pyodide, but the full language surface is not benchmarked in Runium. |
 | Basic script execution | 7/9 | Single and multifile project runner; a browser acceptance test exercises a simple script. |
 | Multifile development | 5/9 | Local module files are staged together; durable virtual filesystem and import diagnostics are not present. |
-| Interactive console | 3/9 | Notebook-style cells retain kernel state; input() and a project REPL are not integrated. |
-| Package management | 4/8 | Curated runtime wheels and import discovery; no declared environment lock or general PyPI UX. |
-| Scientific computing | 4/8 | Pyodide catalogue contains the intended stack; representative Runium workloads remain to be executed and recorded. |
-| Data visualization | 5/8 | Matplotlib capture exists; multi-figure inspection and artifact management are incomplete. |
+| Interactive console | 4/9 | Notebook cells retain kernel state; project runs support prefilled input lines, with no live prompt or terminal REPL. |
+| Package management | 5/8 | Eight curated wheels have browser smoke workloads; there is no declared environment lock or general PyPI UX. |
+| Scientific computing | 5/8 | Small browser workloads exercise NumPy, pandas, SciPy, Matplotlib, SymPy, scikit-learn, NetworkX, and Pillow; larger and alternate workloads remain. |
+| Data visualization | 6/8 | Browser acceptance renders two captured Matplotlib figures; downloadable artifacts and broader chart checks remain. |
 | Editor intelligence | 3/8 | Python syntax parsing and editor basics; no Python semantic language service or lint/format pipeline. |
 | Debugging | 3/6 | Tracebacks and worker reset; no stepping debugger. |
-| Curriculum compatibility | 2/9 | Matrix and benchmark corpus are being established; coverage is not yet verified. |
-| Reliability | 5/9 | Opaque-origin worker, bounded output, cancellation, and timeout reset; broader failure testing is pending. |
+| Curriculum compatibility | 4/9 | A 150-case browser corpus checks two correct implementations and rejects one incorrect implementation per case; the matrix has broader gaps. |
+| Reliability | 6/9 | Browser acceptance exercises cancellation and worker restart with output bounds and a Pyodide timeout; memory/resource guarantees remain browser-limited. |
 | Developer experience | 4/8 | Python starter and run panel exist; view continuity and package workflow need more dogfooding. |
 
 ## Next verification gates
 
-1. Verify all eight scientific packages with actual Pyodide workloads.
-2. Add an interactive input protocol and test cancellation and Unicode input.
+1. Expand package workloads to cover larger datasets, errors, and numerical tolerances.
+2. Add a live prompt bridge; current input is prefilled and line-based.
 3. Give Python projects a persistent isolated filesystem and declarative dependency settings.
 4. Add structured Python diagnostics, formatting, and deterministic language tooling.
 5. Measure lazy load, warm run, package load, and memory on desktop and mobile hardware.
-6. Finish curriculum exercise contracts, original benchmarks, and the Python curriculum matrix.
+6. Expand the curriculum matrix with more subjects and valid solution strategies.
