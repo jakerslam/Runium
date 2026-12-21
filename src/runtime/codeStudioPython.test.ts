@@ -81,7 +81,7 @@ describe("Python project adapter", () => {
     const temporary = mkdtempSync(join(tmpdir(), "lycium-python-test-"));
     try {
       const input = { ...project, files: [
-        { id: "entry", name: "marketdemand/python_app/main.py", lang: "js" as const, content: "from analyzer import square\\nprint(square(3))" },
+        { id: "entry", name: "marketdemand/python_app/main.py", lang: "js" as const, content: "from analyzer import square\nprint(square(3))" },
         { id: "analyzer", name: "marketdemand/python_app/analyzer.py", lang: "js" as const, content: "def square(n): return n * n" },
       ] };
       const code = buildPythonProjectCode(input, "marketdemand/python_app/main.py").replace('"/tmp/lycium-code-project"', JSON.stringify(join(temporary, "project")));
