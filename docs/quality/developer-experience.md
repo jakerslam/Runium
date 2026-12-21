@@ -61,3 +61,7 @@ Expanded the returning-developer React workflow into a small course shelf app. T
 ## Regression and build recheck after Project B expansion
 
 After adding the npm-backed React app and editor checks: `pnpm test` passed **276/276 tests across 63 files**; `pnpm exec playwright test e2e --reporter=line` passed **50**, skipped **1** credential-gated GitHub integration, and failed none; `pnpm build` passed in **52.75s**. Build still reports large compiler/framework chunks (including a 7.36 MB minified application chunk and ~14 MB esbuild WASM), so bundle loading remains a measurable performance concern for a later focused investigation.
+
+## Returning-project maintenance and portability
+
+Extended the Project History acceptance workflow to use the visible Project Options menu to export Source ZIP, then the Import action and native file chooser to reimport the actual downloaded bytes. The first attempts exposed a test-fixture issue: Playwright's temporary download path has no `.zip` extension, so Runium correctly reported “Choose an HTML file or ZIP archive.” Passing the same bytes with `download.suggestedFilename()` through the chooser resolved it. Final replay passed in **8.3s** and verified two project options, restored Counter source in the editor, and the rendered Counter preview. Screenshot: ignored `test-results/dx-maintenance-imported-project.png`. This is the first verified Project C export/reimport loop.
