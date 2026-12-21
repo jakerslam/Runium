@@ -43,7 +43,10 @@ export interface SandboxProject {
   classicDocumentScripts?: boolean;
   /** Ephemeral execution evidence; not part of editable project persistence. */
   preparationTrace?: ProcessorTrace[];
+  /** Maps inline HTML script module source locations back to their authored HTML. */
+  inlineDocumentSources?: Record<string, { fileName: string; lineOffset: number; columnOffset: number }>;
   authoredSourceId?: string;
+  forkOrigin?: { projectId: string; revisionId: string; projectName: string };
 }
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
@@ -252,6 +255,19 @@ export function makeProject(name: string, presetKey = "counter"): SandboxProject
       { id: "css", name: "styles.css", lang: "css", content: p.css },
       { id: "js", name: "script.js", lang: "js", content: p.js },
     ],
+  };
+}
+
+export function forkSandboxProject(
+  source: SandboxProject,
+  origin: { projectId: string; revisionId: string; projectName: string },
+): SandboxProject {
+  return {
+    ...structuredClone(source),
+    id: crypto.randomUUID(),
+    name: `${source.name} (fork)`,
+    files: source.files.map(file => ({ ...file, id: crypto.randomUUID() })),
+    forkOrigin: { ...origin },
   };
 }
 

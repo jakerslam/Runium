@@ -11,7 +11,7 @@ import { lazy, Suspense } from "react";
 import { Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
-import { loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
@@ -38,6 +38,7 @@ import { getArtifact, publishArtifact } from "../../runtime/artifactHandoff";
 import { demoStageProject, parseCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo";
 import { buildCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo";
 import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygroundCompiler";
+import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
 const DockableWorkbench = lazy(() => import("../Workbench/DockableWorkbench").then(m => ({ default: m.DockableWorkbench })));
@@ -76,6 +77,7 @@ import {
   buildSandboxedSrcDoc,
   inferLang,
   makeProject,
+  forkSandboxProject,
   PRESETS,
   type ConsoleEntry,
   type SandboxProject,
@@ -158,7 +160,10 @@ export function CodeStudioWorkspace() {
   const [snapshots, setSnapshots] = useState<SandboxSnapshot[]>([]);
   const [snapshotName, setSnapshotName] = useState("");
   const [snapshotDescription, setSnapshotDescription] = useState("");
+  const [historyRetention, setHistoryRetention] = useState(getProjectSnapshotRetention);
+  const [previewingSnapshotId, setPreviewingSnapshotId] = useState<string | null>(null);
   const [compareSnapshotId, setCompareSnapshotId] = useState<string | null>(null);
+  const [inspectSnapshotId, setInspectSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [defaultSimple, setDefaultSimpleState] = useState(true);
@@ -282,12 +287,38 @@ export function CodeStudioWorkspace() {
   const folderUploadRef = useRef<HTMLInputElement>(null);
   const archiveUploadRef = useRef<HTMLInputElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const standalonePreviewRef = useRef<{ window: Window; frame: HTMLIFrameElement; status: HTMLElement; projectId: string; blobUrls: string[] } | null>(null);
+  const standalonePreviewRunKeyRef = useRef(-1);
+  const standalonePreviewTargetRef = useRef<SandboxProject>(activeProject);
+  standalonePreviewTargetRef.current = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
+  const updateStandalonePreview = useCallback(async (
+    standalone: NonNullable<typeof standalonePreviewRef.current>,
+    target: SandboxProject,
+  ) => {
+    if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
+    standalone.status.textContent = "Updating preview…";
+    try {
+      const compiled = await compileSandboxProject(await preparePlaygroundProject(target));
+      if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
+      const generated = buildSandboxedSrcDoc(compiled, crypto.randomUUID(), { projectId: target.id, values: readStudioPreviewStorage(target.id) });
+      const previousUrls = standalone.blobUrls;
+      standalone.frame.addEventListener("load", () => {
+        previousUrls.forEach(url => { if (!generated.blobUrls.includes(url)) URL.revokeObjectURL(url); });
+        standalone.blobUrls = generated.blobUrls;
+      }, { once: true });
+      standalone.frame.srcdoc = generated.srcDoc;
+      standalone.status.textContent = `Live preview · updated ${new Date().toLocaleTimeString()}`;
+    } catch (error) {
+      standalone.status.textContent = `Update failed · previous preview retained · ${error instanceof Error ? error.message : "could not compile"}`;
+    }
+  }, []);
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
   const editorNavigationSequenceRef = useRef(0);
   const runtimeLimitRef = useRef<number | null>(null);
   const previewSourceMapRef = useRef<string | undefined>(undefined);
+  const previewInlineSourcesRef = useRef<SandboxProject["inlineDocumentSources"]>(undefined);
   const inspectionRequestsRef = useRef(new Map<string, (result: Record<string, unknown>) => void>());
   const agentRuntimeRef = useRef({ activeProjectId, logs, networkEntries });
   projectsRef.current = projects;
@@ -597,11 +628,11 @@ export function CodeStudioWorkspace() {
         const sourceMatch = String(e.data.fileName ?? "").match(/lycium-sandbox\/(.+)$/);
         const generatedFileName = sourceMatch ? decodeURIComponent(sourceMatch[1]) : undefined;
         const mapped = e.data.level === "error" && e.data.line && String(e.data.fileName ?? "") === "__lycium_bundle.js"
-          ? mapCompiledSourceLocation(previewSourceMapRef.current, Number(e.data.line), Number(e.data.column) || 1)
+          ? mapCompiledSourceLocation(previewSourceMapRef.current, Number(e.data.line), Number(e.data.column) || 1, previewInlineSourcesRef.current)
           : null;
         const fileName = mapped?.fileName ?? generatedFileName;
         const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
-        if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column));
+        if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column, previewInlineSourcesRef.current));
         if (entry.level === "error") setPreviewError(entry.text);
         executionHistory.current.append(entry);
         refreshExecutions();
@@ -753,6 +784,21 @@ export function CodeStudioWorkspace() {
 
   const previewProject = runProject ?? activeProject;
   useEffect(() => {
+    const standalone = standalonePreviewRef.current;
+    if (!standalone) return;
+    if (standalone.window.closed) { standalonePreviewRef.current = null; return; }
+    if (standalone.projectId !== activeProject.id) return;
+    if (!autoRun && standalonePreviewRunKeyRef.current === runKey) return;
+    standalonePreviewRunKeyRef.current = runKey;
+    const target = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (!cancelled) void updateStandalonePreview(standalone, target);
+    }, autoRun ? debounceMs : 0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [activeProject, autoRun, debounceMs, previewingSnapshotId, runKey, runProject, updateStandalonePreview]);
+
+  useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
     const startedAt = performance.now();
@@ -772,6 +818,7 @@ export function CodeStudioWorkspace() {
         const preparedProject = await preparePlaygroundProject(previewProject, { signal: controller.signal });
         const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);
         previewSourceMapRef.current = compiledProject.sourceMapBase64;
+        previewInlineSourcesRef.current = compiledProject.inlineDocumentSources;
         const generated = buildSandboxedSrcDoc(compiledProject, sessionToken, { projectId: previewProject.id, values: readStudioPreviewStorage(previewProject.id) });
         if (cancelled) { generated.blobUrls.forEach((url) => URL.revokeObjectURL(url)); return; }
         lastPreviewProject.current = structuredClone(previewProject);
@@ -791,6 +838,7 @@ export function CodeStudioWorkspace() {
         if (cancelled) return;
         const message = error instanceof Error ? error.message : "Could not compile this project for the browser preview.";
         previewSourceMapRef.current = undefined;
+        previewInlineSourcesRef.current = undefined;
         const location = message.match(/(?:^|\n)([^:\n]+\.(?:[cm]?[jt]sx?|css|scss|sass|less|styl)):(\d+):/);
         const diagnostics = studioBuildDiagnostics(error);
         for (const diagnostic of diagnostics) {
@@ -925,23 +973,35 @@ export function CodeStudioWorkspace() {
     const previewWindow = window.open("about:blank", "_blank");
     if (!previewWindow) return;
     previewWindow.document.title = `${activeProject.name} · Preview`;
-    previewWindow.document.body.style.cssText = "margin:0;width:100vw;height:100vh;overflow:hidden;background:#fff";
+    previewWindow.document.body.style.cssText = "margin:0;width:100vw;height:100vh;overflow:hidden;background:#fff;display:flex;flex-direction:column;font:13px system-ui,sans-serif";
+    const toolbar = previewWindow.document.createElement("header");
+    toolbar.style.cssText = "box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-bottom:1px solid #ddd;color:#242424;background:#f7f7f7";
+    const status = previewWindow.document.createElement("span");
+    status.textContent = "Preparing live preview…";
+    status.setAttribute("role", "status");
+    toolbar.append(status);
+    const refreshButton = previewWindow.document.createElement("button");
+    refreshButton.type = "button";
+    refreshButton.textContent = "Refresh preview";
+    refreshButton.addEventListener("click", () => {
+      const standalone = standalonePreviewRef.current;
+      if (standalone && standalone.window === previewWindow) void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
+    });
+    toolbar.append(refreshButton);
+    previewWindow.document.body.append(toolbar);
     const frame = previewWindow.document.createElement("iframe");
     frame.title = `${activeProject.name} preview`;
     frame.setAttribute("sandbox", "allow-scripts");
-    frame.style.cssText = "border:0;width:100%;height:100%";
+    frame.style.cssText = "border:0;width:100%;height:100%;flex:1;min-height:0";
     previewWindow.document.body.append(frame);
-    let standaloneBlobUrls: string[] = [];
-    void compileSandboxProject(activeProject).then((project) => {
-      const standalone = buildSandboxedSrcDoc(project, crypto.randomUUID());
-      standaloneBlobUrls = standalone.blobUrls;
-      if (!previewWindow.closed) frame.srcdoc = standalone.srcDoc;
-    }).catch((error: unknown) => {
-      if (!previewWindow.closed) previewWindow.document.body.textContent = error instanceof Error ? error.message : "Could not compile this preview.";
-    });
+    const standalone = { window: previewWindow, frame, status, projectId: activeProject.id, blobUrls: [] as string[] };
+    standalonePreviewRef.current = standalone;
+    standalonePreviewRunKeyRef.current = runKey;
+    void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
     const cleanup = window.setInterval(() => {
       if (!previewWindow.closed) return;
-      standaloneBlobUrls.forEach((url) => URL.revokeObjectURL(url));
+      standalone.blobUrls.forEach((url) => URL.revokeObjectURL(url));
+      if (standalonePreviewRef.current === standalone) standalonePreviewRef.current = null;
       window.clearInterval(cleanup);
     }, 1000);
   };
@@ -997,6 +1057,34 @@ export function CodeStudioWorkspace() {
     setSnapshots(await loadProjectSnapshots(activeProject.id));
   };
 
+  const previewSnapshot = (snapshot: SandboxSnapshot) => {
+    setPreviewingSnapshotId(snapshot.id);
+    setRunProject(structuredClone(snapshot.project));
+    setPreviewStopped(false);
+    setRunKey(key => key + 1);
+  };
+
+  const returnToCurrentPreview = () => {
+    setPreviewingSnapshotId(null);
+    setRunProject(activeProject);
+    setPreviewStopped(false);
+    setRunKey(key => key + 1);
+  };
+
+  const forkSnapshot = async (snapshot: SandboxSnapshot) => {
+    try {
+      const revisionId = snapshot.contentHash ?? await studioProjectRevisionId(snapshot.project);
+      const fork = forkSandboxProject(snapshot.project, { projectId: activeProject.id, revisionId, projectName: snapshot.projectName });
+      setProjects(current => [...current, fork]);
+      setActiveProjectId(fork.id);
+      setActiveFileId(fork.files[0]?.id ?? "");
+      setPreviewingSnapshotId(null);
+      setRunProject(fork);
+      setPreviewStopped(false);
+      setRunKey(key => key + 1);
+    } catch { setSaveState("error"); }
+  };
+
   const restoreSnapshot = (snapshot: SandboxSnapshot) => {
     const currentFiles = new Map(activeProject.files.map(file => [file.name, file.content]));
     const targetFiles = new Map(snapshot.project.files.map(file => [file.name, file.content]));
@@ -1009,6 +1097,7 @@ export function CodeStudioWorkspace() {
       const restored = { ...snapshot.project, id: activeProject.id };
       setProjects((current) => current.map((project) => project.id === activeProject.id ? restored : project));
       setActiveFileId(restored.files[0]?.id ?? "");
+      setPreviewingSnapshotId(null);
       setRunProject(restored);
       setPreviewStopped(false);
       setRunKey((key) => key + 1);
@@ -1724,8 +1813,14 @@ export function CodeStudioWorkspace() {
     if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" onClick={() => { void saveSnapshot(snapshotName, snapshotDescription).catch(() => setSaveState("error")); }}>Save snapshot</button></header>
       <label>Name <input aria-label="New snapshot name" value={snapshotName} onChange={event => setSnapshotName(event.target.value)} maxLength={100} placeholder="Optional name" /></label>
       <label>Description <textarea aria-label="New snapshot description" value={snapshotDescription} onChange={event => setSnapshotDescription(event.target.value)} maxLength={500} placeholder="What changed?" /></label>
-      <p>Up to ten local snapshots are kept for this project. Restore creates a new working copy in the current editor.</p>
-      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Preview and restore</button></div>{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
+      <label>History retention <select aria-label="Project history retention" value={historyRetention} onChange={event => {
+        const retention = Number(event.target.value);
+        try { setProjectSnapshotRetention(retention); setHistoryRetention(retention); void trimProjectSnapshotHistory(activeProject.id).then(setSnapshots).catch(() => setSaveState("error")); }
+        catch { setSaveState("error"); }
+      }}><option value={10}>10 revisions</option><option value={25}>25 revisions</option><option value={50}>50 revisions</option></select></label>
+      <p>Automatic and named revisions are stored in this browser. Browser storage limits still apply.</p>
+      {previewingSnapshotId && <p role="status">Previewing revision “{snapshots.find(snapshot => snapshot.id === previewingSnapshotId)?.label || activeProject.name}”. The editor and saved project are unchanged. <button type="button" onClick={returnToCurrentPreview}>Return to current preview</button></p>}
+      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" aria-pressed={inspectSnapshotId === snapshot.id} onClick={() => setInspectSnapshotId(current => current === snapshot.id ? null : snapshot.id)}>{inspectSnapshotId === snapshot.id ? "Hide source" : "Inspect source"}</button><button type="button" onClick={() => downloadArchive(snapshot.projectName, snapshot.project.files, snapshot.project.folders ?? [])}>Export revision ZIP</button><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" aria-pressed={previewingSnapshotId === snapshot.id} onClick={() => previewingSnapshotId === snapshot.id ? returnToCurrentPreview() : previewSnapshot(snapshot)}>{previewingSnapshotId === snapshot.id ? "Stop revision preview" : "Preview revision"}</button><button type="button" onClick={() => { void forkSnapshot(snapshot); }}>Fork revision</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore revision</button></div>{inspectSnapshotId === snapshot.id && <section aria-label={`Source files in ${snapshot.label || snapshot.projectName}`}>{snapshot.project.files.map(file => <details key={file.id}><summary>{file.name}</summary>{file.content.startsWith("data:") ? <p>Binary asset ({file.content.length.toLocaleString()} encoded characters)</p> : <pre>{file.content}</pre>}</details>)}</section>}{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
     </section>;
 
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Project Search</strong><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></header>

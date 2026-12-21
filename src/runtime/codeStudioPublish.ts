@@ -1,5 +1,6 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { buildPlaygroundPages } from "../components/Utilities/playgroundExport";
+import { studioProjectRevisionId, studioSha256Hex } from "./codeStudioRevision";
 
 export interface PublishTarget {
   owner: string;
@@ -19,6 +20,16 @@ export interface PublishResult {
   branch: string;
   pagesCount: number;
   publishedAt: number;
+  sourceRevisionId: string;
+  buildId: string;
+  deploymentId: string;
+  artifacts: { path: string; bytes: number; sha256: string }[];
+}
+
+export interface GitHubPagesBuildStatus {
+  status: string | null;
+  commit: string | null;
+  errorMessage: string | null;
 }
 
 function encodeBase64Utf8(text: string): string {
@@ -91,6 +102,13 @@ export async function publishProjectToGitHubPages(
   const pages = await buildPlaygroundPages(project, signal);
   if (!pages.length) throw new Error("Build produced no HTML pages to publish.");
   const artifacts = staticArtifacts(project, pages);
+  const sourceRevisionId = await studioProjectRevisionId(project);
+  const artifactLineage = await Promise.all(artifacts.map(async artifact => {
+    const binary = atob(artifact.content);
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    return { path: artifact.path, bytes: bytes.byteLength, sha256: await studioSha256Hex(bytes) };
+  }));
+  const buildId = await studioSha256Hex(new TextEncoder().encode(`${sourceRevisionId}\n${JSON.stringify(artifactLineage)}`));
 
   // 1. Check existing branch ref
   const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(branch)}`, { headers, signal });
@@ -163,6 +181,9 @@ export async function publishProjectToGitHubPages(
     deploymentId,
     projectName: project.name,
     publishedAt: new Date().toISOString(),
+    sourceRevisionId,
+    buildId,
+    artifacts: artifactLineage,
     pages: artifacts.map(item => item.path),
   }, null, 2);
   const manifestBlobRes = await fetch(`${apiBase}/git/blobs`, {
@@ -223,6 +244,10 @@ export async function publishProjectToGitHubPages(
     branch,
     pagesCount: pages.length,
     publishedAt: Date.now(),
+    sourceRevisionId,
+    buildId,
+    deploymentId,
+    artifacts: artifactLineage,
   };
 }
 
@@ -241,6 +266,7 @@ export interface GitHubPagesStatus {
   status: string | null;
   branch: string | null;
   path: string | null;
+  latestBuild: GitHubPagesBuildStatus | null;
 }
 
 export async function listGitHubRepositories(
@@ -295,7 +321,7 @@ export async function getGitHubPagesStatus(
     },
   );
   if (res.status === 404) {
-    return { configured: false, url: null, status: null, branch: null, path: null };
+    return { configured: false, url: null, status: null, branch: null, path: null, latestBuild: null };
   }
   if (!res.ok) {
     throw new Error(
@@ -311,11 +337,23 @@ export async function getGitHubPagesStatus(
     status?: string | null;
     source?: { branch?: string; path?: string };
   };
+  let latestBuild: GitHubPagesBuildStatus | null = null;
+  try {
+    const buildResponse = await fetch(`https://api.github.com/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}/pages/builds/latest`, {
+      headers: { Authorization: `Bearer ${target.token.trim()}`, Accept: "application/vnd.github+json" },
+      signal,
+    });
+    if (buildResponse.ok) {
+      const build = await buildResponse.json() as { status?: string; commit?: string; error?: { message?: string | null } };
+      latestBuild = { status: build.status ?? null, commit: build.commit ?? null, errorMessage: build.error?.message ?? null };
+    }
+  } catch { /* Pages configuration remains useful if the build-status request is unavailable. */ }
   return {
     configured: true,
     url: data.html_url ?? null,
     status: data.status ?? null,
     branch: data.source?.branch ?? null,
     path: data.source?.path ?? null,
+    latestBuild,
   };
 }
