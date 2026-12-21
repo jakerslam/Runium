@@ -10,13 +10,10 @@ test("creates a Python project and executes a scientific workload in the isolate
   await page.getByRole("button", { name: "New Python project", exact: true }).click();
 
   const debug = await page.evaluate(() => {
-    const studio = (window as Window & { lyciumCodeStudio?: { getProject: () => { id: string; name: string; files: { name: string }[] } | null; listProjects: () => { id: string; name: string; files: string[] }[] } }).lyciumCodeStudio;
-    const active = studio?.getProject();
     const selected = document.querySelector<HTMLSelectElement>('select[aria-label="Select project"]');
     return {
-      active: active ? { id: active.id, name: active.name, files: active.files.map(file => file.name) } : null,
-      projects: studio?.listProjects(),
       selectedProject: selected ? { value: selected.value, label: selected.selectedOptions[0]?.textContent } : null,
+      projectOptions: selected ? [...selected.options].map(option => option.textContent) : [],
       panels: [...document.querySelectorAll("[aria-label]")].map(element => element.getAttribute("aria-label")).filter(label => label && /python|runtime|workbench/i.test(label)),
       body: document.body.innerText.slice(0, 1000)
     };
