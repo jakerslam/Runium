@@ -1092,6 +1092,18 @@ export function CodeStudioWorkspace() {
       detail: { fileId: `${project.id}:file:${file.id}`, selectionOnly, projectFiles: project.files },
     }));
   };
+  useEffect(() => {
+    const onFormatShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey || event.key.toLowerCase() !== "f") return;
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest(".cm-content")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestFormat();
+    };
+    window.addEventListener("keydown", onFormatShortcut, true);
+    return () => window.removeEventListener("keydown", onFormatShortcut, true);
+  }, [requestFormat]);
   const formatProjectWithPreview = async () => {
     setFormatStatus("Preparing project formatting preview…");
     try {

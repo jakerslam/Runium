@@ -73,6 +73,14 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     terminal.loadAddon(new WebLinksAddon((event, uri) => { event.preventDefault(); window.open(uri, "_blank", "noopener,noreferrer"); }));
     terminal.open(hostRef.current);
     terminal.write("\x1b[?2004h");
+    terminal.attachCustomKeyEventHandler((event) => {
+      if (event.type !== "keydown" || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "c" || !terminal.hasSelection()) return true;
+      const selected = terminal.getSelection();
+      if (!selected || !navigator.clipboard?.writeText) return true;
+      event.preventDefault();
+      void navigator.clipboard.writeText(selected).catch(() => undefined);
+      return false;
+    });
     terminalRef.current = terminal;
     searchRef.current = search;
     const sessionAtMount = service.list().find((candidate) => candidate.id === session.id);

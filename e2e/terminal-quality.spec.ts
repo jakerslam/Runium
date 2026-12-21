@@ -48,8 +48,9 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   expect(copyBounds).not.toBeNull();
   await page.mouse.move(copyBounds!.x + 3, copyBounds!.y + copyBounds!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(copyBounds!.x + Math.min(copyBounds!.width - 2, 110), copyBounds!.y + copyBounds!.height / 2, { steps: 5 });
+  await page.mouse.move(copyBounds!.x + Math.min(copyBounds!.width - 2, 180), copyBounds!.y + copyBounds!.height / 2, { steps: 8 });
   await page.mouse.up();
+  await expect.poll(() => page.locator(".xterm-selection div").count()).toBeGreaterThan(0);
   await page.keyboard.press("ControlOrMeta+C");
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("created app/src");
   await page.evaluate(async (text) => navigator.clipboard.writeText(text), "echo first line\necho second line > app/src/paste.txt");
