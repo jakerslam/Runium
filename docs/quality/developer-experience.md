@@ -252,7 +252,7 @@ The final development browser sample measured a 2,000-line / 47,779-character cl
 
 Stress evidence: **50** view switches at **39ms p50 / 66ms p95**; **30** resizes; **30** project-menu open/dismiss cycles; **20** maximize/restore cycles; **20** docking rearrangements at **215ms p50 / 224ms p95**; and **20** nested splits at **98ms p50 / 113ms p95**. The docking and split flows emitted zero browser page errors.
 
-The built local production preview is being rechecked separately after the final build. Its static chunks retain large, deferred compiler and WASM assets: the initial app chunk is 719KB, `CodeStudioWorkspace` 729KB, Sass 3.19MB, Ruff WASM 11.03MB, esbuild WASM 13.98MB, and lightningcss WASM 15.84MB before gzip. The warnings and sizes are not represented as resolved by this UI pass.
+The final integrated addendum below records the supported browser suite against the built local production preview. Static chunks still include large, deferred compiler and WASM assets: the initial app chunk is 719KB, `CodeStudioWorkspace` 729KB, Sass 3.19MB, Ruff WASM 11.03MB, esbuild WASM 13.98MB, and lightningcss WASM 15.84MB before gzip. The warnings and sizes are not represented as resolved.
 
 ### Built local production-preview sample
 

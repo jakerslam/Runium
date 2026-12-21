@@ -26,7 +26,7 @@ The workspace still uses the existing shared left activity group and the same Ex
 
 ## Stress evidence
 
-The new nested-split test exercised 20 menu-driven splits across all four edges, including the keyboard path. In the combined local E2E run, end-to-end action times were p50 **156 ms** and p95 **1,267 ms**, with **0 browser page errors**. These timings include Playwright scheduling and assertions; they are not isolated Dockview render timings.
+The final development E2E run exercised 20 menu-driven splits across all four edges, including the keyboard path, at p50 **98 ms** and p95 **113 ms**, with **0 browser page errors**. The final built production-preview run repeated 20 splits at p50 **93 ms** and p95 **101 ms**, also with **0 page errors**. These end-to-end timings include Playwright scheduling and assertions; they are not isolated Dockview render timings.
 
 The existing docking test exercised 20 moves between groups. The shared-sidebar test also dragged the sash, exercised repeated activity destinations, reloaded, and checked that the sidebar size, current tool, and editor content were recovered.
 

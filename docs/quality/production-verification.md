@@ -2,7 +2,7 @@
 
 **Reviewed:** 2026-12-21
 **Application:** `https://runium.vercel.app/`
-**Release candidate:** `codex/final-release-consolidation` (six commits ahead of `origin/main`, plus the uncommitted integration fixes and updated evidence recorded here)
+**Release candidate:** `codex/final-release-consolidation` (final integration fixes and updated evidence committed locally; not pushed)
 
 ## Status
 
