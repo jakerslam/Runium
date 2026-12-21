@@ -13,6 +13,7 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   const paneButtons = switcher.getByRole("button");
   await expect(paneButtons).toHaveCount(8);
   await expect.poll(() => page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(340);
+  await page.screenshot({ path: "test-results/dx-advanced-mobile-390.png", fullPage: true });
   await paneButtons.nth(1).click();
   await expect(paneButtons.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(340);
@@ -25,4 +26,5 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   await expect(page.getByRole("tab").filter({ hasText: "Preview" })).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/dx-advanced-desktop-1280.png", fullPage: true });
 });
