@@ -56,6 +56,7 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   await page.evaluate(async (text) => navigator.clipboard.writeText(text), "echo first line\necho second line > app/src/paste.txt");
   await terminalInput.click();
   await page.keyboard.press("ControlOrMeta+V");
+  await expect.poll(async () => (await screen.innerText()).replace(/\s+/g, " ")).toContain("echo first line echo second line > app/src/paste.txt");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen.evaluate(element => (element.textContent?.match(/My Sandbox:\/ \$ /g) ?? []).length)).toBeGreaterThan(promptsBeforePaste);
 

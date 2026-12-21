@@ -74,12 +74,20 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     terminal.open(hostRef.current);
     terminal.write("\x1b[?2004h");
     terminal.attachCustomKeyEventHandler((event) => {
-      if (event.type !== "keydown" || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "c" || !terminal.hasSelection()) return true;
-      const selected = terminal.getSelection();
-      if (!selected || !navigator.clipboard?.writeText) return true;
-      event.preventDefault();
-      void navigator.clipboard.writeText(selected).catch(() => undefined);
-      return false;
+      if (event.type !== "keydown" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return true;
+      if (event.key.toLowerCase() === "c" && terminal.hasSelection()) {
+        const selected = terminal.getSelection();
+        if (!selected || !navigator.clipboard?.writeText) return true;
+        event.preventDefault();
+        void navigator.clipboard.writeText(selected).catch(() => undefined);
+        return false;
+      }
+      if (event.key.toLowerCase() === "v" && navigator.clipboard?.readText) {
+        event.preventDefault();
+        void navigator.clipboard.readText().then((text) => { if (text) terminal.paste(text); }).catch(() => undefined);
+        return false;
+      }
+      return true;
     });
     terminalRef.current = terminal;
     searchRef.current = search;
