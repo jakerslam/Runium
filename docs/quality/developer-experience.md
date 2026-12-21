@@ -57,3 +57,7 @@ Added `e2e/dx-performance.spec.ts`, which starts a fresh browser page and waits 
 ## Multifile application dogfood extension
 
 Expanded the returning-developer React workflow into a small course shelf app. The test creates `catalog.ts` and `brand.svg` through Explorer, edits `App.tsx` through the editor, imports both local files and React, renders the asset and catalog, and verifies search filtering in the preview. It then saves/reloads and verifies source, asset, and preview restoration. The focused UI replay passed in 7.3s. This strengthens Project B coverage; application state persistence across a reload is still not claimed because the preview sandbox has an opaque origin and storage behavior was not established.
+
+## Regression and build recheck after Project B expansion
+
+After adding the npm-backed React app and editor checks: `pnpm test` passed **276/276 tests across 63 files**; `pnpm exec playwright test e2e --reporter=line` passed **50**, skipped **1** credential-gated GitHub integration, and failed none; `pnpm build` passed in **52.75s**. Build still reports large compiler/framework chunks (including a 7.36 MB minified application chunk and ~14 MB esbuild WASM), so bundle loading remains a measurable performance concern for a later focused investigation.
