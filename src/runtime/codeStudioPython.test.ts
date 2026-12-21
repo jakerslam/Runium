@@ -13,7 +13,7 @@ const project: SandboxProject = { id: "p", name: "Science", packages: [], files:
 describe("Python project adapter", () => {
   it("maps scientific distribution names to importable Python modules", () => {
     const code = buildPythonProjectCode(project, "main.py", ["scikit-learn", "pillow"]);
-    expect(code).toContain("import sklearn\\nimport PIL");
+    expect(code.split("\n").slice(0, 2)).toEqual(["import sklearn", "import PIL"]);
     expect(code).not.toContain("import scikit-learn");
     expect(code).not.toContain("import pillow");
   });
