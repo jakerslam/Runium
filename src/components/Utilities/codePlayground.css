@@ -94,6 +94,7 @@
   .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rn-project-header .rn-mode-switch { grid-column: 2; justify-self: end; }
   .rn-project-header .rn-project-actions { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-end; }
+  .rn-save-state { display: inline; font-size: 10px; }
   .rn-project-header .cp-btn { padding-inline: 6px; }
   .rn-project-header .rn-project-actions svg { display: none; }
 }

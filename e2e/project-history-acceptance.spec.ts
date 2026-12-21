@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("Project History snapshots, compares, restores, and preserves pre-restore recovery", async ({ page }) => {
   await page.goto("/");
@@ -49,4 +50,19 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   const restoredHistory = page.locator("section[aria-label='Project History']");
   await expect(restoredHistory.getByText("Before restoring Before edits", { exact: true })).toBeVisible();
   await expect(page.locator(".cm-content").first()).not.toContainText("History acceptance edited");
+
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const archivePromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Source ZIP", exact: true }).click();
+  const archive = await archivePromise;
+  const archivePath = await archive.path();
+  expect(archivePath).toBeTruthy();
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: archive.suggestedFilename(), mimeType: "application/zip", buffer: await readFile(archivePath!) });
+  await expect(page.getByRole("combobox", { name: "Select project" }).getByRole("option")).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator(".cm-content").first()).toContainText("Counter", { timeout: 20_000 });
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await page.screenshot({ path: "test-results/dx-maintenance-imported-project.png", fullPage: true });
 });
