@@ -41,3 +41,7 @@ An added UI-only regression test in `e2e/dogfood-campaign.spec.ts` opens the Rea
 ## Editor keyboard replay
 
 A new UI regression check exercised the CodeMirror Find shortcut, entered a query, closed Find with Escape, and confirmed focus returned to the editor. The first assertion incorrectly expected a literal `1 of 1` result counter; rendered accessibility evidence showed CodeMirror exposes next/previous/all controls but no such counter. The assertion now checks the actual accessible Find field and query value. Focused replay passed in 3.3s. No product change was indicated by this observation.
+
+## Editor responsiveness sample
+
+A 120-line paste-style insertion through the visible CodeMirror field passed in 3.3s total test time, preserving the final line. An earlier 120-line character-by-character Playwright sequence took 18.6s; because that path sends thousands of automation key events, this is explicitly excluded as a measure of editor latency. These are local browser samples, not device-independent performance claims. There is no confirmed editor responsiveness defect from this evidence.

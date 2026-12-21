@@ -207,3 +207,18 @@ test("editor find shortcut opens and dismisses without losing editor focus", asy
   await expect(editor).toBeFocused();
   test.info().annotations.push({ type: "usability", description: "CodeMirror Mod-F opens inline Find; Escape closes the search panel and returns focus to the active editor." });
 });
+
+test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const editor = page.getByRole("textbox", { name: "Code editor script.js" });
+  const burst = Array.from({ length: 120 }, (_, index) => `const sample${index} = ${index};`).join("\n");
+  const start = Date.now();
+  await editor.fill(burst);
+  const elapsedMs = Date.now() - start;
+  await expect(editor).toContainText("const sample119 = 119;");
+  expect(elapsedMs).toBeLessThan(5_000);
+  await checkpoint(page, "typing-burst", { count: 2, started: start });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ typedLines: 120, inputElapsedMs: elapsedMs }) });
+  test.info().annotations.push({ type: "usability", description: "Measured paste-style insertion of 120 lines through the visible CodeMirror editor. A prior per-character Playwright burst took 18.6s, dominated by automation event delivery; it is not treated as human typing latency." });
+});
