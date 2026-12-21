@@ -11,7 +11,7 @@ Campaign evidence is collected in the current isolated branch from actual render
 | Continuity | 7 | 7 | Source, active project, preview, project snapshots, compare/restore, and ZIP export/reimport have UI coverage. Cursor/scroll restoration across all project-switch cases is not fully measured. |
 | Feedback | 7 | 7 | Save status, runtime error/recovery, diagnostics, completion and preview feedback are visible in replays. Query state inside the isolated iframe is not claimed to persist. |
 | Visual quality | 7 | 7 | Desktop and 390px screenshots were inspected. The app preview is responsive and readable; Advanced Dev mobile navigation is crowded. |
-| Accessibility | 6 | 6 | Keyboard-only project, template, file, edit, save and run workflow; focus restoration; semantic labels; and completion were tested. No screen reader session or full WCAG audit was performed. |
+| Accessibility | 6 | 7 | Keyboard-only project, template, file, edit, save and run workflow; focus restoration; semantic labels; and automated WCAG 2 A/AA checks on both primary views pass. No screen reader session or full assistive-technology audit was performed. |
 | Reliability | 7 | 7 | Full browser suite passed 55 tests with 1 credential-gated skip; unit suite passed 276 tests serially; production build succeeded. The 7.36 MB JS chunk remains a startup concern. |
 | Overall experience | 6 | 7 | Core development workflows are coherent and recoverable, with several proven keyboard and tab improvements. Narrow navigation, bundle weight, iframe state limitations, and broad competitor comparison still constrain the score. |
 
@@ -21,9 +21,9 @@ Three end-to-end refinement cycles are covered by the reusable Playwright harnes
 
 Latest verification: `pnpm exec playwright test e2e --reporter=line` passed 56 tests with 1 credential-gated GitHub test skipped. `pnpm exec vitest run --maxWorkers=1` passed 276 tests across 63 files; the default parallel run exceeded 5-second limits in compiler/Git tests under load. `pnpm build` passed in 23.74s. Preview edit-to-visible samples were 254, 522, 148, and 143 ms; visible file switch was 270 ms. A 2,000-line `fill` took 11,915 ms including app update work, and Chromium reported the same 91.7 MB heap before and after. Startup-to-editor samples were 997, 513, and 1,179 ms. These are single-machine samples, not cross-device claims.
 
-A keyboard-only CodeMirror replay covers bracket pairing, undo/redo, multiple cursors, and folding. A separate TypeScript template replay opens completion with Ctrl+Space and measures the response; this is the supported shortcut (Cmd+Space is intercepted by the host OS on this machine). A keyboard-only workflow also covers template selection, Quick Open, editing, save and run. Automated tests do not substitute for screen-reader evaluation.
+A keyboard-only CodeMirror replay covers bracket pairing, undo/redo, multiple cursors, and folding. A separate TypeScript template replay opens completion with Ctrl+Space and measures the response; this is the supported shortcut (Cmd+Space is intercepted by the host OS on this machine). A keyboard-only workflow also covers template selection, Quick Open, editing, save and run. The new axe Playwright check covers primary Simple and Advanced Dev surfaces against WCAG 2 A/AA. Automated tests do not substitute for screen-reader evaluation.
 
-The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; its app query state is not claimed to persist across reload because the preview iframe is opaque-origin isolated. Project C verifies project history, diff, recovery snapshot, restore, and ZIP export/reimport. A real GitHub integration test remains credential-gated and skipped.
+The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; its app query state is not claimed to persist across reload because the preview iframe is opaque-origin isolated. Project C verifies project history, diff, recovery snapshot, restore, and workspace backup/restore through the rendered controls. The source ZIP path from Project Options uses the Simple Dev import pipeline and is not the appropriate round-trip for the Advanced project in this test. A real GitHub integration test remains credential-gated and skipped.
 
 PR #4 was merged as `8b5b1b593a16778a79ae8e4986a70771b7b9ae59`. After the main-branch workflow passed unit tests, browser acceptance, production archive construction, and release publication, the live Runium interface at `https://runium.vercel.app/` reported that exact commit and rendered the preserved Counter project. The named “Load project template” control was present in Project Options; it was opened and closed without changing the live project.
 
@@ -116,3 +116,31 @@ The reusable Playwright config now supports `RUNIUM_PREVIEW=1` to serve and exer
 **Polish:** Keep the small save status visible in the existing narrow-screen action row. The extra label fits alongside Save, Publish, Share, Stop, and Run.
 
 **Replay / fortify:** Repeated the full UI workflow: build the site in Simple Dev, exercise the signup, verify no horizontal overflow at 390px, save, reload, and export. It passed in **5.3s** focused test time. The final mobile screenshot is `test-results/dogfood-landing-site-mobile.png`. Project A now provides evidence for real editing and interaction instead of a comment-only change.
+
+## Refinement cycle: status-bar contrast
+
+**Dogfood / autopsy:** Added an automated WCAG 2 A/AA axe scan for the rendered Simple and Advanced Dev primary views. Simple Dev passed. Advanced Dev exposed two status-bar labels at 11px with 3.88:1 contrast against `#141414`, below the 4.5:1 normal-text threshold. The failing nodes were the local-project label and editor position/language readout; axe captured the failing surface in `test-results/a11y-advanced-primary.png`.
+
+**Polish:** Raised the shared status-bar foreground from `#737373` to `#8a8a8a`. This keeps the existing compact status strip and improves legibility without adding UI.
+
+**Replay / fortify:** The same axe scan now passes for Simple and Advanced Dev, with screenshots captured at each checkpoint. The test is committed as `e2e/accessibility-audit.spec.ts`. Manual screen-reader, touch, and full dialog/menu accessibility evaluation remain open and are not represented as complete by this automated result.
+
+## Returning developer maintenance replay
+
+The UI-only maintenance workflow now creates an isolated project, adds `date-fns` in package settings, restructures source into `src/catalog.ts` and `src/components/BookSearch.tsx`, follows a deliberate broken import through Problems and fixes it, checks search filtering and the preview, compares snapshots, then backs up and restores the workspace through Project Options. The restored copy is reopened in Advanced Dev and its source plus preview are checked. The focused replay passes in **8.2s**. This exercises the full backup format because the Project Options “Import” action is a Simple Dev source importer and does not round-trip this Advanced TSX file set.
+
+## Latest automated checks for completion work
+
+`corepack pnpm@10.0.0 exec vitest run --maxWorkers=1` passed **276 tests across 63 files**. `corepack pnpm@10.0.0 exec playwright test --reporter=line` passed **58** and skipped the one credential-gated GitHub integration test. The maintenance replay and axe checks also passed against the local production preview (**2/2**). `corepack pnpm@10.0.0 build` passed in **23.42s**. The latest measured samples were 369/154/416/186 ms for edit-to-visible preview updates, 324 ms for file switching, 8,869 ms for a 2,000-line automated input/update, 94.9/1168/669 ms for workspace readiness, and 97.4 MB heap before and after the large-file workflow. These are local observations, not device-independent service targets.
+
+## Remaining evidence boundaries
+
+- No manual screen-reader session was available; automated axe coverage is limited to the two primary views.
+- The real GitHub push test remains skipped without credentials. Local Git interactions and archive import have separate browser coverage, but no authenticated remote operation is claimed.
+- The PR Vercel preview is ready but protected by Vercel SSO, so unauthenticated Playwright cannot inspect it. The same maintenance workflow passes against the currently public production URL; post-merge production verification is still required.
+- Project B uses in-memory React state and filtering. Persistence of its search query across preview reloads is unverified because the sandboxed iframe has an opaque origin.
+- The bundle warning remains: 7.36 MB minified JS and 3.19 MB Sass before gzip. There is no measured, safe split ready to ship.
+- Screenshots cover representative desktop and narrow-screen states, but there is no controlled pixel-diff tournament with alternative layout variants or direct VS Code/Cursor/StackBlitz timing comparisons.
+- The editor and workspace audit is broad but not exhaustive for every restoration case, screen-reader announcement, resize keyboard gesture, large-file scroll path, or cross-project cursor/scroll combination.
+
+These limitations stay visible in the benchmark and register; the passing checks above are not used as a proxy for the unevaluated surfaces.

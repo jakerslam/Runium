@@ -12,7 +12,7 @@ export default defineConfig({
       ? "pnpm preview --host 0.0.0.0 --port 5189 --strictPort"
       : "npm run dev -- --port 5189 --strictPort",
     url: baseURL,
-    reuseExistingServer: false,
+    reuseExistingServer: Boolean(process.env.PLAYWRIGHT_BASE_URL),
     timeout: 60_000,
   },
 });
