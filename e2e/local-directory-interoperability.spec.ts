@@ -34,8 +34,9 @@ test("connected local folder detects, resolves, and reloads external changes", a
 
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "New file or folder" }).click();
-  await page.getByRole("button", { name: "Connect local folder" }).click();
+  await page.getByRole("menuitem", { name: "Connect local folder" }).click();
   await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Connected local folder" })).toContainText("lesson-site");
   await expect(page.locator(".cm-content").first()).toContainText("Local directory starter");

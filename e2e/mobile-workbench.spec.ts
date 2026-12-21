@@ -26,7 +26,8 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(switcher).toBeHidden();
-  await expect(page.getByRole("tab").filter({ hasText: "Explorer" })).toBeVisible();
+  await expect(page.locator(".ly-workbench-sidebar-group .ly-workbench-group-active-title")).toHaveText("Explorer");
+  await expect(page.getByRole("region", { name: "Explorer" })).toBeVisible();
   await expect(page.getByRole("tab").filter({ hasText: "Editor" })).toBeVisible();
   await expect(page.getByRole("tab").filter({ hasText: "Preview" })).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
