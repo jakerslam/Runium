@@ -191,3 +191,19 @@ test("editor context survives file switching and workspace resizing", async ({ p
   test.info().annotations.push({ type: "usability", description: "Switching to index.html and back retained the React source and caret line. Dragging the accessible editor/preview splitter changed its position." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
 });
+
+test("editor find shortcut opens and dismisses without losing editor focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const editor = page.getByRole("textbox", { name: "Code editor script.js" });
+  await editor.click();
+  await editor.press("ControlOrMeta+f");
+  const findInput = page.getByRole("textbox", { name: "Find" });
+  await expect(findInput).toBeVisible();
+  await findInput.fill("console");
+  await expect(findInput).toHaveValue("console");
+  await findInput.press("Escape");
+  await expect(findInput).toBeHidden();
+  await expect(editor).toBeFocused();
+  test.info().annotations.push({ type: "usability", description: "CodeMirror Mod-F opens inline Find; Escape closes the search panel and returns focus to the active editor." });
+});

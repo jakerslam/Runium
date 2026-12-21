@@ -37,3 +37,7 @@ Observed actions: landing path counted 8 clicks/keyboard operations before its c
 ## Interaction replay: file continuity and resize
 
 An added UI-only regression test in `e2e/dogfood-campaign.spec.ts` opens the React template in Advanced Dev, types a marker at the end of `App.tsx`, switches to `index.html` and back, then returns to Simple Dev and drags the accessible editor/preview splitter. Initial attempt exposed that the separator exists only in Simple Dev; moving resize verification to Simple Dev fixed the test setup. Final focused replay passed in 5.3s. It verifies source continuity and a changed splitter coordinate. This is a measured workflow improvement in verification quality; no code fix was necessary because both interactions already worked.
+
+## Editor keyboard replay
+
+A new UI regression check exercised the CodeMirror Find shortcut, entered a query, closed Find with Escape, and confirmed focus returned to the editor. The first assertion incorrectly expected a literal `1 of 1` result counter; rendered accessibility evidence showed CodeMirror exposes next/previous/all controls but no such counter. The assertion now checks the actual accessible Find field and query value. Focused replay passed in 3.3s. No product change was indicated by this observation.
