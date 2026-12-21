@@ -17,7 +17,7 @@ test("creates a Python project and executes a scientific workload in the isolate
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "editor" })));
-  const editor = page.locator('.cm-content[aria-label="Code editor main.py"]');
+  const editor = page.locator('.cm-content[aria-label="Code editor main.py"]:visible').first();
   await expect(editor).toBeVisible();
   await expect(editor).toContainText("Hello from Runium Python");
   await editor.fill("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");

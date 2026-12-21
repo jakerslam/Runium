@@ -54,7 +54,12 @@ def __lycium_project_run():
     out, err, failure = BoundedText(), BoundedText(), None
     oldcwd = os.getcwd()
     os.chdir(root)
+    entry_dir = os.path.dirname(os.path.join(root, payload["entry"])) if payload["entry"] != "*" else None
+    runtime_paths = [root]
     sys.path.insert(0, root)
+    if entry_dir and entry_dir != root:
+        sys.path.insert(0, entry_dir)
+        runtime_paths.append(entry_dir)
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             tests = []
@@ -120,7 +125,8 @@ def __lycium_project_run():
         failure = traceback.format_exc()[-16000:]
     finally:
         os.chdir(oldcwd)
-        if root in sys.path: sys.path.remove(root)
+        for runtime_path in runtime_paths:
+            if runtime_path in sys.path: sys.path.remove(runtime_path)
         for module_name, module in list(sys.modules.items()):
             module_file = getattr(module, "__file__", None)
             if isinstance(module_file, str) and os.path.realpath(module_file).startswith(root + "/"):

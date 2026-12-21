@@ -77,6 +77,20 @@ describe("Python project adapter", () => {
       ]);
     } finally { rmSync(temporary, { recursive: true, force: true }); }
   });
+  it("imports sibling modules beside a nested project entry point", () => {
+    const temporary = mkdtempSync(join(tmpdir(), "lycium-python-test-"));
+    try {
+      const input = { ...project, files: [
+        { id: "entry", name: "marketdemand/python_app/main.py", lang: "js" as const, content: "from analyzer import square\\nprint(square(3))" },
+        { id: "analyzer", name: "marketdemand/python_app/analyzer.py", lang: "js" as const, content: "def square(n): return n * n" },
+      ] };
+      const code = buildPythonProjectCode(input, "marketdemand/python_app/main.py").replace('"/tmp/lycium-code-project"', JSON.stringify(join(temporary, "project")));
+      const collector = new PythonResultCollector();
+      collector.add(execFileSync("python3", ["-c", code], { encoding: "utf8" }));
+      expect(collector.result().stdout).toBe("9\\n");
+      expect(collector.result().error).toBeNull();
+    } finally { rmSync(temporary, { recursive: true, force: true }); }
+  });
   it("executes a multifile project and retrieves a generated artifact", () => {
     const temporary = mkdtempSync(join(tmpdir(), "lycium-python-test-"));
     try {

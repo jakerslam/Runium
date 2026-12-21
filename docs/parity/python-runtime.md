@@ -16,7 +16,7 @@ Status snapshot: 2026-12-21. Ratings describe verified Runium workflows, not ups
 
 Runium's NotebookKernelFrame hosts a worker in an iframe with sandbox set to allow-scripts and an opaque origin. Pyodide 314.0.8 is loaded only after a Python run. The worker calls loadPackagesFromImports, captures stdout, stderr, Matplotlib figures, and Python exceptions, and has bounded output plus a timeout that resets the frame and worker.
 
-The Code Studio Python panel runs a project entry file and can run unittest files. A Python starter now opens that panel, .py files use CodeMirror's Python grammar, and the scientific package picker maps distribution names to Python import names. The project wrapper stages selected files in the kernel's in-memory filesystem and offers changed output files for explicit application to the project.
+The Code Studio Python panel runs a project entry file and can run unittest files. A Python starter now opens that panel, .py files use CodeMirror's Python grammar, and the scientific package picker maps distribution names to Python import names. The project wrapper stages selected files in the kernel's in-memory filesystem and offers changed output files for explicit application to the project. For nested entry files, it also puts the entry file's directory on Python's import path so sibling modules can be imported.
 
 ## Verified scope and limits
 
