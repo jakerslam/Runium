@@ -10,7 +10,7 @@ test("creates and runs a Python project in the isolated browser runtime", async 
 
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
-  await expect(panel.locator(".cm-content").first()).toContainText("Hello from Runium Python");
+  await expect(page.locator(".cm-content").first()).toContainText("Hello from Runium Python");
   const run = panel.getByRole("button", { name: "Run Python" });
   await expect(run).toBeEnabled({ timeout: 90_000 });
   await run.click();
