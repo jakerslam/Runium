@@ -239,6 +239,15 @@ section { padding: 2rem; }`,
       { id: "app", name: "App.tsx", lang: "js", content: `import { useState } from "react";\nimport { createRoot } from "react-dom/client";\n\nfunction App() {\n  const [count, setCount] = useState(0);\n  return (\n    <main>\n      <h1>React + TypeScript</h1>\n      <p>React is running in the isolated browser preview.</p>\n      <button onClick={() => setCount((value) => value + 1)}>Count: {count}</button>\n    </main>\n  );\n}\n\ncreateRoot(document.getElementById("root")!).render(<App />);` },
     ],
   },
+  python: {
+    label: "Python project",
+    description: "A local Python script that runs in the isolated Pyodide kernel",
+    html: "", css: "", js: "",
+    entryFile: "main.py",
+    files: [
+      { id: "python-main", name: "main.py", lang: "js", content: 'def main():\\n    print("Hello from Runium Python")\\n\\nif __name__ == "__main__":\\n    main()\\n' },
+    ],
+  },
 };
 
 export function makeProject(name: string, presetKey = "counter"): SandboxProject {

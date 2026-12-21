@@ -1,7 +1,17 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { createProjectDirectory, projectPath, writeProjectText } from "./codeStudioFilesystem";
 
-export const PYTHON_SCIENCE_PACKAGES = ["numpy", "pandas", "scipy", "matplotlib", "sympy"] as const;
+export const PYTHON_PACKAGE_IMPORTS: Readonly<Record<string, string>> = {
+  numpy: "numpy",
+  pandas: "pandas",
+  scipy: "scipy",
+  matplotlib: "matplotlib",
+  sympy: "sympy",
+  "scikit-learn": "sklearn",
+  networkx: "networkx",
+  pillow: "PIL",
+};
+export const PYTHON_SCIENCE_PACKAGES = Object.keys(PYTHON_PACKAGE_IMPORTS);
 export const PYTHON_RESULT_MARKER = "__LYCIUM_PROJECT__";
 export interface PythonArtifact { path: string; base64: string }
 export interface PythonProjectResult { stdout: string; stderr: string; error: string | null; artifacts: PythonArtifact[]; tests?: { name: string; passed: boolean; skipped?: boolean; durationMs: number; error?: string }[] }
@@ -21,7 +31,7 @@ export function buildPythonProjectCode(project: SandboxProject, entry: string, p
     return { name, data: match ? match[1] : file.content, binary: Boolean(match) };
   });
   const payload = JSON.stringify(JSON.stringify({ entry: path, files }));
-  const code = `${packages.map(name => "import " + name).join("\n")}
+  const code = `${packages.map(name => "import " + PYTHON_PACKAGE_IMPORTS[name]).join("\n")}
 def __lycium_project_run():
     import os, sys, json, base64, io, contextlib, traceback, runpy, shutil
     payload = json.loads(${payload})

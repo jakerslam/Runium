@@ -7,6 +7,7 @@ import { css } from "@codemirror/lang-css";
 import { html, autoCloseTags } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { markdown } from "@codemirror/lang-markdown";
+import { python } from "@codemirror/lang-python";
 import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, HighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { pug } from "@codemirror/legacy-modes/mode/pug";
@@ -102,7 +103,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {
     const lowerName = editorName.toLowerCase();
-    return lowerName.endsWith(".pug") ? StreamLanguage.define(pug) : lowerName.endsWith(".styl") ? StreamLanguage.define(stylus) : /\.(md|markdown)$/.test(lowerName) ? markdown() : lowerName.endsWith(".html") || lowerName.endsWith(".htm") ? html() : /\.(css|scss|sass|less)$/.test(lowerName) ? css() : javascript({ jsx: /\.[jt]sx$/.test(lowerName), typescript: /\.[cm]?tsx?$/.test(lowerName) });
+    return lowerName.endsWith(".py") ? python() : lowerName.endsWith(".pug") ? StreamLanguage.define(pug) : lowerName.endsWith(".styl") ? StreamLanguage.define(stylus) : /\.(md|markdown)$/.test(lowerName) ? markdown() : lowerName.endsWith(".html") || lowerName.endsWith(".htm") ? html() : /\.(css|scss|sass|less)$/.test(lowerName) ? css() : javascript({ jsx: /\.[jt]sx$/.test(lowerName), typescript: /\.[cm]?tsx?$/.test(lowerName) });
   }, [editorName]);
   const emmetSyntax = /\.(css|scss|sass|less)$/.test(editorName.toLowerCase()) ? "css" : /\.html?$/.test(editorName.toLowerCase()) ? "html" : null;
 

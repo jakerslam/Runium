@@ -11,6 +11,12 @@ const project: SandboxProject = { id: "p", name: "Science", packages: [], files:
   { id: "helper", name: "helper.py", lang: "js", content: "def square(n): return n*n" },
 ] };
 describe("Python project adapter", () => {
+  it("maps scientific distribution names to importable Python modules", () => {
+    const code = buildPythonProjectCode(project, "main.py", ["scikit-learn", "pillow"]);
+    expect(code).toContain("import sklearn\\nimport PIL");
+    expect(code).not.toContain("import scikit-learn");
+    expect(code).not.toContain("import pillow");
+  });
   it("supports package-relative imports and continues after a test import failure", () => {
     const temporary = mkdtempSync(join(tmpdir(), "lycium-python-test-"));
     try {
