@@ -122,17 +122,25 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await brand.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2"/></svg>'); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
-  await app.fill(`import { createRoot } from "react-dom/client";
+  await app.fill(`import { useState } from "react";
+import { createRoot } from "react-dom/client";
 import logo from "./brand.svg?url";
 import { books } from "./catalog";
 function App() {
-  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><ul>{books.map(book => <li key={book}>{book}</li>)}</ul></main>;
+  const [query, setQuery] = useState("");
+  const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
+  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible();
   await expect(preview.getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
+  const bookSearch = preview.getByRole("textbox", { name: "Search books" });
+  await bookSearch.fill("software"); metrics.count++;
+  await expect(preview.getByText("Software", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
+  await bookSearch.fill(""); metrics.count++;
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await checkpoint(page, "react-multifile-before-reopen", metrics);
 

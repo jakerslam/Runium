@@ -53,3 +53,7 @@ A 120-line paste-style insertion through the visible CodeMirror field passed in 
 ## Startup/reload performance sample
 
 Added `e2e/dx-performance.spec.ts`, which starts a fresh browser page and waits for the visible `index.html` editor, then repeats two reloads in the same browser context. Local samples were **1638 ms cold**, **940 ms**, and **868 ms**; this is one machine/browser run and is not a cross-device claim. P95 under this three-sample set is 1638 ms. Screenshot: ignored `test-results/dx-startup-ready.png`. No startup optimization was justified by this sample.
+
+## Multifile application dogfood extension
+
+Expanded the returning-developer React workflow into a small course shelf app. The test creates `catalog.ts` and `brand.svg` through Explorer, edits `App.tsx` through the editor, imports both local files and React, renders the asset and catalog, and verifies search filtering in the preview. It then saves/reloads and verifies source, asset, and preview restoration. The focused UI replay passed in 6.8s. This strengthens Project B coverage; application state persistence across a reload is still not claimed because the preview sandbox has an opaque origin and storage behavior was not established.
