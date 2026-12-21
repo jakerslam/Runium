@@ -82,8 +82,8 @@ export function CodeStudioEditorGroup({ instanceId, files, initialFileId, naviga
 
   return <div className="cp-editor-pane cp-dock-panel" data-workbench-instance={instanceId} onFocusCapture={() => onFocus(instanceId)}>
     <div className="cp-tabs-bar">
-      <div ref={tabListRef} className="cp-tabs-list" role="tablist" aria-label="Open files" tabIndex={-1}>
-        {files.filter((file) => openFileIds.includes(file.id) && !file.content.startsWith("data:")).map((file) => <button key={file.id} ref={(element) => { if (element) tabButtonRefs.current.set(file.id, element); else tabButtonRefs.current.delete(file.id); }} className={`cp-tab ${activeFileId === file.id ? "is-active" : ""}`} type="button" role="tab" tabIndex={activeFileId === file.id ? 0 : -1} aria-selected={activeFileId === file.id} onClick={() => selectFile(file.id)} onKeyDown={(event) => handleTabKeyDown(event, file.id)}>
+      <div ref={tabListRef} className="cp-tabs-list" role="group" aria-label="Open files" tabIndex={-1}>
+        {files.filter((file) => openFileIds.includes(file.id) && !file.content.startsWith("data:")).map((file) => <button key={file.id} ref={(element) => { if (element) tabButtonRefs.current.set(file.id, element); else tabButtonRefs.current.delete(file.id); }} className={`cp-tab ${activeFileId === file.id ? "is-active" : ""}`} type="button" aria-pressed={activeFileId === file.id} tabIndex={activeFileId === file.id ? 0 : -1} onClick={() => selectFile(file.id)} onKeyDown={(event) => handleTabKeyDown(event, file.id)}>
           <span>{file.name}</span>
           {isDirty(file) && <span className="cp-tab-dirty" aria-label="Unsaved changes">●</span>}
         </button>)}

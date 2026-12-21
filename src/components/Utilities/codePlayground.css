@@ -92,9 +92,11 @@
   .rn-save-state { display: none; }
 }
 @media (max-width: 670px) {
-  .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rn-project-header .rn-mode-switch { grid-column: 2; justify-self: end; }
-  .rn-project-header .rn-project-actions { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-end; }
+  .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr); }
+  .rn-project-header .rn-project-identity { grid-column: 1; grid-row: 1; }
+  .rn-project-header .rn-mode-switch { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; overflow-x: auto; }
+  .rn-project-header .rn-mode-switch button { padding-inline: 7px; font-size: 11px; }
+  .rn-project-header .rn-project-actions { grid-column: 1; grid-row: 3; width: 100%; justify-content: flex-end; }
   .rn-save-state { display: inline; font-size: 10px; }
   .rn-project-header .cp-btn { padding-inline: 6px; }
   .rn-project-header .rn-project-actions svg { display: none; }
@@ -625,6 +627,7 @@
 .lycium-dockview-theme .dv-tabs-and-actions-container { min-height: 34px; }
 .lycium-dockview-theme .dv-tab { min-width: 0; font-size: 11px; }
 .lycium-dockview-theme .dv-sash { z-index: 12; }
+.lycium-dockview-theme .dv-drop-target-selection { box-sizing: border-box; border: 2px solid #60a5fa !important; background: rgb(37 99 235 / 24%) !important; }
 .ly-workbench-main { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
 .ly-workbench-canvas { min-width: 0; min-height: 0; flex: 1 1 auto; }
 .ly-workbench-activity { display: flex; width: 48px; flex: 0 0 48px; flex-direction: column; align-items: stretch; gap: 3px; overflow: auto; padding: 5px 3px; border-right: 1px solid #292c33; background: #17191e; }
@@ -643,11 +646,9 @@
 .cs-panel-icon-button:hover,.cs-panel-icon-button:focus-visible,.cs-panel-icon-button[aria-pressed="true"] { outline: none; border-color: #353a44; background: #262a32; color: #f2f4f8; }
 .cs-panel-icon-button:disabled { opacity: .4; cursor: default; }
 .cs-panel-overflow { position: relative; display: inline-flex; flex: 0 0 26px; align-items: center; justify-content: center; }
-.cs-panel-overflow > summary { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid transparent; border-radius: 4px; color: #9aa1ad; cursor: pointer; list-style: none; }
-.cs-panel-overflow > summary::-webkit-details-marker { display: none; }
-.cs-panel-overflow > summary:hover,.cs-panel-overflow[open] > summary,.cs-panel-overflow > summary:focus-visible { outline: none; border-color: #353a44; background: #262a32; color: #f2f4f8; }
-.cs-panel-overflow-content { position: absolute; top: calc(100% + 3px); right: 0; z-index: 30; display: grid; min-width: 176px; gap: 2px; padding: 4px; border: 1px solid #363b45; border-radius: 6px; background: #20232a; box-shadow: 0 8px 24px rgb(0 0 0 / 35%); white-space: nowrap; }
-.cs-panel-overflow:not([open]) > .cs-panel-overflow-content { display: none; }
+.cs-panel-overflow-trigger { display: grid; width: 26px; height: 26px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #9aa1ad; cursor: pointer; }
+.cs-panel-overflow-trigger:hover,.cs-panel-overflow-trigger[aria-expanded="true"],.cs-panel-overflow-trigger:focus-visible { outline: none; border-color: #353a44; background: #262a32; color: #f2f4f8; }
+.cs-panel-overflow-content { position: fixed; z-index: 1000; display: grid; max-height: calc(100vh - 16px); min-width: 176px; gap: 2px; overflow-y: auto; padding: 4px; border: 1px solid #363b45; border-radius: 6px; background: #20232a; box-shadow: 0 8px 24px rgb(0 0 0 / 35%); white-space: nowrap; }
 .cs-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); border: 0; white-space: nowrap; }
 .cs-panel-overflow-item { display: flex; min-height: 29px; align-items: center; gap: 8px; padding: 5px 7px; border: 0; border-radius: 4px; background: transparent; color: #d2d6de; font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
 .cs-panel-overflow-item:hover,.cs-panel-overflow-item:focus-visible { outline: none; background: #303540; color: #fff; }

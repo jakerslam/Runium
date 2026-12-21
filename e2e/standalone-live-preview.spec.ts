@@ -6,7 +6,7 @@ test("detached preview follows browser edits and keeps a manual refresh control"
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   const panelCatalog = page.getByRole("dialog", { name: "Add a workspace panel" });
   await panelCatalog.getByRole("button", { name: /^Preview\b/ }).click();
-  const previewTools = page.locator('details.cs-panel-overflow > summary[aria-label="Preview tools and settings"]');
+  const previewTools = page.getByRole("toolbar", { name: "Preview controls" }).getByRole("button", { name: "Preview tools and settings" });
   await expect(previewTools).toBeVisible();
   await previewTools.click();
   const popupPromise = page.waitForEvent("popup");

@@ -362,7 +362,11 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         </nav>}
         <div className="ly-workbench-canvas">
           {isMobile && dockviewApi && <nav className="ly-workbench-mobile-panes" aria-label="Workspace panes">
-            {dockviewApi.panels.map(panel => <button key={panel.id} type="button" aria-pressed={mobilePanelId === panel.id} onClick={() => selectMobilePanel(panel.id)}>{panel.title}</button>)}
+            <label><span>Panel</span>
+              <select aria-label="Workspace panel" value={mobilePanelId ?? ""} onChange={event => selectMobilePanel(event.target.value)}>
+                {dockviewApi.panels.map(panel => <option key={panel.id} value={panel.id}>{panel.title}</option>)}
+              </select>
+            </label>
           </nav>}
           <DockviewReact
             components={{ "lycium-workbench-panel": PanelContent }}

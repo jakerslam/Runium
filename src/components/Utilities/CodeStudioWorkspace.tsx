@@ -17,6 +17,7 @@ import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects,
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
+import { CodeStudioVibeWorkspace } from "./CodeStudioVibeWorkspace";
 import { CodeStudioGitPanel } from "./CodeStudioGitPanel";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
 import { lintProjectFiles } from "../../compiler/browserLinter";
@@ -217,6 +218,8 @@ export function CodeStudioWorkspace() {
   const [inspectSnapshotId, setInspectSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
+  const [vibeMode, setVibeModeState] = useState(false);
+  const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(true);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -257,12 +260,21 @@ export function CodeStudioWorkspace() {
       return next;
     });
   };
+  const setVibeMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
+    setVibeModeState(previous => {
+      const next = typeof value === "function" ? value(previous) : value;
+      try { if (next) localStorage.setItem("runium:view:" + activeProjectId, "vibe"); else if (localStorage.getItem("runium:view:" + activeProjectId) === "vibe") localStorage.setItem("runium:view:" + activeProjectId, playgroundMode ? "simple" : "advanced"); } catch { /* optional preference */ }
+      return next;
+    });
+  };
   useEffect(() => {
     if (!modeLoaded || !projectsLoaded) return;
     const requested = new URLSearchParams(window.location.search).get("workspace");
     let choice: string | null = null;
     try { choice = localStorage.getItem("runium:view:" + activeProjectId); } catch { /* optional preference */ }
-    setPlaygroundModeState(requested === "ide" ? false : requested === "playground" ? true : choice ? choice === "simple" : defaultSimple);
+    const selected = requested === "ide" ? "advanced" : requested === "playground" ? "simple" : choice ?? (defaultSimple ? "simple" : "advanced");
+    setVibeModeState(selected === "vibe");
+    setPlaygroundModeState(selected === "simple");
   }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple]);
   const [clearOnRun, setClearOnRun] = useState(true);
   const [formatRequest, setFormatRequest] = useState(0);
@@ -1296,10 +1308,13 @@ export function CodeStudioWorkspace() {
 
   const transferInExplorer = (source: string, destination: string, mode: "copy" | "move") => {
     try {
-      const next = transferProjectPath(activeProject, source, destination, mode);
-      if (next === activeProject) return;
+      // Validate synchronously for clear feedback, then derive the actual transfer
+      // from the latest project in updateProject. The rendered project can lag a
+      // just-typed editor update when a file is renamed immediately afterwards.
+      const validated = transferProjectPath(activeProject, source, destination, mode);
+      if (validated === activeProject) return;
       rememberFileOperation(activeProject);
-      updateProject(() => next);
+      updateProject(project => transferProjectPath(project, source, destination, mode));
     } catch (error) {
       void studioAlert(error instanceof Error ? error.message : "Could not move project path.");
     }
@@ -1642,6 +1657,7 @@ export function CodeStudioWorkspace() {
         <MoreVertical size={14} />
       </button>
       {isOpen && <div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`}>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); renameFile(file); }}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); downloadFile(file); }}><Download size={13} />Download</button>
         <button type="button" disabled={files.length <= 1} title={files.length <= 1 ? "A project must keep at least one file." : `Delete ${file.name}`} onClick={() => { setOpenFileActionsId(null); removeFile(file.id); }}><Trash2 size={13} />Delete</button>
@@ -2226,7 +2242,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
@@ -2239,7 +2255,7 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      {playgroundMode ? <CodeStudioPlayground openGit={() => { setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {vibeMode ? <CodeStudioVibeWorkspace project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
@@ -2287,7 +2303,7 @@ export function CodeStudioWorkspace() {
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
-        <span>Ln {cursor.ln}, Col {cursor.col} · Spaces: 2 · UTF-8 · {activeFile.lang.toUpperCase()}</span>
+        <span>{vibeMode ? vibeStatus : "Ln " + cursor.ln + ", Col " + cursor.col + " · Spaces: 2 · UTF-8 · " + activeFile.lang.toUpperCase()}</span>
       </footer>
     </div>
   );

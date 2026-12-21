@@ -9,14 +9,17 @@ test("explorer rename preserves responsive local image references", async ({ pag
 
   const html = page.locator('[aria-label="Code editor index.html"]');
   await html.fill('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');
+  await expect(html).toContainText('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');
+  await expect(page.getByRole("button", { name: "index.html •", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New file or folder" }).click();
   await page.getByRole("button", { name: "New File", exact: true }).click();
   await page.locator("input:focus").fill("image.svg");
   await page.locator("input:focus").press("Enter");
-  await expect(page.getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "image.svg", exact: true }).dblclick();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true }).dblclick();
   await acceptRuniumDialog(page, "renamed.svg");
-  await page.getByRole("button", { name: "index.html", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await expect(html).toContainText('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
+  await page.screenshot({ path: "test-results/asset-rename-repaired-after.png", fullPage: true });
 });
