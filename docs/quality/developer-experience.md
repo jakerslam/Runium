@@ -25,7 +25,7 @@ A keyboard-only CodeMirror replay covers bracket pairing, undo/redo, multiple cu
 
 The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; its app query state is not claimed to persist across reload because the preview iframe is opaque-origin isolated. Project C verifies project history, diff, recovery snapshot, restore, and ZIP export/reimport. A real GitHub integration test remains credential-gated and skipped.
 
-Current source changes are on draft PR #4 and are not merged to production yet. The deployment gate is therefore still open; merge and live production verification remain required after final review.
+PR #4 was merged as `8b5b1b593a16778a79ae8e4986a70771b7b9ae59`. After the main-branch workflow passed unit tests, browser acceptance, production archive construction, and release publication, the live Runium interface at `https://runium.vercel.app/` reported that exact commit and rendered the preserved Counter project. The named “Load project template” control was present in Project Options; it was opened and closed without changing the live project.
 
 ## Screenshot evidence
 
