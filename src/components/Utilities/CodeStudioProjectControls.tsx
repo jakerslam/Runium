@@ -215,7 +215,12 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" onClick={() => { setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} className="cp-icon-btn" title="Command Palette (Ctrl/Cmd+Shift+P)" aria-label="Open command palette"><Command size={15} /></button></>}
 
             <label className="cp-autorun">Default view <select className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></select></label>
-            <select aria-label="Load project template" onChange={(event) => loadProjectTemplate(event.target.value)} defaultValue="" className="cp-select">
+            <select aria-label="Load project template" onChange={(event) => {
+              loadProjectTemplate(event.currentTarget.value);
+              // Loading a template closes this popover. Return focus to its trigger so
+              // keyboard users can continue through the toolbar instead of landing on body.
+              requestAnimationFrame(() => projectTrigger.current?.focus());
+            }} defaultValue="" className="cp-select">
               <option value="" disabled>Load Template...</option>
               {Object.entries(PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>

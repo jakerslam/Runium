@@ -347,7 +347,16 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   const project = page.getByRole("button", { name: "Project Options" });
   keyPresses += await tabTo(page, project);
   await page.keyboard.press("Enter"); keyPresses++;
-  await page.keyboard.press("Escape"); keyPresses++;
+  await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
+  const template = page.getByRole("combobox", { name: "Load project template" });
+  keyPresses += await tabTo(page, template);
+  await expect(template).toBeFocused();
+  // Native select typeahead selects the first matching starter and fires its change event.
+  await page.keyboard.press("r"); keyPresses++;
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
+  await expect(project).toBeFocused();
+  await page.screenshot({ path: "test-results/dx-keyboard-template-selected.png", fullPage: true });
 
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   keyPresses += await tabTo(page, advanced);
@@ -365,10 +374,10 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await page.keyboard.press("ControlOrMeta+s"); keyPresses++;
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter"); keyPresses++;
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
 
   await expect(editor).toContainText("keyboard-only dogfood marker");
-  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
+  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, loads the responsive landing template with native select typeahead, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ keyPresses, elapsedMs: Date.now() - started }) });
 });
 
