@@ -39,6 +39,7 @@ import { demoStageProject, parseCodeStudioLectureDemo } from "../../runtime/code
 import { buildCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo";
 import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygroundCompiler";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
+import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
 const DockableWorkbench = lazy(() => import("../Workbench/DockableWorkbench").then(m => ({ default: m.DockableWorkbench })));
@@ -162,6 +163,9 @@ export function CodeStudioWorkspace() {
   const [snapshotDescription, setSnapshotDescription] = useState("");
   const [historyRetention, setHistoryRetention] = useState(getProjectSnapshotRetention);
   const [previewingSnapshotId, setPreviewingSnapshotId] = useState<string | null>(null);
+  const [localDirectoryConnection, setLocalDirectoryConnection] = useState<{ projectId: string; name: string } | null>(null);
+  const [localDirectoryNotice, setLocalDirectoryNotice] = useState("");
+  const [localDirectoryConflicts, setLocalDirectoryConflicts] = useState<string[]>([]);
   const [compareSnapshotId, setCompareSnapshotId] = useState<string | null>(null);
   const [inspectSnapshotId, setInspectSnapshotId] = useState<string | null>(null);
   const [autoRun, setAutoRun] = useState(true);
@@ -289,8 +293,7 @@ export function CodeStudioWorkspace() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const standalonePreviewRef = useRef<{ window: Window; frame: HTMLIFrameElement; status: HTMLElement; projectId: string; blobUrls: string[] } | null>(null);
   const standalonePreviewRunKeyRef = useRef(-1);
-  const standalonePreviewTargetRef = useRef<SandboxProject>(activeProject);
-  standalonePreviewTargetRef.current = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
+  const localDirectorySessionsRef = useRef(new Map<string, { handle: StudioDirectoryHandle; baseline: Map<string, string> }>());
   const updateStandalonePreview = useCallback(async (
     standalone: NonNullable<typeof standalonePreviewRef.current>,
     target: SandboxProject,
@@ -658,6 +661,8 @@ export function CodeStudioWorkspace() {
   }, []);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
+  const standalonePreviewTargetRef = useRef<SandboxProject>(activeProject);
+  standalonePreviewTargetRef.current = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
   const files = activeProject.files;
   useEffect(() => { agent.current.observeProject(activeProject); }, [activeProject]);
   const saveNow = useCallback(async () => {
