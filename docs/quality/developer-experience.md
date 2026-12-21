@@ -29,6 +29,7 @@ Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the obser
 | DX-01 | New Simple Dev project | Open Project Options, create project, select a template | Expect template control to be named and discoverable; earlier rendered selector was unnamed. | Common / medium | Dogfood test selects it by label | Fixed: added `aria-label="Load project template"`; stable semantic locator and replay passed. |
 | DX-02 | Advanced Dev editor tabs | Open a second file, then close all open tabs | Expected the editor to reflect that no file is open; actual behavior left the first project file rendered with an empty tab strip. | Common / medium | UI replay `closing the final editor tab`; after screenshot `test-results/dx-empty-editor-after.png` | Fixed: render the existing empty state when `openFileIds` is empty; replay passed with the preview intact. |
 | DX-03 | Keyboard file navigation | Focus the active editor tab and press ArrowLeft/ArrowRight, Home, and End | Expected conventional tab navigation; actual behavior left focus/selection unchanged on arrow keys. | Common / medium | UI replay `editor tabs support arrow-key navigation`; failure context recorded in Playwright results | Fixed: roving tab focus and wraparound Left/Right plus Home/End navigation; focused replay passed. |
+| DX-04 | Simple Dev save feedback on narrow screens | At 390px, edit the project and press Save | Expected visible save confirmation; save worked but the `Saved` status was hidden below 940px. | Common / medium | Landing site replay; before DOM showed status `hidden`; after screenshot `test-results/dogfood-landing-site-mobile.png` | Fixed: keep the compact status visible in the mobile action row; replay passed. |
 
 ## Browser evidence, cycle 1 baseline
 
@@ -94,6 +95,14 @@ Extended the Project History acceptance workflow to use the visible Project Opti
 
 ## Final regression and build gate
 
-After the three refinements, `pnpm test` passed **276 tests across 63 files**. `pnpm exec playwright test e2e --reporter=line` passed **52 tests**, skipped **1** credential-gated GitHub integration test, and failed none; the dedicated dogfood suite passed **8/8**. `pnpm build` passed in **24.34s**, including TypeScript checking. The production bundle still reports large chunks (up to 7.36 MB JS and 15.84 MB WASM before gzip); bundle optimization was not part of the tab UX fixes and remains a measured follow-up candidate.
+After four refinements, `pnpm test` passed **276 tests across 63 files**. `pnpm exec playwright test e2e --reporter=line` passed **52 tests**, skipped **1** credential-gated GitHub integration test, and failed none; the dedicated dogfood suite passed **8/8**. The final `pnpm build` passed in **30.02s**, including TypeScript checking. The production bundle still reports large chunks (up to 7.36 MB JS and 15.84 MB WASM before gzip); bundle optimization was not part of these interaction fixes and remains a measured follow-up candidate.
 
-The reusable Playwright config now supports `RUNIUM_PREVIEW=1` to serve and exercise `dist/` through the same UI tests. Both tab regressions passed against the built production preview (**2/2 in 4.3s**), confirming the fixes are present in the shipped bundle.
+The reusable Playwright config now supports `RUNIUM_PREVIEW=1` to serve and exercise `dist/` through the same UI tests. The two tab regressions passed against the built production preview (**2/2 in 4.3s**), then the expanded landing-site workflow also passed against production preview (**1/1 in 4.5s**).
+
+## Refinement cycle: keep save confirmation visible on mobile
+
+**Dogfood / autopsy:** Expanded Project A into a responsive Field Notes site with navigation, three story cards, a principles section, and an interactive signup message. At 390×844, the real save action completed but its status node was hidden by the shared `max-width: 940px` rule. The UI regression timed out looking for the “Saved” status and the rendered DOM reported it as hidden.
+
+**Polish:** Keep the small save status visible in the existing narrow-screen action row. The extra label fits alongside Save, Publish, Share, Stop, and Run.
+
+**Replay / fortify:** Repeated the full UI workflow: build the site in Simple Dev, exercise the signup, verify no horizontal overflow at 390px, save, reload, and export. It passed in **5.3s** focused test time. The final mobile screenshot is `test-results/dogfood-landing-site-mobile.png`. Project A now provides evidence for real editing and interaction instead of a comment-only change.

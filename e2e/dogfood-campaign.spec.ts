@@ -31,17 +31,67 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
   await checkpoint(page, "landing-formatted", metrics);
 
-  const before = await preview.locator("body").innerText();
-  expect(before).toContain("Made for curious minds.");
-  await html.click(); metrics.count++;
-  await html.press("ControlOrMeta+End");
-  await html.pressSequentially("\n<!-- dogfood edit -->");
-  metrics.count++;
-  await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
+  await html.fill(`<header><a class="brand" href="#home">Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
+<main id="home"><section class="hero"><p class="eyebrow">A journal for curious people</p><h1>Ideas worth exploring.</h1><p>Small observations can lead to meaningful change. Find a story, follow your curiosity, and bring one good idea into your week.</p><a class="button" href="#stories">Explore the journal</a></section>
+<section id="stories" class="section"><p class="eyebrow">From the journal</p><h2>Start with a question.</h2><div class="cards"><article><h3>Notice more</h3><p>Make space for details that usually pass by.</p></article><article><h3>Make a small thing</h3><p>Try a tiny experiment and learn from the result.</p></article><article><h3>Share the spark</h3><p>Invite someone else to add their perspective.</p></article></div></section>
+<section id="principles" class="section principles"><h2>Make room for wonder.</h2><p>Field Notes is a quiet corner for people who like to learn by making, observing, and sharing.</p></section>
+<section id="updates" class="section updates"><h2>A thoughtful note, now and then.</h2><div id="signup"><label for="email">Your email</label><div class="signup-row"><input id="email" type="email" placeholder="you@example.com"><button type="button" id="signup-button">Get updates</button></div><p id="signup-status" aria-live="polite"></p></div></section></main>
+<footer>Field Notes · Keep looking closer.</footer>`); metrics.count++;
+  await css.fill(`:root { color: #19283b; background: #f6f4ee; font-family: ui-sans-serif, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { max-width: 1120px; margin: auto; padding: 1.25rem clamp(1.25rem, 5vw, 4rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+a { color: inherit; }
+.brand { font-weight: 800; text-decoration: none; letter-spacing: -.04em; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9rem; }
+nav a { text-decoration: none; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #176b58; outline-offset: 3px; }
+.hero { max-width: 1120px; margin: auto; padding: clamp(3rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
+.hero h1 { max-width: 820px; margin: .5rem 0 1.25rem; font-size: clamp(3rem, 9vw, 7rem); line-height: .95; letter-spacing: -.07em; }
+.hero > p:not(.eyebrow) { max-width: 570px; font-size: clamp(1.1rem, 2vw, 1.35rem); line-height: 1.6; color: #4e5d68; }
+.eyebrow { color: #176b58; font-size: .78rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.button, button { display: inline-block; margin-top: 1rem; padding: .8rem 1.1rem; border: 0; border-radius: .5rem; background: #176b58; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.section { padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 5vw, 4rem); }
+#stories { background: white; }
+.section h2 { max-width: 680px; margin: .5rem 0 1.5rem; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.05em; }
+.cards { max-width: 1120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.cards article { padding: 1.4rem; border: 1px solid #e4e5df; border-radius: .75rem; background: #fbfbf8; }
+.cards p, .principles p { color: #4e5d68; line-height: 1.65; }
+.principles, .updates { max-width: 1120px; margin: auto; }
+.principles p { max-width: 640px; font-size: 1.2rem; }
+.updates { padding-top: 1rem; padding-bottom: 5rem; }
+form { max-width: 500px; }
+label { display: block; font-weight: 700; }
+.signup-row { display: flex; gap: .5rem; }
+input { min-width: 0; flex: 1; padding: .8rem; border: 1px solid #b9c1bc; border-radius: .5rem; font: inherit; }
+footer { padding: 1.5rem clamp(1.25rem, 5vw, 4rem); background: #19283b; color: white; }
+@media (max-width: 620px) { header { align-items: flex-start; flex-direction: column; } nav { gap: .85rem; } .cards { grid-template-columns: 1fr; } .signup-row { align-items: stretch; flex-direction: column; } .signup-row button { margin-top: .25rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }`); metrics.count++;
+  await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`function connectSignup() {
+  const button = document.getElementById("signup-button");
+  const status = document.getElementById("signup-status");
+  if (!button || !status) return;
+  button.addEventListener("click", () => { status.textContent = "Thanks for joining Field Notes."; });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", connectSignup);
+else connectSignup();`); metrics.count++;
+  await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
+  await expect(preview.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")).toHaveCount(3);
+  await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible();
+  await checkpoint(page, "landing-site-desktop", metrics);
+  await preview.getByRole("textbox", { name: "Your email" }).fill("reader@example.test"); metrics.count++;
+  await preview.getByRole("button", { name: "Get updates" }).click(); metrics.count++;
+  await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
+  expect(await preview.locator("body").evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  const after = await preview.locator("body").innerText();
-  expect(after.replace(/\s+/g, " ")).toBe(before.replace(/\s+/g, " "));
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
+  await page.screenshot({ path: "test-results/dogfood-landing-site-mobile.png", fullPage: true });
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   const downloadPromise = page.waitForEvent("download");
@@ -51,7 +101,7 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await checkpoint(page, "landing-replayed", metrics);
 
   // Keep measurable usability notes separate from functional assertions.
-  test.info().annotations.push({ type: "usability", description: "Template selection takes Project Options then the template selector (2 clicks); formatted HTML/CSS expose structure across lines. Preview text remained unchanged after a comment-only edit." });
+  test.info().annotations.push({ type: "usability", description: "Built the landing site through the visible HTML/CSS/JS editors, exercised navigation and signup in preview, checked a 390px layout, then saved, reloaded, and exported the project. Template selection remains two UI actions after opening Project Options." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
 });
 
