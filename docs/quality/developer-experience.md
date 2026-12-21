@@ -49,3 +49,7 @@ A 120-line paste-style insertion through the visible CodeMirror field passed in 
 ## Narrow-screen visual inspection
 
 `e2e/mobile-workbench.spec.ts` passed at 390×844 and 1280×900. Added screenshot checkpoints for Advanced Dev at both sizes. Manual inspection of `dx-advanced-mobile-390.png` shows the mobile pane strip is horizontally scrollable; only the first several pane labels fit onscreen, while the active editor remains full width and document scroll does not overflow horizontally. Pane switching was exercised by the test. This is functional but discoverability of offscreen panes remains a watch item, not yet a demonstrated failure.
+
+## Startup/reload performance sample
+
+Added `e2e/dx-performance.spec.ts`, which starts a fresh browser page and waits for the visible `index.html` editor, then repeats two reloads in the same browser context. Local samples were **1638 ms cold**, **940 ms**, and **868 ms**; this is one machine/browser run and is not a cross-device claim. P95 under this three-sample set is 1638 ms. Screenshot: ignored `test-results/dx-startup-ready.png`. No startup optimization was justified by this sample.
