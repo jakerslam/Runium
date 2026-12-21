@@ -97,7 +97,7 @@ export function portablePlaygroundHtml(compiled: SandboxProject): string {
 ${config.head}
 ${head}
 <script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>
-${compiled.tailwind ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : ""}
+${compiled.tailwind && compiled.tailwindMode !== "build" ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : ""}
 ${resourceTags(config.resources)}
 <style>${css}</style></head>
 <body class="${escapeAttribute(config.bodyClass)}">${html}
@@ -108,7 +108,7 @@ ${script ? `<script type="module">${script}</script>` : ""}
 export async function buildPlaygroundExport(project: SandboxProject) {
   const compiled = await compileSandboxProject(await preparePlaygroundProject(project));
   const html = portablePlaygroundHtml(compiled);
-  const external = Boolean(compiled.packages.length || playgroundConfig(project).resources.some(r => r.enabled) || project.tailwind);
+  const external = Boolean(compiled.packages.length || playgroundConfig(project).resources.some(r => r.enabled) || (project.tailwind && project.tailwindMode !== "build"));
   return {
     html, compiled,
     readme: `# ${project.name}\n\nOpen dist/index.html in a modern browser.\n\n${external ? "This build uses external CDN resources and requires an internet connection." : "No external dependencies are configured."}\n\nOriginal editable files are in src/. The playground.json file preserves project settings.\n`,

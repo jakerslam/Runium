@@ -135,7 +135,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
             setContextError(error instanceof Error ? error.message : "Invalid JSON.");
           }
         }} aria-invalid={Boolean(contextError)} />{contextError && <span role="alert">Invalid template context: {contextError}</span>}</label>
-        <label className="cs-wide">Tailwind Play CDN configuration<textarea aria-label="Tailwind Play CDN configuration" value={tailwindConfigJson} onChange={event => {
+        <label className="cs-wide">Tailwind {project.tailwindMode === "build" ? "build theme" : "Play CDN"} configuration<textarea aria-label="Tailwind configuration" value={tailwindConfigJson} onChange={event => {
           const value = event.target.value;
           setTailwindConfigJson(value);
           try {
@@ -147,7 +147,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
           } catch (error) {
             setTailwindConfigError(error instanceof Error ? error.message : "Invalid JSON.");
           }
-        }} aria-invalid={Boolean(tailwindConfigError)} />{tailwindConfigError && <span role="alert">Invalid Tailwind configuration: {tailwindConfigError}</span>}<span>Applied after the development CDN loads; this is not build-time CSS compilation.</span></label>
+        }} aria-invalid={Boolean(tailwindConfigError)} />{tailwindConfigError && <span role="alert">Invalid Tailwind configuration: {tailwindConfigError}</span>}<span>{project.tailwindMode === "build" ? "Build mode reads tailwind.config.json and these settings, mapping JSON theme colors and screens to Tailwind v4 tokens. Node config and plugins are not run." : "Applied after the development CDN loads; this is runtime generation, not build-time CSS compilation."}</span></label>
         <label>HTML <select aria-label="HTML preprocessor" value={config.html} onChange={e => change({ html: e.target.value as PlaygroundConfig["html"] })}><option value="html">HTML</option><option value="markdown">Markdown</option><option value="pug">Pug</option></select></label>
         <label>CSS <select aria-label="CSS preprocessor" value={config.css} onChange={e => change({ css: e.target.value as PlaygroundConfig["css"] })}>{["css", "scss", "sass", "less", "stylus"].map(v => <option key={v}>{v}</option>)}</select></label>
         <label>JavaScript <select aria-label="JavaScript preprocessor" value={config.javascript} onChange={e => change({ javascript: e.target.value as PlaygroundConfig["javascript"] })}>{["javascript", "typescript", "jsx", "tsx", "coffee"].map(v => <option key={v}>{v}</option>)}</select></label>

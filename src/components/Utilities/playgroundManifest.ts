@@ -36,6 +36,10 @@ export function parsePlaygroundManifest(value: unknown): SandboxProject {
     project.previewDocument = value.previewDocument;
   }
   if (typeof value.tailwind === "boolean") project.tailwind = value.tailwind;
+  if (value.tailwindMode !== undefined) {
+    if (value.tailwindMode !== "runtime" && value.tailwindMode !== "build") throw new Error("Invalid Tailwind mode.");
+    project.tailwindMode = value.tailwindMode;
+  }
   const stringMap = (v: unknown): v is Record<string, string> => record(v) && Object.entries(v).every(([k, item]) => /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(k) && typeof item === "string");
   if (value.browserPackageLock !== undefined) {
     if (!record(value.browserPackageLock)) throw new Error("Invalid playground package lock.");

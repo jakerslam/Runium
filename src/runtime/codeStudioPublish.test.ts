@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
-import { getGitHubPagesStatus, listGitHubRepositories, publishProjectToGitHubPages } from "./codeStudioPublish";
+import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication } from "./codeStudioPublish";
 
 describe("GitHub Pages atomic static publishing", () => {
+  it("stores source, build, commit, and provider status in local publication history", () => {
+    const storage = new Map<string, string>();
+    const previous = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) } });
+    try {
+      recordProjectPublication({ projectId: "p1", projectName: "Site", owner: "alice", repo: "demo", branch: "gh-pages", commitSha: "commit1", deploymentId: "deploy1", sourceRevisionId: "source1", buildId: "build1", artifactHashes: [{ path: "index.html", sha256: "hash1", bytes: 24 }], submittedAt: 10, providerStatus: "built", providerCommit: "commit1", providerReportedUrl: "https://alice.github.io/demo/" });
+      expect(loadProjectPublicationHistory("p1")).toMatchObject([{ commitSha: "commit1", sourceRevisionId: "source1", buildId: "build1", providerStatus: "built", providerCommit: "commit1" }]);
+      expect(loadProjectPublicationHistory("other")).toEqual([]);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "localStorage", { configurable: true, value: previous });
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
+  });
   it("publishes nested HTML, binary assets and public static files in one tree", async () => {
     const project = makeProject("Site", "blank");
     project.files = [
@@ -28,8 +41,12 @@ describe("GitHub Pages atomic static publishing", () => {
       expect(blobs[2]?.body?.content).toBe(btoa("User-agent: *"));
       const tree = requests.find(item => item.url.endsWith("/git/trees"))?.body?.tree as { path: string }[];
       expect(tree.map(item => item.path)).toEqual(["pages/about.html", "assets/logo.png", "robots.txt", ".runium-publish.json"]);
-      const manifest = JSON.parse(atob(String(blobs[3]?.body?.content))) as { pages: string[] };
+      const manifest = JSON.parse(atob(String(blobs[3]?.body?.content))) as { pages: string[]; sourceRevisionId: string; buildId: string; artifacts: { path: string; sha256: string }[] };
       expect(manifest.pages).toEqual(["pages/about.html", "assets/logo.png", "robots.txt"]);
+      expect(manifest.sourceRevisionId).toMatch(/^[a-f0-9]{64}$/);
+      expect(manifest.buildId).toMatch(/^[a-f0-9]{64}$/);
+      expect(manifest.artifacts).toHaveLength(3);
+      expect(manifest.artifacts.every(artifact => /^[a-f0-9]{64}$/.test(artifact.sha256))).toBe(true);
     } finally { spy.mockRestore(); }
   });
 
@@ -149,6 +166,10 @@ describe("GitHub Pages atomic static publishing", () => {
     expect(result.commitSha).toBe("commit123");
     expect(result.branch).toBe("gh-pages");
     expect(result.pagesCount).toBe(1);
+    expect(result.sourceRevisionId).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.buildId).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.deploymentId).toBeTruthy();
+    expect(result.artifacts[0]?.sha256).toMatch(/^[a-f0-9]{64}$/);
     fetchSpy.mockRestore();
   });
 
@@ -190,13 +211,15 @@ describe("GitHub Pages atomic static publishing", () => {
           status: "built",
           source: { branch: "gh-pages", path: "/" },
         }),
-      );
+      )
+      .mockResolvedValueOnce(Response.json({ status: "built", commit: "abc123" }));
     expect(await getGitHubPagesStatus({ owner: "alice", repo: "demo-site", token: "ghp_test" })).toEqual({
       configured: false,
       url: null,
       status: null,
       branch: null,
       path: null,
+      latestBuild: null,
     });
     expect(await getGitHubPagesStatus({ owner: "alice", repo: "demo-site", token: "ghp_test" })).toEqual({
       configured: true,
@@ -204,6 +227,7 @@ describe("GitHub Pages atomic static publishing", () => {
       status: "built",
       branch: "gh-pages",
       path: "/",
+      latestBuild: { status: "built", commit: "abc123", errorMessage: null },
     });
     fetchSpy.mockRestore();
   });

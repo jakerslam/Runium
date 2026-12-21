@@ -5,6 +5,8 @@ import { runPlaygroundPostcssPlugins } from "./playgroundPostcss";
 import { DEFAULT_PLAYGROUND_PLUGINS, normalizePlaygroundPluginConfig, type PlaygroundPluginConfig } from "./playgroundPlugins";
 import { getProcessor } from "../../compiler/processorRegistry";
 import { inspectableArtifact, type ProcessorTrace } from "../../compiler/processorTrace";
+import { asInlineModule, findInlineMarkupBlocks, withoutInlineLanguage, type InlineMarkupBlock } from "./playgroundInline";
+import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 
 export interface PlaygroundResource {
   id: string;
@@ -62,6 +64,81 @@ export function tailwindRuntimeConfigScript(config: PlaygroundConfig): string {
   return `<script>tailwind.config = ${json};</script>`;
 }
 
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+/** Build mode intentionally accepts a small, declarative subset of Tailwind's v3 JSON theme shape. */
+export function tailwindBuildThemeCss(config: PlaygroundConfig): string {
+  const root = record(config.tailwindConfig) ?? {};
+  const invalid = (path: string): never => { throw new Error(`Build-time Tailwind supports only theme colors and screens; unsupported configuration at ${path}.`); };
+  for (const key of Object.keys(root)) if (key !== "theme" && key !== "content") invalid(key);
+  if (root.theme !== undefined && !record(root.theme)) invalid("theme");
+  const theme = record(root.theme) ?? {};
+  for (const key of Object.keys(theme)) if (!["colors", "screens", "extend"].includes(key)) invalid(`theme.${key}`);
+  for (const key of ["colors", "screens"] as const) if (theme[key] !== undefined && !record(theme[key])) invalid(`theme.${key}`);
+  if (theme.extend !== undefined && !record(theme.extend)) invalid("theme.extend");
+  const extend = record(theme.extend) ?? {};
+  for (const key of Object.keys(extend)) if (!["colors", "screens"].includes(key)) invalid(`theme.extend.${key}`);
+  for (const key of ["colors", "screens"] as const) if (extend[key] !== undefined && !record(extend[key])) invalid(`theme.extend.${key}`);
+
+  const declarations: string[] = [];
+  const colors = { ...(record(theme.colors) ?? {}), ...(record(extend.colors) ?? {}) };
+  const addColors = (entries: Record<string, unknown>, prefix: string[] = []) => {
+    for (const [key, value] of Object.entries(entries)) {
+      if (!/^[a-zA-Z0-9_-]+$/.test(key)) invalid(`theme.colors.${[...prefix, key].join(".")}`);
+      if (typeof value === "string") {
+        if (!value.trim() || value.length > 200 || /[{};<>\\]|\/\*/.test(value)) invalid(`theme.colors.${[...prefix, key].join(".")}`);
+        const token = key.toLowerCase() === "default" && prefix.length ? prefix.join("-") : [...prefix, key].join("-");
+        declarations.push(`--color-${token}: ${value.trim()};`);
+      } else {
+        const nested = record(value);
+        if (!nested) return invalid(`theme.colors.${[...prefix, key].join(".")}`);
+        addColors(nested, [...prefix, key]);
+      }
+    }
+  };
+  addColors(colors);
+
+  const screens = { ...(record(theme.screens) ?? {}), ...(record(extend.screens) ?? {}) };
+  for (const [name, value] of Object.entries(screens)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(name) || (typeof value !== "string" && typeof value !== "number")) invalid(`theme.screens.${name}`);
+    const length = String(value);
+    if (!/^(?:0|\d+(?:\.\d+)?(?:px|rem|em))$/.test(length)) invalid(`theme.screens.${name}`);
+    declarations.push(`--breakpoint-${name}: ${length};`);
+  }
+  return declarations.length ? `@theme {\n  ${declarations.join("\n  ")}\n}` : "";
+}
+
+export function tailwindBuildConfig(project: SandboxProject, config: PlaygroundConfig): PlaygroundConfig {
+  const configFiles = project.files.filter(file => file.name.split("/").at(-1)?.toLowerCase() === "tailwind.config.json" && !file.content.startsWith("data:"));
+  if (configFiles.length > 1) throw new Error("Build-time Tailwind found more than one tailwind.config.json file.");
+  let fileConfig: Record<string, unknown> = {};
+  const file = configFiles[0];
+  if (file) {
+    if (file.content.length > 20_000) throw new Error("tailwind.config.json must be 20 KB or smaller in build mode.");
+    let parsed: unknown;
+    try { parsed = JSON.parse(file.content); }
+    catch { throw new Error("tailwind.config.json is not valid JSON."); }
+    const value = record(parsed);
+    if (!value) throw new Error("tailwind.config.json must contain a JSON object.");
+    fileConfig = value;
+  }
+  const fileTheme = record(fileConfig.theme) ?? {};
+  const settings = record(config.tailwindConfig) ?? {};
+  const settingsTheme = record(settings.theme) ?? {};
+  const theme = {
+    ...fileTheme,
+    ...settingsTheme,
+    extend: { ...(record(fileTheme.extend) ?? {}), ...(record(settingsTheme.extend) ?? {}) },
+  };
+  return { ...config, tailwindConfig: { ...fileConfig, ...settings, theme } };
+}
+
+function tailwindFileExtension(filename: string): string {
+  return filename.split(".").at(-1)?.toLowerCase() ?? "html";
+}
+
 export function safeResourceUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -86,6 +163,14 @@ export function resourceVersion(url: string): string | null {
 
 export function escapeAttribute(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function inlineCssExtension(language: string): string {
+  return language === "stylus" ? "styl" : language;
+}
+
+function replaceMarkupBlock(source: string, block: InlineMarkupBlock, replacement: string): string {
+  return source.slice(0, block.start) + replacement + source.slice(block.end);
 }
 
 export const PLAYGROUND_LIBRARIES: { name: string; kind: PlaygroundResource["kind"]; url: string; license: string }[] = [
@@ -151,15 +236,23 @@ export async function preparePlaygroundProject(
 ): Promise<SandboxProject> {
   options.signal?.throwIfAborted();
   const config = playgroundConfig(project);
-  if (!project.playground && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
-  const sourceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(project)));
-  const authoredSourceId = Array.from(new Uint8Array(sourceDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const inlineBlocksByFile = new Map<string, InlineMarkupBlock[]>();
+  if (config.html === "html") {
+    for (const file of project.files) {
+      if (file.lang !== "html" || file.content.startsWith("data:") || !/\.html?$/i.test(file.name)) continue;
+      const blocks = findInlineMarkupBlocks(file.content);
+      if (blocks.length) inlineBlocksByFile.set(file.id, blocks);
+    }
+  }
+  if (!project.playground && !(project.tailwind && project.tailwindMode === "build") && !project.packages.some(pkg => /^solid-js(?:@|$)/.test(pkg)) && !inlineBlocksByFile.size &&
+    !project.files.some(f => !f.content.startsWith("data:") && /\.(md|markdown|pug|njk|nunjucks|mjml|scss|sass|less|styl|coffee)$/i.test(f.name))) return project;
+  const authoredSourceId = await studioProjectRevisionId(project);
   const preparationTrace: ProcessorTrace[] = [];
   let executionOrder = 0;
-  const execute = async (processor: string, sourceFile: string, inputPath: string, inputContent: string, configuration: Record<string, unknown>, transform: () => Promise<{ path: string; content: string }>) => {
+  const execute = async (processor: string, sourceFile: string, inputPath: string, inputContent: string, configuration: Record<string, unknown>, transform: () => Promise<{ path: string; content: string }>, authoredSourceFile = sourceFile) => {
     const order = ++executionOrder;
     const started = performance.now();
-    const base = { processor, version: getProcessor(processor)?.version ?? "internal-v1", sourceFile, order,
+    const base = { processor, version: getProcessor(processor)?.version ?? "internal-v1", sourceFile: authoredSourceFile, order,
       input: inspectableArtifact(inputPath, inputContent), configuration };
     try {
       const output = await transform();
@@ -172,7 +265,57 @@ export async function preparePlaygroundProject(
   };
   const babelPlugins = config.plugins?.babel ?? [];
   const postcssPlugins = config.plugins?.postcss ?? [];
-  const files = await Promise.all(project.files.map(async file => {
+  const inlineStyleSources = new Map<string, { htmlFileId: string; sourceFile: string; placeholder: string }>();
+  const inlineStyleIds = new Set<string>();
+  const addedInlineStyles: SandboxProject["files"] = [];
+  const markupFiles = await Promise.all(project.files.map(async file => {
+    const blocks = inlineBlocksByFile.get(file.id);
+    if (!blocks) return file;
+    const replacements: { block: InlineMarkupBlock; content: string }[] = [];
+    for (const block of blocks) {
+      options.signal?.throwIfAborted();
+      if (block.tag === "script") {
+        replacements.push({ block, content: asInlineModule(block.opening, block.language) + block.content + block.closing });
+        continue;
+      }
+      if (block.tag === "div") {
+        const processor = block.language === "md" || block.language === "markdown" ? "proc/markdown"
+          : block.language === "pug" ? "proc/pug" : "proc/nunjucks";
+        const output = await execute(processor, file.name, `${file.name}#inline:${block.language}:${block.contentLine}`, block.content,
+          { inline: true, language: block.language, context: config.context }, async () => {
+            if (block.language === "md" || block.language === "markdown") {
+              const { marked } = await import("marked");
+              return { path: file.name, content: await marked.parse(block.content) };
+            }
+            if (block.language === "pug") {
+              const { compilePlaygroundPug } = await import("./playgroundPug");
+              return { path: file.name, content: await compilePlaygroundPug(block.content) };
+            }
+            const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
+            return { path: file.name, content: compilePlaygroundNunjucks(block.content, file.name, project.files, config.context) };
+          });
+        replacements.push({ block, content: withoutInlineLanguage(block.opening) + output.content + block.closing });
+        continue;
+      }
+
+      const id = `inline-css-${crypto.randomUUID()}`;
+      const placeholder = `__RUNIUM_INLINE_STYLE_${crypto.randomUUID()}__`;
+      const extension = inlineCssExtension(block.language);
+      const folder = file.name.split("/").slice(0, -1).join("/");
+      const name = `${folder ? folder + "/" : ""}runium_inline_${crypto.randomUUID()}.${extension}`;
+      addedInlineStyles.push({ id, name, lang: "css", content: block.content });
+      inlineStyleIds.add(id);
+      inlineStyleSources.set(id, { htmlFileId: file.id, sourceFile: file.name, placeholder });
+      replacements.push({ block, content: withoutInlineLanguage(block.opening) + placeholder + block.closing });
+    }
+    let content = file.content;
+    for (const replacement of replacements.sort((left, right) => right.block.start - left.block.start)) {
+      content = replaceMarkupBlock(content, replacement.block, replacement.content);
+    }
+    return { ...file, content };
+  }));
+  const buildProject = { ...project, files: [...markupFiles, ...addedInlineStyles] };
+  let files = await Promise.all(buildProject.files.map(async file => {
     options.signal?.throwIfAborted();
     if (file.content.startsWith("data:")) return file;
     const lowerName = file.name.toLowerCase();
@@ -188,7 +331,7 @@ export async function preparePlaygroundProject(
     }
     if (file.lang === "html" && /\.(?:njk|nunjucks)$/i.test(lowerName)) {
       const { compilePlaygroundNunjucks } = await import("./playgroundNunjucks");
-      const output = await execute("proc/nunjucks", file.name, file.name, file.content, { context: config.context }, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, project.files, config.context) }));
+      const output = await execute("proc/nunjucks", file.name, file.name, file.content, { context: config.context }, async () => ({ path: file.name.replace(/\.[^.]+$/, ".html"), content: compilePlaygroundNunjucks(file.content, file.name, buildProject.files, config.context) }));
       return { ...file, name: output.path, content: output.content };
     }
     if (file.lang === "html" && /\.mjml$/i.test(lowerName)) {
@@ -229,12 +372,12 @@ export async function preparePlaygroundProject(
         importers: [{
           canonicalize(url, context) {
             if (url.startsWith("sass:")) return null;
-            const resolved = resolveVirtualSassPath(url, context.containingUrl, project.files);
+            const resolved = resolveVirtualSassPath(url, context.containingUrl, buildProject.files);
             return resolved ? new URL(`lycium-sass:///${encodeURIComponent(resolved)}`) : null;
           },
           load(canonicalUrl) {
             const path = decodeURIComponent(canonicalUrl.pathname.replace(/^\/+/, ""));
-            const target = project.files.find(f => f.name === path);
+            const target = buildProject.files.find(f => f.name === path);
             if (!target) return null;
             return { contents: target.content, syntax: path.endsWith(".sass") ? "indented" : path.endsWith(".css") ? "css" : "scss" };
           },
@@ -272,15 +415,72 @@ export async function preparePlaygroundProject(
   const renamedEntry = project.entryFile === "script.js" ? files.find(f => f.id === project.files.find(o => o.name === "script.js")?.id)?.name : project.entryFile;
   const processing = config.cssProcessing ?? DEFAULT_CSS_PROCESSING;
   if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
-    const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:"));
+    const cssFiles = files.filter(f => f.lang === "css" && !f.content.startsWith("data:") && !inlineStyleIds.has(f.id));
     const cssInput = cssFiles.map(f => f.content).join("\n");
-    const content = (await execute("proc/css-processing", cssFiles[0]?.name ?? "styles.css", "styles.css", cssInput,
-      { processing, plugins: postcssPlugins }, async () => ({ path: "styles.css", content: await processPlaygroundCss(cssInput, processing, "styles.css", postcssPlugins, options) }))).content;
     if (cssFiles.length) {
-      const first = cssFiles[0];
-      return { ...project, entryFile: renamedEntry, files: files.filter(f => f.lang !== "css" || f.content.startsWith("data:") || f.id === first.id).map(f => f.id === first.id ? { ...f, content } : f), preparationTrace, authoredSourceId };
+      const first = cssFiles[0]!;
+      const content = (await execute("proc/css-processing", first.name, "styles.css", cssInput,
+        { processing, plugins: postcssPlugins }, async () => ({ path: "styles.css", content: await processPlaygroundCss(cssInput, processing, "styles.css", postcssPlugins, options) }))).content;
+      files = files.map(file => file.id === first.id ? { ...file, content } : file)
+        .filter(file => file.lang !== "css" || file.content.startsWith("data:") || file.id === first.id || inlineStyleIds.has(file.id));
     }
-    files.push({ id: "processed-css", name: "styles.css", lang: "css", content });
+  }
+
+  if (inlineStyleSources.size) {
+    const inlineCss = new Map(files.filter(file => inlineStyleIds.has(file.id)).map(file => [file.id, file.content]));
+    for (const [id, origin] of inlineStyleSources) {
+      let css = inlineCss.get(id);
+      if (css === undefined) throw new Error(`Inline stylesheet processor output is missing for ${origin.sourceFile}.`);
+      if (processing.prefixes || processing.nesting || processing.reset !== "none" || postcssPlugins.some(plugin => plugin.enabled)) {
+        css = await processPlaygroundCss(css, processing, origin.sourceFile, postcssPlugins, options);
+      }
+      const safeCss = css.replace(/<\/style/gi, "<\\/style");
+      files = files.map(file => file.id === origin.htmlFileId
+        ? { ...file, content: file.content.replace(origin.placeholder, safeCss) }
+        : file);
+    }
+    files = files.filter(file => !inlineStyleIds.has(file.id));
+  }
+
+  if (project.tailwind && project.tailwindMode === "build") {
+    if (config.css !== "css" || files.some(file => /\.(?:scss|sass|less|styl)$/i.test(file.name)) ||
+      [...inlineBlocksByFile.values()].flat().some(block => block.tag === "style" && block.language !== "css")) {
+      throw new Error("Tailwind CSS v4 build mode does not support Sass, Less, or Stylus stylesheets. Use plain CSS for the Tailwind build.");
+    }
+    const output = await execute("proc/tailwindcss", "project", "tailwind.input", JSON.stringify({
+      files: files.filter(file => !file.content.startsWith("data:")).map(file => ({ name: file.name, content: file.content })),
+      config: config.tailwindConfig ?? {},
+    }), { mode: "build", tailwindVersion: "4.3.5", configSubset: ["theme.colors", "theme.extend.colors", "theme.screens", "theme.extend.screens"] }, async () => {
+      const inputBytes = new TextEncoder().encode(files.filter(file => !file.content.startsWith("data:")).map(file => file.content).join("\n")).byteLength;
+      if (inputBytes > 2 * 1024 * 1024) throw new Error("Tailwind build input exceeds the 2 MiB browser compiler limit.");
+      const buildConfig = tailwindBuildConfig(project, config);
+      const themeCss = tailwindBuildThemeCss(buildConfig);
+      const { generateTailwindCSS, getTailwindClasses } = await import("tailwindcss-iso/browser");
+      const candidates = new Set<string>();
+      const sourceByExtension = new Map<string, string[]>();
+      for (const file of files) {
+        if (file.content.startsWith("data:") || file.name.split("/").at(-1)?.toLowerCase() === "tailwind.config.json") continue;
+        const extension = tailwindFileExtension(file.name);
+        sourceByExtension.set(extension, [...(sourceByExtension.get(extension) ?? []), file.content]);
+      }
+      for (const [extension, sources] of sourceByExtension) {
+        options.signal?.throwIfAborted();
+        const found = await getTailwindClasses({ content: sources.join("\n"), extension });
+        for (const candidate of found) candidates.add(typeof candidate === "string" ? candidate : candidate.candidate);
+      }
+      const authoredCss = files.filter(file => file.lang === "css" && !file.content.startsWith("data:"))
+        .map(file => file.content.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["']\s*;?/gi, "")).join("\n");
+      if (/@(?:config|plugin)\b/i.test(authoredCss)) throw new Error("Tailwind @config and @plugin directives load executable modules and are not supported in the browser build. Use JSON theme colors/screens or CSS @theme instead.");
+      if (/@import\s+["'](?!tailwindcss(?:\/[^"']*)?["'])/i.test(authoredCss)) throw new Error("Build-time Tailwind currently accepts only its built-in tailwindcss import; combine local CSS files in the project instead.");
+      const generated = await generateTailwindCSS({
+        candidates: [...candidates],
+        css: [themeCss, authoredCss].filter(Boolean).join("\n"),
+        importCSS: '@import "tailwindcss";',
+      });
+      if (new TextEncoder().encode(generated).byteLength > 4 * 1024 * 1024) throw new Error("Generated Tailwind CSS exceeds the 4 MiB browser compiler limit.");
+      return { path: "__runium_tailwind_generated__.css", content: generated };
+    });
+    files = [...files, { id: crypto.randomUUID(), name: output.path, lang: "css", content: output.content }];
   }
   return { ...project, files, entryFile: renamedEntry, preparationTrace, authoredSourceId };
 }

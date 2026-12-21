@@ -196,3 +196,23 @@ Direct hands-on access in this cycle was limited to JSFiddle's signed-out previe
 The full browser-run performance sample (single local Chromium run with five workers) recorded preview edit-to-visible samples of **359, 152, 228, and 178 ms**, a visible file switch of **490 ms**, a 2,000-line input/update of **9,449 ms**, and **91.7 MB** heap before and after. Workspace readiness samples were **1,177, 1,170, and 799 ms** (median 1,170 ms; maximum 1,177 ms). Large-input timing includes app update work, and these single-machine results are not device-independent targets or competitor comparisons.
 
 The production bundle still warns about a **7.37 MB** JavaScript chunk (**2.12 MB gzip**) and large WASM assets. Build output also reports browser externalization for `vm`/`fs` and mixed static/dynamic imports. The campaign does not claim these warnings were resolved.
+
+## Final parity-closure verification — 2026-12-21
+
+`corepack pnpm@10.0.0 exec vitest run --maxWorkers=1` passed **290 tests across 66 files**. The full final-branch development-browser suite passed **67**, skipped **1** credential-gated GitHub test, and had no failures; the focused Tailwind suite passed **5/5**. An earlier production-preview UI replay passed **9/9**, followed by a **2/2** production benchmark replay. After the branch fast-forward and rebuild, the production-browser rerun could not start Chromium (`spawn ... EAGAIN`, host process limit); the final build passed and the preview returned HTTP 200. `corepack pnpm@10.0.0 build` passed in **23.69s**, including TypeScript checking.
+
+### Browser measurements
+
+| Measure | Local production-preview sample | Conditions |
+|---|---:|---|
+| Startup JavaScript | 2,334,603 encoded bytes across 7 assets; 2,336,703 bytes including transfer overhead; 8,114,275 decoded bytes | Earlier local production-preview build, one run; post-fast-forward browser rerun was blocked by Chromium spawn limits |
+| Edit-to-visible preview | 138, 65, 67, 67 ms | Four visible edit/run/preview cycles |
+| File switch | 366 ms | One Explorer-to-editor switch |
+| Large source input | 5,087 ms | 2,000-line automated CodeMirror input/update |
+| JS heap | 39.6 MB before and after large input | Chromium `performance.memory`; excludes WASM memory |
+| Workspace readiness | 959, 849, 887 ms | Three reload-to-editor samples; median 887 ms, maximum 959 ms |
+| Tailwind build | 44.9 ms first compile; 2.7 ms changed-source compile; 5,565 bytes CSS | Final-branch local Chromium development run, not the production-preview bundle test |
+
+The chunk autopsy reduced the largest minified JavaScript file from **7.39 MB (2.13 MB gzip)** to **3.74 MB (1.08 MB gzip)**. Production output now has a **466.65 KB** TypeScript chunk (127.41 KB gzip), a **352.23 KB** Tailwind browser chunk (89.00 KB gzip), and a **1.73 MB** Tailwind WASM scanner (547.75 KB gzip). The former compiler AST work is served by the existing worker, and CSS parsing is deferred. The measured startup resources still include the **3.58 MB** TypeScript worker (about **1.03 MB** encoded); this is part of the captured 2.33 MB startup transfer.
+
+Large deferred outputs remain: Sass **3.19 MB** (685 KB gzip), esbuild WASM **13.98 MB** (3.79 MB gzip), and lightningcss WASM **15.84 MB** (3.78 MB gzip). Vite still reports chunks above 500 KB and browser externalization for `vm`/`fs`. No direct competitor timing, cross-device performance guarantee, full screen-reader session, authenticated GitHub Pages publication, or hosted collaboration parity is claimed. The campaign result is functional parity for the documented local browser workflows, with those boundaries explicit.

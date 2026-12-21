@@ -33,6 +33,7 @@ export interface SandboxProject {
   /** Read-only declaration snapshots, separate from editable project files. */
   browserTypeFiles?: Record<string, string>;
   tailwind?: boolean;
+  tailwindMode?: "runtime" | "build";
   playground?: PlaygroundConfig;
   entryFile?: string;
   previewDocument?: string;
@@ -43,7 +44,10 @@ export interface SandboxProject {
   classicDocumentScripts?: boolean;
   /** Ephemeral execution evidence; not part of editable project persistence. */
   preparationTrace?: ProcessorTrace[];
+  /** Maps inline HTML script module source locations back to their authored HTML. */
+  inlineDocumentSources?: Record<string, { fileName: string; lineOffset: number; columnOffset: number }>;
   authoredSourceId?: string;
+  forkOrigin?: { projectId: string; revisionId: string; projectName: string };
 }
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
@@ -244,6 +248,7 @@ export function makeProject(name: string, presetKey = "counter"): SandboxProject
     name,
     packages: p.packages ?? [],
     tailwind: false,
+    tailwindMode: "runtime",
     entryFile: p.entryFile,
     playground: p.playground ? { html: "html", css: "css", javascript: "javascript", title: "", language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [], ...p.playground } : presetKey === "typescript" ? { html: "html", css: "css", javascript: "typescript", title: "", language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [] }
       : presetKey === "chart" || presetKey === "jquery" ? { html: "html", css: "css", javascript: "javascript", title: "", language: "en", htmlClass: "", bodyClass: "", head: "", viewport: true, resources: [{ id: "library", kind: "script", enabled: true, url: presetKey === "chart" ? "https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js" : "https://code.jquery.com/jquery-3.7.1.min.js" }] } : undefined,
@@ -252,6 +257,19 @@ export function makeProject(name: string, presetKey = "counter"): SandboxProject
       { id: "css", name: "styles.css", lang: "css", content: p.css },
       { id: "js", name: "script.js", lang: "js", content: p.js },
     ],
+  };
+}
+
+export function forkSandboxProject(
+  source: SandboxProject,
+  origin: { projectId: string; revisionId: string; projectName: string },
+): SandboxProject {
+  return {
+    ...structuredClone(source),
+    id: crypto.randomUUID(),
+    name: `${source.name} (fork)`,
+    files: source.files.map(file => ({ ...file, id: crypto.randomUUID() })),
+    forkOrigin: { ...origin },
   };
 }
 
@@ -362,7 +380,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     : entryUsesModules
     ? `<script type="module">${entryFile.content.replace(/<\/script/gi, "<\\/script")}\n//# sourceURL=${sourceLabel}</script>`
     : `<script>${entryFile.content.replace(/<\/script/gi, "<\\/script")}\n//# sourceURL=${sourceLabel}</script>`;
-  const tailwindTag = project.tailwind ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : "";
+  const tailwindTag = project.tailwind && project.tailwindMode !== "build" ? `<script src="https://cdn.tailwindcss.com"></script>${tailwindRuntimeConfigScript(config)}` : "";
   const consoleBridge = `<script>
     (function(){
       const token = ${JSON.stringify(sessionToken)};

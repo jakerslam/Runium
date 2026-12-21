@@ -371,13 +371,28 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   const section = page.getByRole("region", { name: "Custom templates" });
   await expect(section).toBeVisible();
   await expect(section.locator("article")).toHaveCount(1);
+  await section.getByRole("button", { name: "Preview template" }).click();
+  await expect(section.getByRole("region", { name: /Preview of/ })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept("Reusable counter starter"));
+  await section.getByRole("button", { name: "Edit description" }).click();
+  await expect(section.getByText("Reusable counter starter", { exact: true })).toBeVisible();
+  await section.getByRole("combobox", { name: /Source project for/ }).selectOption({ index: 1 });
 
   await page.reload();
   await expect(section.locator("article")).toHaveCount(1);
-  await section.getByRole("button", { name: "Duplicate" }).click();
+  const templateExportPromise = page.waitForEvent("download");
+  await section.getByRole("button", { name: "Export templates" }).click();
+  const templateExport = await templateExportPromise;
+  const exportedTemplatePath = await templateExport.path();
+  const templateChooserPromise = page.waitForEvent("filechooser");
+  await section.getByRole("button", { name: "Import templates" }).click();
+  const templateChooser = await templateChooserPromise;
+  await templateChooser.setFiles({ name: templateExport.suggestedFilename(), mimeType: "application/json", buffer: await (await import("node:fs/promises")).readFile(exportedTemplatePath!) });
   await expect(section.locator("article")).toHaveCount(2);
+  await section.locator("article").first().getByRole("button", { name: "Duplicate" }).click();
+  await expect(section.locator("article")).toHaveCount(3);
   await section.getByRole("button", { name: "Delete" }).first().click();
-  await expect(section.locator("article")).toHaveCount(1);
+  await expect(section.locator("article")).toHaveCount(2);
 });
 
 test("custom JSX pragma (h) and interactive state render in preview", async ({ page }) => {

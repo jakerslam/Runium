@@ -52,6 +52,27 @@ const emptySchema = z.object({}).passthrough();
 
 export const PROCESSOR_REGISTRY: ProcessorDefinition[] = [
   {
+    id: "proc/tailwindcss",
+    name: "Tailwind CSS v4 (browser build)",
+    version: "4.3.5 / tailwindcss-iso 1.0.7",
+    description: "Scans project source and generates Tailwind utility CSS with the browser Oxide WASM scanner.",
+    category: "preprocessor",
+    inputTypes: ["text/html", "text/css", "application/javascript", "text/typescript"],
+    outputTypes: ["text/css"],
+    extensions: [".html", ".htm", ".css", ".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte"],
+    configFiles: ["tailwind.config.json"],
+    requiredDependencies: ["tailwindcss", "tailwindcss-iso"],
+    optionalDependencies: [],
+    configSchema: z.object({ mode: z.literal("build") }).passthrough(),
+    defaultConfig: { mode: "build" },
+    executionEnv: "main-thread",
+    securityRestrictions: ["Single-threaded browser WASM and CSS compiler", "No custom plugins or executable config", "Validated JSON theme subset", "Project source only"],
+    resourceLimits: { timeoutMs: 15000, maxInputBytes: 2 * 1024 * 1024, maxOutputBytes: 4 * 1024 * 1024 },
+    sourceMapSupport: false,
+    cacheable: true,
+    compatibilityConstraints: ["Tailwind v4 CSS configuration", "Build mode supports declarative color and screen theme tokens"],
+  },
+  {
     id: "proc/markdown",
     name: "Markdown (marked)",
     version: "18.4.1",

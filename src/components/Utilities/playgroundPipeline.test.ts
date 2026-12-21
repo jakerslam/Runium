@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeProject, buildSandboxedSrcDoc } from "./codePlaygroundHelpers";
-import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, safeResourceUrl } from "./playgroundPipeline";
+import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, safeResourceUrl, tailwindBuildConfig, tailwindBuildThemeCss } from "./playgroundPipeline";
 import { inlinePortableAssets, portablePlaygroundHtml } from "./playgroundExport";
 
 describe("Playground pipeline", () => {
@@ -56,6 +56,25 @@ describe("Playground pipeline", () => {
     expect((await preparePlaygroundProject(project)).files.find(f => f.lang === "css")?.content).toContain("color: #abcdef");
   });
 
+  it("validates the documented build-time theme subset", () => {
+    expect(tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { theme: { extend: { colors: { brand: "#123456" } } } } }))
+      .toContain("--color-brand: #123456");
+    expect(() => tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { plugins: ["arbitrary-code"] } }))
+      .toThrow("unsupported configuration at plugins");
+    expect(() => tailwindBuildThemeCss({ ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { theme: { extend: { colors: { bad: "red;body{display:none}" } } } } }))
+      .toThrow("theme.colors.bad");
+  });
+
+  it("discovers and validates declarative tailwind.config.json", () => {
+    const project = makeProject("Build config", "blank");
+    project.files.push({ id: "twconfig", name: "tailwind.config.json", lang: "js", content: '{"theme":{"extend":{"colors":{"brand":"#123456"},"screens":{"wide":"900px"}}}}' });
+    const config = tailwindBuildConfig(project, DEFAULT_PLAYGROUND_CONFIG);
+    expect(tailwindBuildThemeCss(config)).toContain("--color-brand: #123456");
+    expect(tailwindBuildThemeCss(config)).toContain("--breakpoint-wide: 900px");
+    project.files.find(file => file.name === "tailwind.config.json")!.content = "not json";
+    expect(() => tailwindBuildConfig(project, DEFAULT_PLAYGROUND_CONFIG)).toThrow("tailwind.config.json is not valid JSON");
+  });
+
   it("renders Markdown and transforms TypeScript only in the preview copy", async () => {
     const project = makeProject("Test", "blank");
     project.playground = { ...DEFAULT_PLAYGROUND_CONFIG, html: "markdown", javascript: "typescript" };
@@ -64,6 +83,23 @@ describe("Playground pipeline", () => {
     expect(prepared.files[0].content).toContain("<h1>A heading</h1>");
     expect(prepared.files.find(f => f.lang === "js")?.name).toBe("script.ts");
     expect(project.files[0].content).toBe("# A heading");
+  });
+
+  it("compiles inline Markdown, SCSS, and TypeScript inside an HTML document", async () => {
+    const project = makeProject("Inline blocks", "blank");
+    const html = '<!doctype html><html><body><main><div class="rendered"><div lang="md">**Inline markdown**</div></div></main><style lang="scss">$accent: #123456; .box { color: $accent; }</style><script lang="ts">const amount: number = 3; (window as any).inlineAmount = amount;</script></body></html>';
+    project.files.find(file => file.lang === "html")!.content = html;
+    const prepared = await preparePlaygroundProject(project);
+    const preparedHtml = prepared.files.find(file => file.lang === "html")!.content;
+    expect(preparedHtml).toContain("<strong>Inline markdown</strong>");
+    expect(preparedHtml).toContain('<div class="rendered"><div><p><strong>Inline markdown</strong></p>');
+    expect(preparedHtml).toContain("color: #123456");
+    expect(preparedHtml).toContain('data-runium-inline-lang="ts"');
+    expect(preparedHtml).not.toContain("lang=\"scss\"");
+    expect(prepared.files.some(file => file.name.includes("runium_inline_") && file.lang === "css")).toBe(false);
+    expect(project.files.find(file => file.lang === "html")!.content).toBe(html);
+
+    expect(prepared.files.find(file => file.lang === "html")!.content).toContain("inlineAmount = amount");
   });
 
   it("rejects unsafe resource URLs and preserves configured order", () => {

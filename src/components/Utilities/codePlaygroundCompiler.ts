@@ -8,6 +8,7 @@ import { studioBuildConfig, studioAliasPaths } from "./codeStudioBuildConfig";
 import { studioCdnUrl, studioPackageStylesheetUrl } from "../../runtime/codeStudioCdnUrl";
 import { inspectStudioDependencies } from "../../runtime/codeStudioDependencies";
 import { resolveStudioModuleAssets } from "../../runtime/codeStudioModuleAssets";
+import { studioProjectRevisionId, studioSha256Hex } from "../../runtime/codeStudioRevision";
 import type { ProcessorTrace } from "../../compiler/processorTrace";
 
 type EsbuildBrowser = typeof import("esbuild-wasm");
@@ -15,17 +16,43 @@ export type StudioBuildGraph = { inputs: { path: string; bytes: number; imports:
 export type StudioBuildManifest = {
   buildId: string;
   sourceId: string;
+  createdAt: string;
+  status: "complete";
   elapsedMs: number;
   executed: { processor: string; order: number; durationMs: number; trace?: ProcessorTrace }[];
   reusedFromBuildId?: string;
   cacheHit?: "exact" | "dependency-graph";
   sources: string[];
-  artifacts: { path: string; kind: string; bytes: number }[];
+  artifacts: { path: string; kind: string; bytes: number; sha256: string }[];
   plan: ReturnType<typeof createBuildPlan>["nodes"];
   diagnostics: ReturnType<typeof createBuildPlan>["diagnostics"];
 };
 export type StudioCompiledProject = SandboxProject & { buildGraph?: StudioBuildGraph; buildManifest?: StudioBuildManifest };
 let esbuildPromise: Promise<EsbuildBrowser> | undefined;
+
+async function completeDocumentBuild(project: SandboxProject, started: number, overrides: Partial<SandboxProject> = {}): Promise<StudioCompiledProject> {
+  const sourceId = project.authoredSourceId ?? await studioProjectRevisionId(project);
+  const builtProject = { ...project, ...overrides };
+  const vfs = new VirtualBuildFs(builtProject);
+  for (const file of builtProject.files) {
+    const processors = (project.preparationTrace ?? []).filter(trace => trace.sourceFile === file.name || trace.processor === "proc/tailwindcss").map(trace => trace.processor);
+    if (file.content.startsWith("data:")) {
+      vfs.writeArtifact({ path: file.name, kind: "asset", content: file.content, processors });
+    } else if (file.lang === "html" || file.lang === "css" || file.lang === "js") {
+      vfs.writeArtifact({ path: file.name, kind: file.lang, content: file.content, processors });
+    }
+  }
+  const plan = createBuildPlan(builtProject);
+  const buildManifest: StudioBuildManifest = {
+    buildId: crypto.randomUUID(), sourceId, createdAt: new Date().toISOString(), status: "complete", elapsedMs: performance.now() - started,
+    executed: (project.preparationTrace ?? []).map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })),
+    sources: vfs.listSources(),
+    artifacts: await Promise.all(vfs.listArtifacts().map(async ({ path, kind, bytes, content }) => ({ path, kind, bytes, sha256: await studioSha256Hex(new TextEncoder().encode(content)) }))),
+    plan: plan.nodes,
+    diagnostics: plan.diagnostics,
+  };
+  return { ...builtProject, buildManifest };
+}
 
 async function loadEsbuild() {
   esbuildPromise ??= import("esbuild-wasm").then(async (esbuild) => {
@@ -157,10 +184,7 @@ export function compileSandboxProject(project: SandboxProject, explicitEntry?: s
 
 async function compileProjectUncached(project: SandboxProject, explicitEntry?: string, signal?: AbortSignal): Promise<StudioCompiledProject> {
   const started = performance.now();
-  const { preparationTrace: _trace, authoredSourceId, ...stable } = project;
-  const sourceBytes = new TextEncoder().encode(JSON.stringify(stable));
-  const digest = await crypto.subtle.digest("SHA-256", sourceBytes);
-  const sourceId = authoredSourceId ?? Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+  const sourceId = project.authoredSourceId ?? await studioProjectRevisionId(project);
   signal?.throwIfAborted();
   const sourceFiles = project.files.filter((file) => {
     const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
@@ -172,7 +196,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   const implicitClassicEntry = previewPage && project.files.filter(file => file.lang === "html").length === 1
     ? entries.find(file => file.name === (project.entryFile ?? "script.js")) : undefined;
   if (!explicitEntry && previewPage && !implicitClassicEntry && !/<script\b[^>]*(?:\bsrc=["']([^"']+)["']|\btype\s*=\s*["']module["'])[^>]*>/i.test(previewPage.content)) {
-    return { ...project, entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) };
+    return completeDocumentBuild(project, started, { entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) });
   }
   const jsxMode = config.compilerOptions.jsx;
   if (jsxMode !== undefined && !["react", "react-jsx", "react-jsxdev"].includes(String(jsxMode).toLowerCase())) {
@@ -181,7 +205,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   if (explicitEntry && !entries.some(file => cleanPath(file.name) === cleanPath(explicitEntry))) throw new Error("Unknown JavaScript or TypeScript entry: " + explicitEntry);
   const page = previewPage ?? project.files.find(file => file.lang === "html" && file.name === "index.html");
   if (!explicitEntry && page && canInlineClassicDocument(page.content, page.name, project.files)) {
-    return { ...project, entryFile: undefined, classicDocumentScripts: true };
+    return completeDocumentBuild(project, started, { entryFile: undefined, classicDocumentScripts: true });
   }
   const inlineModules = !explicitEntry && page ? [...page.content.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)] : [];
   const scripts = !explicitEntry && page ? [...page.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
@@ -190,7 +214,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   for (const script of scripts) {
     if (!entries.some(file => cleanPath(file.name) === script)) throw new Error("HTML script not found or unsupported: " + script);
   }
-  if (!entries.length && !inlineModules.length) return project;
+  if (!entries.length && !inlineModules.length) return completeDocumentBuild(project, started);
   const htmlEntry = project.files
     .filter((file) => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
     .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
@@ -212,6 +236,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
       if (filesByPath.has(name)) throw new Error("Reserved document entry already exists.");
       let index = 0;
       const imports: string[] = [];
+      const inlineDocumentSources: NonNullable<SandboxProject["inlineDocumentSources"]> = {};
       const directory = cleanPath(page.name).split("/").slice(0, -1).join("/");
       let externalIndex = 0;
       for (const token of page.content.matchAll(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)) {
@@ -220,15 +245,25 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
           const src = opening.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
           if (src && !/^(?:[a-z]+:|\/\/)/i.test(src)) imports.push(scripts[externalIndex++]!);
         } else if (/\btype\s*=\s*["']module["']/i.test(opening)) {
-          const path = cleanPath((directory ? directory + "/" : "") + "__lycium_inline_module_" + index + "__.js");
+          const moduleIndex = index++;
+          const loader = opening.match(/\bdata-runium-inline-lang\s*=\s*["'](ts|typescript|jsx|tsx)["']/i)?.[1]?.toLowerCase();
+          const extension = loader === "typescript" ? "ts" : loader ?? "js";
+          const path = cleanPath((directory ? directory + "/" : "") + "__lycium_inline_module_" + moduleIndex + "__." + extension);
           if (filesByPath.has(path)) throw new Error("Reserved inline module path already exists.");
-          filesByPath.set(path, { id: path, name: path, lang: "js", content: inlineModules[index++]![1]! });
+          const inlineMatch = inlineModules[moduleIndex];
+          if (!inlineMatch) throw new Error("Inline module source could not be read.");
+          filesByPath.set(path, { id: path, name: path, lang: "js", content: inlineMatch[1]! });
+          const prefix = page.content.slice(0, (token.index ?? 0) + opening.length + 1);
+          const lastNewline = prefix.lastIndexOf("\n");
+          inlineDocumentSources[path] = { fileName: page.name, lineOffset: (prefix.match(/\n/g) ?? []).length,
+            columnOffset: prefix.length - lastNewline - 1 };
           imports.push(path);
         }
       }
       entry = { id: "__lycium_document_entry__", name, lang: "js",
         content: imports.map(script => "import " + JSON.stringify("/" + script) + ";").join("\n") };
       filesByPath.set(name, entry);
+      project.inlineDocumentSources = inlineDocumentSources;
     }
   }
   const availablePackages = packagesFromProject(project);
@@ -450,18 +485,23 @@ export default href;`, loader: "js"
     }
   }
   const buildManifest: StudioBuildManifest = {
-    buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,
+    buildId: crypto.randomUUID(), sourceId, createdAt: new Date().toISOString(), status: "complete", elapsedMs: performance.now() - started,
     executed: [...(project.preparationTrace ?? []).map(trace => ({ processor: trace.processor, order: trace.order, durationMs: trace.durationMs, trace })),
       { processor: "esbuild", order: (project.preparationTrace?.length ?? 0) + 1, durationMs: performance.now() - buildStarted }],
     sources: vfs.listSources(),
-    artifacts: vfs.listArtifacts().map(({ path, kind, bytes }) => ({ path, kind, bytes })),
+    artifacts: await Promise.all(vfs.listArtifacts().map(async ({ path, kind, bytes, content }) => ({ path, kind, bytes, sha256: await studioSha256Hex(new TextEncoder().encode(content)) }))),
     plan: plan.nodes,
     diagnostics: plan.diagnostics,
   };
   return { ...project, ...(explicitEntry ? { previewDocument: undefined } : {}), compiledDocumentModules: inlineModules.length > 0, packages: availablePackages, entryFile: entry.name, files, sourceMapBase64, buildGraph, buildManifest };
 }
 
-export function mapCompiledSourceLocation(sourceMapBase64: string | undefined, line: number, column = 1) {
+export function mapCompiledSourceLocation(
+  sourceMapBase64: string | undefined,
+  line: number,
+  column = 1,
+  inlineSources: SandboxProject["inlineDocumentSources"] = undefined,
+) {
   if (!sourceMapBase64 || line < 1) return null;
   try {
     const bytes = Uint8Array.from(atob(sourceMapBase64), char => char.charCodeAt(0));
@@ -474,6 +514,9 @@ export function mapCompiledSourceLocation(sourceMapBase64: string | undefined, l
       .replace(/^\/?project\//, "")
       .replace(/^(?:\.\.\/)+/, "")
       .replace(/^\.\//, "");
+    const inline = Object.entries(inlineSources ?? {}).find(([path]) => fileName === path || fileName.endsWith("/" + path) || fileName.endsWith(path))?.[1];
+    if (inline) return { fileName: inline.fileName, line: original.line + inline.lineOffset,
+      column: original.column + 1 + (original.line === 1 ? inline.columnOffset : 0) };
     return { fileName, line: original.line, column: original.column + 1 };
   } catch {
     return null;

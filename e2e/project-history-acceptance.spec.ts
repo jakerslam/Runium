@@ -36,12 +36,15 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await beforeEdits.getByRole("button", { name: "Compare" }).click();
   await expect(beforeEdits.locator(".cp-snapshot-diff")).toContainText("Changed: index.html");
 
+  await beforeEdits.getByRole("button", { name: "Preview revision" }).click();
+  await expect(reloadedHistory.getByRole("status")).toContainText("Previewing revision");
+
   const confirmationPromise = page.waitForEvent("dialog").then(async (confirmation) => {
     expect(confirmation.type()).toBe("confirm");
     expect(confirmation.message()).toContain("A recovery snapshot of the current project will be saved first.");
     await confirmation.accept();
   });
-  await beforeEdits.getByRole("button", { name: "Preview and restore" }).click();
+  await beforeEdits.getByRole("button", { name: "Restore revision" }).click();
   await confirmationPromise;
 
   await editorTab.click();

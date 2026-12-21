@@ -7,8 +7,11 @@ import {
   deleteCustomTemplate,
   duplicateCustomTemplate,
   instantiateProjectFromTemplate,
+  importCustomTemplates,
   loadCustomTemplates,
+  serializeCustomTemplates,
   updateCustomTemplate,
+  updateCustomTemplateProject,
   type CustomTemplate,
 } from "../runtime/codeStudioTemplates";
 import "./projectLibrary.css";
@@ -44,6 +47,8 @@ export function ProjectLibrary() {
   const [editing, setEditing] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [templates, setTemplates] = useState<CustomTemplate[]>(loadCustomTemplates);
+  const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
+  const templateImportRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [storageInfo, setStorageInfo] = useState<BrowserStorageInfo | null>(null);
@@ -218,8 +223,22 @@ export function ProjectLibrary() {
           </form>}
         </article>;
       })}</div>}
-    {templates.length > 0 && <section aria-label="Custom templates" style={{ marginTop: "24px" }}>
-      <h2>Custom templates</h2>
+    <section aria-label="Custom templates" style={{ marginTop: "24px" }}>
+      <header><h2>Custom templates</h2><div>
+        <button type="button" disabled={!templates.length} onClick={() => {
+          const blob = new Blob([serializeCustomTemplates(templates)], { type: "application/json" });
+          const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+          anchor.href = url; anchor.download = "runium-templates.json"; anchor.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }}>Export templates</button>
+        <button type="button" onClick={() => templateImportRef.current?.click()}>Import templates</button>
+        <input ref={templateImportRef} hidden type="file" accept=".json,application/json" onChange={event => {
+          const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
+          if (!file) return;
+          void file.text().then(json => setTemplates(importCustomTemplates(json))).catch(error => setError(error instanceof Error ? error.message : "Could not import templates."));
+        }} />
+      </div></header>
+      {templates.length === 0 && <p>No custom templates yet.</p>}
       <div className="library-list">{templates.map(tpl => (
         <article key={tpl.id}>
           <div>
@@ -231,6 +250,15 @@ export function ProjectLibrary() {
               const p = instantiateProjectFromTemplate(tpl, `${tpl.name} Project`);
               if (await save([...projects, p])) { updateMetadata(p.id, { modified: Date.now() }); editor(p.id); }
             }}>Use template</button>
+            <button type="button" aria-pressed={previewTemplateId === tpl.id} onClick={() => setPreviewTemplateId(value => value === tpl.id ? null : tpl.id)}>{previewTemplateId === tpl.id ? "Hide preview" : "Preview template"}</button>
+            <button type="button" onClick={() => {
+              const description = window.prompt("Template description", tpl.description);
+              if (description !== null) setTemplates(updateCustomTemplate(tpl.id, { description }));
+            }}>Edit description</button>
+            <label>Update from project <select aria-label={`Source project for ${tpl.name}`} value="" onChange={event => {
+              const source = projects.find(project => project.id === event.target.value);
+              if (source) setTemplates(updateCustomTemplateProject(tpl.id, source));
+            }}><option value="">Choose project…</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
             <button type="button" onClick={() => {
               const name = window.prompt("Rename template", tpl.name)?.trim();
               if (name) setTemplates(updateCustomTemplate(tpl.id, { name }));
@@ -238,8 +266,9 @@ export function ProjectLibrary() {
             <button type="button" onClick={() => setTemplates(duplicateCustomTemplate(tpl.id))}>Duplicate</button>
             <button type="button" onClick={() => setTemplates(deleteCustomTemplate(tpl.id))}>Delete</button>
           </div>
+          {previewTemplateId === tpl.id && <section aria-label={`Preview of ${tpl.name}`}><p>{tpl.description || "No description"} · {tpl.project.files.length} files · {tpl.project.packages.length} packages</p>{tpl.project.files.map(file => <details key={file.id}><summary>{file.name}</summary>{file.content.startsWith("data:") ? <p>Binary asset</p> : <pre>{file.content}</pre>}</details>)}</section>}
         </article>
       ))}</div>
-    </section>}
+    </section>
   </section>;
 }

@@ -30,6 +30,7 @@ function sanitizeTemplateProject(project: SandboxProject, name: string): Sandbox
     ...(clone.entryFile ? { entryFile: clone.entryFile } : {}),
     ...(clone.previewDocument ? { previewDocument: clone.previewDocument } : {}),
     ...(clone.tailwind !== undefined ? { tailwind: clone.tailwind } : {}),
+    ...(clone.tailwindMode !== undefined ? { tailwindMode: clone.tailwindMode } : {}),
     ...(clone.playground ? { playground: clone.playground } : {}),
     ...(clone.browserPackageLock ? { browserPackageLock: clone.browserPackageLock } : {}),
     ...(clone.browserTypeFiles ? { browserTypeFiles: clone.browserTypeFiles } : {}),
@@ -95,8 +96,48 @@ export function duplicateCustomTemplate(id: string): CustomTemplate[] {
     name: `${source.name} Copy`,
     createdAt: now,
     updatedAt: now,
+    project: sanitizeTemplateProject(source.project, `${source.name} Copy`),
   };
   const next = [copy, ...list];
+  saveCustomTemplates(next);
+  return next;
+}
+
+export function updateCustomTemplateProject(id: string, source: SandboxProject): CustomTemplate[] {
+  const next = loadCustomTemplates().map(template => template.id === id
+    ? { ...template, project: sanitizeTemplateProject(source, template.name), updatedAt: Date.now() }
+    : template);
+  saveCustomTemplates(next);
+  return next;
+}
+
+export function serializeCustomTemplates(templates = loadCustomTemplates()): string {
+  return JSON.stringify({ format: "runium-custom-templates", version: 1, templates }, null, 2);
+}
+
+export function importCustomTemplates(json: string): CustomTemplate[] {
+  const parsed: unknown = JSON.parse(json);
+  const rows = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && "templates" in parsed ? (parsed as { templates?: unknown }).templates : null;
+  if (!Array.isArray(rows)) throw new Error("This file does not contain a Runium template list.");
+  const now = Date.now();
+  const imported = rows.map((row: unknown) => {
+    if (!row || typeof row !== "object") throw new Error("A custom template record is invalid.");
+    const candidate = row as Partial<CustomTemplate>;
+    const project = candidate.project as SandboxProject | undefined;
+    if (typeof candidate.name !== "string" || !project || !Array.isArray(project.files) || !Array.isArray(project.packages) ||
+      project.files.some(file => !file || typeof file.name !== "string" || typeof file.content !== "string" || !["html", "css", "js"].includes(file.lang))) {
+      throw new Error("A custom template is missing valid project files or package settings.");
+    }
+    const name = candidate.name.trim().slice(0, 100);
+    if (!name) throw new Error("A custom template name cannot be empty.");
+    return {
+      id: crypto.randomUUID(), name,
+      description: typeof candidate.description === "string" ? candidate.description.slice(0, 500) : "",
+      createdAt: now, updatedAt: now,
+      project: sanitizeTemplateProject(project, name),
+    } satisfies CustomTemplate;
+  });
+  const next = [...imported, ...loadCustomTemplates()];
   saveCustomTemplates(next);
   return next;
 }
