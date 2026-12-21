@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { NotebookKernelFrame, type NotebookKernelHandle } from "./NotebookKernelFrame";
 import type { NotebookDataFile } from "./notebookModel";
-import { applyPythonArtifacts, buildPythonProjectCode, PYTHON_SCIENCE_PACKAGES, PythonResultCollector, type PythonProjectResult } from "../../runtime/codeStudioPython";
+import { applyPythonArtifacts, buildPythonProjectCode, collectPythonFigures, PYTHON_SCIENCE_PACKAGES, PythonResultCollector, type PythonProjectResult } from "../../runtime/codeStudioPython";
 
 const EMPTY_FILES: NotebookDataFile[] = [];
 export function CodeStudioPythonPanel({ project, onChange }: { project: SandboxProject; onChange: (project: SandboxProject) => void }) {
