@@ -2,6 +2,8 @@
 
 This inventory records the development workspace controls that were inspected in the desktop and narrow viewport dogfood pass. Functional and experiential quality are tracked separately. Evidence screenshots are in [`docs/design/evidence`](./evidence/).
 
+The semantic icon choices and naming rules are maintained in [`icon-registry.md`](./icon-registry.md). The control rows below describe primary control families; the rendered audit enumerates every visible button in each view at 1440px and 390px and fails on unnamed controls.
+
 | Surface | Control | Expected behavior and reference | Observed / visual quality | Accessibility and resilience | Status |
 | --- | --- | --- | --- | --- | --- |
 | Global workspace | Project selector | Keep the selected project explicit; VS Code and JetBrains project identity stays visible | Compact and readable at 1440px and 390px; selected name can truncate in a narrow header | Native select has accessible name | Pass |
@@ -18,6 +20,7 @@ This inventory records the development workspace controls that were inspected in
 | Vibe Code | Context file checks | Explicitly show files included in prompt | All files are selected by default; users can narrow selection | Native checkboxes | Pass |
 | Vibe Code | Preview / Source / Changes | Switch workspace surface while sharing project | Source uses the same project files/editor, preview uses current project runtime, Changes has per-file review. At 390px the surface strip is pinned above the chat panel so it remains immediately visible | Surface buttons use `aria-pressed`; mobile strip is reachable before chat controls | Pass at desktop and 390px |
 | Vibe Code | Review and accept proposals | Create/edit/delete/rename files or add/remove dependencies; allow selective acceptance and rejection | Per-file source operations and package changes are explicit. File baseline is compared before apply; a project snapshot is saved first | Conflict, destination collision and checkpoint failures produce errors | Deterministic streaming fixture covers edit, stale conflict, rename, delete and dependency-add; live provider still unverified |
+| All views | Visible primary and contextual buttons | Keep every action discoverable to assistive technology at desktop and narrow widths | Rendered audit enumerates Simple Dev 23/22, Advanced Dev 49/31, and Vibe Code 16/16 visible named buttons at 1440px/390px; no unnamed buttons or horizontal document overflow | Accessible name from text or `aria-label`; view toggle exposes pressed state | Regression: `e2e/primary-control-audit.spec.ts`; exhaustive menu/tooltip state coverage remains in progress |
 
 ## Evidence labels
 
@@ -26,4 +29,5 @@ This inventory records the development workspace controls that were inspected in
 - `asset-rename-menu-before.png` and `asset-rename-repaired-after.png` record the newly visible file rename action and successful update of HTML `src` and `srcset` references.
 - `dockview-stress-before.png`, `dockview-stress-drop-zone.png`, two intermediate captures, and `dockview-stress-after.png` record the 20 tab docking interactions, including the active drop target.
 - `advanced-mobile-selector-390.png` records the compact Advanced Dev panel selector and its Explorer selection at 390px.
+- `control-audit-{width}-{view}.png` captures all three views at 1440px and 390px after enumerating their visible buttons.
 - Reviewer-reported clipping on deployment commit `553bddf` was not reproducible in the local baseline. The local screenshot shows the full Counter centered at 1440px. The deployed observation remains separately logged in the interaction audit pending a same-commit replay.
