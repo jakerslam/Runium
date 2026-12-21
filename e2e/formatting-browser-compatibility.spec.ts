@@ -15,6 +15,7 @@ test("browser formatters and linters run locally in dev and production builds", 
     const sql = await tooling.formatCode("select id,name from books where id=1", "query.sql", 0);
     const eslint = await tooling.lintJavaScriptProject([{ name: "main.js", content: "debugger;\n" }]);
     const pythonLint = await tooling.lintPythonProject([{ name: "main.py", content: "import os\nvalue = 1\n" }]);
+    const sqlLint = await tooling.lintSqlProject([{ name: "query.sql", content: "select ( from t" }]);
     const pythonFixes = await tooling.fixPythonProjectFiles([{ name: "main.py", content: "import os\nvalue = 1\n" }]);
     const styles = [
       { name: "styles.css", content: "a { color: #FFFFFF; unknown-property: 1; }" },
@@ -28,6 +29,7 @@ test("browser formatters and linters run locally in dev and production builds", 
       sql: sql.formatted,
       eslint: eslint.map(item => item.rule),
       pythonLint: pythonLint.map(item => item.rule),
+      sqlLint: sqlLint.map(item => item.rule),
       pythonFixes: pythonFixes.map(item => item.content),
       styleLint: styleLint.map(item => item.rule),
       styleFixes: styleFixes.map(item => item.content),
@@ -40,6 +42,7 @@ test("browser formatters and linters run locally in dev and production builds", 
   expect(result.sql).toContain("SELECT\n  id,");
   expect(result.eslint).toContain("eslint/no-debugger");
   expect(result.pythonLint).toContain("ruff/F401");
+  expect(result.sqlLint).toContain("sql-formatter/parse");
   expect(result.pythonFixes).toContain("value = 1\n");
   expect(result.styleLint).toContain("stylelint/property-no-unknown");
   expect(result.styleFixes.some(content => /#fff/i.test(content))).toBe(true);

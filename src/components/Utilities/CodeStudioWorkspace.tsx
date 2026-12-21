@@ -53,7 +53,7 @@ import { CodeStudioPythonAgentHost, type PythonAgentHandle } from "./CodeStudioP
 import { CodeStudioAssetsPanel } from "./CodeStudioAssetsPanel";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import { CodeStudioEditorGroup, type EditorNavigationRequest } from "./CodeStudioEditorGroup";
-import { lintStyleProject } from "./codeStudioFormatting";
+import { lintSqlProject, lintStyleProject } from "./codeStudioFormatting";
 import { CodeStudioDebugConsole } from "./CodeStudioDebugConsole";
 import { CODE_STUDIO_ACTIVITY_ITEMS } from "./codeStudioActivityItems";
 import { CodeStudioCapabilitiesPanel } from "./CodeStudioCapabilitiesPanel";
@@ -768,10 +768,10 @@ export function CodeStudioWorkspace() {
     let cancelled = false;
     const languageFiles = studioLanguageFiles(activeProject);
     const lintTimeout = window.setTimeout(() => {
-      void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles)]))
-        .then(([localLint, scriptLint, eslintLint, pythonLint, styleLint]) => {
+      void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles), lintSqlProject(projectFiles)]))
+        .then(([localLint, scriptLint, eslintLint, pythonLint, styleLint, sqlLint]) => {
           if (cancelled) return;
-          const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint, ...eslintLint, ...pythonLint, ...styleLint].map(d => {
+          const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint, ...eslintLint, ...pythonLint, ...styleLint, ...sqlLint].map(d => {
             const file = projectFiles.find(f => f.name === d.file);
             return { fileId: file?.id ?? d.file, fileName: d.file, line: d.line, column: d.column, severity: d.severity, message: `[${d.rule}] ${d.message}` };
           });
