@@ -1,0 +1,48 @@
+import { execFileSync } from "node:child_process";
+import { expect, test } from "@playwright/test";
+
+test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
+  const sourceArchive = execFileSync("git", ["archive", "--format=zip", "HEAD"], { maxBuffer: 20 * 1024 * 1024 });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  page.once("dialog", dialog => dialog.accept("Runium source dogfood"));
+  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Import ZIP", exact: true }).click();
+  page.once("dialog", dialog => dialog.accept("keep-both"));
+  const archiveInput = page.locator('input[type="file"][accept=".zip,application/zip"]').last();
+  await archiveInput.setInputFiles({ name: "runium-source.zip", mimeType: "application/zip", buffer: sourceArchive });
+
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await expect(tree.getByRole("button", { name: "codePlayground.css", exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Expand all", exact: true }).click();
+  expect(await tree.getByRole("treeitem").count()).toBeGreaterThan(200);
+  await tree.getByRole("button", { name: "codePlayground.css", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Code editor src/components/Utilities/codePlayground.css" });
+  await editor.click();
+  await editor.press("ControlOrMeta+f");
+  const find = page.getByRole("textbox", { name: "Find" });
+  await expect(find).toBeVisible();
+  await find.fill("color: #8a8a8a;");
+  await find.press("Escape");
+  await expect(editor).toBeFocused();
+  await page.keyboard.type("color: #8b8b8b;");
+  await editor.press("ControlOrMeta+f");
+  await find.fill("color: #8b8b8b;");
+  await expect(find).toBeVisible();
+  await find.press("Escape");
+  await expect(editor).toBeFocused();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/runium-in-runium-source-edit.png", fullPage: true });
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const problems = page.getByRole("list", { name: "Problem list" });
+  await expect(problems).toContainText("Cannot resolve project import");
+  await expect(problems).toContainText("This preview exceeds the 2 MiB source limit.");
+});

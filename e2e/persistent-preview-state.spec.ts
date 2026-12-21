@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+
+test("app state stored in localStorage survives preview and Runium reloads", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  page.once("dialog", dialog => dialog.accept("Persistent app state dogfood"));
+  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await page.getByLabel("Load project template").selectOption({ label: "Blank HTML / CSS / JavaScript" });
+
+  await page.getByRole("textbox", { name: "Code editor index.html" }).fill(`<main>
+  <h1>Saved count: <output id="count"></output></h1>
+  <button id="increment">Increment</button>
+</main>`);
+  await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`const count = document.querySelector("#count");
+let value = Number(localStorage.getItem("count") ?? 0);
+count.textContent = String(value);
+document.querySelector("#increment").addEventListener("click", () => {
+  value++;
+  localStorage.setItem("count", String(value));
+  count.textContent = String(value);
+});`);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await page.screenshot({ path: "test-results/persistent-preview-state-initial.png", fullPage: true });
+  await expect(preview.getByText("Saved count: 0")).toBeVisible();
+  await preview.getByRole("button", { name: "Increment" }).click();
+  await expect(preview.getByText("Saved count: 1")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(key => key?.startsWith("runium.preview")).length)).toBe(1);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.waitForTimeout(1000);
+  await expect(preview.getByText("Saved count: 1")).toBeVisible();
+  await page.reload();
+  const reloadedPreview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(reloadedPreview.getByText("Saved count: 1")).toBeVisible();
+});
