@@ -69,6 +69,10 @@ export function PanelOverflowMenu({ label, children, className = "" }: { label: 
       const target = event.target as Node;
       if (!popoverRef.current?.contains(target) && !triggerRef.current?.contains(target)) setOpen(false);
     };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node;
+      if (!popoverRef.current?.contains(target)) setOpen(false);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -85,9 +89,11 @@ export function PanelOverflowMenu({ label, children, className = "" }: { label: 
       items[next].focus();
     };
     document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);

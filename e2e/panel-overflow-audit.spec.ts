@@ -48,6 +48,11 @@ test("Advanced Dev panel overflow controls open accessibly inside the viewport",
     await expect(summary).toHaveAttribute("aria-expanded", "true");
     await page.mouse.click(12, 884);
     await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await summary.click();
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    const tabStops = await content.locator("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']").count();
+    for (let tab = 0; tab <= tabStops; tab++) await page.keyboard.press("Tab");
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
     inspected.push(label);
   }
   test.info().annotations.push({ type: "usability", description: `Opened and dismissed ${panels.length} panel overflow popovers by keyboard: ${inspected.join(", ")}. Each remained in viewport, was above its panel content, and returned focus to its trigger after Escape.` });
