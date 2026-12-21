@@ -183,7 +183,7 @@ export async function lintJavaScriptProject(files: FormattingFile[]): Promise<Li
   const { Linter } = await import("eslint-linter-browserify");
   const linter = new Linter();
   return files.filter(file => /\.(?:js|jsx|mjs|cjs)$/i.test(file.name) && !file.content.startsWith("data:")).flatMap(file =>
-    linter.verify(file.content, eslintConfig, { filename: file.name }).map(message => ({
+    linter.verify(file.content, eslintConfig, { filename: file.name }).map((message: { line?: number; column?: number; severity: number; ruleId: string | null; message: string }) => ({
       file: file.name,
       line: message.line ?? 1,
       column: message.column ?? 1,
@@ -360,4 +360,28 @@ export async function fixStyleProjectFiles(files: FormattingFile[]) {
       return content !== file.content ? [{ name: file.name, content }] : [];
     } catch { return []; }
   }))).flat();
+}
+
+export async function lintSqlProject(files: FormattingFile[]): Promise<LintDiagnostic[]> {
+  const sqlFiles = files.filter(file => /\.sql$/i.test(file.name) && !file.content.startsWith("data:"));
+  if (!sqlFiles.length) return [];
+  const { format } = await import("sql-formatter");
+  const options = sqlFormatterOptions(files);
+  return sqlFiles.flatMap(file => {
+    try {
+      format(file.content, options);
+      return [];
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "SQL syntax could not be parsed.";
+      const location = message.match(/at line (\d+) column (\d+)/i);
+      return [{
+        file: file.name,
+        line: location ? Number(location[1]) : 1,
+        column: location ? Number(location[2]) : 1,
+        severity: "error" as const,
+        rule: "sql-formatter/parse",
+        message: `SQL parse error: ${message.split("\n")[0]}`,
+      }];
+    }
+  });
 }
