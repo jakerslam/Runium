@@ -60,6 +60,7 @@ import { studioBuildDiagnostics } from "../../runtime/codeStudioBuild";
 import { CodeStudioNetworkPanel } from "./CodeStudioNetworkPanel";
 import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioProblemsPanel";
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 
 const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
 
@@ -246,6 +247,7 @@ export function CodeStudioWorkspace() {
   const [previewStopped, setPreviewStoppedState] = useState(false);
   const executionHistory = useRef(new CodeStudioExecutionHistory(MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES));
   const executionId = useRef("");
+  const previewStorageProjectId = useRef("");
   const [executions, setExecutions] = useState<CodeStudioExecution[]>([]);
   const refreshExecutions = useCallback(() => setExecutions(executionHistory.current.list()), []);
   const setPreviewStopped = useCallback((stopped: boolean, reason = "user stopped") => {
@@ -559,7 +561,12 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
-      if (e.data && e.data.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "navigation") {
+      if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
+        if (e.data.projectId === previewStorageProjectId.current && e.data.values && typeof e.data.values === "object") {
+          try { writeStudioPreviewStorage(e.data.projectId, e.data.values); }
+          catch (error) { setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]); }
+        }
+      } else if (e.data && e.data.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "navigation") {
         setPreviewPath(e.data.path || "/");
       } else if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "document-navigation") {
         const path = typeof e.data.path === "string" ? e.data.path : "";
@@ -749,6 +756,7 @@ export function CodeStudioWorkspace() {
     let cancelled = false;
     const controller = new AbortController();
     const startedAt = performance.now();
+    previewStorageProjectId.current = previewProject.id;
     const id = executionHistory.current.start(previewProject);
     executionId.current = id;
     refreshExecutions();
@@ -764,7 +772,7 @@ export function CodeStudioWorkspace() {
         const preparedProject = await preparePlaygroundProject(previewProject, { signal: controller.signal });
         const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);
         previewSourceMapRef.current = compiledProject.sourceMapBase64;
-        const generated = buildSandboxedSrcDoc(compiledProject, sessionToken);
+        const generated = buildSandboxedSrcDoc(compiledProject, sessionToken, { projectId: previewProject.id, values: readStudioPreviewStorage(previewProject.id) });
         if (cancelled) { generated.blobUrls.forEach((url) => URL.revokeObjectURL(url)); return; }
         lastPreviewProject.current = structuredClone(previewProject);
         // A manual rerun must reload even identical source, but must not mount

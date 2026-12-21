@@ -23,7 +23,7 @@ Latest verification: `pnpm exec playwright test e2e --reporter=line` passed 56 t
 
 A keyboard-only CodeMirror replay covers bracket pairing, undo/redo, multiple cursors, and folding. A separate TypeScript template replay opens completion with Ctrl+Space and measures the response; this is the supported shortcut (Cmd+Space is intercepted by the host OS on this machine). A keyboard-only workflow also covers template selection, Quick Open, editing, save and run. The new axe Playwright check covers primary Simple and Advanced Dev surfaces against WCAG 2 A/AA. Automated tests do not substitute for screen-reader evaluation.
 
-The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; its app query state is not claimed to persist across reload because the preview iframe is opaque-origin isolated. Project C verifies project history, diff, recovery snapshot, restore, and workspace backup/restore through the rendered controls. The source ZIP path from Project Options uses the Simple Dev import pipeline and is not the appropriate round-trip for the Advanced project in this test. A real GitHub integration test remains credential-gated and skipped.
+The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; the separate persistent counter workflow now proves project-scoped `localStorage` state survives preview and Runium reloads. Project C verifies project history, diff, recovery snapshot, restore, and workspace backup/restore through the rendered controls. The source ZIP path from Project Options uses the Simple Dev import pipeline and is not the appropriate round-trip for the Advanced project in this test. A real GitHub integration test remains credential-gated and skipped.
 
 PR #4 was merged as `8b5b1b593a16778a79ae8e4986a70771b7b9ae59`. After the main-branch workflow passed unit tests, browser acceptance, production archive construction, and release publication, the live Runium interface at `https://runium.vercel.app/` reported that exact commit and rendered the preserved Counter project. The named “Load project template” control was present in Project Options; it was opened and closed without changing the live project.
 
@@ -140,9 +140,28 @@ The UI-only maintenance workflow now creates an isolated project, adds `date-fns
 - No manual screen-reader session was available; automated axe coverage is limited to the two primary views.
 - The real GitHub push test remains skipped without credentials. Local Git interactions and archive import have separate browser coverage, but no authenticated remote operation is claimed.
 - The PR Vercel preview is protected by Vercel SSO, so unauthenticated Playwright cannot inspect that preview URL. After merge, the public production URL was exercised with the same UI-only maintenance replay and accessibility audit; both passed (**2/2**) against `https://runium.vercel.app/`. The first main-branch release run exposed a landing-test timing race; the readiness and viewport-settle regression is now fixed and is being revalidated.
-- Project B uses in-memory React state and filtering. Persistence of its search query across preview reloads is unverified because the sandboxed iframe has an opaque origin.
+- Project B uses a project-scoped preview storage shim for browser `localStorage`; its counter state survives both preview and Runium reloads. Storage quota recovery, cross-device sync, and every Storage API edge case remain untested.
 - The bundle warning remains: 7.36 MB minified JS and 3.19 MB Sass before gzip. There is no measured, safe split ready to ship.
 - Screenshots cover representative desktop and narrow-screen states, but there is no controlled pixel-diff tournament with alternative layout variants or direct VS Code/Cursor/StackBlitz timing comparisons.
 - The editor and workspace audit is broad but not exhaustive for every restoration case, screen-reader announcement, resize keyboard gesture, large-file scroll path, or cross-project cursor/scroll combination.
+- The full Runium-in-Runium attempt is now exercised and documented below; it proves source import/edit/save, while full-project preview execution remains blocked by the 2 MiB source cap and unresolved module diagnostics.
 
 These limitations stay visible in the benchmark and register; the passing checks above are not used as a proxy for the unevaluated surfaces.
+
+## Stretch attempt: Runium in Runium
+
+The reusable Playwright workflow creates a disposable project, imports an archive produced from the repository commit through Advanced Dev’s **Import ZIP** control, expands the visible file tree, opens `src/components/Utilities/codePlayground.css`, uses CodeMirror Find to change the status-bar color, and saves through the toolbar. The rendered tree exposes more than 200 entries, and the source edit is visible in [the captured checkpoint](evidence/runium-in-runium-source-edit.png). Focused UI replay passed in **7.7s**.
+
+The same workflow presses **Run**. Runium reports unresolved project imports in the imported monorepo and `This preview exceeds the 2 MiB source limit.` The preview remains stopped. Source browsing, editing, and saving work; the entire Runium monorepo cannot run in the embedded preview at its current size and dependency shape. Running `pnpm install`, unit tests, browser tests, and the production build still requires the external Node/pnpm environment. No remote runtime or arbitrary process execution was added.
+
+## Refinement cycle: persistent app state in the sandboxed preview
+
+**Dogfood / autopsy:** Created a disposable Simple Dev project through the visible controls. Its counter app read and wrote `localStorage`; the first rendered run exposed the iframe `SecurityError` because the preview intentionally has an opaque origin without `allow-same-origin`.
+
+**Polish:** Added a project-scoped, synchronous `localStorage` compatible shim inside the preview. It keeps state in the isolated frame and sends string snapshots through the existing source- and token-checked message bridge to Runium's local storage. The iframe sandbox flags remain unchanged. Each project has a 512 KiB quota; quota failures surface in the console.
+
+**Replay / fortify:** Repeated the exact UI flow: create app, increment, wait for storage persistence, click Run, then reload Runium. The count remains at one after both preview and application reload. The focused persistence test and three helper tests pass. Checkpoint: [persistent preview state](evidence/persistent-preview-state.png).
+
+The campaign now has explicit replay coverage for durable app state in Project B. Its local storage is project scoped and local to the Runium browser profile; it is not synced to a remote account.
+
+Final local regression after this refinement: `pnpm test` passed **279 tests across 64 files**; `pnpm exec playwright test --reporter=line` passed **60**, skipped **1** credential-gated GitHub test, and failed none. `pnpm build` passed in **22.63s**. The production preview passed persistent state, Runium-in-Runium import/edit/save, and the Simple/Advanced axe audit (**3/3**). The full imported Runium source still cannot run inside the current preview size and dependency limits, as recorded above.

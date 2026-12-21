@@ -294,7 +294,7 @@ export function highlightCode(code: string, lang: "html" | "css" | "js"): string
   return out + "\n";
 }
 
-export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string): { srcDoc: string; blobUrls: string[] } {
+export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string, previewStorage?: { projectId: string; values: Record<string, string> }): { srcDoc: string; blobUrls: string[] } {
   const config = playgroundConfig(project);
   const lyciumOrigin = typeof window === "undefined" ? "" : window.location.origin;
   const previewBaseUrl = typeof window === "undefined" ? "" : window.location.href;
@@ -366,6 +366,20 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
   const consoleBridge = `<script>
     (function(){
       const token = ${JSON.stringify(sessionToken)};
+      const previewStorage = ${previewStorage ? JSON.stringify(previewStorage) : "null"};
+      if (previewStorage) {
+        const values = new Map(Object.entries(previewStorage.values || {}));
+        const storage = {
+          get length() { return values.size; },
+          key(index) { return [...values.keys()][index] ?? null; },
+          getItem(key) { key = String(key); return values.has(key) ? values.get(key) : null; },
+          setItem(key, value) { values.set(String(key), String(value)); this.persist(); },
+          removeItem(key) { values.delete(String(key)); this.persist(); },
+          clear() { values.clear(); this.persist(); },
+          persist() { parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, values: Object.fromEntries(values) }, "*"); }
+        };
+        Object.defineProperty(window, "localStorage", { configurable: false, get: () => storage });
+      }
       const hotEnabled = ${JSON.stringify(hotEntry)};
       let hotRevision = 0;
       const lyciumOrigin = ${JSON.stringify(lyciumOrigin)};
