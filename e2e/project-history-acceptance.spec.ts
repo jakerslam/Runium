@@ -39,13 +39,9 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await beforeEdits.getByRole("button", { name: "Preview revision" }).click();
   await expect(reloadedHistory.getByRole("status")).toContainText("Previewing revision");
 
-  const confirmationPromise = page.waitForEvent("dialog").then(async (confirmation) => {
-    expect(confirmation.type()).toBe("confirm");
-    expect(confirmation.message()).toContain("A recovery snapshot of the current project will be saved first.");
-    await confirmation.accept();
-  });
   await beforeEdits.getByRole("button", { name: "Restore revision" }).click();
-  await confirmationPromise;
+  await expect(page.getByRole("dialog")).toContainText("A recovery snapshot of the current project will be saved first.");
+  await page.getByRole("dialog").getByRole("button", { name: "Restore revision" }).click();
 
   await editorTab.click();
   await expect(page.locator(".cm-content").first()).toContainText("Counter", { timeout: 20_000 });
@@ -64,7 +60,10 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await page.getByRole("button", { name: "Import", exact: true }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({ name: archive.suggestedFilename(), mimeType: "application/zip", buffer: await readFile(archivePath!) });
-  await expect(page.getByRole("combobox", { name: "Select project" }).getByRole("option")).toHaveCount(2, { timeout: 15_000 });
+  const projectPicker = page.getByRole("combobox", { name: "Select project" });
+  await projectPicker.click();
+  await expect(page.getByRole("option")).toHaveCount(2, { timeout: 15_000 });
+  await page.keyboard.press("Escape");
   await expect(page.locator(".cm-content").first()).toContainText("Counter", { timeout: 20_000 });
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "test-results/dx-maintenance-imported-project.png", fullPage: true });

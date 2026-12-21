@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("explorer rename preserves responsive local image references", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -16,15 +17,8 @@ test("explorer rename preserves responsive local image references", async ({ pag
   await page.locator("input:focus").press("Enter");
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
 
-  const fileTree = page.getByRole("tree", { name: "Project files" });
-  await fileTree.getByRole("button", { name: "File actions for image.svg" }).click();
-  await expect(page.getByRole("group", { name: "Actions for image.svg" }).getByRole("button", { name: "Rename", exact: true })).toBeVisible();
-  await page.screenshot({ path: "test-results/asset-rename-menu-before.png", fullPage: true });
-  await Promise.all([
-    page.waitForEvent("dialog").then(dialog => dialog.accept("renamed.svg")),
-    page.getByRole("group", { name: "Actions for image.svg" }).getByRole("button", { name: "Rename", exact: true }).click(),
-  ]);
-  await expect(fileTree.getByRole("button", { name: "renamed.svg", exact: true })).toBeVisible();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true }).dblclick();
+  await acceptRuniumDialog(page, "renamed.svg");
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await expect(html).toContainText('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
   await page.screenshot({ path: "test-results/asset-rename-repaired-after.png", fullPage: true });

@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
+import { studioConfirm } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
@@ -59,9 +61,9 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         const result = await (await github()).branches(ghRepo);
         setGhBranches(result.branches); setGhBranch(result.defaultBranch);
       })}>Connect GitHub</button>
-      <label>GitHub branch <select value={ghBranch} onChange={e => setGhBranch(e.target.value)}>
+      <label>GitHub branch <RuniumSelect value={ghBranch} onChange={e => setGhBranch(e.target.value)}>
         <option value="">Select branch</option>{ghBranches.map(b => <option key={b}>{b}</option>)}
-      </select></label>
+      </RuniumSelect></label>
       <label><input type="checkbox" checked={fullHistory} onChange={e => setFullHistory(e.target.checked)} /> Full history, branches and tags</label>
       <button disabled={busy || !ghBranch} onClick={() => void action(async () => {
         const copy = { ...structuredClone(getProject()), id: crypto.randomUUID(), name: ghRepo, files: [], folders: [], github: undefined };
@@ -84,7 +86,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           await repo.fetchGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
         })}>Fetch GitHub</button>
         <button disabled={busy} onClick={() => void action(async () => {
-          if (!window.confirm("Fetch and fast-forward? Commit local changes first.")) return;
+          if (!await studioConfirm("Fetch and fast-forward? Commit local changes first.", "Pull changes")) return;
           await repo.fetchGitHub(ghToken); await repo.pullGitHub(getProject());
           await onCheckout(await repo.readWorkingTree(getProject()));
           setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setNotice("Pulled origin.");
@@ -96,7 +98,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           setNotice(plan.conflicts.length ? "Resolve each conflict below, then commit the merge." : "No conflicts detected. Merge the fetched origin.");
         })}>Preview fetched origin merge</button>
         <button disabled={busy || !name.trim() || !email.includes("@")} onClick={() => void action(async () => {
-          if (!window.confirm("Merge fetched origin into the current branch?")) return;
+          if (!await studioConfirm("Merge fetched origin into the current branch?", "Merge origin")) return;
           await repo.sync(getProject());
           await repo.mergeBranch(await repo.remoteBranch(), { name, email });
           await onCheckout(await repo.readWorkingTree(getProject()));
@@ -104,7 +106,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           setNotice("Origin merged.");
         })}>Merge fetched origin</button>
         <button disabled={busy || !ghToken} onClick={() => void action(async () => {
-          if (!window.confirm("Push committed changes to origin?")) return;
+          if (!await studioConfirm("Push committed changes to origin?", "Push commits")) return;
           const sha = await repo.pushGitHub(ghToken); setRemoteStatus(await repo.remoteStatus());
           setNotice("Verified remote commit " + sha);
         })}>Push GitHub commits</button>
@@ -115,16 +117,16 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       <p>Direct HTTPS and browser CORS are required. Creates a separate project; private repositories and proxies are unsupported.</p>
       <label>Public repository URL <input type="url" value={remoteUrl} onChange={event => setRemoteUrl(event.target.value)} placeholder="https://host/owner/repo.git" /></label>
       <button disabled={busy || !remoteUrl.trim()} onClick={() => void action(async () => {
-        if (!window.confirm("Download this public repository into a new local project?")) return;
+        if (!await studioConfirm("Download this public repository into a new local project?", "Clone repository")) return;
         const copy = { ...structuredClone(getProject()), id: crypto.randomUUID(), name: "Cloned repository", files: [], folders: [], entryFile: undefined };
         const current = await (await import("../../runtime/codeStudioGit")).openStudioGit(copy);
         await current.clonePublic(remoteUrl.trim());
         onClone(await current.readWorkingTree(copy));
       })}>Clone into new project</button>
     </details>
-    {!repo && <label>Import local Git archive <input type="file" accept=".zip,application/zip" disabled={busy} onChange={event => {
+    {!repo && <label>Import local Git archive <input type="file" accept=".zip,application/zip" disabled={busy} onChange={async event => {
       const file = event.target.files?.[0]; event.target.value = "";
-      if (!file || !window.confirm("Import repository history and replace editor files? A snapshot will be saved first.")) return;
+      if (!file || !await studioConfirm("Import repository history and replace editor files? A snapshot will be saved first.", "Import repository")) return;
       void action(async () => {
         const current = await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
         await current.importRepository(file);
@@ -139,11 +141,11 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     })}>{repo ? "Refresh working tree" : "Initialize local repository"}</button>
     {repo && <>
       <button disabled={busy} onClick={() => void action(async () => {
-        if (!window.confirm("Fetch updates from this repository's public origin?")) return;
+        if (!await studioConfirm("Fetch updates from this repository's public origin?", "Fetch updates")) return;
         await repo.fetchPublic(); setNotice("Public origin fetched.");
       })}>Fetch public origin</button>
       <button disabled={busy} onClick={() => void action(async () => {
-        if (!window.confirm("Pull public origin using fast-forward only? Commit local changes first.")) return;
+        if (!await studioConfirm("Pull public origin using fast-forward only? Commit local changes first.", "Pull origin")) return;
         await repo.pullPublic(getProject());
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
@@ -172,7 +174,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         if (!bytes) throw new Error("File is not present in HEAD.");
         const file = project.files.find(item => item.name === path);
         if (!file || file.content.startsWith("data:")) throw new Error("Restore currently supports existing text files only.");
-        if (!window.confirm("Restore " + path + " from HEAD? A project snapshot will be saved first.")) return;
+        if (!await studioConfirm("Restore " + path + " from HEAD? A project snapshot will be saved first.", "Restore file")) return;
         await onCheckout({ ...project, files: project.files.map(item => item.name === path ? { ...item, content: new TextDecoder().decode(bytes) } : item) });
         setDiff(null); setNotice("Restored " + path + " in the editor.");
       })}>Restore selected from HEAD</button>
@@ -191,16 +193,16 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       <button disabled={busy || !branch.trim()} onClick={() => void action(async () => {
         await repo.branch(branch.trim()); setBranches(await repo.branches()); setNotice("Branch created."); setBranch("");
       })}>Create branch</button>
-      <label>Checkout branch <select value={checkoutBranch} onChange={e => setCheckoutBranch(e.target.value)}>
+      <label>Checkout branch <RuniumSelect value={checkoutBranch} onChange={e => setCheckoutBranch(e.target.value)}>
         <option value="">Select branch</option>{branches.map(ref => <option key={ref} value={ref}>{ref}</option>)}
-      </select></label>
+      </RuniumSelect></label>
       <button disabled={busy || !checkoutBranch} onClick={() => void action(async () => {
-        if (!window.confirm("Delete this merged local branch?")) return;
+        if (!await studioConfirm("Delete this merged local branch?", "Delete branch")) return;
         await repo.deleteBranch(checkoutBranch);
         setBranches(await repo.branches()); setCheckoutBranch(""); setNotice("Local branch deleted.");
       })}>Delete merged branch</button>
-      <button disabled={busy || !checkoutBranch} onClick={() => {
-        if (!window.confirm("Save a snapshot and replace editor files with this branch?")) return;
+      <button disabled={busy || !checkoutBranch} onClick={async () => {
+        if (!await studioConfirm("Save a snapshot and replace editor files with this branch?", "Checkout branch")) return;
         void action(async () => {
           await repo.sync(getProject());
           const status = await repo.status();
@@ -214,7 +216,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         });
       }}>Checkout branch</button>
       <button disabled={busy || !checkoutBranch} onClick={() => void action(async () => {
-        if (!window.confirm("Fast-forward the current branch to the selected branch? Commit editor changes first.")) return;
+        if (!await studioConfirm("Fast-forward the current branch to the selected branch? Commit editor changes first.", "Fast-forward")) return;
         await repo.sync(getProject());
         const result = await repo.mergeFastForward(checkoutBranch);
         const next = await repo.readWorkingTree(project);
@@ -223,7 +225,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         setNotice(result.alreadyMerged ? "Already up to date." : "Fast-forward merge completed.");
       })}>Fast-forward selected branch</button>
       <button disabled={busy || !checkoutBranch || !name.trim() || !email.includes("@")} onClick={() => void action(async () => {
-        if (!window.confirm("Merge the selected branch into the current branch? Commit editor changes first.")) return;
+        if (!await studioConfirm("Merge the selected branch into the current branch? Commit editor changes first.", "Merge branch")) return;
         await repo.sync(getProject());
         const result = await repo.mergeBranch(checkoutBranch, { name, email });
         await onCheckout(await repo.readWorkingTree(project));
@@ -253,7 +255,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           <label>Resolved content <textarea value={resolutions[conflict.path] ?? ""} onChange={e => setResolutions(old => ({ ...old, [conflict.path]: e.target.value }))} /></label>
         </fieldset>)}
         <button disabled={busy || !name.trim() || !email.includes("@") || mergePlan.conflicts.some(item => !(item.path in resolutions))} onClick={() => void action(async () => {
-          if (!window.confirm("Commit the resolved merge and update the editor?")) return;
+          if (!await studioConfirm("Commit the resolved merge and update the editor?", "Commit merge")) return;
         await repo.sync(getProject());
           await repo.resolveMerge(mergePlan, mergePlan.conflicts.map(item => ({ path: item.path, content: resolutions[item.path]! })), { name, email });
           await onCheckout(await repo.readWorkingTree(project));

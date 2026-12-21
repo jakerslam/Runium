@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { createStudioTestReport, runStudioTests, type StudioTestProgress, type StudioTestResult } from "./codeStudioTests";
 import { discoverStudioTests } from "../../runtime/codeStudioTestDiscovery";
@@ -50,10 +51,10 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
   return <section className="cp-dock-panel cp-history-panel" aria-label="Project tests">
     <header><strong>Project tests</strong></header>
     <p>Local JS and TS tests support <code>describe</code>, <code>test.each</code>, hooks and <code>assert</code>. Network access is disabled.</p>
-    <label>Test file <select value={entry} onChange={event => setEntry(event.target.value)}>
+    <label>Test file <RuniumSelect value={entry} onChange={event => setEntry(event.target.value)}>
       <option value="">{entries.length ? "All test files" : "Create a .test.ts or .spec.js file"}</option>
       {entries.map(file => <option key={file.fileId} value={file.path}>{file.path}</option>)}
-    </select></label>
+    </RuniumSelect></label>
     <button type="button" className="cp-btn" disabled={busy || !entries.length} onClick={() => { void run(); }}>Run tests</button>
     <label><input type="checkbox" checked={watch} disabled={!entries.length} onChange={event => setWatch(event.target.checked)} />Watch project changes</label>
     <button type="button" className="cp-btn" disabled={!busy && !watch} onClick={() => { setWatch(false); controller.current?.abort(); }}>Cancel tests</button>

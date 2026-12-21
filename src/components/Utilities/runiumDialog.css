@@ -1,0 +1,15 @@
+.runium-dialog-backdrop { position: fixed; inset: 0; z-index: 2147483100; display: grid; place-items: center; padding: 18px; background: rgb(3 6 12 / 68%); backdrop-filter: blur(3px); }
+.runium-dialog { box-sizing: border-box; width: min(440px, 100%); padding: 18px; border: 1px solid #394352; border-radius: 10px; background: #171a20; color: #e8ebf0; box-shadow: 0 24px 80px rgb(0 0 0 / 55%); font: 13px/1.5 system-ui, sans-serif; }
+.runium-dialog-header { display: flex; align-items: center; gap: 9px; }
+.runium-dialog-header h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 650; }
+.runium-dialog-icon { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; background: #202d3d; color: #91bfff; }
+.runium-dialog-close { display: grid; width: 27px; height: 27px; place-items: center; border: 0; border-radius: 5px; background: transparent; color: #8e98a6; cursor: pointer; }
+.runium-dialog-close:hover { background: #282d36; color: #f3f5f7; }
+.runium-dialog p { margin: 14px 0; color: #bbc2cc; white-space: pre-wrap; overflow-wrap: anywhere; }
+.runium-dialog input { box-sizing: border-box; width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid #46515f; border-radius: 6px; outline: none; background: #0f1116; color: #f2f4f7; font: inherit; }
+.runium-dialog input:focus { border-color: #5798ee; box-shadow: 0 0 0 2px rgb(74 144 226 / 23%); }
+.runium-dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.runium-dialog footer button { display: inline-flex; min-height: 31px; align-items: center; justify-content: center; gap: 6px; padding: 5px 11px; border: 1px solid #3c4451; border-radius: 6px; font: inherit; cursor: pointer; }
+.runium-dialog-secondary { background: #22262e; color: #d4d8de; }
+.runium-dialog-primary { border-color: #3471b9 !important; background: #2364a8; color: #fff; }
+.runium-dialog footer button:focus-visible,.runium-dialog-close:focus-visible { outline: 2px solid #79b8ff; outline-offset: 2px; }

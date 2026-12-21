@@ -1,0 +1,28 @@
+.runium-select { position: relative; display: inline-flex; min-width: 0; vertical-align: middle; }
+.runium-select-trigger {
+  display: inline-flex; min-width: 0; min-height: 30px; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 9px; border: 1px solid #353a44; border-radius: 5px; background: #20232a; color: #d7d9df;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.runium-select-trigger:hover { border-color: #4b5563; background: #282d36; }
+.runium-select-trigger:focus-visible { outline: 2px solid #68a8f7; outline-offset: 2px; }
+.runium-select-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.runium-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runium-select-trigger > svg { flex: 0 0 auto; color: #9099a6; transition: transform .14s ease; }
+.runium-select-trigger > svg.is-open { transform: rotate(180deg); }
+.runium-select-listbox {
+  z-index: 2147483000; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
+  border: 1px solid #3a424e; border-radius: 7px; background: #191c22; color: #e5e9ef;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 48%); font: 12px/1.35 system-ui, sans-serif;
+}
+.runium-select-option { min-height: 29px; display: flex; align-items: center; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+.runium-select-option:hover,.runium-select-option.is-active { background: #293341; color: #fff; }
+.runium-select-option.is-selected { color: #9fc7ff; }
+.runium-select-option[aria-disabled="true"] { color: #737b88; cursor: not-allowed; }
+.cp-select.runium-select-trigger { min-height: 30px; }
+.cp-console-toolbar .runium-select-trigger { max-width: 112px; height: 25px; min-height: 25px; padding: 2px 5px; border-color: #353a44; background: #111318; color: #cbd0d9; font: 10px var(--lycium-font-body, system-ui, sans-serif); }
+.cp-settings-panel .runium-select-trigger { min-width: 100px; margin-left: auto; }
+.cs-simple-file-picker.runium-select-trigger { width: 100%; min-width: 0; flex: 0 0 auto; padding: 4px 8px; border: 0; border-bottom: 1px solid #363a43; border-radius: 0; background: #252830; color: #d5d8de; font-size: 12px; }
+.cs-simple-file-picker.runium-select-trigger:focus-visible { outline-offset: -2px; }
+.ly-workbench-layout-label .runium-select-trigger { max-width: 155px; padding: 4px 24px 4px 7px; border-color: #30343d; background: #20232a; }
+.runium-library .runium-select-trigger { padding: 7px 10px; border-color: #3a414b; background: #24282f; }

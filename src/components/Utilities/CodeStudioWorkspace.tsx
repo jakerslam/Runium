@@ -1,4 +1,6 @@
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
+import { RuniumSelect } from "./RuniumSelect";
+import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
@@ -52,6 +54,7 @@ import { CodeStudioPythonAgentHost, type PythonAgentHandle } from "./CodeStudioP
 import { CodeStudioAssetsPanel } from "./CodeStudioAssetsPanel";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import { CodeStudioEditorGroup, type EditorNavigationRequest } from "./CodeStudioEditorGroup";
+import { lintSqlProject, lintStyleProject } from "./codeStudioFormatting";
 import { CodeStudioDebugConsole } from "./CodeStudioDebugConsole";
 import { CODE_STUDIO_ACTIVITY_ITEMS } from "./codeStudioActivityItems";
 import { CodeStudioCapabilitiesPanel } from "./CodeStudioCapabilitiesPanel";
@@ -64,6 +67,41 @@ import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioPro
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
+
+function formattingFileName(file: SandboxProject["files"][number], project?: SandboxProject) {
+  if (!project) return file.name;
+  const config = playgroundConfig(project);
+  if (file.lang === "html" && config.html !== "html") return config.html === "markdown" ? "index.md" : "index.pug";
+  if (file.lang === "css" && config.css !== "css") return `styles.${config.css === "stylus" ? "styl" : config.css}`;
+  if (file.name === "script.js" && config.javascript !== "javascript" && config.javascript !== "coffee") return `script.${({ typescript: "ts", jsx: "jsx", tsx: "tsx" })[config.javascript]}`;
+  return file.name;
+}
+
+async function formatFileContents(files: SandboxProject["files"], projectFiles: SandboxProject["files"], project?: SandboxProject) {
+  const formatting = await import("./codeStudioFormatting");
+  const results = await Promise.all(files.map(async file => {
+    const fileName = formattingFileName(file, project);
+    if (file.content.startsWith("data:") || !formatting.formatterForFile(fileName)) return { file, formatted: file.content, error: null as string | null };
+    try {
+      const result = await formatting.formatCode(file.content, fileName, 0, { projectFiles });
+      return { file, formatted: result.formatted, error: null as string | null };
+    } catch (error) {
+      return { file, formatted: file.content, error: error instanceof Error ? error.message : "Formatter failed." };
+    }
+  }));
+  return {
+    files: results.map(result => result.formatted === result.file.content ? result.file : { ...result.file, content: result.formatted }),
+    changes: results.filter(result => result.formatted !== result.file.content).map(result => ({ path: result.file.name, before: result.file.content, after: result.formatted })),
+    errors: results.filter(result => result.error).map(result => `${result.file.name}: ${result.error}`),
+  };
+}
+
+function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
+  return left.length === right.length && left.every(file => {
+    const match = right.find(candidate => candidate.id === file.id);
+    return match?.name === file.name && match.content === file.content;
+  });
+}
 
 const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
 
@@ -188,6 +226,7 @@ export function CodeStudioWorkspace() {
   const [modeLoaded, setModeLoaded] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
   const [formatOnSave, setFormatOnSave] = useState(false);
+  const [formatOnPaste, setFormatOnPaste] = useState(false);
   const [debounceMs, setDebounceMs] = useState(400);
   const [wordWrap, setWordWrap] = useState(true);
   const [fontSize, setFontSize] = useState(13);
@@ -201,6 +240,7 @@ export function CodeStudioWorkspace() {
       if (typeof prefs.defaultSimple === "boolean") setDefaultSimpleState(prefs.defaultSimple);
       if (typeof prefs.autoSave === "boolean") setAutoSave(prefs.autoSave);
       if (typeof prefs.formatOnSave === "boolean") setFormatOnSave(prefs.formatOnSave);
+      if (typeof prefs.formatOnPaste === "boolean") setFormatOnPaste(prefs.formatOnPaste);
       if (typeof prefs.debounceMs === "number") setDebounceMs(Math.max(100, Math.min(5000, prefs.debounceMs)));
       if (typeof prefs.wordWrap === "boolean") setWordWrap(prefs.wordWrap);
       if ([12, 13, 14, 16].includes(prefs.fontSize)) setFontSize(prefs.fontSize);
@@ -211,8 +251,8 @@ export function CodeStudioWorkspace() {
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
-  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
+  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
   const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
     setPlaygroundModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
@@ -239,6 +279,7 @@ export function CodeStudioWorkspace() {
   const [clearOnRun, setClearOnRun] = useState(true);
   const [formatRequest, setFormatRequest] = useState(0);
   const [formatRequestFileId, setFormatRequestFileId] = useState<string | null>(null);
+  const [formatSelectionOnly, setFormatSelectionOnly] = useState(false);
   const [formatStatus, setFormatStatus] = useState("");
   const [viewport, setViewport] = useState<string>("100%");
   const [viewportHeight, setViewportHeight] = useState<string>("100%");
@@ -264,7 +305,7 @@ export function CodeStudioWorkspace() {
   const [, setAgentRevision] = useState(0);
   const publishDemoRef = useRef<((projectId?: string, title?: string) => Promise<{ artifactId: string; title: string; stages: number }>) | null>(null);
   const [lectureDemoStatus, setLectureDemoStatus] = useState("");
-  const [pendingReview, setPendingReview] = useState<{ projectId: string; changes: { path: string; before: string; after: string }[] } | null>(null);
+  const [pendingReview, setPendingReview] = useState<{ projectId: string; changes: { path: string; before: string; after: string }[]; source?: "agent" | "formatting" | "typescript"; title?: string } | null>(null);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [syntaxDiagnostics, setSyntaxDiagnostics] = useState<{ fileId: string; fileName: string; line: number; message: string }[]>([]);
   const [projectDiagnostics, setProjectDiagnostics] = useState<ProjectLanguageDiagnostic[]>([]);
@@ -379,7 +420,7 @@ export function CodeStudioWorkspace() {
         if (new Set(changes.map((change) => change.path)).size !== changes.length) throw new Error("A proposal cannot contain the same path more than once.");
         if (changes.some((change) => change.content.length > MAX_PREVIEW_SOURCE_BYTES)) throw new Error("A proposed file exceeds the 2 MiB source limit.");
         setReviewIndex(0);
-        setPendingReview({ projectId, changes: changes.map(({ path, content }) => ({ path, before: project.files.find((file) => file.name === path)?.content ?? "", after: content })) });
+        setPendingReview({ projectId, source: "agent", title: "Review AI changes", changes: changes.map(({ path, content }) => ({ path, before: project.files.find((file) => file.name === path)?.content ?? "", after: content })) });
         window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
         return { queuedForReview: changes.length };
       },
@@ -593,20 +634,35 @@ export function CodeStudioWorkspace() {
     setSaveState("saving");
     const timeout = window.setTimeout(() => {
       const projectsJson = JSON.stringify(projects);
-      const receivedRemoteUpdate = remoteProjectsRef.current === projectsJson;
+      let receivedRemoteUpdate = remoteProjectsRef.current === projectsJson;
       if (receivedRemoteUpdate) remoteProjectsRef.current = null;
-      void saveSandboxProjects(projects).then(() => {
+      void (async () => {
+        let saveProjects = projects;
+        if (formatOnSave) {
+          const target = projects.find(project => project.id === activeProjectId);
+          if (target) {
+            const formatted = await formatFileContents(target.files, target.files, target);
+            if (formatted.changes.length) {
+              saveProjects = projects.map(project => project.id === target.id ? { ...project, files: formatted.files } : project);
+              setProjects(saveProjects);
+              receivedRemoteUpdate = false;
+              setFormatStatus(`Auto-formatted ${formatted.changes.length} file(s) on save.`);
+            }
+            if (formatted.errors.length) setFormatStatus(`Some files were skipped: ${formatted.errors.slice(0, 3).join(" · ")}`);
+          }
+        }
+        await saveSandboxProjects(saveProjects);
         if (!receivedRemoteUpdate) {
-          const projectIds = new Set(projects.map((project) => project.id));
+          const projectIds = new Set(saveProjects.map((project) => project.id));
           for (const id of knownProjectsRef.current.keys()) if (!projectIds.has(id)) knownProjectsRef.current.set(id, null);
-          for (const project of projects) knownProjectsRef.current.set(project.id, structuredClone(project));
-          broadcastChannelRef.current?.postMessage(projects);
+          for (const project of saveProjects) knownProjectsRef.current.set(project.id, structuredClone(project));
+          broadcastChannelRef.current?.postMessage(saveProjects);
         }
         setSaveState("saved");
-      }).catch(() => setSaveState("error"));
+      })().catch(() => setSaveState("error"));
     }, 250);
     return () => window.clearTimeout(timeout);
-  }, [projects, projectsLoaded, showStartScreen, autoSave]);
+  }, [projects, projectsLoaded, showStartScreen, autoSave, formatOnSave, activeProjectId]);
 
   useEffect(() => {
     void loadProjectSnapshots(activeProjectId).then(setSnapshots).catch(() => setSaveState("error"));
@@ -688,18 +744,10 @@ export function CodeStudioWorkspace() {
   const saveNow = useCallback(async () => {
     let next = projects;
     if (formatOnSave) {
-      const { formatCode } = await import("./codeStudioFormatting");
-      const config = playgroundConfig(activeProject);
-      const formatted = await Promise.all(activeProject.files.map(async file => {
-        if (file.content.startsWith("data:")) return file;
-        let name = file.name;
-        if (file.lang === "html" && config.html !== "html") name = config.html === "markdown" ? "index.md" : "index.pug";
-        if (file.lang === "css" && config.css !== "css") name = `styles.${config.css === "stylus" ? "styl" : config.css}`;
-        if (file.name === "script.js" && config.javascript !== "javascript" && config.javascript !== "coffee") name = `script.${({ typescript: "ts", jsx: "jsx", tsx: "tsx" })[config.javascript]}`;
-        try { return { ...file, content: (await formatCode(file.content, name, 0)).formatted }; }
-        catch { return file; }
-      }));
-      next = projects.map(p => p.id === activeProject.id ? { ...p, files: formatted } : p);
+      const formatted = await formatFileContents(activeProject.files, activeProject.files, activeProject);
+      next = projects.map(project => project.id === activeProject.id ? { ...project, files: formatted.files } : project);
+      if (formatted.changes.length) setFormatStatus(`Formatted ${formatted.changes.length} file(s) on save.`);
+      if (formatted.errors.length) setFormatStatus(`Some files were skipped: ${formatted.errors.slice(0, 3).join(" · ")}`);
       setProjects(next);
     }
     setSaveState("saving");
@@ -733,10 +781,10 @@ export function CodeStudioWorkspace() {
     let cancelled = false;
     const languageFiles = studioLanguageFiles(activeProject);
     const lintTimeout = window.setTimeout(() => {
-      void Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([])])
-        .then(([localLint, scriptLint]) => {
+      void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasCode ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles), lintSqlProject(projectFiles)]))
+        .then(([localLint, scriptLint, eslintLint, pythonLint, styleLint, sqlLint]) => {
           if (cancelled) return;
-          const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint].map(d => {
+          const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint, ...eslintLint, ...pythonLint, ...styleLint, ...sqlLint].map(d => {
             const file = projectFiles.find(f => f.name === d.file);
             return { fileId: file?.id ?? d.file, fileName: d.file, line: d.line, column: d.column, severity: d.severity, message: `[${d.rule}] ${d.message}` };
           });
@@ -963,8 +1011,8 @@ export function CodeStudioWorkspace() {
     setActiveFileId(copy.files[0]?.id ?? "html");
     setRunProject(copy); setPreviewStopped(false); setShowStartScreen(false);
   };
-  const saveAsTemplate = () => {
-    const name = window.prompt("Template name:", activeProject.name);
+  const saveAsTemplate = async () => {
+    const name = await studioPrompt("Template name:", activeProject.name);
     if (!name?.trim()) return;
     const next = [...userTemplates, { ...structuredClone(activeProject), name: name.trim() }];
     try { localStorage.setItem("lycium.code-studio.templates.v1", JSON.stringify(next)); setUserTemplates(next); }
@@ -994,11 +1042,67 @@ export function CodeStudioWorkspace() {
     setPreviewPath(target.startsWith("/") || target.startsWith("#") ? target : `/${target}`);
     iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-navigate", token: sessionToken, path: target.startsWith("/") || target.startsWith("#") ? target : `/${target}` }, "*");
   };
-  const requestFormat = () => {
+  const requestFormat = (selectionOnly = false) => {
     if (!activeFile || activeFile.content.startsWith("data:")) return;
     setFormatStatus("Formatting…");
+    setFormatSelectionOnly(selectionOnly);
     setFormatRequestFileId(activeFile.id);
     setFormatRequest((request) => request + 1);
+  };
+  const formatProjectWithPreview = async () => {
+    setFormatStatus("Preparing project formatting preview…");
+    try {
+      const target = projectsRef.current.find(project => project.id === activeProject.id);
+      if (!target) { setFormatStatus("Project is no longer available."); return; }
+      const result = await formatFileContents(target.files, target.files, target);
+      if (!result.changes.length) {
+        setFormatStatus(result.errors.length ? `No files formatted: ${result.errors.slice(0, 3).join(" · ")}` : "Project is already formatted.");
+        return;
+      }
+      const latest = projectsRef.current.find(project => project.id === target.id);
+      if (!latest || !sameProjectFileSnapshot(latest.files, target.files)) {
+        setFormatStatus("Project changed while formatting. Run Format Project again to refresh the preview.");
+        return;
+      }
+      setReviewIndex(0);
+      setPendingReview({ projectId: target.id, source: "formatting", title: "Review formatting preview", changes: result.changes });
+      window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
+      setFormatStatus(`${result.changes.length} file(s) ready to review${result.errors.length ? ` · skipped ${result.errors.length}` : ""}.`);
+    } catch (error) {
+      setFormatStatus(error instanceof Error ? `Formatting preview failed: ${error.message}` : "Formatting preview failed.");
+    }
+  };
+  const fixAllAutoFixableProblems = async () => {
+    setFormatStatus("Finding deterministic fixes…");
+    try {
+      const target = projectsRef.current.find(project => project.id === activeProject.id);
+      if (!target) { setFormatStatus("Project is no longer available."); return; }
+      const { fixJavaScriptProjectFiles, fixPythonProjectFiles, fixStyleProjectFiles } = await import("./codeStudioFormatting");
+      const [javascript, python, styles] = await Promise.all([
+        fixJavaScriptProjectFiles(target.files),
+        fixPythonProjectFiles(target.files),
+        fixStyleProjectFiles(target.files),
+      ]);
+      const fixes = new Map([...javascript, ...python, ...styles].map(file => [file.name, file.content]));
+      for (const file of target.files.filter(item => /\.(?:[cm]?[jt]sx?)$/i.test(item.name) && !item.content.startsWith("data:"))) {
+        const result = await queryLanguage(file.name, 0, "organizeImports");
+        const edits = (result.fixes ?? []).flatMap(fix => fix.changes).filter(edit => edit.fileName === file.name).sort((left, right) => right.start - left.start);
+        if (!edits.length) continue;
+        let content = file.content;
+        for (const edit of edits) content = content.slice(0, edit.start) + edit.text + content.slice(edit.start + edit.length);
+        if (content !== file.content) fixes.set(file.name, content);
+      }
+      const latest = projectsRef.current.find(project => project.id === target.id);
+      if (!latest || !sameProjectFileSnapshot(latest.files, target.files)) {
+        setFormatStatus("Project changed while fixes were being prepared. Run Fix All again.");
+        return;
+      }
+      if (!fixes.size) { setFormatStatus("No auto-fixable problems found."); return; }
+      updateProject(project => ({ ...project, files: project.files.map(file => fixes.has(file.name) ? { ...file, content: fixes.get(file.name)! } : file) }));
+      setFormatStatus(`Applied deterministic fixes to ${fixes.size} file(s).`);
+    } catch (error) {
+      setFormatStatus(error instanceof Error ? `Fix All failed: ${error.message}` : "Fix All failed.");
+    }
   };
   const openStandalonePreview = () => {
     const previewWindow = window.open("about:blank", "_blank");
@@ -1057,7 +1161,7 @@ export function CodeStudioWorkspace() {
       setActiveFileId(restored.files[0]?.id ?? "");
       setUndoProject(null);
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Unable to undo file change.");
+      void studioAlert(error instanceof Error ? error.message : "Unable to undo file change.");
     }
   };
   const resolveTabConflict = (useIncoming: boolean) => {
@@ -1122,13 +1226,13 @@ export function CodeStudioWorkspace() {
     } catch { setSaveState("error"); }
   };
 
-  const restoreSnapshot = (snapshot: SandboxSnapshot) => {
+  const restoreSnapshot = async (snapshot: SandboxSnapshot) => {
     const currentFiles = new Map(activeProject.files.map(file => [file.name, file.content]));
     const targetFiles = new Map(snapshot.project.files.map(file => [file.name, file.content]));
     const changes = [...new Set([...currentFiles.keys(), ...targetFiles.keys()])].filter(name => currentFiles.get(name) !== targetFiles.get(name));
     const settingsChanged = JSON.stringify({ ...activeProject, files: [] }) !== JSON.stringify({ ...snapshot.project, files: [] });
     const preview = [...changes.slice(0, 12), ...(changes.length > 12 ? [`...and ${changes.length - 12} more files`] : []), ...(settingsChanged ? ["Project settings and processor configuration"] : [])];
-    if (!window.confirm(`Restore "${snapshot.label || snapshot.projectName}" from ${new Date(snapshot.createdAt).toLocaleString()}?\n\nChanges to restore:\n${preview.length ? preview.join("\n") : "No content changes"}\n\nA recovery snapshot of the current project will be saved first.`)) return;
+    if (!await studioConfirm(`Restore "${snapshot.label || snapshot.projectName}" from ${new Date(snapshot.createdAt).toLocaleString()}?\n\nChanges to restore:\n${preview.length ? preview.join("\n") : "No content changes"}\n\nA recovery snapshot of the current project will be saved first.`, "Restore revision")) return;
     void saveProjectSnapshot(activeProject, true, { label: `Before restoring ${snapshot.label || snapshot.projectName}`, kind: "recovery", always: true }).then(async () => {
       setSnapshots(await loadProjectSnapshots(activeProject.id));
       const restored = { ...snapshot.project, id: activeProject.id };
@@ -1155,7 +1259,7 @@ export function CodeStudioWorkspace() {
       openFile(next.files.find(file => file.name === name)!.id);
       setCreatingFile(false);
       setNewFileName("");
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Invalid file path."); }
+    } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid file path."); }
   };
 
   const commitNewFolder = () => {
@@ -1165,21 +1269,21 @@ export function CodeStudioWorkspace() {
       updateProject(() => next);
       setCreatingFolder(false);
       setNewFolderName("");
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Invalid folder path."); }
+    } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid folder path."); }
   };
 
-  const removeFile = (id: string) => {
+  const removeFile = async (id: string) => {
     if (files.length <= 1) return;
     const target = files.find((f) => f.id === id);
-    if (target && !window.confirm(`Delete "${target.name}"?`)) return;
+    if (target && !await studioConfirm(`Delete "${target.name}"?`, "Delete file")) return;
     const next = files.filter((f) => f.id !== id);
     rememberFileOperation(activeProject);
     updateProject((proj) => removeProjectPath(proj, target!.name));
     if (activeFileId === id) setActiveFileId(next[0].id);
   };
 
-  const removeFolder = (folder: string) => {
-    if (!window.confirm(`Delete folder "${folder}" and all its contents?`)) return;
+  const removeFolder = async (folder: string) => {
+    if (!await studioConfirm(`Delete folder "${folder}" and all its contents?`, "Delete folder")) return;
     const removedFiles = files.filter((file) => file.name.startsWith(`${folder}/`));
     const remaining = files.filter((file) => !file.name.startsWith(`${folder}/`));
     const nextFiles = remaining.length ? remaining : [{ id: crypto.randomUUID(), name: "index.html", lang: "html" as const, content: "" }];
@@ -1212,22 +1316,22 @@ export function CodeStudioWorkspace() {
       rememberFileOperation(activeProject);
       updateProject(project => transferProjectPath(project, source, destination, mode));
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not move project path.");
+      void studioAlert(error instanceof Error ? error.message : "Could not move project path.");
     }
   };
   const togglePathSelection = (path: string) => setSelectedPaths(previous =>
     previous.includes(path) ? previous.filter(item => item !== path) : [...previous, path]);
-  const applySelection = (operation: "copy" | "move" | "delete") => {
+  const applySelection = async (operation: "copy" | "move" | "delete") => {
     if (!selectedPaths.length) return;
-    const destination = operation === "delete" ? "/" : window.prompt("Destination directory (project-relative)", "/");
-    if (destination === null || (operation === "delete" && !window.confirm("Delete the selected paths and their contents?"))) return;
+    const destination = operation === "delete" ? "/" : await studioPrompt("Destination directory (project-relative)", "/");
+    if (destination === null || (operation === "delete" && !await studioConfirm("Delete the selected paths and their contents?", "Delete paths"))) return;
     try {
       const next = editProjectSelection(activeProject, selectedPaths, operation, destination);
       rememberFileOperation(activeProject);
       updateProject(() => next);
       if (!next.files.some(file => file.id === activeFileId)) setActiveFileId(next.files[0].id);
       setSelectedPaths([]); setSelectionMode(false);
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Selection could not be changed."); }
+    } catch (error) { void studioAlert(error instanceof Error ? error.message : "Selection could not be changed."); }
   };
 
   const dropPaths = (paths: string[], folder: string) => {
@@ -1237,7 +1341,7 @@ export function CodeStudioWorkspace() {
       rememberFileOperation(activeProject);
       updateProject(() => next);
       setSelectedPaths([]);
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Move failed."); }
+    } catch (error) { void studioAlert(error instanceof Error ? error.message : "Move failed."); }
   };
 
   const commitNewPkg = () => {
@@ -1311,7 +1415,7 @@ export function CodeStudioWorkspace() {
       const locations = result.locations ?? [];
       if (kind !== "rename") { setLanguageLocations(locations); return; }
       if (!locations.length) return;
-      const name = window.prompt("New symbol name");
+      const name = await studioPrompt("New symbol name");
       if (!name || !/^[A-Za-z_$][\w$]*$/.test(name)) return;
       const changes = activeProject.files.flatMap(file => {
         const edits = locations.filter(item => item.fileId === file.id).sort((a,b) => b.start - a.start);
@@ -1320,7 +1424,7 @@ export function CodeStudioWorkspace() {
         for (const edit of edits) after = after.slice(0, edit.start) + (edit.prefix ?? "") + name + (edit.suffix ?? "") + after.slice(edit.start + edit.length);
         return [{ path: file.name, before: file.content, after }];
       });
-      setReviewIndex(0); setPendingReview({ projectId: activeProject.id, changes });
+      setReviewIndex(0); setPendingReview({ projectId: activeProject.id, source: "typescript", title: "Review TypeScript rename", changes });
       window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
     } catch (error) { setLanguageServiceError(error instanceof Error ? error.message : "Language query failed."); }
   };
@@ -1338,9 +1442,9 @@ export function CodeStudioWorkspace() {
       .catch((error: unknown) => setLanguageServiceError(error instanceof Error ? error.message : "Symbol navigation could not start."));
   };
 
-  const replaceAllSearchResults = (fileId?: string) => {
+  const replaceAllSearchResults = async (fileId?: string) => {
     if (!searchQuery.trim() || !searchResults.length) return;
-    if (!window.confirm(fileId ? "Replace matching text in this file?" : "Replace all matching text across this project?")) return;
+    if (!await studioConfirm(fileId ? "Replace matching text in this file?" : "Replace all matching text across this project?", "Replace")) return;
     void saveProjectSnapshot(activeProject).then(async () => {
       if (!searchRegex) {
         updateProject(project => replaceStudioMatches(project, searchOptions, replaceQuery, fileId ? new Set([fileId]) : undefined));
@@ -1380,7 +1484,10 @@ export function CodeStudioWorkspace() {
       { id: "symbols", label: "Workspace Symbols", detail: "Browse project-wide TypeScript symbols", run: () => { void languageAction(activeFile.name, 0, "symbols"); } },
       { id: "organize-imports", label: "Organize Imports", detail: "Remove unused imports and sort the active file (Ctrl/Cmd+Alt+O)", run: organizeActiveImports },
       { id: "run", label: "Run Preview", detail: "Execute the current project", run: triggerRun },
-      { id: "format", label: "Format File", detail: "Format the current file (Ctrl/Cmd+Shift+F)", run: requestFormat },
+      { id: "format", label: "Format Document", detail: "Format the active file (Ctrl/Cmd+Shift+F)", run: () => requestFormat() },
+      { id: "format-selection", label: "Format Selection", detail: "Format the selected code where the language supports ranges", run: () => requestFormat(true) },
+      { id: "format-project", label: "Format Project", detail: "Preview formatting changes across supported project files", run: () => { void formatProjectWithPreview(); } },
+      { id: "fix-all", label: "Fix All Auto-Fixable Problems", detail: "Apply deterministic ESLint, Ruff and organize-import fixes", run: () => { void fixAllAutoFixableProblems(); } },
       { id: "stop", label: "Stop Preview", detail: "Stop the current preview", run: () => setPreviewStopped(true) },
       { id: "explorer", label: "Open Explorer", detail: "Browse project files", run: () => openWorkbenchPanel("explorer") },
       { id: "autorun", label: `${autoRun ? "Disable" : "Enable"} Auto-run`, detail: "Control preview updates after edits", run: () => setAutoRun((enabled) => !enabled) },
@@ -1392,9 +1499,9 @@ export function CodeStudioWorkspace() {
       { id: "download", label: "Download Project ZIP", detail: "Export project files and folders", run: () => downloadArchive(activeProject.name, files, activeProject.folders ?? []) },
     ].filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(quickOpenQuery.trim().toLowerCase()));
 
-  const importFiles = (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
+  const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
     const conflicts = incoming.filter(file => files.some(existing => existing.name === file.name)).length;
-    const choice = conflicts ? window.prompt(conflicts + " path(s) already exist. Type replace, skip, or keep-both.", defaultChoice)?.trim().toLowerCase() : defaultChoice;
+    const choice = conflicts ? (await studioPrompt(conflicts + " path(s) already exist. Type replace, skip, or keep-both.", defaultChoice))?.trim().toLowerCase() : defaultChoice;
     if (choice !== "replace" && choice !== "skip" && choice !== "keep-both") return;
     const merged = mergeStudioImports(activeProject, incoming, folders, choice);
     rememberFileOperation(activeProject);
@@ -1403,8 +1510,8 @@ export function CodeStudioWorkspace() {
   };
   const uploadFiles = async (uploaded: FileList | null) => {
     if (!uploaded?.length) return;
-    try { importFiles(await readStudioUploads(uploaded), [], "replace"); }
-    catch (error) { window.alert(error instanceof Error ? error.message : "Import failed."); }
+    try { await importFiles(await readStudioUploads(uploaded), [], "replace"); }
+    catch (error) { void studioAlert(error instanceof Error ? error.message : "Import failed."); }
   };
   const connectLocalFolder = async () => {
     try {
@@ -1442,7 +1549,7 @@ export function CodeStudioWorkspace() {
         setLocalDirectoryNotice(`${changes.conflicts.length} file(s) changed both in Runium and in the connected folder. Choose whether to overwrite those disk files or reload the folder.`);
         return;
       }
-      if (changes.conflicts.length && !window.confirm(`Overwrite these externally changed files with the Runium versions?\n\n${changes.conflicts.slice(0, 20).join("\n")}${changes.conflicts.length > 20 ? "\n…and more" : ""}`)) return;
+      if (changes.conflicts.length && !await studioConfirm(`Overwrite these externally changed files with the Runium versions?\n\n${changes.conflicts.slice(0, 20).join("\n")}${changes.conflicts.length > 20 ? "\n…and more" : ""}`, "Overwrite files")) return;
       for (const path of changes.writePaths) {
         const content = local.get(path);
         if (content !== undefined) await writeStudioDirectoryFile(session.handle, path, content);
@@ -1473,7 +1580,7 @@ export function CodeStudioWorkspace() {
       const contents = await readStudioDirectory(session.handle);
       const local = studioDirectorySnapshot(activeProject);
       const changes = compareStudioDirectoryChanges(session.baseline, local, studioDirectorySnapshot(contents));
-      if ((changes.conflicts.length || changes.writePaths.length) && !window.confirm("Reload the connected folder and discard unsaved Runium file changes?")) return;
+      if ((changes.conflicts.length || changes.writePaths.length) && !await studioConfirm("Reload the connected folder and discard unsaved Runium file changes?", "Reload folder")) return;
       const priorIds = new Map(activeProject.files.map(file => [file.name, file.id]));
       const files = contents.files.length
         ? contents.files.map(file => ({ ...file, id: priorIds.get(file.name) ?? file.id }))
@@ -1499,7 +1606,7 @@ export function CodeStudioWorkspace() {
   const importArchive = async (archive: File | undefined) => {
     if (!archive) return;
     const result = await readStudioArchive(archive);
-    importFiles(result.files, result.folders, "keep-both");
+    await importFiles(result.files, result.folders, "keep-both");
   };
 
   const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).sort();
@@ -1511,13 +1618,13 @@ export function CodeStudioWorkspace() {
     const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
     return parent === folder;
   });
-  const renameFile = (file: SandboxProject["files"][number]) => {
+  const renameFile = async (file: SandboxProject["files"][number]) => {
     const currentName = file.name.split("/").at(-1) ?? file.name;
-    const nextName = window.prompt("Rename file", currentName)?.trim();
+    const nextName = (await studioPrompt("Rename file", currentName))?.trim();
     if (!nextName || nextName === currentName || nextName.includes("/")) return;
     const path = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/${nextName}` : nextName;
     if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
-      window.alert(`A file named "${path}" already exists.`);
+      await studioAlert(`A file named "${path}" already exists.`);
       return;
     }
     transferInExplorer(file.name, path, "move");
@@ -1571,14 +1678,14 @@ export function CodeStudioWorkspace() {
       </div>}
     </div>;
   };
-  const renameFolder = (folder: string) => {
+  const renameFolder = async (folder: string) => {
     const leaf = folder.split("/").at(-1) ?? folder;
-    const nextLeaf = window.prompt("Rename folder", leaf)?.trim();
+    const nextLeaf = (await studioPrompt("Rename folder", leaf))?.trim();
     if (!nextLeaf || nextLeaf === leaf || nextLeaf.includes("/")) return;
     const parent = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
     const nextPath = parent ? `${parent}/${nextLeaf}` : nextLeaf;
     if ((activeProject.folders ?? []).some((candidate) => candidate === nextPath || candidate.startsWith(`${nextPath}/`)) || files.some((file) => file.name === nextPath)) {
-      window.alert(`A file or folder named "${nextPath}" already exists.`);
+      await studioAlert(`A file or folder named "${nextPath}" already exists.`);
       return;
     }
     transferInExplorer(folder, nextPath, "move");
@@ -1630,6 +1737,9 @@ export function CodeStudioWorkspace() {
     editorTheme={editorTheme}
     selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
     formatRequest={isActive && file.id === formatRequestFileId ? formatRequest : 0}
+    formatSelection={formatSelectionOnly}
+    formatOnPaste={formatOnPaste}
+    formattingFiles={activeProject.files}
     onChange={(value) => updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }))}
     onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}
     onRun={triggerRun}
@@ -1641,22 +1751,63 @@ export function CodeStudioWorkspace() {
     onLanguageQuery={(kind, position, index) => queryLanguage(file.name, position, kind, index)}
     onLanguageAction={(kind, position) => {
       if (kind !== "fixes" && kind !== "organizeImports") { void languageAction(file.name, position, kind); return; }
-      void queryLanguage(file.name, position, kind).then(result => {
+      void queryLanguage(file.name, position, kind).then(async result => {
         const fixes = result.fixes ?? [];
         if (kind === "organizeImports" && !fixes[0]?.changes.length) { setFormatStatus("Imports are already organized."); return; }
         if (!fixes.length) { setFormatStatus("No TypeScript fixes at the cursor."); return; }
-        const choice = kind === "organizeImports" || fixes.length === 1 ? "1" : window.prompt("Choose a TypeScript fix:\n" + fixes.map((fix, i) => `${i + 1}. ${fix.description}`).join("\n"), "1");
+        const choice = kind === "organizeImports" || fixes.length === 1 ? "1" : await studioPrompt("Choose a TypeScript fix:\n" + fixes.map((fix, i) => `${i + 1}. ${fix.description}`).join("\n"), "1");
         if (!choice || !/^\d+$/.test(choice)) return;
         const fix = fixes[Number(choice) - 1];
         if (!fix) return;
         const changes = prepareStudioLanguageReview(activeProject, fix);
         if (!changes.length) { setFormatStatus("No changes to review."); return; }
-        setReviewIndex(0); setPendingReview({ projectId: activeProject.id, changes });
+        setReviewIndex(0); setPendingReview({ projectId: activeProject.id, source: "typescript", title: kind === "organizeImports" ? "Review organized imports" : "Review TypeScript fixes", changes });
         window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
         setFormatStatus("TypeScript changes ready for review.");
       }).catch((error: unknown) => setFormatStatus(error instanceof Error ? error.message : "TypeScript fix failed."));
     }}
   />;
+
+  const applyReviewedChanges = async (indexes: number[]) => {
+    if (!pendingReview) return;
+    const target = projectsRef.current.find(project => project.id === pendingReview.projectId);
+    if (!target) { void studioAlert("The project for this review no longer exists."); return; }
+    const changes = indexes.map(index => pendingReview.changes[index]).filter((change): change is NonNullable<typeof change> => Boolean(change));
+    if (!changes.length) return;
+    const stale = changes.some(change => (target.files.find(file => file.name === change.path)?.content ?? "") !== change.before);
+    if (stale) { void studioAlert("The project changed after this review was opened. Recreate the review from the current files."); return; }
+    const formattedAfter = new Map<string, string>();
+    const formattingSkipped: string[] = [];
+    if (pendingReview.source === "agent") {
+      const formatting = await import("./codeStudioFormatting");
+      const proposedFiles = target.files.map(file => {
+        const proposed = changes.find(change => change.path === file.name);
+        return proposed ? { ...file, content: proposed.after } : file;
+      }).concat(changes.filter(change => !target.files.some(file => file.name === change.path)).map(change => ({ id: `review:${change.path}`, name: change.path, lang: inferLang(change.path), content: change.after })));
+      for (const change of changes) {
+        if (change.after.startsWith("data:") || !formatting.formatterForFile(change.path)) continue;
+        try {
+          formattedAfter.set(change.path, (await formatting.formatCode(change.after, change.path, change.after.length, { projectFiles: proposedFiles })).formatted);
+        } catch { formattingSkipped.push(change.path); }
+      }
+    }
+    const applied = new Map(changes.map(change => [change.path, formattedAfter.get(change.path) ?? change.after]));
+    setProjects(previous => previous.map(project => project.id !== target.id ? project : {
+      ...project,
+      files: project.files.map(file => applied.has(file.name) ? { ...file, content: applied.get(file.name)! } : file)
+        .concat(changes.filter(change => !project.files.some(file => file.name === change.path)).map(change => ({ id: crypto.randomUUID(), name: change.path, lang: inferLang(change.path), content: applied.get(change.path) ?? change.after }))),
+    }));
+    const appliedPaths = new Set(changes.map(change => change.path));
+    const remaining = pendingReview.changes.filter(change => !appliedPaths.has(change.path));
+    setPendingReview(remaining.length ? { ...pendingReview, changes: remaining } : null);
+    setReviewIndex(index => Math.min(index, Math.max(0, remaining.length - 1)));
+    if (pendingReview.source === "agent") {
+      const notFormattedCount = changes.length - formattedAfter.size;
+      setFormatStatus(notFormattedCount
+        ? `Accepted ${changes.length} AI change(s); formatted ${formattedAfter.size}, skipped ${notFormattedCount} unsupported or invalid file(s).`
+        : `Accepted and formatted ${formattedAfter.size} AI change(s).`);
+    }
+  };
 
   const openWorkbenchPanel = (type: string, projectId?: string) => {
     if (playgroundMode && type === "settings") {
@@ -1745,7 +1896,7 @@ export function CodeStudioWorkspace() {
       </section>}
       <input ref={fileUploadRef} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
       <input ref={(node) => { folderUploadRef.current = node; node?.setAttribute("webkitdirectory", ""); }} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
-      <input ref={archiveUploadRef} hidden type="file" accept=".zip,application/zip" onChange={(event) => { void importArchive(event.currentTarget.files?.[0]).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "The ZIP archive could not be imported.")); event.currentTarget.value = ""; }} />
+      <input ref={archiveUploadRef} hidden type="file" accept=".zip,application/zip" onChange={(event) => { void importArchive(event.currentTarget.files?.[0]).catch((error: unknown) => studioAlert(error instanceof Error ? error.message : "The ZIP archive could not be imported.")); event.currentTarget.value = ""; }} />
       {creatingFolder && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src" value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} onBlur={commitNewFolder} onKeyDown={(event) => { if (event.key === "Enter") commitNewFolder(); if (event.key === "Escape") { setCreatingFolder(false); setNewFolderName(""); } }} />}
       {creatingFile && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src/utils.js" value={newFileName} onChange={(event) => setNewFileName(event.target.value)} onBlur={commitNewFile} onKeyDown={(event) => { if (event.key === "Enter") commitNewFile(); if (event.key === "Escape") { setCreatingFile(false); setNewFileName(""); } }} />}
       <div className="cp-explorer-tree" role="tree" aria-label="Project files" onKeyDown={(event) => {
@@ -1862,7 +2013,7 @@ export function CodeStudioWorkspace() {
         </details>)}
       </details></section>;
 
-    if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} />;
+    if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
 
     if (type === "network") return <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "auto" }}><CodeStudioNetworkPanel entries={networkEntries} onClear={() => setNetworkEntries([])} />
       <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "#14161a", color: "#d5d8de", padding: 6 }}>
@@ -1959,11 +2110,11 @@ export function CodeStudioWorkspace() {
     if (type === "history") return <section className="cp-history-panel cp-dock-panel" aria-label="Project History"><header><strong>Project History</strong><button type="button" className="cp-btn" disabled={savingSnapshot} onClick={() => { void saveSnapshot(snapshotName, snapshotDescription).catch(() => setSaveState("error")); }}>Save snapshot</button></header>
       <label>Name <input aria-label="New snapshot name" value={snapshotName} onChange={event => setSnapshotName(event.target.value)} maxLength={100} placeholder="Optional name" disabled={savingSnapshot} /></label>
       <label>Description <textarea aria-label="New snapshot description" value={snapshotDescription} onChange={event => setSnapshotDescription(event.target.value)} maxLength={500} placeholder="What changed?" disabled={savingSnapshot} /></label>
-      <label>History retention <select aria-label="Project history retention" value={historyRetention} onChange={event => {
+      <label>History retention <RuniumSelect aria-label="Project history retention" value={historyRetention} onChange={event => {
         const retention = Number(event.target.value);
         try { setProjectSnapshotRetention(retention); setHistoryRetention(retention); void trimProjectSnapshotHistory(activeProject.id).then(setSnapshots).catch(() => setSaveState("error")); }
         catch { setSaveState("error"); }
-      }}><option value={10}>10 revisions</option><option value={25}>25 revisions</option><option value={50}>50 revisions</option></select></label>
+      }}><option value={10}>10 revisions</option><option value={25}>25 revisions</option><option value={50}>50 revisions</option></RuniumSelect></label>
       <p>Automatic and named revisions are stored in this browser. Browser storage limits still apply.</p>
       {previewingSnapshotId && <p role="status">Previewing revision “{snapshots.find(snapshot => snapshot.id === previewingSnapshotId)?.label || activeProject.name}”. The editor and saved project are unchanged. <button type="button" onClick={returnToCurrentPreview}>Return to current preview</button></p>}
       {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" aria-pressed={inspectSnapshotId === snapshot.id} onClick={() => setInspectSnapshotId(current => current === snapshot.id ? null : snapshot.id)}>{inspectSnapshotId === snapshot.id ? "Hide source" : "Inspect source"}</button><button type="button" onClick={() => downloadArchive(snapshot.projectName, snapshot.project.files, snapshot.project.folders ?? [])}>Export revision ZIP</button><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" aria-pressed={previewingSnapshotId === snapshot.id} onClick={() => previewingSnapshotId === snapshot.id ? returnToCurrentPreview() : previewSnapshot(snapshot)}>{previewingSnapshotId === snapshot.id ? "Stop revision preview" : "Preview revision"}</button><button type="button" onClick={() => { void forkSnapshot(snapshot); }}>Fork revision</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore revision</button></div>{inspectSnapshotId === snapshot.id && <section aria-label={`Source files in ${snapshot.label || snapshot.projectName}`}>{snapshot.project.files.map(file => <details key={file.id}><summary>{file.name}</summary>{file.content.startsWith("data:") ? <p>Binary asset ({file.content.length.toLocaleString()} encoded characters)</p> : <pre>{file.content}</pre>}</details>)}</section>}{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
@@ -1978,15 +2129,22 @@ export function CodeStudioWorkspace() {
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
       <label><input type="checkbox" checked={autoRun} onChange={(event) => setAutoRun(event.target.checked)} /> Auto-run preview after edits</label><label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
-      <label>Editor theme <select value={editorTheme} onChange={(event) => setEditorTheme(event.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></select></label>
-      <label>Font size <select value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))}>{[12, 13, 14, 16].map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
-      <label>Indent using <select value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select></label>
-      <label>Indentation <select value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</select></label>
-      <label>Preview viewport <select value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</select></label>
+      <fieldset className="cp-formatting-settings"><legend>Formatting and fixes</legend>
+        <label><input type="checkbox" checked={formatOnSave} onChange={event => setFormatOnSave(event.target.checked)} /> Format on save</label>
+        <label><input type="checkbox" checked={formatOnPaste} onChange={event => setFormatOnPaste(event.target.checked)} /> Format on paste</label>
+        <div><button type="button" onClick={() => requestFormat()}>Format document</button><button type="button" onClick={() => { void formatProjectWithPreview(); }}>Format project…</button><button type="button" onClick={() => { void fixAllAutoFixableProblems(); }}>Fix all auto-fixable problems</button></div>
+        <p>Prettier reads <code>.prettierrc.json</code> or <code>package.json</code>. Python uses Ruff and SQL uses SQL Formatter. Format Project opens a review before applying changes.</p>
+        {formatStatus && <p role="status">{formatStatus}</p>}
+      </fieldset>
+      <label>Editor theme <RuniumSelect value={editorTheme} onChange={(event) => setEditorTheme(event.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
+      <label>Font size <RuniumSelect value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))}>{[12, 13, 14, 16].map((size) => <option key={size} value={size}>{size}px</option>)}</RuniumSelect></label>
+      <label>Indent using <RuniumSelect value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
+      <label>Indentation <RuniumSelect value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</RuniumSelect></label>
+      <label>Preview viewport <RuniumSelect value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</RuniumSelect></label>
       <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind utilities</label>
-      <label>Tailwind mode <select aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></select></label>
-      <label>Preview document <select value={activeProject.previewDocument ?? ""} onChange={(event) => updateProject((project) => ({ ...project, previewDocument: event.target.value || undefined }))} disabled={!activeProject.files.some((file) => file.lang === "html")}><option value="">Automatic</option>{activeProject.files.filter((file) => file.lang === "html").map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</select></label>
-      <label>Entry file <select value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</select></label>
+      <label>Tailwind mode <RuniumSelect aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></RuniumSelect></label>
+      <label>Preview document <RuniumSelect value={activeProject.previewDocument ?? ""} onChange={(event) => updateProject((project) => ({ ...project, previewDocument: event.target.value || undefined }))} disabled={!activeProject.files.some((file) => file.lang === "html")}><option value="">Automatic</option>{activeProject.files.filter((file) => file.lang === "html").map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
+      <label>Entry file <RuniumSelect value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
       <small>{CODE_STUDIO_CAPABILITIES.runtime} · {CODE_STUDIO_CAPABILITIES.security}</small>
     </section>;
 
@@ -1996,8 +2154,21 @@ export function CodeStudioWorkspace() {
     }} /></Suspense>;
     if (type === "terminal") return <CodeStudioTerminal project={activeProject} onProjectChange={(nextProject) => updateProject(() => nextProject)} />;
 
-    if (type === "diff-review") return <section className="cp-change-review-panel cp-dock-panel" aria-label="Change Review"><header><strong>{pendingReview ? `Review proposed changes (${pendingReview.changes.length})` : "Change Review"}</strong>{pendingReview && <button type="button" className="cp-btn" onClick={() => setPendingReview(null)}>Reject all</button>}</header>
-      {pendingReview ? <><nav>{pendingReview.changes.map((change, index) => <button type="button" key={change.path} className={`cp-btn ${reviewIndex === index ? "cp-btn-active" : ""}`} onClick={() => setReviewIndex(index)}>{change.path}</button>)}</nav>{pendingReview.changes[reviewIndex] && <><CodeStudioDiffReview before={pendingReview.changes[reviewIndex].before} after={pendingReview.changes[reviewIndex].after} /><footer><button type="button" className="cp-btn" onClick={() => { const next = pendingReview.changes.filter((_, index) => index !== reviewIndex); setReviewIndex(Math.min(reviewIndex, Math.max(0, next.length - 1))); setPendingReview(next.length ? { ...pendingReview, changes: next } : null); }}>Reject file</button><button type="button" className="cp-btn cp-btn-primary" onClick={() => { const proposal = pendingReview.changes[reviewIndex]; const project = projectsRef.current.find((item) => item.id === pendingReview.projectId); const current = project?.files.find((file) => file.name === proposal.path)?.content ?? ""; if (!project || current !== proposal.before) { window.alert("This file changed after the proposal was created. Ask the agent to review the latest version."); return; } setProjects((previous) => previous.map((item) => item.id !== pendingReview.projectId ? item : { ...item, files: item.files.some((file) => file.name === proposal.path) ? item.files.map((file) => file.name === proposal.path ? { ...file, content: proposal.after } : file) : [...item.files, { id: crypto.randomUUID(), name: proposal.path, lang: inferLang(proposal.path), content: proposal.after }] })); const next = pendingReview.changes.filter((_, index) => index !== reviewIndex); setReviewIndex(Math.min(reviewIndex, Math.max(0, next.length - 1))); setPendingReview(next.length ? { ...pendingReview, changes: next } : null); }}>Accept file</button></footer></>}</> : <p>No proposed changes waiting for review.</p>}
+    if (type === "diff-review") return <section className="cp-change-review-panel cp-dock-panel" aria-label="Change Review">
+      <header><strong>{pendingReview ? `${pendingReview.title ?? "Review proposed changes"} (${pendingReview.changes.length} file(s))` : "Change Review"}</strong>{pendingReview && <div>
+        {pendingReview.changes.length > 1 && <button type="button" className="cp-btn cp-btn-primary" onClick={() => { void applyReviewedChanges(pendingReview.changes.map((_, index) => index)); }}>{pendingReview.source === "formatting" ? "Apply all formatting" : pendingReview.source === "agent" ? "Accept all and format" : "Apply all fixes"}</button>}
+        <button type="button" className="cp-btn" onClick={() => setPendingReview(null)}>Reject all</button>
+      </div>}</header>
+      {pendingReview ? <>
+        <nav>{pendingReview.changes.map((change, index) => <button type="button" key={change.path} className={`cp-btn ${reviewIndex === index ? "cp-btn-active" : ""}`} onClick={() => setReviewIndex(index)}>{change.path}</button>)}</nav>
+        {pendingReview.changes[reviewIndex] && <>
+          <CodeStudioDiffReview before={pendingReview.changes[reviewIndex].before} after={pendingReview.changes[reviewIndex].after} />
+          <footer>
+            <button type="button" className="cp-btn" onClick={() => { const next = pendingReview.changes.filter((_, index) => index !== reviewIndex); setReviewIndex(Math.min(reviewIndex, Math.max(0, next.length - 1))); setPendingReview(next.length ? { ...pendingReview, changes: next } : null); }}>Reject file</button>
+            <button type="button" className="cp-btn cp-btn-primary" onClick={() => { void applyReviewedChanges([reviewIndex]); }}>{pendingReview.source === "agent" ? "Accept and format" : pendingReview.source === "formatting" ? "Apply formatting" : "Apply file"}</button>
+          </footer>
+        </>}
+      </> : <p>No proposed changes waiting for review.</p>}
     </section>;
     return <section className="cp-empty-panel cp-dock-panel" aria-label="Workspace panel"><span>Panel is unavailable.</span><button type="button" onClick={onClose}>Close</button></section>;
   };
@@ -2059,8 +2230,8 @@ export function CodeStudioWorkspace() {
       <input hidden ref={workspaceImportRef} type="file" accept=".json,application/json" onChange={event => {
         const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
         if (!file) return;
-        void import("../../runtime/workspaceBackup").then(({ readWorkspaceBackup }) => readWorkspaceBackup(file)).then(copies => {
-          if (!window.confirm(`Import ${copies.length} projects as new copies?`)) return;
+        void import("../../runtime/workspaceBackup").then(({ readWorkspaceBackup }) => readWorkspaceBackup(file)).then(async copies => {
+          if (!await studioConfirm(`Import ${copies.length} projects as new copies?`, "Import projects")) return;
           setProjects(previous => [...previous, ...copies]); setActiveProjectId(copies[0]!.id); setActiveFileId(copies[0]!.files[0]!.id);
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
@@ -2071,7 +2242,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
@@ -2104,7 +2275,7 @@ export function CodeStudioWorkspace() {
             if (selected) setActiveFileId(selected.id);
             else if (!next.files.some(file => file.id === activeFileId)) setActiveFileId(next.files[0]!.id);
             return true;
-          } catch (error) { window.alert(error instanceof Error ? error.message : "File operation failed."); return false; }
+          } catch (error) { void studioAlert(error instanceof Error ? error.message : "File operation failed."); return false; }
         }}
         error={previewError} onDismissError={() => setPreviewError("")}
         preview={renderWorkbenchPanel({ type: "preview", instanceId: "playground-preview", visible: true, onClose: () => undefined })}

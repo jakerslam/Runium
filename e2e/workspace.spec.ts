@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { createCodeStudioArtifact } from "../src/components/Utilities/codeStudioArtifact";
 import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
+import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("advanced default workbench groups diagnostics and retains preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -63,11 +64,14 @@ test("workspace backup can be restored as a separate project", async ({ page }) 
   expect(path).toBeTruthy();
   const backup = await readFile(path!, "utf8");
   expect(JSON.parse(backup).format).toBe("runium-workspace");
-  page.once("dialog", dialog => dialog.accept());
   await page.locator('input[type="file"][accept=".json,application/json"]').setInputFiles({
     name: "backup.json", mimeType: "application/json", buffer: Buffer.from(backup),
   });
-  await expect(page.getByRole("combobox", { name: "Select project" }).getByRole("option")).toHaveCount(2);
+  await acceptRuniumDialog(page);
+  const projectPicker = page.getByRole("combobox", { name: "Select project" });
+  await projectPicker.click();
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await page.keyboard.press("Escape");
 });
 
 test("authored exercise checks run in the embed", async ({ page }) => {
@@ -109,17 +113,17 @@ test("local project library manages favorites and metadata", async ({ page }) =>
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
   await page.getByRole("button", { name: "Favorite", exact: true }).click();
-  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("favorites");
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "Favorites");
   await page.getByRole("button", { name: "Details", exact: true }).click();
   await page.getByRole("textbox", { name: "Description" }).fill("Counter example");
   await page.getByRole("textbox", { name: "Collection" }).fill("Examples");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Counter example")).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Trash", exact: true }).click();
-  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("trash");
+  await acceptRuniumDialog(page);
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "Trash");
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await page.getByRole("combobox", { name: "Filter projects" }).selectOption("all");
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "All projects");
   await expect(page.getByRole("button", { name: "My Sandbox" })).toBeVisible();
 });
 
@@ -153,8 +157,8 @@ test("project library exposes storage status, backup recovery, and per-project e
   expect(downloadedBackup.format).toBe("runium-workspace");
   expect(downloadedBackup.projects).toHaveLength(1);
 
-  page.once("dialog", dialog => dialog.accept());
   await ownership.locator('input[type="file"]').setInputFiles(backupPath!);
+  await acceptRuniumDialog(page);
   await expect(page.getByRole("button", { name: "My Sandbox" })).toHaveCount(2);
   await expect(page.getByRole("status")).toContainText("Restored 1 project as new copies");
 });
@@ -220,10 +224,10 @@ test("layout presets preserve the running preview", async ({ page }) => {
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
-  await page.getByLabel("Workspace layout", { exact: true }).selectOption("editors");
-  await page.getByLabel("Workspace layout", { exact: true }).selectOption("preview");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Editor only");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Preview only");
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
-  await page.getByLabel("Workspace layout", { exact: true }).selectOption("left");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Side by side");
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
 });
 
@@ -231,23 +235,24 @@ test("simple editor preferences persist", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
-  await settings.getByLabel("Indent using").selectOption("tabs");
-  await settings.getByLabel("Font size").selectOption("16");
+  await chooseRuniumOption(page, settings.getByLabel("Indent using"), "Tabs");
+  await chooseRuniumOption(page, settings.getByLabel("Font size"), "16px");
   await page.reload();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(settings.getByLabel("Indent using")).toHaveValue("tabs");
-  await expect(settings.getByLabel("Font size")).toHaveValue("16");
+  await expect(settings.getByLabel("Indent using")).toHaveAttribute("data-value", "tabs");
+  await expect(settings.getByLabel("Font size")).toHaveAttribute("data-value", "16");
 });
 
 test("switching workspace views preserves the live document", async ({ page }) => {
   await page.goto("/");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
-  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  const count = preview.locator("#count");
+  await expect(count).toHaveText("1");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
-  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  await expect(count).toHaveText("1");
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
-  await expect(preview.getByText("1", { exact: true })).toBeVisible();
+  await expect(count).toHaveText("1");
 });
 
 test("classic scripts share globals in authored order", async ({ page }) => {
@@ -272,11 +277,11 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
 
   // Enable Babel Pipeline + Do Expressions preset, then add PostCSS Simple Vars + Nested + Calc
   await settings.getByRole("button", { name: "Preset: Pipeline + Do Expressions" }).click();
-  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-simple-vars");
+  await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Simple Vars");
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
-  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-nested");
+  await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Nested");
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
-  await settings.getByLabel("Select PostCSS plugin").selectOption("postcss/postcss-calc");
+  await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Calc");
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
   await settings.getByRole("button", { name: "Close settings" }).click();
 
@@ -321,9 +326,9 @@ test("mixed-technology project auto-detects processors and exposes Build manifes
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
-  await settings.getByLabel("HTML preprocessor").selectOption("markdown");
-  await settings.getByLabel("CSS preprocessor").selectOption("scss");
-  await settings.getByLabel("JavaScript preprocessor").selectOption("typescript");
+  await chooseRuniumOption(page, settings.getByLabel("HTML preprocessor"), "Markdown");
+  await chooseRuniumOption(page, settings.getByLabel("CSS preprocessor"), "scss");
+  await chooseRuniumOption(page, settings.getByLabel("JavaScript preprocessor"), "typescript");
   await expect(settings).toContainText("Detected processors");
   await settings.getByRole("button", { name: "Close settings" }).click();
 
@@ -373,10 +378,10 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await expect(section.locator("article")).toHaveCount(1);
   await section.getByRole("button", { name: "Preview template" }).click();
   await expect(section.getByRole("region", { name: /Preview of/ })).toBeVisible();
-  page.once("dialog", dialog => dialog.accept("Reusable counter starter"));
   await section.getByRole("button", { name: "Edit description" }).click();
+  await acceptRuniumDialog(page, "Reusable counter starter");
   await expect(section.getByText("Reusable counter starter", { exact: true })).toBeVisible();
-  await section.getByRole("combobox", { name: /Source project for/ }).selectOption({ index: 1 });
+  await chooseRuniumOption(page, section.getByRole("combobox", { name: /Source project for/ }), { index: 1 });
 
   await page.reload();
   await expect(section.locator("article")).toHaveCount(1);

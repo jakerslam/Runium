@@ -1,6 +1,8 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
 import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult, type StudioPublicationRecord } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
+import { RuniumSelect } from "./RuniumSelect";
+import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
 import { AlignLeft, Bug, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Tablet } from "lucide-react";
@@ -34,7 +36,7 @@ interface Props {
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
   setShowCompiledSource: Setter<boolean>; saveAsTemplate: () => void; updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
-  autoSave: boolean; setAutoSave: Setter<boolean>; formatOnSave: boolean; setFormatOnSave: Setter<boolean>;
+  autoSave: boolean; setAutoSave: Setter<boolean>; formatOnSave: boolean; setFormatOnSave: Setter<boolean>; formatOnPaste: boolean; setFormatOnPaste: Setter<boolean>;
   autoRun: boolean; setAutoRun: Setter<boolean>; debounceMs: number; setDebounceMs: Setter<number>;
   files: SandboxProject["files"]; setShowHistory: Setter<boolean>; showHistory: boolean;
   snapshots: import("./codePlaygroundStorage").SandboxSnapshot[];
@@ -56,7 +58,7 @@ export function CodeStudioProjectControls(props: Props) {
     formatStatus, activeFile, setQuickOpenMode, setQuickOpenQuery, setQuickOpenIndex, setQuickOpen, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
-    formatOnSave, setFormatOnSave, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
+    formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
     setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff } = props;
   const [showPublish, setShowPublish] = React.useState(false);
@@ -93,9 +95,9 @@ export function CodeStudioProjectControls(props: Props) {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
             if (file) void importPlayground(file).then(openProjectCopy).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
           }} />
-          <select value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
+          <RuniumSelect value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </RuniumSelect>
           <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="Project Options">
             Project <ChevronDown size={12} />
           </button>
@@ -150,10 +152,10 @@ export function CodeStudioProjectControls(props: Props) {
             }}>{pubStatusBusy ? "Checking…" : "Check Pages status"}</button>
           </div>
           {pubRepos.length > 0 && (
-            <label>Select repository <select aria-label="Discovered GitHub repositories" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); setPubPagesStatus(null); }}>
+            <label>Select repository <RuniumSelect aria-label="Discovered GitHub repositories" value={pubRepo} onChange={e => { setPubRepo(e.target.value); setPubConfirm(false); setPubResult(null); setPubPagesStatus(null); }}>
               <option value="">Choose a repository…</option>
               {pubRepos.map(r => <option key={r.fullName} value={r.fullName}>{r.fullName}{r.private ? " (private)" : ""}</option>)}
-            </select></label>
+            </RuniumSelect></label>
           )}
           {pubPagesStatus && (
             <p role="status" style={{ margin: 0 }}>
@@ -213,7 +215,7 @@ export function CodeStudioProjectControls(props: Props) {
           <div className="rn-project-menu-grid">
           <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
           <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
-          <button type="button" onClick={() => { const name = window.prompt("New project name:", `Project ${projects.length + 1}`); if (!name?.trim()) return; const proj = makeProject(name.trim(), "blank"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-btn" title="New Project" aria-label="New Project">
+          <button type="button" onClick={async () => { const name = (await studioPrompt("New project name:", `Project ${projects.length + 1}`))?.trim(); if (!name) return; const proj = makeProject(name, "blank"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-btn" title="New Project" aria-label="New Project">
             <Plus size={15} /> New project
           </button>
           <button type="button" onClick={() => { const name = window.prompt("New Python project name:", `Python project ${projects.length + 1}`); if (!name?.trim()) return; const proj = makeProject(name.trim(), "python"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); openWorkbenchPanel("python", proj.id); }} className="cp-btn" title="New Python project" aria-label="New Python project">
@@ -223,7 +225,7 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" className="cp-btn" onClick={() => {
             void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject)
               .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
-              .catch(error => window.alert(error instanceof Error ? error.message : "Export failed."));
+              .catch(error => { void studioAlert(error instanceof Error ? error.message : "Export failed."); });
           }}>Export build</button>
           {!playgroundMode && <button type="button" onClick={() => openWorkbenchPanel("explorer")} className="cp-icon-btn" title="Open Explorer" aria-label="Open Explorer">
             <PanelLeft size={15} />
@@ -239,8 +241,8 @@ export function CodeStudioProjectControls(props: Props) {
           </button>
           <button type="button" onClick={() => { setQuickOpenMode("commands"); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} className="cp-icon-btn" title="Command Palette (Ctrl/Cmd+Shift+P)" aria-label="Open command palette"><Command size={15} /></button></>}
 
-            <label className="cp-autorun">Default view <select className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></select></label>
-            <select aria-label="Load project template" onChange={(event) => {
+            <label className="cp-autorun">Default view <RuniumSelect className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
+            <RuniumSelect aria-label="Load project template" onChange={(event) => {
               loadProjectTemplate(event.currentTarget.value);
               // Loading a template closes this popover. Return focus to its trigger so
               // keyboard users can continue through the toolbar instead of landing on body.
@@ -248,19 +250,19 @@ export function CodeStudioProjectControls(props: Props) {
             }} defaultValue="" className="cp-select">
               <option value="" disabled>Load Template...</option>
               {Object.entries(PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
+            </RuniumSelect>
             <details className="cp-embed-options"><summary>Embed example</summary>
-              <label>View <select value={embedView} onChange={e => setEmbedView(e.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></select></label>
+              <label>View <RuniumSelect value={embedView} onChange={e => setEmbedView(e.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></RuniumSelect></label>
               <label><input type="checkbox" checked={embedReadOnly} onChange={e => setEmbedReadOnly(e.target.checked)} /> Read-only</label>
               <label><input type="checkbox" checked={!embedReadOnly && embedSaveWork} disabled={embedReadOnly} onChange={e => setEmbedSaveWork(e.target.checked)} /> Save learner work on this device</label>
-              <label>Initial file <select value={embedFile} onChange={e => setEmbedFile(e.target.value)}><option value="">Project default</option>{activeProject.files.filter(f => !f.content.startsWith("data:")).map(f => <option key={f.id} value={f.name}>{f.name}</option>)}</select></label>
-              <label>Appearance <select value={embedTheme} onChange={e => setEmbedTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></select></label>
+              <label>Initial file <RuniumSelect value={embedFile} onChange={e => setEmbedFile(e.target.value)}><option value="">Project default</option>{activeProject.files.filter(f => !f.content.startsWith("data:")).map(f => <option key={f.id} value={f.name}>{f.name}</option>)}</RuniumSelect></label>
+              <label>Appearance <RuniumSelect value={embedTheme} onChange={e => setEmbedTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
               <label><input type="checkbox" checked={embedAutoRun} onChange={e => setEmbedAutoRun(e.target.checked)} /> Run automatically</label>
-              <label>Exercise checks <select value={testFile} onChange={e => setTestFile(e.target.value)}>
+              <label>Exercise checks <RuniumSelect value={testFile} onChange={e => setTestFile(e.target.value)}>
                 <option value="">None</option>
                 {activeProject.files.filter(file => /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name))
                   .map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
-              </select></label>
+              </RuniumSelect></label>
               <button type="button" className="cp-btn" onClick={() => {
                 const artifact = createCodeStudioArtifact(activeProject);
                 if (testFile && activeProject.files.some(file => file.name === testFile)) artifact.testFile = testFile;
@@ -284,7 +286,7 @@ export function CodeStudioProjectControls(props: Props) {
             <button type="button" className="cp-btn" onClick={onImportWorkspace}>Restore workspace</button>
             <button type="button" className="cp-btn" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save as template</button>
             <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save named workspace template</button>
-            <button type="button" className="cp-btn" onClick={() => { const name = window.prompt("Project name:", activeProject.name); if (name?.trim()) updateProject(p => ({ ...p, name: name.trim() })); }}>Rename</button>
+            <button type="button" className="cp-btn" onClick={async () => { const name = (await studioPrompt("Project name:", activeProject.name))?.trim(); if (name) updateProject(p => ({ ...p, name })); }}>Rename</button>
             <button type="button" className="cp-btn" onClick={() => {
               void buildPlaygroundExport(activeProject).then(({ html }) => navigator.clipboard.writeText(html)).then(() => setLectureDemoStatus("Browser-ready HTML copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
             }}>Copy compiled HTML</button>
@@ -295,16 +297,17 @@ export function CodeStudioProjectControls(props: Props) {
               void buildPlaygroundExport(activeProject).then(({ compiled }) => navigator.clipboard.writeText(compiled.files.filter(f => f.lang === "js").map(f => f.content).join("\n"))).then(() => setLectureDemoStatus("Compiled JavaScript copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
             }}>Copy compiled JS</button>
             <label className="cp-autorun"><input type="checkbox" checked={autoSave} onChange={e => setAutoSave(e.target.checked)} /> Autosave</label>
-            <label className="cp-autorun"><input type="checkbox" checked={formatOnSave} onChange={e => setFormatOnSave(e.target.checked)} /> Format on manual save</label>
+            <label className="cp-autorun"><input type="checkbox" checked={formatOnSave} onChange={e => setFormatOnSave(e.target.checked)} /> Format on save</label>
+            <label className="cp-autorun"><input type="checkbox" checked={formatOnPaste} onChange={e => setFormatOnPaste(e.target.checked)} /> Format on paste</label>
             <label className="cp-autorun"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> Auto-run</label>
             <label>Debounce (ms) <input type="number" min="100" max="5000" step="100" value={debounceMs} onChange={e => setDebounceMs(Math.max(100, Math.min(5000, Number(e.target.value) || 100)))} /></label>
             <label className="cp-autorun"><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(e) => updateProject((p) => ({ ...p, tailwind: e.target.checked }))} />Tailwind utilities</label>
-            <label>Tailwind mode <select aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></select></label>
+            <label>Tailwind mode <RuniumSelect aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></RuniumSelect></label>
             <button type="button" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map((f) => ({ ...f })) }; setProjects((p) => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }} className="cp-btn">Duplicate</button>
             <button type="button" onClick={() => downloadArchive(activeProject.name, files, activeProject.folders ?? [])} className="cp-btn" disabled={!files.length}>Download Project ZIP</button>
             <button type="button" onClick={() => setShowHistory((visible) => !visible)} className="cp-btn"><History size={13} />Versions ({snapshots.length})</button>
             <button type="button" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); }} className="cp-btn">Save Snapshot</button>
-            {projects.length > 1 && <button type="button" onClick={() => { if (!window.confirm(`Delete "${activeProject.name}"? You can restore it from trash.`)) return; const deletedProjectId = activeProject.id; const next = projects.filter((p) => p.id !== deletedProjectId); setSaveState("saving"); void saveSandboxProjects(next).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(p => p.id !== deletedProjectId)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(() => setSaveState("error")); }} className="cp-btn">Delete</button>}
+            {projects.length > 1 && <button type="button" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const deletedProjectId = activeProject.id; const next = projects.filter((p) => p.id !== deletedProjectId); setSaveState("saving"); void saveSandboxProjects(next).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(p => p.id !== deletedProjectId)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(() => setSaveState("error")); }} className="cp-btn">Delete</button>}
           </div>
           {deletedProjects.length > 0 && <section aria-label="Deleted projects" className="cp-snapshot-list">
             <strong>Deleted projects</strong>

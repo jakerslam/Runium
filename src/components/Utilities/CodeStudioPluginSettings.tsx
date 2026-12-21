@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { RuniumSelect } from "./RuniumSelect";
 import {
   createPluginEntry,
   getVettedPlugin,
@@ -60,14 +61,14 @@ function PluginOptionControl({
     return (
       <label className="cs-plugin-option">
         <span>{field.label}</span>
-        <select
+        <RuniumSelect
           value={typeof value === "string" ? value : field.choices[0]?.value ?? ""}
           onChange={e => commit(e.target.value)}
         >
           {field.choices.map(choice => (
             <option key={choice.value} value={choice.value}>{choice.label}</option>
           ))}
-        </select>
+        </RuniumSelect>
       </label>
     );
   }
@@ -175,7 +176,7 @@ function PluginPipelineSection({
     <div className="cs-plugin-section">
       <h4>{title}</h4>
       <div className="cs-resource-row">
-        <select
+        <RuniumSelect
           aria-label={labelPrefix ? `${title} file Block choice` : `Select ${kind === "babel" ? "Babel" : "PostCSS"} plugin`}
           value={selectedId}
           onChange={e => setSelectedId(e.target.value)}
@@ -185,7 +186,7 @@ function PluginPipelineSection({
               {plugin.label} ({plugin.packageName})
             </option>
           ))}
-        </select>
+        </RuniumSelect>
         <button
           type="button"
           onClick={addPlugin}
