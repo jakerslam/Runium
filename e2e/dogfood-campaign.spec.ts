@@ -503,7 +503,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   const metrics = { dockingOperations: latencies.length, p50Ms: Math.round(sorted[9]!), p95Ms: Math.round(sorted[18]!), elapsedMs: Math.round(performance.now() - started), pageErrors: pageErrors.length };
   console.log("[Dockview stress]", JSON.stringify(metrics));
   test.info().annotations.push({ type: "metrics", description: JSON.stringify(metrics) });
-  test.info().annotations.push({ type: "usability", description: "Moved the visible Problems tab back and forth between the Editor and diagnostics groups 20 times. Both docking targets, Explorer and Preview remained available. This covers tab docking into existing groups; creating nested split groups and dropping on edge indicators still need separate review." });
+  test.info().annotations.push({ type: "usability", description: "Moved the visible Problems tab back and forth between the Editor and diagnostics groups 20 times. Both docking targets, Explorer and Preview remained available. This covers docking into an existing group; nested splits and edge-indicator previews are covered in e2e/window-management.spec.ts." });
 });
 
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
