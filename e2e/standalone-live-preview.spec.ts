@@ -3,9 +3,12 @@ import { test, expect } from "@playwright/test";
 test("detached preview follows browser edits and keeps a manual refresh control", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
-  await page.getByRole("combobox", { name: "Workspace layout" }).selectOption({ label: "Default development" });
-  await page.getByRole("tab", { name: "Preview", exact: true }).click();
-  await page.getByRole("button", { name: "Preview tools and settings" }).click();
+  await page.getByRole("button", { name: "Add panel", exact: true }).click();
+  const panelCatalog = page.getByRole("dialog", { name: "Add a workspace panel" });
+  await panelCatalog.getByRole("button", { name: /^Preview\b/ }).click();
+  const previewTools = page.locator('details.cs-panel-overflow > summary[aria-label="Preview tools and settings"]');
+  await expect(previewTools).toBeVisible();
+  await previewTools.click();
   const popupPromise = page.waitForEvent("popup");
   await page.getByRole("group", { name: "Preview tools and settings" }).getByRole("button", { name: "Open in new tab" }).click();
   const popup = await popupPromise;
