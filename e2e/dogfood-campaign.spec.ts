@@ -98,7 +98,10 @@ else connectSignup();`); metrics.count++;
   await expect(preview.getByText("Thanks for joining Field Notes.")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
-  await expect.poll(() => preview.locator("body").evaluate(element => element.scrollWidth), {
+  await expect.poll(async () => {
+    try { return await preview.locator("body").evaluate(element => element.scrollWidth); }
+    catch { return Number.POSITIVE_INFINITY; }
+  }, {
     message: "the rendered preview should finish resizing to the 390px viewport",
     timeout: 10_000,
   }).toBeLessThanOrEqual(390);
