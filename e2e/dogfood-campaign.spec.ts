@@ -178,17 +178,28 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   const brand = page.getByRole("textbox", { name: "Code editor brand.svg" });
   await expect(brand).toBeVisible();
   await brand.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2"/></svg>'); metrics.count++;
+  await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
+  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  await newFile.fill("BookSearch.tsx");
+  await newFile.press("Enter"); metrics.count++;
+  const searchComponent = page.getByRole("textbox", { name: "Code editor BookSearch.tsx" });
+  await expect(searchComponent).toBeVisible();
+  await searchComponent.fill(`import { useState } from "react";
+
+export function BookSearch({ books }: { books: string[] }) {
+  const [query, setQuery] = useState("");
+  const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
+  return <section><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
+}`); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
-  await app.fill(`import { useState } from "react";
+  await app.fill(`import { BookSearch } from "./BookSearch";
 import { createRoot } from "react-dom/client";
 import { format } from "date-fns";
 import logo from "./brand.svg?url";
 import { books } from "./catalog";
 function App() {
-  const [query, setQuery] = useState("");
-  const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
-  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><p>Edition {format(new Date(2024, 0, 1), "yyyy")}</p><label>Search books <input value={query} onChange={event => setQuery(event.target.value)} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></main>;
+  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><p>Edition {format(new Date(2024, 0, 1), "yyyy")}</p><BookSearch books={books} /></main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
@@ -210,6 +221,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await page.reload();
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
+  await expect(page.getByRole("tree", { name: "Project files" })).toContainText("BookSearch.tsx");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Edition 2024", { exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("img", { name: "Course shelf mark" })).toBeVisible();
@@ -217,7 +229,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await checkpoint(page, "react-multifile-reopened", metrics);
 
-  test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, import resolution, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
+  test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, reusable React component, local data, SVG asset, dependency resolution, search/filtering, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions: metrics.count, elapsedMs: Math.round(performance.now() - metrics.started) }) });
 });
 

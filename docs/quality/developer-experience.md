@@ -59,7 +59,7 @@ Added `e2e/dx-performance.spec.ts`, which starts a fresh browser page and waits 
 
 ## Multifile application dogfood extension
 
-Expanded the returning-developer React workflow into a small course shelf app. The test creates `catalog.ts` and `brand.svg` through Explorer, edits `App.tsx` through the editor, imports both local files and React, renders the asset and catalog, and verifies search filtering in the preview. It then saves/reloads and verifies source, asset, and preview restoration. The focused UI replay passed in 7.3s. This strengthens Project B coverage; application state persistence across a reload is still not claimed because the preview sandbox has an opaque origin and storage behavior was not established.
+Expanded the returning-developer React workflow into a small course shelf app. The test creates `catalog.ts`, `brand.svg`, and reusable `BookSearch.tsx` through Explorer, edits `App.tsx` through the editor, imports both local files, React, and `date-fns`, renders the asset and catalog, and verifies search filtering in the preview. It then saves/reloads and verifies all source files, asset, package-backed date label, and preview restoration. The latest focused UI replay passed in **6.6s**. The app uses reactive component state; persistence of that query state across reload remains unclaimed because the preview sandbox has an opaque origin and storage behavior was not established.
 
 ## Regression and build recheck after Project B expansion
 
