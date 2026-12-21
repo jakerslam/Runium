@@ -185,8 +185,10 @@
 .rn-vibe-composer-tools,.rn-vibe-composer-submit { display: flex; min-width: 0; align-items: center; gap: 5px; }
 .rn-vibe-composer-tools > button { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; color: #adb9c8; border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: pointer; }
 .rn-vibe-composer-tools > button:hover,.rn-vibe-composer-tools > button[aria-expanded="true"] { color: #fff; border-color: #384553; background: #222a34; }
-.rn-vibe-provider-select { display: inline-flex; height: 28px; align-items: center; gap: 3px; padding: 0 6px; color: #cbd7e5; border: 1px solid #303b48; border-radius: 5px; background: #191f27; font-size: 10px; }
-.rn-vibe-provider-select > span { color: #9eabb9; }.rn-vibe-provider-select select { max-width: 105px; color: inherit; border: 0; outline: 0; background: transparent; font: inherit; cursor: pointer; }.rn-vibe-provider-select option { color: #e3e9f1; background: #171d24; }
+.rn-vibe-model-select { display: inline-flex; align-items: center; gap: 5px; color: #9eabb9; font-size: 10px; white-space: nowrap; }
+.rn-vibe-model-select select { height: 28px; max-width: 136px; padding: 0 5px; color: #d8e1ec; border: 1px solid #303b48; border-radius: 5px; background: #191f27; font: inherit; cursor: pointer; }
+.rn-vibe-model-select select:focus-visible { outline: 2px solid #75a8f8; outline-offset: 1px; }
+.rn-vibe-model-select option { color: #e3e9f1; background: #171d24; }
 .rn-vibe-provider-state { overflow: hidden; color: #cf9b85; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }.rn-vibe-provider-state.is-ready { color: #88c49c; }
 .rn-vibe-composer-submit { justify-content: space-between; min-height: 29px; }
 .rn-vibe-composer-submit small { min-width: 0; overflow: hidden; color: #7e8a98; font-size: 9px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }

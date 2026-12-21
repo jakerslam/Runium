@@ -427,7 +427,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           <footer>
             <div className="rn-vibe-composer-tools">
               <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Paperclip size={15}/></button>
-              <label className="rn-vibe-provider-select" title={status}><span>OpenAI</span><select aria-label="Model" value={model} onChange={event => setModel(event.target.value)}><option value="gpt-4.1-mini">GPT-4.1 mini</option><option value="gpt-4.1">GPT-4.1</option><option value="o4-mini">o4-mini</option></select><ChevronDown size={12}/></label>
+              <label className="rn-vibe-model-select"><span>Model</span><select aria-label="Model" value={model} onChange={event => setModel(event.target.value)}><option value="gpt-4.1-mini">GPT-4.1 mini</option><option value="gpt-4.1">GPT-4.1</option><option value="o4-mini">o4-mini</option></select></label>
               <span className={"rn-vibe-provider-state " + (configured ? "is-ready" : "")} title={configured ? "Provider credential is configured on the workspace server." : "OpenAI provider configuration is unavailable."}>{configured ? "Connected" : configured === false ? "Not configured" : "Checking"}</span>
             </div>
             <div className="rn-vibe-composer-submit">

@@ -173,6 +173,7 @@ const eslintConfig: Parameters<Linter["verify"]>[1] = {
     "no-unreachable": "error",
     "no-constant-condition": "warn",
     "no-duplicate-case": "error",
+    "eqeqeq": "warn",
     "no-fallthrough": "error",
     "no-unsafe-finally": "error",
     "no-constant-binary-expression": "error",
