@@ -42,6 +42,12 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   const after = await preview.locator("body").innerText();
   expect(after.replace(/\s+/g, " ")).toBe(before.replace(/\s+/g, " "));
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
+  await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Source ZIP", exact: true }).click(); metrics.count++;
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.zip$/);
   await checkpoint(page, "landing-replayed", metrics);
 
   // Keep measurable usability notes separate from functional assertions.
@@ -107,17 +113,27 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   const catalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(catalog).toBeVisible();
   await catalog.fill('export const books = ["Signals", "Systems", "Software"];'); metrics.count++;
+  await page.getByRole("button", { name: "New file or folder" }).click(); metrics.count++;
+  await page.getByRole("button", { name: "New File", exact: true }).click(); metrics.count++;
+  await newFile.fill("brand.svg");
+  await newFile.press("Enter"); metrics.count++;
+  const brand = page.getByRole("textbox", { name: "Code editor brand.svg" });
+  await expect(brand).toBeVisible();
+  await brand.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2"/></svg>'); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
   await app.fill(`import { createRoot } from "react-dom/client";
+import logo from "./brand.svg?url";
 import { books } from "./catalog";
 function App() {
-  return <main><h1>Course shelf</h1><ul>{books.map(book => <li key={book}>{book}</li>)}</ul></main>;
+  return <main><img src={logo} alt="Course shelf mark" width="32" /><h1>Course shelf</h1><ul>{books.map(book => <li key={book}>{book}</li>)}</ul></main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(preview.getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await checkpoint(page, "react-multifile-before-reopen", metrics);
 
   await page.getByRole("button", { name: "catalog.ts", exact: true }).click(); metrics.count++;
@@ -127,7 +143,9 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("img", { name: "Course shelf mark" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByText("Software", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await checkpoint(page, "react-multifile-reopened", metrics);
 
   test.info().annotations.push({ type: "usability", description: "Template package setup, Explorer file creation, import resolution, preview, save, and reopen were performed through visible Runium controls. The returning editor reopens the last-used module and the multifile preview remains functional." });
