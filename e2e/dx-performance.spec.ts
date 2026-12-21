@@ -1,5 +1,43 @@
 import { expect, test } from "@playwright/test";
 
+test("preview, file switching, and a large source file have measured interaction baselines", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
+  const editor = page.getByRole("textbox", { name: "Code editor index.html" });
+  const previewLatencies: number[] = [];
+
+  for (let sample = 1; sample <= 4; sample++) {
+    const started = performance.now();
+    await editor.fill(`<main><h1>Preview sample ${sample}</h1></main>`);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(preview.getByRole("heading", { name: `Preview sample ${sample}` })).toBeVisible();
+    previewLatencies.push(Math.round(performance.now() - started));
+  }
+
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  const switchStarted = performance.now();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
+  const scriptEditor = page.getByRole("textbox", { name: "Code editor script.js" });
+  await expect(scriptEditor).toBeVisible();
+  const fileSwitchMs = Math.round(performance.now() - switchStarted);
+
+  const heapBefore = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);
+  const largeSource = Array.from({ length: 2_000 }, (_, index) => `const sample${index} = ${index};`).join("\n");
+  const largeFileStarted = performance.now();
+  await scriptEditor.fill(largeSource);
+  const largeFileInputMs = Math.round(performance.now() - largeFileStarted);
+  await expect(scriptEditor).toContainText("const sample1999 = 1999;");
+  const heapAfter = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);
+  await page.screenshot({ path: "test-results/dx-perf-large-file.png", fullPage: true });
+
+  const metrics = { previewLatenciesMs: previewLatencies, fileSwitchMs, largeFileLines: 2_000, largeFileInputMs, heapBefore, heapAfter };
+  console.info("[DX benchmark] " + JSON.stringify(metrics));
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify(metrics) });
+  test.info().annotations.push({ type: "usability", description: "Measured four visible edit-run-preview cycles, one visible Explorer file switch, and a 2,000-line paste through CodeMirror. Heap readings use Chromium performance.memory when available and are informational only." });
+});
+
 test("workspace startup and reload readiness baseline", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const samples: number[] = [];

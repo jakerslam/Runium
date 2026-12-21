@@ -1,25 +1,35 @@
 # Developer experience benchmark
 
-Baseline: commit `2b1846e`, browser evaluation pending. Scores reflect the observed interface and are provisional until sustained dogfood sessions are replayed. Scale: 1 = blocking, 5 = usable with recurring friction, 10 = polished and dependable.
+Campaign evidence is collected in the current isolated branch from actual rendered Runium controls and editor fields. Scores are independent judgments against observed friction (1 = blocking, 5 = usable with recurring friction, 10 = polished and dependable). They are provisional where the checklist below identifies an unverified surface.
 
-| Category | Simple Dev | Advanced Dev | Evidence / next measurement |
+| Category | Simple Dev | Advanced Dev | Evidence behind current score |
 |---|---:|---:|---|
-| Editor | 5 | 5 | CodeMirror edits worked in landing, JavaScript, and React tasks; keybinding/latency audit remains. |
-| Workspace | 5 | 6 | Advanced file tree and tabs supported adding files and returning after reload; cycle 1 confirmed that closing all tabs now clears the editor instead of showing an unselected file. Full layout/scroll audit remains. |
-| Discoverability | 5 | 4 | Templates are in a selector inside Project Options; naming was missing and is fixed in campaign branch. |
-| Efficiency | 5 | 5 | Landing: 8 UI actions to create, template, edit, run and save; timed samples need a stable browser benchmark. |
-| Continuity | 5 | 5 | React project reloaded with source and preview restored; closing an active tab now transfers focus to the selected neighbor. Cursor/scroll restoration not assessed. |
-| Feedback | 5 | 5 | JavaScript runtime error was surfaced, then preview recovered after repair and reopen. |
-| Visual quality | 6 | 6 | Dark editor / light preview is coherent; compare narrow and desktop screenshots. |
-| Accessibility | 4 | 6 | Keyboard tab navigation now uses Left/Right, Home/End and roving focus; close returns focus predictably. Screen-reader announcements remain unverified. |
-| Reliability | 5 | 6 | Full local suite passes (276 unit, 52 browser, 1 credential-gated skip); tab close and key navigation have dedicated UI regressions. |
-| Overall experience | 5 | 6 | Modest improvement from clearer editor state and fewer focus recovery steps; file cursor/scroll persistence and deeper preview/performance audits remain. |
+| Editor | 6 | 6 | Multiline landing edits, React/TypeScript edits, CodeMirror bracket pairing, undo/redo, multi-cursor, folding, Find, and completion all replay. 2,000-line paste is measurable but slow as automation input; full editor latency and large-file scrolling are not isolated. |
+| Workspace | 6 | 7 | File switching, tab close/focus, arrow navigation, resize, view changes, layout presets, and workspace restore are covered. Narrow pane destinations remain partially off-screen. |
+| Discoverability | 6 | 6 | Named template control and keyboard handoff work. Advanced controls remain dense and the narrow pane strip gives a weak cue that more views are off-screen. |
+| Efficiency | 6 | 6 | Four edit/run/preview cycles measured; template selection, Quick Open, save/run shortcuts, and file navigation have UI replays. No competitor timing benchmark was captured. |
+| Continuity | 7 | 7 | Source, active project, preview, project snapshots, compare/restore, and ZIP export/reimport have UI coverage. Cursor/scroll restoration across all project-switch cases is not fully measured. |
+| Feedback | 7 | 7 | Save status, runtime error/recovery, diagnostics, completion and preview feedback are visible in replays. Query state inside the isolated iframe is not claimed to persist. |
+| Visual quality | 7 | 7 | Desktop and 390px screenshots were inspected. The app preview is responsive and readable; Advanced Dev mobile navigation is crowded. |
+| Accessibility | 6 | 6 | Keyboard-only project, template, file, edit, save and run workflow; focus restoration; semantic labels; and completion were tested. No screen reader session or full WCAG audit was performed. |
+| Reliability | 7 | 7 | Full browser suite passed 55 tests with 1 credential-gated skip; unit suite passed 276 tests serially; production build succeeded. The 7.36 MB JS chunk remains a startup concern. |
+| Overall experience | 6 | 7 | Core development workflows are coherent and recoverable, with several proven keyboard and tab improvements. Narrow navigation, bundle weight, iframe state limitations, and broad competitor comparison still constrain the score. |
 
-## Campaign completion status
+## Current campaign status
 
-The campaign completed four source refinement cycles across the responsive landing project, JavaScript error recovery, React/TypeScript returning-developer workflow, and editor tab/focus behavior. The reusable UI harness now also includes a keyboard-only workflow that creates no pointer interactions after page load. It uses Project Options, switches to Advanced Dev, opens `script.js` with Ctrl/Cmd+P Quick Open, edits, saves with Ctrl/Cmd+S, and runs with Ctrl/Cmd+Enter. The focused replay passed in 3.5s.
+Three end-to-end refinement cycles are covered by the reusable Playwright harness: Simple Dev landing-site creation and mobile save feedback; JavaScript runtime error recovery and editor continuity; React + TypeScript multifile work and returning-developer file/tab behavior. Additional fixes cover final-tab empty state, tab focus transfer, arrow-key tab navigation, and template-picker focus return. The landing template is asserted multiline in the editor, then replaced with a custom responsive Field Notes site and inline SVG mark; the site preview is checked at desktop and 390px widths, its signup interaction is exercised, and save/reload/export are replayed.
 
-The final verification on the audit branch passed **276 unit tests**, **53 browser tests** with **1 credential-gated skip**, and the production build in **39.65s**. Latest startup samples were 3961ms, 771ms, and 1064ms. Existing large production chunks remain visible in the build report. The rendered browser confirmed that native select typeahead (pressing the template's initial letter) loads the matching starter, but focus fell to the document after the popover closed. Template loading now returns focus to the Project Options trigger; the keyboard-only replay checks that handoff before continuing with Quick Open, save, and run.
+Latest verification: `pnpm exec playwright test e2e --reporter=line` passed 56 tests with 1 credential-gated GitHub test skipped. `pnpm exec vitest run --maxWorkers=1` passed 276 tests across 63 files; the default parallel run exceeded 5-second limits in compiler/Git tests under load. `pnpm build` passed in 23.74s. Preview edit-to-visible samples were 254, 522, 148, and 143 ms; visible file switch was 270 ms. A 2,000-line `fill` took 11,915 ms including app update work, and Chromium reported the same 91.7 MB heap before and after. Startup-to-editor samples were 997, 513, and 1,179 ms. These are single-machine samples, not cross-device claims.
+
+A keyboard-only CodeMirror replay covers bracket pairing, undo/redo, multiple cursors, and folding. A separate TypeScript template replay opens completion with Ctrl+Space and measures the response; this is the supported shortcut (Cmd+Space is intercepted by the host OS on this machine). A keyboard-only workflow also covers template selection, Quick Open, editing, save and run. Automated tests do not substitute for screen-reader evaluation.
+
+The production build still emits a 7.36 MB JavaScript chunk (2.12 MB gzip) and a 3.19 MB Sass chunk (685 KB gzip), with a warning over 500 KB. The campaign has measured this risk but has not performed a safe, evidence-backed bundle split. Project B has reactive search/filter state, custom SVG, local modules, and `date-fns`; its app query state is not claimed to persist across reload because the preview iframe is opaque-origin isolated. Project C verifies project history, diff, recovery snapshot, restore, and ZIP export/reimport. A real GitHub integration test remains credential-gated and skipped.
+
+Current source changes are on draft PR #4 and are not merged to production yet. The deployment gate is therefore still open; merge and live production verification remain required after final review.
+
+## Screenshot evidence
+
+Screenshots are committed under `docs/quality/evidence/`. They show the formatted starter, finished landing page at desktop and mobile sizes, Advanced Dev desktop and mobile layouts, and TypeScript completion. They are representative checkpoints rather than a pixel-diff tournament; no baseline-vs-after screenshot pair exists for every refinement.
 
 ## Friction register
 
