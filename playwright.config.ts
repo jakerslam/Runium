@@ -1,12 +1,17 @@
 import { defineConfig } from "@playwright/test";
 
+const previewBuild = process.env.RUNIUM_PREVIEW === "1";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:5189";
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
-  use: { baseURL: "http://127.0.0.1:5189", browserName: "chromium" },
+  use: { baseURL, browserName: "chromium" },
   webServer: {
-    command: "npm run dev -- --port 5189 --strictPort",
-    url: "http://127.0.0.1:5189",
+    command: previewBuild
+      ? "pnpm preview --host 0.0.0.0 --port 5189 --strictPort"
+      : "npm run dev -- --port 5189 --strictPort",
+    url: baseURL,
     reuseExistingServer: false,
     timeout: 60_000,
   },

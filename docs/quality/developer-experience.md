@@ -95,3 +95,5 @@ Extended the Project History acceptance workflow to use the visible Project Opti
 ## Final regression and build gate
 
 After the three refinements, `pnpm test` passed **276 tests across 63 files**. `pnpm exec playwright test e2e --reporter=line` passed **52 tests**, skipped **1** credential-gated GitHub integration test, and failed none; the dedicated dogfood suite passed **8/8**. `pnpm build` passed in **24.34s**, including TypeScript checking. The production bundle still reports large chunks (up to 7.36 MB JS and 15.84 MB WASM before gzip); bundle optimization was not part of the tab UX fixes and remains a measured follow-up candidate.
+
+The reusable Playwright config now supports `RUNIUM_PREVIEW=1` to serve and exercise `dist/` through the same UI tests. Both tab regressions passed against the built production preview (**2/2 in 4.3s**), confirming the fixes are present in the shipped bundle.
