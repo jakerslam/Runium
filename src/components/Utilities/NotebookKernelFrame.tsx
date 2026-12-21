@@ -5,7 +5,7 @@ import { NOTEBOOK_MAX_PROJECT_FILES, NOTEBOOK_PROJECT_FILE_TOTAL_LIMIT, type Not
 import { buildNotebookSandboxSrcDoc, isNotebookKernelMessage, NOTEBOOK_EXECUTION_TIMEOUT_MS, type NotebookKernelStatus } from "./notebookKernelSandbox";
 
 export type NotebookKernelHandle = {
-  run: (requestId: string, code: string, language: NotebookLanguage) => Promise<NotebookOutput[]>;
+  run: (requestId: string, code: string, language: NotebookLanguage, stdin?: string[]) => Promise<NotebookOutput[]>;
   installPackage: (packageName: string) => void;
   restart: (reason?: string) => void;
 };
@@ -132,7 +132,7 @@ export const NotebookKernelFrame = forwardRef<NotebookKernelHandle, Props>(funct
   };
 
   useImperativeHandle(ref, () => ({
-    run: (requestId, code, language) => new Promise((resolve, reject) => {
+    run: (requestId, code, language, stdin) => new Promise((resolve, reject) => {
       const frame = iframeRef.current?.contentWindow;
       if (!frame || !frameReadyRef.current || !filesReadyRef.current) {
         reject(new Error("The browser kernel is not ready yet."));
@@ -144,7 +144,13 @@ export const NotebookKernelFrame = forwardRef<NotebookKernelHandle, Props>(funct
         reject(new Error("Execution timed out. The isolated kernel restarted."));
       }, timeoutMs);
       pendingRef.current.set(requestId, { resolve, reject, timeout });
-      frame.postMessage({ type: "run", sessionId, requestId, language, code }, "*");
+      if (stdin && (stdin.length > 1000 || stdin.some(line => line.length > 10000) || stdin.reduce((total, line) => total + line.length, 0) > 100000)) {
+        window.clearTimeout(timeout);
+        pendingRef.current.delete(requestId);
+        reject(new Error("Program input is limited to 1,000 lines and 100,000 characters."));
+        return;
+      }
+      frame.postMessage({ type: "run", sessionId, requestId, language, code, ...(stdin ? { stdin } : {}) }, "*");
     }),
     installPackage: packageName => {
       if (!frameReadyRef.current || !filesReadyRef.current) {

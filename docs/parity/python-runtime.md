@@ -16,11 +16,17 @@ Status snapshot: 2026-12-21. Ratings describe verified Runium workflows, not ups
 
 Runium's NotebookKernelFrame hosts a worker in an iframe with sandbox set to allow-scripts and an opaque origin. Pyodide 314.0.8 is loaded only after a Python run. The worker calls loadPackagesFromImports, captures stdout, stderr, Matplotlib figures, and Python exceptions, and has bounded output plus a timeout that resets the frame and worker.
 
-The Code Studio Python panel runs a project entry file and can run unittest files. A Python starter now opens that panel, .py files use CodeMirror's Python grammar, and the scientific package picker maps distribution names to Python import names. The project wrapper stages selected files in the kernel's in-memory filesystem and offers changed output files for explicit application to the project. For nested entry files, it also puts the entry file's directory on Python's import path so sibling modules can be imported.
+The Code Studio Python panel runs a project entry file and can run unittest files. A Python starter now opens that panel, .py files use CodeMirror's Python grammar, and the scientific package picker maps distribution names to Python import names. The project wrapper stages selected files in the kernel's in-memory filesystem and offers changed output files for explicit application to the project. For nested entry files, it also puts the entry file's directory on Python's import path so sibling modules can be imported. Project runs accept prefilled input lines, one per input() call, and captured Matplotlib PNG figures render in the panel.
 
 ## Verified scope and limits
 
-The Python adapter has unit tests that execute its generated wrapper with host CPython. A browser acceptance test covers project creation, lazy runtime startup, and a basic script run in Pyodide. These checks do not establish complete CPython compatibility.
+## Original curriculum corpus
+
+`src/runtime/pythonCurriculumBenchmarks.ts` contains 150 original, deterministic cases across 15 core skill families. Every case records a prompt, expected value, two distinct accepted implementations, and one known incorrect implementation. The host test checks the corpus shape and solutions; browser acceptance executes all 450 implementations in the isolated Pyodide worker.
+
+The corpus is a reproducible baseline for those specific tasks. It does not promote every curriculum subject in the matrix to supported, and it does not test all valid learner approaches.
+
+The Python adapter has host-CPython unit tests and a browser acceptance flow for project creation, nested imports, NumPy, prefilled input(), Matplotlib figure rendering, and 150 deterministic curriculum contracts. The corpus checks two correct solutions and one known incorrect solution per case in Pyodide. These checks do not establish complete CPython compatibility.
 
 The integration still has these limits:
 

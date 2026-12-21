@@ -4,13 +4,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
-import { applyPythonArtifacts, buildPythonProjectCode, PythonResultCollector } from "./codeStudioPython";
+import { applyPythonArtifacts, buildPythonProjectCode, collectPythonFigures, PythonResultCollector } from "./codeStudioPython";
 
 const project: SandboxProject = { id: "p", name: "Science", packages: [], files: [
   { id: "main", name: "main.py", lang: "js", content: "from helper import square\nprint(square(4))\nopen('out.txt','w').write(str(square(4)))" },
   { id: "helper", name: "helper.py", lang: "js", content: "def square(n): return n*n" },
 ] };
 describe("Python project adapter", () => {
+  it("collects only bounded base64 PNG outputs from notebook results", () => {
+    expect(collectPythonFigures([
+      { output_type: "display_data", metadata: {}, data: { "image/png": "iVBORw==" } },
+      { output_type: "execute_result", execution_count: null, metadata: {}, data: { "image/png": "bad image" } },
+      { output_type: "stream", name: "stdout", text: "ignored" },
+    ])).toEqual(["iVBORw=="]);
+  });
   it("maps scientific distribution names to importable Python modules", () => {
     const code = buildPythonProjectCode(project, "main.py", ["scikit-learn", "pillow"]);
     expect(code.split("\n").slice(0, 2)).toEqual(["import sklearn", "import PIL"]);

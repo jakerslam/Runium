@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { buildPythonCurriculumBenchmarkProgram } from "../src/runtime/pythonCurriculumBenchmarks";
 
 test("creates a Python project and executes a scientific workload in the isolated browser runtime", async ({ page }) => {
   test.setTimeout(180_000);
@@ -40,4 +41,25 @@ test("creates a Python project and executes a scientific workload in the isolate
   if (runtimeError) throw new Error("Python runtime reported: " + runtimeError);
   const output = await panel.locator("pre").textContent();
   expect(output).toContain("numpy-sum: 6");
+
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "editor" })));
+  await editor.fill("name = input('Name: ')\nprint('input-value:', name)");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "python" })));
+  await panel.getByLabel("Program input (one line per input() call)").fill("Ada\n");
+  await run.click();
+  await expect(panel.locator("pre")).toContainText("input-value: Ada", { timeout: 30_000 });
+
+  await panel.getByRole("checkbox", { name: "matplotlib", exact: true }).check();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "editor" })));
+  await editor.fill("import matplotlib.pyplot as plt\nplt.plot([1, 2, 3], [2, 4, 3])\nplt.title('curriculum chart')\nplt.show()");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "python" })));
+  await run.click();
+  await expect(panel.getByRole("img", { name: "Python figure 1" })).toBeVisible({ timeout: 90_000 });
+
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "editor" })));
+  await editor.fill(buildPythonCurriculumBenchmarkProgram());
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "python" })));
+  await panel.getByLabel("Program input (one line per input() call)").fill("");
+  await run.click();
+  await expect(panel.locator("pre")).toContainText("python-curriculum-benchmarks: 150 cases, 450 solutions checked", { timeout: 90_000 });
 });
