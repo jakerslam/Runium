@@ -403,7 +403,7 @@ test("Vibe Code explains an unavailable provider and keeps send disabled", async
   await expect(page.locator(".rn-vibe-provider-state")).toHaveText("Not configured");
   await page.getByLabel("Message Runium").fill("Explain this project.");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await expect(page.locator(".rn-vibe-provider-select")).toHaveAttribute("title", "OpenAI not configured");
+  await expect(page.locator(".rn-vibe-provider-state")).toHaveAttribute("title", "OpenAI provider configuration is unavailable.");
 });
 
 test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20 maximize/restore cycles", async ({ page }) => {

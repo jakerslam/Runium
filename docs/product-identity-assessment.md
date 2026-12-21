@@ -1,12 +1,12 @@
 # Runium product identity assessment
 
-**Reviewed:** 2026-12-21 against source checkpoint `2bf3cc2`, the rendered screenshots under `docs/design/evidence`, and the current `e2e/product-identity.spec.ts` workflow.
+**Reviewed:** 2026-12-21 against the integrated final-closure worktree, rendered screenshots under `docs/design/evidence`, and the current `e2e/product-identity.spec.ts` workflow. Release commit and production SHA are recorded in the production verification report.
 
 ## Assessment
 
 Runium's three modes have meaningful layout and interaction differences, not just different names and accent colors. Simple Dev keeps the three frontend languages and preview in a compact playground; Advanced Dev exposes a project workbench and docked tools; Vibe Code centers conversation, context, preview, source, and change review. The same project and preview state pass between views in the regression scenario.
 
-The first identity pass still adds explanatory UI to the working surface. Simple Dev's persistent identity row contains an icon, a heading, a full instructional sentence, and a tag above the editors. It consumes vertical space to repeat actions already represented by the current view, editor labels, and Run/Preview controls. That is the clearest polish issue from this review. Advanced Dev's identity row contains direct file-open and command-palette actions, so it has a clearer workflow benefit. The Vibe row reinforces a meaningful review-before-apply boundary, but should not substitute for visible agent state or proposal progress.
+The final pass removes the redundant explanatory identity row from Simple Dev and Vibe Code. Advanced Dev keeps direct Open file and Command Palette actions in its workbench header. Vibe Code now shows a labeled native model dropdown beside context and send controls. Project Options opens to the left of its trigger and remains inside narrow viewports. These choices make workflow and control placement carry more of the product identity than persistent explanatory copy.
 
 This assessment is based on the Runium implementation and browser evidence. The CodePen comparison uses current public docs, not task-time interaction in an authenticated CodePen account; CodePen account/PRO workflows are therefore not scored as hands-on tested. See the [authoritative parity matrix](parity/codepen-2.md).
 
@@ -16,23 +16,23 @@ The campaign sets 9/10 as a target, not a preset result. Scores below reflect th
 
 | Dimension | Score | Confidence | Evidence and remaining gap |
 | --- | ---: | --- | --- |
-| Simple Dev workflow quality | 7.5/10 | Medium | Three source editors and live preview are present in the same workspace; processor and resource settings remain secondary. The identity row is redundant and the narrow-screen editor/preview space and touch resizing need work. |
-| Advanced Dev interaction quality | 7.5/10 | Medium | Activity rail and shared adjacent sidebar, editor groups, preview, Quick Open, Command Palette, Git, diagnostics, and terminal create a distinct workbench flow. Terminal/session quality and nested docking/keyboard stress evidence are not yet consolidated. |
-| Vibe Code workflow quality | 7/10 | Medium-low | Conversation, project context, preview, Source, and Changes are separate surfaces, with checkpointed proposal acceptance. Live provider streaming is gated on authorized server credentials, so the defining AI loop has deterministic fixture evidence but not current live-provider verification. |
-| View differentiation | 8/10 | Medium | The default task flow, panel arrangement, and contextual actions differ. The shared identity strip and global toolbar remain similar across all modes, and the Simple Dev strip uses space for explanation. |
+| Simple Dev workflow quality | 8/10 | High | HTML, CSS, and JavaScript editors remain adjacent to live preview; the persistent identity explanation is gone. Narrow viewport space and physical touch resizing remain constrained. |
+| Advanced Dev interaction quality | 7/10 | Medium-high | Activity rail, shared left panel, editor groups, preview, Quick Open, Command Palette, Git, diagnostics, and terminal are distinct. Keyboard sash resizing, touch-device resizing, and popout recovery remain open. The 390px Dockview layout now fills the viewport after its mobile grid width is recalculated. |
+| Vibe Code workflow quality | 7/10 | Medium | Chat, context, preview, Source, and Changes form a separate workflow; the native Model dropdown is discoverable and selectable. No live provider credential was available, so streaming and actual model responses were not verified. |
+| View differentiation | 8/10 | Medium-high | The three modes use different layouts and task conventions. Project selection and shared run/save/publish controls remain consistent across views. |
 | Cross-view continuity | 9/10 | High for the tested path | `e2e/product-identity.spec.ts` edits a project in Simple Dev, uses the live preview, visits Advanced Dev and Vibe Source, and verifies the same app and runtime state. Other project types and longer sessions still need coverage. |
 | CodePen browser-native functional parity | 7/10 | Medium-low | Core edit/build/preview/export workflows are present locally. CodePen's broader Blocks/compiler configuration, hosted collaboration, asset CDN, and owned deployment service are not equivalent. See the capability-specific matrix for limits. |
-| Production verification | 2/10 | High | Main release/CI passed, but Vercel rejected the current production deployment for the daily rate limit. The production alias still serves an older bundle, so this checkpoint has no rendered production verification. |
+| Production verification | 2/10 | High | Local production-preview browser coverage is not live Vercel verification. The deployed alias served an older bundle during this review; see the production report for the final post-merge check. |
 
 ## View-by-view findings
 
 ### Simple Dev — frontend playground
 
-**What makes it distinct.** `CodeStudioPlayground` keeps HTML, CSS, and JavaScript editors and the preview together. The mode-specific text says which source types and result to expect; the preview and edit loop is available without opening the Advanced Dev panel catalog. Processor configuration and external resources are accessible through playground/project settings. The controls remain directly connected to the shared project model.
+**What makes it distinct.** `CodeStudioPlayground` keeps HTML, CSS, and JavaScript editors with the preview. The user can reach the source/preview loop without opening the Advanced Dev panel catalog. The redundant explanatory identity row is removed; processor configuration and external resources remain in playground/project settings. Controls still act on the shared project model.
 
 **Observed regression coverage.** The initial product identity test checks all three editors/preview, edits the same project, uses the preview's counter, switches to Advanced Dev and Vibe Code, and confirms the source plus rendered state. At 390px it checks there is no document overflow and captures the view. These checks support a real workflow distinction.
 
-**Polish decision.** Remove the persistent explanatory sentence and small “Edit ↔ preview” tag from the normal editing surface, or collapse them into a one-line mode label. Keep the accessible mode name and the editor/preview controls. Put longer guidance in a first-run hint or help action that can be dismissed. This preserves orientation while returning height to the source and preview, especially on small viewports. Recheck processor and dependency discovery after reducing the row; users should not need instructional copy to find controls.
+**Polish result.** The persistent explanatory sentence and “Edit ↔ preview” tag are removed. The mode toggle retains its accessible name. The 390px product identity replay confirms the page does not overflow and keeps the preview visible. Processor and dependency controls remain in Settings and Project Options.
 
 ### Advanced Dev — professional workbench
 
@@ -40,7 +40,7 @@ The campaign sets 9/10 as a target, not a preset result. Scores below reflect th
 
 **Observed regression coverage.** `e2e/shared-sidebar-navigation.spec.ts` checks the nine sidebar destinations, active state, keyboard navigation, resize and persistence. `e2e/product-identity.spec.ts` verifies Quick Open/Command Palette Escape dismissal and focus return, the project selection, source, and preview continuity. `e2e/mobile-workbench.spec.ts` and screenshots cover the mobile pane selector.
 
-**Quality boundary.** This is a Runium workbench that borrows conventional IDE interactions, not VS Code compatibility. Before a 9/10 rating, complete the terminal review and window-management campaign: tab transfer/reordering, nested edge previews, crowded tabs, multiple editor groups, keyboard-accessible docking and touch resizing. Verify stable layout and focus after project/view switches. Avoid adding marketplace-like or language-server claims that the implementation does not support.
+**Quality boundary.** This is a Runium workbench that borrows conventional IDE interactions, not VS Code compatibility. Tab transfer/reordering, nested edge previews, multiple groups, keyboard menu splitting, maximize/restore, and layout persistence have browser evidence. Keyboard sash resizing, physical touch resizing, and float/popout recovery remain open. The mobile pane selector now resizes the Dockview grid to the available width.
 
 ### Vibe Code — conversational development
 
@@ -48,11 +48,11 @@ The campaign sets 9/10 as a target, not a preset result. Scores below reflect th
 
 **Observed regression coverage.** The product identity E2E verifies the workspace identity, message composer, shared project and preview, mobile layout, and source continuity. Other dogfood tests exercise deterministic streaming, proposal review, stale-change rejection, and recovery.
 
-**Quality boundary.** Provider settings and API secret handling exist, but no live provider was exercised without an authorized server credential. Agent activity states, stream interruption, retry, and proposal recovery need to be observed against an actual provider before claiming a complete AI pairing workflow. Keep manual IDE tools one switch away in Advanced Dev instead of duplicating them in this default surface.
+**Quality boundary.** Provider settings and server-only API secret handling exist, but no live provider was exercised because no authorized server credential was configured. Deterministic fixtures cover streaming UI, cancellation/error states, proposal review, stale-change rejection, and recovery. Manual IDE tools remain one switch away in Advanced Dev.
 
 ## Shared project foundation
 
-The tested project handoff is coherent: selecting another development view does not create another project; the source edit and embedded preview remain visible; the preview's incremented counter remains `1` after switching to Advanced Dev and Vibe Code. The tested path provides evidence for shared source, project identity, and running application state. The underlying shared workspace model includes files, project packages, assets, settings, and snapshots, but this one E2E does not by itself verify every project field or project isolation under long sessions. Add cross-view assertions for project-switch isolation, unsaved changes, changed dependencies/assets/settings, and history restoration before making a blanket “all state” claim.
+The rendered cross-view replay keeps the same project, source edit, and incremented preview state when switching among Simple Dev, Advanced Dev, and Vibe Code. Project history, dependencies, asset handling, and recovery have separate coverage. This does not verify every project field under long sessions or rule out all cross-project state leaks.
 
 The category icon and accent treatments in `docs/design/icon-registry.md` are supporting cues. The stronger identity comes from the different default surfaces, action placement, and review conventions described above.
 
@@ -64,12 +64,10 @@ The Runium evidence is rendered browser coverage and screenshot artifacts at `do
 
 ## Closure queue
 
-1. Reduce Simple Dev identity copy to a compact label or dismissible guidance and measure the recovered editor/preview space at 390px and desktop.
-2. Complete touch and keyboard resizing checks for Simple Dev; provide a discoverable accessible alternative where dragging is not usable.
-3. Finish the Advanced Dev terminal and nested Dockview interaction reviews, including realistic use, stress, persistence, and intermediate drop-target screenshots.
-4. Execute a live Vibe Code provider workflow only when an authorized server credential is configured; capture stream, context, cancel/retry, usage, stale proposal, acceptance, and recovery evidence without exposing secrets.
-5. Extend cross-view regression to multiple projects and shared unsaved settings, dependencies, and asset changes; verify no state leaks between projects.
-6. Re-run the critical product flows in production after Vercel serves the current release. The current Vercel free daily deployment limit blocks that production gate.
+1. Verify keyboard-accessible and physical-touch resize alternatives on real devices; browser pointer resizing is covered, but screen-reader sash control is not.
+2. Re-run the Vibe provider stream, context, cancellation, retry, usage, stale-proposal, acceptance, and recovery workflow when an authorized server key is configured.
+3. Extend cross-view project-isolation assertions to unsaved settings, dependencies, asset edits, and longer sessions.
+4. Re-run critical product flows on the live production alias after the release deploy; the provider and alias state are recorded in the production report.
 
 ## Reference material
 

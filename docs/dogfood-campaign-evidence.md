@@ -51,3 +51,19 @@ The Playwright test emits checkpoints in ignored `test-results/` for the created
 - The parallel `docs/ux-playtest-campaign.md` evidence remains preserved and unchanged. This file records the later developer-workflow dogfood cycle; use both records when synthesizing campaign-wide findings rather than replacing either evidence set.
 - The production build reports existing large-chunk and mixed static/dynamic import warnings. This campaign does not alter compiler chunking or claim those warnings are resolved.
 - Remaining dogfood work should prioritize an authorized disposable Git repository, then a dedicated keyboard/screen-reader pass and mobile viewport captures.
+
+## Final release-candidate dogfood — 2026-12-21
+
+The latest campaign replay used visible Runium workflows for a single-page responsive frontend, an existing multi-file React/TypeScript project, a deterministic Vibe Code MarketDemand proposal, and the Runium source project. The full development E2E suite passed **92 tests** with **1 credential-gated GitHub integration test skipped**. Vitest passed **312/312** tests and TypeScript checking passed.
+
+| Workflow | User work exercised | Evidence and limitation |
+| --- | --- | --- |
+| Simple Dev | Created and edited a landing project, ran its live preview, saved it, and exported the project archive. | `e2e/dogfood-campaign.spec.ts`; the production preview is still its own gate. |
+| Advanced Dev maintenance | Reopened a React/TypeScript project, added a dependency and source files, reorganized modules, fixed a diagnostic, compared/recovered history, and backed up/reimported the workspace. | `e2e/returning-developer-maintenance.spec.ts`; uses the browser-local project model. |
+| Vibe Code | Built and reviewed a useful MarketDemand utility through deterministic streaming, accepted a project proposal, and checked context, review and narrow-screen geometry. | `e2e/dogfood-campaign.spec.ts`; the live provider is not configured. |
+| Runium in Runium | Imported Runium source, edited a file in the visible IDE and saved the local project. | `e2e/runium-in-runium.spec.ts`; the entire monorepo preview remains blocked by the 2 MiB source limit and unresolved browser dependencies. |
+| Shared workspace interactions | Replayed all nine activity destinations, twenty nested splits, docking and reordering, the 520px Terminal width/restore path, mobile pane selection, and cross-view state. | `e2e/shared-sidebar-navigation.spec.ts`, `e2e/window-management.spec.ts`, `e2e/terminal-quality.spec.ts`, and `e2e/product-identity.spec.ts`. |
+
+The final development measurements are single-run diagnostic samples rather than competitor timing claims: 50 view switches were 39ms p50 / 66ms p95; 20 docking actions were 215ms p50 / 224ms p95; 20 nested splits were 98ms p50 / 113ms p95. A 2,000-line clipboard paste became visible in 32ms, with 21.5ms in the paste handler and 26.4ms to next paint. Startup and local production-preview transfer measurements are recorded in `docs/quality/developer-experience.md`.
+
+The Project Options popup opens left of its trigger, and Vibe Code's Model control is a standard native dropdown. A local import/preflight confirmed root and nested pages plus a binary image in Runium's own preview. Live GitHub Pages publication remains pending fresh GitHub authorization; no remote deployment commit was created during the stopped attempt. See `docs/quality/production-verification.md`.

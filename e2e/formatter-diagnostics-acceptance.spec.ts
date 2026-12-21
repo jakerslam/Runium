@@ -14,6 +14,7 @@ async function openProjectMenu(page: import("@playwright/test").Page) {
 async function closeProjectMenu(page: import("@playwright/test").Page) {
   const options = page.getByRole("region", { name: "Project options" });
   if (await options.isVisible()) await page.getByRole("button", { name: "Project Options" }).click();
+  await expect(options).toBeHidden();
 }
 
 async function setEditorSource(page: import("@playwright/test").Page, fileName: string, source: string) {
@@ -30,6 +31,7 @@ async function setEditorSource(page: import("@playwright/test").Page, fileName: 
 async function createFile(page: import("@playwright/test").Page, path: string) {
   await openProjectMenu(page);
   await page.getByRole("button", { name: "Open Explorer" }).click();
+  await closeProjectMenu(page);
   await page.getByRole("button", { name: "New file or folder" }).click();
   await page.getByRole("menuitem", { name: "New File" }).click();
   const input = page.locator(".cp-explorer-create-input");
@@ -50,12 +52,11 @@ async function runCommand(page: import("@playwright/test").Page, command: string
 }
 
 test("rendered formatter document, selection, config, and error paths", async ({ page }) => {
-  test.fail(true, "Diagnostic only: the rendered request can remain in Formatting… because no editor result reaches the UI");
   await enterAdvancedDev(page);
   const editor = await setEditorSource(page, "script.js", "const greeting='hello'\n");
 
   await editor.press("ControlOrMeta+Shift+f");
-  await expect(editor).toContainText('const greeting = "hello"');
+  await expect(editor).toContainText("const greeting = 'hello';");
 
   await editor.fill("const untouched='left'\nconst picked='right'\n");
   await editor.click();
@@ -116,8 +117,14 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   await runCommand(page, "Save Snapshot");
   await expect(page.getByRole("status").filter({ hasText: /snapshot/i })).toBeVisible({ timeout: 5_000 }).catch(() => undefined);
 
+  await closeProjectMenu(page);
   await runCommand(page, "Format Project");
-  const review = page.getByRole("region", { name: "Change Review" });
+  await closeProjectMenu(page);
+  const reviewTab = page.getByRole("tab", { name: "Change Review", exact: true });
+  await expect(reviewTab).toBeVisible({ timeout: 15_000 });
+  const reviewSelected = await reviewTab.getAttribute("aria-selected");
+  if (reviewSelected !== "true") await reviewTab.click({ timeout: 5_000 });
+  const review = page.locator(".cp-change-review-panel");
   await expect(review.getByText("Review formatting preview")).toBeVisible();
   await expect(review.locator(".cp-diff-editor")).toBeVisible();
   await review.getByRole("button", { name: /Apply (all )?formatting/ }).click();
@@ -134,6 +141,7 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   const confirm = page.getByRole("dialog", { name: "Confirm action" });
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: "Restore revision" }).click();
+  await closeProjectMenu(page);
   await page.getByRole("tab", { name: "Editor", exact: true }).first().click();
   await expect(editor).toContainText("const review='undo me'");
 });

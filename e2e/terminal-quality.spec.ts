@@ -8,6 +8,7 @@ async function openTerminal(page: Page) {
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Terminal", exact: true }).click();
   await expect(page.locator(".cs-terminal")).toBeVisible();
   await expect(page.locator(".xterm-helper-textarea").first()).toBeAttached();
+  await expect.poll(() => page.locator(".ly-workbench-sidebar-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(520);
 }
 
 async function runCommand(page: Page, command: string) {
@@ -59,6 +60,7 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
 
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
   await rail.getByRole("button", { name: "Files", exact: true }).click();
+  await expect.poll(() => page.locator(".ly-workbench-sidebar-group").evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(300);
   const greetingFile = page.getByRole("button", { name: "greeting.js", exact: true });
   await expect(greetingFile).toBeVisible();
   await greetingFile.click();

@@ -111,6 +111,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const handledOpenRequest = useRef("");
   const catalogTargetGroup = useRef<string | null>(null);
   const applyingLayout = useRef(false);
+  const nonTerminalSidebarWidth = useRef<number | null>(null);
   const presetIdRef = useRef(defaultPresetId);
   const customLayoutsKey = `${layoutStorageKey}:saved-layouts`;
   const activityViewKey = `${layoutStorageKey}:activity-view`;
@@ -362,7 +363,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       }
       if (window.matchMedia("(max-width: 760px)").matches) setMobilePanelId(event.panel?.id ?? null);
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
-      if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
+      if (!applyingLayout.current && nonTerminalSidebarWidth.current === null) saveCurrentLayout(dockviewApi);
     });
     return () => {
       layoutSubscription.dispose();
@@ -388,6 +389,29 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (selected.id !== mobilePanelId) setMobilePanelId(selected.id);
     if (selected !== active) selected.api.setActive();
   }, [dockviewApi, isMobile, mobilePanelId, presetId]);
+
+  useEffect(() => {
+    if (!dockviewApi || isMobile) return;
+    const edgeGroup = dockviewApi.getEdgeGroup("left");
+    if (!edgeGroup) return;
+    const currentSidebarWidth = () => workbenchRootRef.current?.querySelector<HTMLElement>(".ly-workbench-sidebar-group")?.getBoundingClientRect().width ?? 230;
+    if (activeType === "terminal") {
+      if (nonTerminalSidebarWidth.current === null) nonTerminalSidebarWidth.current = Math.max(230, currentSidebarWidth());
+      const targetWidth = Math.max(520, nonTerminalSidebarWidth.current);
+      if (currentSidebarWidth() < targetWidth) {
+        const wasApplyingLayout = applyingLayout.current;
+        applyingLayout.current = true;
+        try { edgeGroup.setSize({ width: targetWidth }); }
+        finally { applyingLayout.current = wasApplyingLayout; }
+      }
+    } else if (nonTerminalSidebarWidth.current !== null) {
+      const wasApplyingLayout = applyingLayout.current;
+      applyingLayout.current = true;
+      try { edgeGroup.setSize({ width: nonTerminalSidebarWidth.current }); }
+      finally { applyingLayout.current = wasApplyingLayout; }
+      nonTerminalSidebarWidth.current = null;
+    }
+  }, [activeType, dockviewApi, isMobile]);
 
   const selectMobilePanel = (panelId: string) => {
     setMobilePanelId(panelId);

@@ -117,6 +117,8 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   });
   await acceptRuniumDialog(page);
   await expect(page.getByText("Imported 2 projects as copies.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await expect(page.getByRole("region", { name: "Project options" })).toBeHidden();
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   await projectPicker.click();
   const options = page.getByRole("option");

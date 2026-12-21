@@ -85,6 +85,7 @@
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) { position: absolute; inset: 49px 0 0; }
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .dockview-theme-abyss,
   .ly-workbench-canvas > div:not(.ly-workbench-mobile-panes) > .lycium-dockview-theme { position: absolute; inset: 0; }
+  .ly-workbench-canvas .dv-grid-view { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
   .ly-workbench-canvas .dv-split-view-container,
   .ly-workbench-canvas .dv-branch-node,
   .ly-workbench-canvas .dv-view-container,
