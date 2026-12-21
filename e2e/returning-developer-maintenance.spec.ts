@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 import { readFile } from "node:fs/promises";
 
 test("returning developer adds a feature, restructures source, changes dependencies, debugs, recovers history, and reimports the app", async ({ page }) => {
@@ -9,12 +10,11 @@ test("returning developer adds a feature, restructures source, changes dependenc
   // Establish an app through the visible project and template controls, then return as its maintainer.
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "New Project", exact: true }).click();
-  page.once("dialog", dialog => dialog.accept("Course Shelf maintenance"));
-  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await acceptRuniumDialog(page, "Course Shelf maintenance");
   await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Course Shelf maintenance");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByLabel("Load project template").selectOption({ label: "React + TypeScript" });
+  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript");
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -109,16 +109,19 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   expect(backupPath).toBeTruthy();
   const backup = await readFile(backupPath!, "utf8");
   expect(JSON.parse(backup).format).toBe("runium-workspace");
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Restore workspace", exact: true }).click();
   await page.locator('input[type="file"][accept=".json,application/json"]').setInputFiles({
     name: "runium-workspace.json", mimeType: "application/json", buffer: Buffer.from(backup),
   });
+  await acceptRuniumDialog(page);
   await expect(page.getByText("Imported 2 projects as copies.", { exact: true })).toBeVisible();
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
-  const restoredProjectIndex = (await projectPicker.locator("option").allTextContents()).lastIndexOf("Course Shelf maintenance");
+  await projectPicker.click();
+  const options = page.getByRole("option");
+  await expect(options.first()).toBeVisible();
+  const restoredProjectIndex = (await options.allTextContents()).lastIndexOf("Course Shelf maintenance");
   expect(restoredProjectIndex).toBeGreaterThanOrEqual(0);
-  await projectPicker.selectOption({ index: restoredProjectIndex });
+  await options.nth(restoredProjectIndex).click();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("Course shelf");

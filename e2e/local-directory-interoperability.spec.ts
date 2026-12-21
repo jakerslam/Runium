@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("connected local folder detects, resolves, and reloads external changes", async ({ page }) => {
   await page.addInitScript(() => {
@@ -53,9 +54,8 @@ test("connected local folder detects, resolves, and reloads external changes", a
   await page.evaluate(() => (window as Window & { __runiumTestDisk: Map<string, string> }).__runiumTestDisk.set("index.html", "<h1>External version</h1>"));
   await page.getByRole("button", { name: "Save changes to folder" }).click();
   await expect(page.locator(".cp-explorer-toolbar[role='status']")).toContainText("changed both in Runium and in the connected folder");
-  const confirmation = page.waitForEvent("dialog").then(dialog => dialog.accept());
   await page.getByRole("button", { name: "Overwrite external changes" }).click();
-  await confirmation;
+  await acceptRuniumDialog(page);
   await expect.poll(() => page.evaluate(() => (window as Window & { __runiumTestDisk: Map<string, string> }).__runiumTestDisk.get("index.html"))).toBe("<h1>Second Runium version</h1>");
 
   await page.evaluate(() => (window as Window & { __runiumTestDisk: Map<string, string> }).__runiumTestDisk.set("index.html", "<h1>Reloaded from disk</h1>"));

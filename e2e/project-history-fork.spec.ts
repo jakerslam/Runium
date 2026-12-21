@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("forking a history revision creates a separately selectable project", async ({ page }) => {
   await page.goto("/");
@@ -6,7 +7,7 @@ test("forking a history revision creates a separately selectable project", async
   await page.getByRole("button", { name: "History", exact: true }).click();
 
   const history = page.locator("section[aria-label='Project History']");
-  await history.getByRole("combobox", { name: "Project history retention" }).selectOption("10");
+  await chooseRuniumOption(page, history.getByRole("combobox", { name: "Project history retention" }), "10 revisions");
   const saveSnapshot = history.getByRole("button", { name: "Save snapshot" });
   for (let index = 0; index < 11; index += 1) {
     await expect(saveSnapshot).toBeEnabled();
@@ -27,8 +28,12 @@ test("forking a history revision creates a separately selectable project", async
   await revision.getByRole("button", { name: "Fork revision" }).click();
 
   const projects = page.getByRole("combobox", { name: "Select project" });
-  await expect(projects.locator("option")).toHaveCount(2);
-  await expect(projects.locator("option:checked")).toContainText("(fork)");
+  await expect(projects).toContainText("(fork)");
+  await projects.click();
+  const projectOptions = page.getByRole("option");
+  await expect(projectOptions).toHaveCount(2);
+  await expect(projectOptions.filter({ hasText: "(fork)" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
   await expect(page.locator(".cm-content").first()).toContainText("Counter");
   await expect(page.frameLocator("iframe[title='Runium Preview']").getByRole("heading", { name: "Counter" })).toBeVisible();
 });
