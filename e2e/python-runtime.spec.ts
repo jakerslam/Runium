@@ -16,11 +16,13 @@ test("creates a Python project and executes a scientific workload in the isolate
 
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "editor" })));
   const editor = page.locator('.cm-content[aria-label="Code editor main.py"]');
   await expect(editor).toBeVisible();
   await expect(editor).toContainText("Hello from Runium Python");
-  console.log("PYTHON_E2E: filling editor");
   await editor.fill("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "python" })));
+  await expect(panel).toBeVisible();
   console.log("PYTHON_E2E: selecting NumPy");
   await panel.getByRole("checkbox", { name: "numpy", exact: true }).check();
   console.log("PYTHON_E2E: NumPy selected");
