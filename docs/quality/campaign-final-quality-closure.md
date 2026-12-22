@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **Repository:** Runium
-**Release state:** PR #26 is merged and its CI and GitHub Pages publication passed. The exact merge commit is not on the Vercel production alias: Vercel reported a 24-hour deployment rate limit. The ready PR preview was verified; production replay remains blocked until Vercel accepts a deployment.
+**Release state:** PR #26 and its documentation follow-up PR #27 are merged. The PR #26 application tree is live in production as `a885fe1`. Dogfood then found that Stop Preview auto-resumes after the auto-run debounce; the local fix and regression pass, but this last fix still needs merge and production verification.
 
 ## What changed
 
@@ -23,12 +23,14 @@
 - Typecheck: passed after the JavaScript diagnostics correction.
 - Browser acceptance after the correction: **101 passed, 1 skipped**. The skip is the real GitHub remote workflow requiring credentials.
 - Production build: passed after the correction, with existing module externalization, mixed static/dynamic import and large-chunk warnings.
+- Production replay: public bundle reports `a885fe1` (the only tree changes from PR #26 merge `aacb9f7` are documentation). Project ZIP export and Project Options/Explorer dismissal each passed once. The visible Tailwind build and rebuild smoke passed seven consecutive reruns after one initial stale-preview result; see R11.
+- Stop Preview regression: the auto-run effect previously undid a user stop after the debounce. The local fix passed a browser test that keeps it stopped across the debounce and source edits, then confirms explicit Run resumes it and active auto-run still follows later edits. Production verification remains pending for this fix (R12).
 See [campaign performance](campaign-performance.md) for two built-preview samples and stress metrics. They are diagnostic samples and do not measure physical devices, assistive technology, or long-session worker/WASM memory.
 
 ## External gates and recommendation
 
 The authenticated CodePen editor previously returned HTTP 403. Live Vibe Code generation remains gated on an authorized server-side credential. Physical touch and screen-reader checks need real devices/assistive technology. The connected browser session lacks `showDirectoryPicker`; a controlled Playwright ZIP import succeeded through Runium without changing browser permissions. A new independent reviewer has not reviewed the deployed build in this continuation.
 
-The browser-native release candidate is merged. Its release workflow and Pages deployment passed, and its Vercel PR preview is ready. The Vercel check for merge commit `aacb9f7e717807603b40a66332f55c29b989995d` failed with “Deployment rate limited — retry in 24 hours”; the public production bundle still identifies `fb03a66`. Close this milestone after Vercel deploys the merge commit and the critical export, compiler and popover workflows replay against that production build. See R10 in the [friction register](real-world-friction-register.md). Keep live AI, direct CodePen comparison, physical accessibility and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
+Vercel initially rate-limited merge `aacb9f7`, but the docs-only follow-up merge `a885fe1` deployed successfully and carries the same application tree. Production ZIP export and Project Options dismissal passed, and Tailwind preview rebuild passed seven consecutive reruns after one initial stale-preview result. R10 is resolved and R11 records the unreproduced replay. Dogfood then found R12: Stop Preview auto-resumed after 400 ms because the auto-run effect reset the stop state. Its local fix and browser regression pass; this release is not fully closed until that fix is merged and production verification passes. Keep live AI, direct CodePen comparison, physical accessibility and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
 
 The [finite checklist](final-closure-checklist.md) classifies each remaining item. The [friction register](real-world-friction-register.md) records reproduction, impact, root cause, fix, regression coverage and current status.

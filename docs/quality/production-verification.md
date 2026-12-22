@@ -4,11 +4,13 @@
 
 **Application:** [Runium](https://runium.vercel.app/)
 
-## Latest release attempt: PR #26
+## Latest release: PR #26 with PR #27 documentation follow-up
 
-[PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. The [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The Vercel check on the merge commit failed with “Deployment rate limited — retry in 24 hours.” The public production bundle still contains `fb03a66`, so the PR #26 changes have not received production replay.
+[PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. Its [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The initial Vercel check failed with “Deployment rate limited — retry in 24 hours.” A docs-only follow-up, [PR #27](https://github.com/jakerslam/Runium/pull/27), merged as `a885fe15718e067b01fcf56fe3f73050b9bd913b`; its [release workflow](https://github.com/jakerslam/Runium/actions/runs/51069063905), [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51069061057) and [Vercel deployment](https://vercel.com/jakerslam-3033/runium/5NEFwqwLL4uwxh4PMS7w5KJzf1Rw) passed. The diff from `aacb9f7` to `a885fe1` is documentation-only.
 
-The PR head `3df870611002e07391671c313efcd219b22f8d94` has a Ready Vercel preview. In the authenticated preview, a Tailwind arbitrary width and color utility compiled to the expected rendered dimensions and color; the generated stylesheet contained an inline source map. This preview result does not establish production deployment or a production workflow replay. The release status and next checks are tracked in the [final closure report](campaign-final-quality-closure.md) and [friction register](real-world-friction-register.md#r10--vercel-rate-limited-the-merged-release-deployment).
+The public `https://runium.vercel.app/` bundle reports `a885fe1`, so the PR #26 application tree is live. Production replay: `workspace.spec.ts` passed project ZIP export (1/1) and Project Options dismissal (1/1). `tailwind-acceptance.spec.ts` compiled and rebuilt arbitrary width/color utilities seven consecutive times after one initial result retained the prior preview for five seconds. The ready PR #26 preview also emitted an inline source map. See R10 (resolved) and R11 in the [friction register](real-world-friction-register.md).
+
+After those checks, dogfood found R12: clicking **Stop Preview** resumed execution after the auto-run debounce. The local fix passed its new Playwright regression, including source edits while stopped and normal auto-run after explicit resume. The deployed `a885fe1` build predates this fix; verify it after merge and deployment.
 
 **Release** [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee1fd221d70fb990c31fe0ebb0d0b6ea364`.
 

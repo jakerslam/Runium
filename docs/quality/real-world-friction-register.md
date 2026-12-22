@@ -109,17 +109,41 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** `e2e/workspace.spec.ts` covers backup/restore and ZIP export; a controlled visible ZIP-import replay covered the portfolio archive.
 - **Verification:** Choosing `replace` produced `/index.html`, loaded the portfolio and assets, and retained the working filter controls.
 
-## R10 — Vercel rate-limited the merged release deployment
+## R10 — Vercel rate-limited the merged release deployment (resolved)
 
 - **Project/workflow:** Publish the final quality closure release to the public Runium production alias.
 - **Reproduction:** Merge PR #26 (`3df870611002e07391671c313efcd219b22f8d94`) to produce merge commit `aacb9f7e717807603b40a66332f55c29b989995d`; inspect its GitHub commit statuses and the public `https://runium.vercel.app/` bundle.
 - **Expected:** Vercel deploys the merged commit to the production alias after the release workflow passes.
-- **Actual:** The Vercel commit status failed with “Deployment rate limited — retry in 24 hours.” The production bundle still contains `fb03a66`. GitHub release and Pages workflows passed; the exact PR head preview is Ready and its browser UI compiled a changed Tailwind utility and emitted an inline source map.
-- **Impact/frequency/severity:** Blocks publishing this release and its production smoke replay; P1 release gate.
+- **Actual:** The Vercel commit status for PR #26 merge `aacb9f7` initially failed with “Deployment rate limited — retry in 24 hours,” while production still contained `fb03a66`. Docs-only PR #27 then merged as `a885fe1`; its Vercel deployment completed successfully. The diff from `aacb9f7` to `a885fe1` changes documentation only, so the PR #26 application tree is deployed.
+- **Impact/frequency/severity:** Delayed publishing this release and its production smoke replay by about seven hours; P1 release gate while active, now resolved.
 - **Root cause:** Vercel’s deployment rate limit for the connected project/account. The status links to Vercel’s plan upgrade prompt.
-- **Correction:** No repository change can clear the external quota. Retry after the rate-limit window, or have the project owner decide whether to change the Vercel plan. No plan or account-security setting was changed during this campaign.
-- **Regression coverage:** GitHub release workflow passed unit, browser acceptance, archive/release jobs; the Pages workflow passed. The ready PR preview was opened in the authenticated browser and a second Tailwind class edit recompiled successfully. This is preview evidence, not production evidence.
-- **Verification:** Public production still reports commit `fb03a66`; merged commit `aacb9f7e717807603b40a66332f55c29b989995d` is not deployed on the Vercel alias. Recheck the deployment status and replay ZIP export, Tailwind build, and Project Options dismissal against production after Vercel accepts the release.
+- **Correction:** The follow-up main deployment succeeded without a plan or account-security change.
+- **Regression coverage:** PR #26 GitHub release workflow passed unit, browser acceptance and archive/release jobs; GitHub Pages passed. PR #27 release and Vercel deployment checks passed.
+- **Verification:** The public bundle reports `a885fe1`. Production ZIP export and Project Options dismissal each passed once; Tailwind compiled and rebuilt arbitrary width/color utilities in seven consecutive reruns after one initial stale-preview result (R11).
+
+## R11 — Tailwind production replay returned the previous preview once
+
+- **Project/workflow:** Verify Build-time CSS in the deployed workspace after changing an arbitrary-width utility.
+- **Reproduction:** In the production UI, build `w-[173px] bg-[#123456]`, edit the HTML to `w-[211px]`, then press Run.
+- **Expected:** The preview switches to the edited content and computes a width of 211px.
+- **Actual:** The first production replay kept the previous `Compiled Tailwind` content for five seconds after Run. Two immediate reruns and five additional consecutive runs then passed and showed the updated preview.
+- **Impact/frequency/severity:** One-off extra verification cycle; no repeated user-facing failure was established; P3.
+- **Root cause:** Unknown. The stale result did not reproduce in seven subsequent attempts.
+- **Correction:** No product code change; reran the visible production workflow through fresh Playwright contexts.
+- **Regression coverage:** Existing `e2e/tailwind-acceptance.spec.ts` test, executed against the public production alias.
+- **Verification:** Seven consecutive production reruns passed after the initial result. Track if the stale preview recurs; it is not currently a release blocker.
+
+## R12 — Stop Preview automatically restarted after the auto-run debounce
+
+- **Project/workflow:** Advanced Dev preview controls when the user clicks **Stop Preview**.
+- **Reproduction:** With Auto-run enabled, load a project, click **Stop Preview**, and wait longer than the 400 ms run debounce.
+- **Expected:** The preview remains stopped until the user clicks **Run preview**, including after source edits made while it is stopped.
+- **Actual:** Changing `previewStopped` retriggered the auto-run effect. Its fallback branch called `setPreviewStopped(false)` after the debounce and remounted the iframe. Editing source while stopped could also schedule an automatic resume.
+- **Impact/frequency/severity:** A direct Stop action did not reliably stop preview execution; the user could not keep code paused while editing; P1.
+- **Root cause:** The auto-run effect depended on `previewStopped` and its fallback branch resumed the preview unconditionally.
+- **Correction:** The effect now exits while stopped and no longer treats a stop-state change as an auto-run trigger. Explicit Run resumes the preview; live edits still auto-run.
+- **Regression coverage:** `e2e/workspace.spec.ts` — “stopped preview stays stopped until Run and auto-run still updates a live preview”. It waits past the debounce, edits while stopped, then explicitly resumes and edits again while live.
+- **Verification:** Local Playwright regression passed (3/3). Typecheck and production build passed. Merge and production replay are pending.
 
 ## Gates observed but not product defects
 
