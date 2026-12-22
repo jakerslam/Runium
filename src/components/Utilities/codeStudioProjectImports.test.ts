@@ -21,6 +21,24 @@ describe("project archive imports", () => {
     expect(project.files[0]?.content).toBe("old");
   });
 
+  it("applies per-file conflict decisions while preserving originals for keep-both", () => {
+    const current: SandboxProject = { id: "p", name: "Project", packages: [], files: [
+      { id: "html", name: "index.html", lang: "html", content: "old page" },
+      { id: "css", name: "styles.css", lang: "css", content: "old styles" },
+      { id: "script", name: "script.js", lang: "js", content: "existing script" },
+    ] };
+    const incoming = [
+      { id: "new-html", name: "index.html", lang: "html" as const, content: "new page" },
+      { id: "new-css", name: "styles.css", lang: "css" as const, content: "new styles" },
+      { id: "new-script", name: "script.js", lang: "js" as const, content: "ignored script" },
+    ];
+    const choices = new Map([["index.html", "replace" as const], ["styles.css", "keep-both" as const], ["script.js", "skip" as const]]);
+    const merged = mergeStudioImports(current, incoming, [], choices).project;
+    expect(merged.files.find(file => file.name === "index.html")?.content).toBe("new page");
+    expect(merged.files.find(file => file.name === "styles (2).css")?.content).toBe("new styles");
+    expect(merged.files.find(file => file.name === "script.js")?.content).toBe("existing script");
+  });
+
   it("rejects traversal before merging", async () => {
     const bytes = zipSync({ "../escape.txt": strToU8("bad") });
     await expect(readStudioArchive(new File([new Uint8Array(bytes)], "bad.zip"))).rejects.toThrow("Unsafe archive path");

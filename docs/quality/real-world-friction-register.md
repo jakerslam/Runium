@@ -102,14 +102,14 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Project/workflow:** Import a full-project archive into a newly created project.
 - **Reproduction:** Import a ZIP with `index.html` into a fresh blank project that already has its starter `index.html`.
 - **Expected:** The conflict dialog makes it clear whether the archive will replace the starter project, skip matching files, or keep both versions.
-- **Actual:** Runium prompts users to type `replace`, `skip`, or `keep-both`; keeping both renames the imported entry file to `index (2).html`.
+- **Actual:** At baseline, Runium prompted users to type `replace`, `skip`, or `keep-both`; keeping both renamed the imported entry file to `index (2).html`.
 - **Impact/frequency/severity:** One extra decision and an easy-to-miss filename change during archive transfer; P3.
 - **Root cause:** A generic text prompt handles import conflict choices.
-- **Correction:** No code change in this campaign; choosing `replace` imported the standalone portfolio with its expected root entry and assets. A button-based choice is a post-release polish candidate.
-- **Regression coverage:** `e2e/workspace.spec.ts` covers backup/restore and ZIP export; a controlled visible ZIP-import replay covered the portfolio archive.
-- **Verification:** Choosing `replace` produced `/index.html`, loaded the portfolio and assets, and retained the working filter controls.
+- **Correction:** Replaced the typed prompt with a path-specific accessible dialog. Users can replace, skip, or keep both for each conflict, cancel without changing the project, and opt into applying a choice to remaining conflicts. Replace explains that it overwrites the named file; batch application starts unchecked and focus starts on Keep both.
+- **Regression coverage:** `codeStudioProjectImports.test.ts` covers mixed per-file choices. `e2e/workspace.spec.ts` imports a real ZIP through the visible Explorer control, verifies a mixed decision plus apply-to-remaining behavior, and checks that cancellation leaves imported files unchanged.
+- **Verification:** Focused Chromium conflict replay passed (1/1), including the safe focus assertion. The full browser suite passed 102 tests with one credential-gated skip. Production replay is pending the release deployment.
 
-## R10 — Vercel rate-limited the merged release deployment
+## R10 — Vercel rate-limited the merged release deployment (resolved)
 
 - **Project/workflow:** Publish the final quality closure release to the public Runium production alias.
 - **Reproduction:** Merge PR #26 (`3df870611002e07391671c313efcd219b22f8d94`) to produce merge commit `aacb9f7e717807603b40a66332f55c29b989995d`; inspect its GitHub commit statuses and the public `https://runium.vercel.app/` bundle.
@@ -119,7 +119,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** Vercel’s deployment rate limit for the connected project/account. The status links to Vercel’s plan upgrade prompt.
 - **Correction:** No repository change can clear the external quota. Retry after the rate-limit window, or have the project owner decide whether to change the Vercel plan. No plan or account-security setting was changed during this campaign.
 - **Regression coverage:** GitHub release workflow passed unit, browser acceptance, archive/release jobs; the Pages workflow passed. The ready PR preview was opened in the authenticated browser and a second Tailwind class edit recompiled successfully. This is preview evidence, not production evidence.
-- **Verification:** Public production still reports commit `fb03a66`; merged commit `aacb9f7e717807603b40a66332f55c29b989995d` is not deployed on the Vercel alias. Recheck the deployment status and replay ZIP export, Tailwind build, and Project Options dismissal against production after Vercel accepts the release.
+- **Verification:** The limit delayed deployment at the time. GitHub now reports a successful Vercel status for `a885fe15718e067b01fcf56fe3f73050b9bd913b`; the live production DOM reports that exact SHA. This closes the prior release blocker. The current import-conflict candidate still needs its own post-merge production replay.
 
 ## Gates observed but not product defects
 

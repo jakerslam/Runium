@@ -1,7 +1,7 @@
 import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
-import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
+import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
@@ -1486,12 +1486,31 @@ export function CodeStudioWorkspace() {
     ].filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(quickOpenQuery.trim().toLowerCase()));
 
   const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
-    const conflicts = incoming.filter(file => files.some(existing => existing.name === file.name)).length;
-    const choice = conflicts ? (await studioPrompt(conflicts + " path(s) already exist. Type replace, skip, or keep-both.", defaultChoice))?.trim().toLowerCase() : defaultChoice;
-    if (choice !== "replace" && choice !== "skip" && choice !== "keep-both") return;
-    const merged = mergeStudioImports(activeProject, incoming, folders, choice);
+    const existingNames = new Set(files.map(file => file.name));
+    const conflicts = incoming.filter(file => existingNames.has(file.name));
+    const choices = new Map<string, ImportChoice>();
+    for (let index = 0; index < conflicts.length; index++) {
+      const file = conflicts[index];
+      if (!file) continue;
+      const result = await studioChoose(
+        `${file.name} already exists. Choose how to import this file. ${conflicts.length - index} conflict${conflicts.length - index === 1 ? "" : "s"} remaining.`,
+        [
+          { value: "replace", label: `Replace ${file.name}`, description: "Overwrite the existing file contents with the imported version.", destructive: true },
+          { value: "skip", label: "Keep existing file", description: "Do not import this conflicting file." },
+          { value: "keep-both", label: `Keep both ${file.name} files`, description: "Rename the imported copy so neither file is lost." },
+        ],
+        "Apply this choice to all remaining conflicts",
+      );
+      if (!result || !["replace", "skip", "keep-both"].includes(result.value)) return;
+      choices.set(file.name, result.value as ImportChoice);
+      if (result.applyToRemaining) {
+        for (const remaining of conflicts.slice(index + 1)) choices.set(remaining.name, result.value as ImportChoice);
+        break;
+      }
+    }
+    const merged = mergeStudioImports(activeProject, incoming, folders, conflicts.length ? choices : defaultChoice);
     rememberFileOperation(activeProject);
-    updateProject(project => mergeStudioImports(project, incoming, folders, choice).project);
+    updateProject(project => mergeStudioImports(project, incoming, folders, conflicts.length ? choices : defaultChoice).project);
     if (merged.firstId) setActiveFileId(merged.firstId);
   };
   const uploadFiles = async (uploaded: FileList | null) => {

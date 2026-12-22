@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a problem with Runium
+title: "Bug: "
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not include project source, personal data, access tokens, or other secrets. Public issues are visible to everyone."
+  - type: textarea
+    id: objective
+    attributes:
+      label: What were you trying to do?
+      placeholder: Describe the task in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: Number the steps and use a small example that contains no private code.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 135 on macOS 15
+    validations:
+      required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: Frequency and impact
+      description: Does this happen every time? Did it block work or risk data?
+    validations:
+      required: false
