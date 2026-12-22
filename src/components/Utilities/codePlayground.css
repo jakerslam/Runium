@@ -43,7 +43,8 @@
 .rn-mode-switch[data-active-view="vibe"] button[aria-pressed="true"] { color: #eee5ff; background: #33294c; }
 .rn-project-navigation { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 6px; }
 .rn-advanced-actions { display: flex; align-items: center; gap: 4px; }
-.rn-advanced-actions .cp-btn { min-height: 30px; padding-inline: 8px; color: #c8d3e2; border-color: #303b4a; background: #1a2028; font-size: 10px; }
+.rn-advanced-actions { flex-shrink: 0; }
+.rn-advanced-actions .cp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 27px; padding-inline: 8px; color: #c8d3e2; border-color: #303b4a; background: #1a2028; font-size: 10px; white-space: nowrap; }
 .rn-advanced-actions .cp-btn:hover { color: #eef5ff; border-color: #496a95; background: #202b39; }
 .rn-advanced-actions .cp-btn:focus-visible { outline: 2px solid #75a8f8; outline-offset: 1px; }
 
@@ -114,7 +115,7 @@
   .rn-save-state { display: inline; font-size: 10px; }
   .rn-project-header .cp-btn { padding-inline: 6px; }
   .rn-project-header .rn-project-actions svg { display: none; }
-  .rn-advanced-actions .cp-btn { min-height: 28px; padding-inline: 6px; }
+  .rn-advanced-actions .cp-btn { min-height: 27px; padding-inline: 6px; }
 }
 @media (max-width: 420px) { .rn-advanced-actions .cp-btn span { display: none; } }
 

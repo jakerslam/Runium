@@ -10,7 +10,7 @@ import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lazy, Suspense } from "react";
-import { Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
+import { Command, Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -2230,6 +2230,14 @@ export function CodeStudioWorkspace() {
 
   if (!projectsLoaded) return <div role="status" className="cp-loading">Loading local projects…</div>;
 
+  const openQuickOpen = (mode: "files" | "commands", trigger: HTMLButtonElement) => {
+    quickOpenReturnFocusRef.current = trigger;
+    setQuickOpenMode(mode);
+    setQuickOpenQuery("");
+    setQuickOpenIndex(0);
+    setQuickOpen(true);
+  };
+
   return (
     <div className="cp-ide" data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
@@ -2297,7 +2305,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} onOpenQuickOpen={(mode, trigger) => { quickOpenReturnFocusRef.current = trigger; setQuickOpenMode(mode); setQuickOpenQuery(""); setQuickOpenIndex(0); setQuickOpen(true); }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
@@ -2353,6 +2361,10 @@ export function CodeStudioWorkspace() {
         renderPanel={renderWorkbenchPanel}
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
+        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Advanced Dev commands">
+          <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
+          <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
+        </div>}
       /></Suspense>}
 
       <footer className="cp-statusbar">

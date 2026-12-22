@@ -5,7 +5,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Bug, Code2, Command, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Search, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
+import { AlignLeft, Bug, Code2, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -30,7 +30,7 @@ interface Props {
   setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
-  activeFile: SandboxProject["files"][number]; onOpenQuickOpen: (mode: "files" | "commands", trigger: HTMLButtonElement) => void; saveNow: () => Promise<unknown>;
+  activeFile: SandboxProject["files"][number]; saveNow: () => Promise<unknown>;
   setShared: Setter<boolean>; shared: boolean; triggerRun: () => void; stopPreview: () => void; previewStopped: boolean;
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
@@ -54,7 +54,7 @@ export function CodeStudioProjectControls(props: Props) {
   const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
-    formatStatus, activeFile, onOpenQuickOpen, saveNow,
+    formatStatus, activeFile, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
     formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
@@ -108,10 +108,6 @@ export function CodeStudioProjectControls(props: Props) {
               <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><PanelLeft size={13} aria-hidden="true" />Advanced Dev</button>
               <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
             </div>
-            {!playgroundMode && !vibeMode && <div className="rn-advanced-actions" role="group" aria-label="Advanced Dev commands">
-              <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => onOpenQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
-              <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => onOpenQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
-            </div>}
           </div>
         <div className="cp-toolbar-group rn-project-actions">
           <span className="rn-save-state" role="status">{props.saveLabel}</span>
