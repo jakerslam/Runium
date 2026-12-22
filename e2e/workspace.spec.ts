@@ -132,6 +132,28 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
 });
 
+test("renaming a project uses the accessible Runium dialog, not a browser prompt", async ({ page }) => {
+  const browserDialogs: string[] = [];
+  page.on("dialog", dialog => {
+    browserDialogs.push(dialog.type);
+    void dialog.dismiss();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+  const renameDialog = page.getByRole("dialog", { name: "Rename project" });
+  await expect(renameDialog).toBeVisible();
+  const projectName = renameDialog.getByRole("textbox", { name: "Project name" });
+  await expect(projectName).toHaveValue("My Sandbox");
+  await projectName.fill("Rename Smoke");
+  await projectName.press("Enter");
+
+  await expect(renameDialog).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Rename Smoke");
+  expect(browserDialogs).toEqual([]);
+});
+
 test("stopped preview stays stopped until Run and auto-run still updates a live preview", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();

@@ -27,16 +27,16 @@ let nextId = 1;
 
 function notify() { listeners.forEach((listener) => listener()); }
 function advance() { current = queue.shift() ?? null; notify(); }
-function enqueue(kind: DialogKind, message: string, defaultValue = "", confirmLabel = "Continue", choices?: StudioChoice[], applyLabel?: string): Promise<string | boolean | StudioChoiceResult | null | void> {
+function enqueue(kind: DialogKind, message: string, defaultValue = "", confirmLabel = "Continue", choices?: StudioChoice[], applyLabel?: string, titleOverride?: string): Promise<string | boolean | StudioChoiceResult | null | void> {
   return new Promise<string | boolean | StudioChoiceResult | null | void>((resolve) => {
-    const request: DialogRequest = { id: nextId++, kind, title: kind === "alert" ? "Runium" : kind === "confirm" ? "Confirm action" : kind === "choice" ? "Resolve import conflict" : "Enter a value", message, defaultValue, confirmLabel, choices, applyLabel, resolve };
+    const request: DialogRequest = { id: nextId++, kind, title: titleOverride ?? (kind === "alert" ? "Runium" : kind === "confirm" ? "Confirm action" : kind === "choice" ? "Resolve import conflict" : "Enter a value"), message, defaultValue, confirmLabel, choices, applyLabel, resolve };
     if (current) queue.push(request);
     else current = request;
     notify();
   });
 }
 
-export function studioPrompt(message: string, defaultValue = "") { return enqueue("prompt", message, defaultValue) as Promise<string | null>; }
+export function studioPrompt(message: string, defaultValue = "", title?: string) { return enqueue("prompt", message, defaultValue, "Continue", undefined, undefined, title) as Promise<string | null>; }
 export function studioConfirm(message: string, confirmLabel = "Continue") { return enqueue("confirm", message, "", confirmLabel) as Promise<boolean>; }
 export function studioAlert(message: string) { return enqueue("alert", message) as Promise<void>; }
 export function studioChoose(message: string, choices: StudioChoice[], applyLabel?: string) { return enqueue("choice", message, "", "Continue", choices, applyLabel) as Promise<StudioChoiceResult | null>; }
@@ -84,7 +84,7 @@ export function RuniumDialogHost() {
     }}>
       <header className="runium-dialog-header"><span className="runium-dialog-icon"><AlertTriangle size={16} aria-hidden="true" /></span><h2 id={`runium-dialog-title-${dialog.id}`}>{dialog.title}</h2><button type="button" className="runium-dialog-close" aria-label="Close dialog" onClick={cancel}><X size={15} /></button></header>
       <p id={`runium-dialog-message-${dialog.id}`}>{dialog.message}</p>
-      {dialog.kind === "prompt" && <input ref={inputRef} type="text" aria-label="Value" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); finish(draft); } }} />}
+      {dialog.kind === "prompt" && <input ref={inputRef} type="text" aria-label={dialog.title === "Rename project" ? "Project name" : "Value"} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); finish(draft); } }} />}
       {dialog.kind === "choice" && <div className="runium-dialog-choices">{dialog.choices?.map((choice, index) => <button key={choice.value} ref={index === 2 ? primaryRef : undefined} type="button" className={choice.destructive ? "runium-dialog-choice is-destructive" : "runium-dialog-choice"} onClick={() => finish({ value: choice.value, applyToRemaining })}><span>{choice.label}</span>{choice.description && <small>{choice.description}</small>}</button>)}{dialog.applyLabel && <label className="runium-dialog-apply"><input type="checkbox" checked={applyToRemaining} onChange={event => setApplyToRemaining(event.target.checked)} />{dialog.applyLabel}</label>}</div>}
       <footer>
         {dialog.kind !== "alert" && <button type="button" className="runium-dialog-secondary" onClick={cancel}>Cancel</button>}
