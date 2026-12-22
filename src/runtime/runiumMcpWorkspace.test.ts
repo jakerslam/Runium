@@ -36,6 +36,20 @@ describe("local MCP workspace", () => {
     expect(f.current().files.some(file => file.name === "new.js")).toBe(true);
     await expect(workspace.invoke("propose_file_changes", { revision, changes: [{ path: "other.js", content: "x" }] })).rejects.toThrow("conflict");
   });
+  it("requires approval for structural changes", async () => {
+    const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);
+    const revision = () => studioProjectRevisionId(f.current());
+    let proposal = await workspace.invoke("create_file", { revision: await revision(), path: "new.js", content: "export const n = 1;" }) as { proposalId: string };
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    proposal = await workspace.invoke("rename_file", { revision: await revision(), path: "new.js", destination: "renamed.js" }) as { proposalId: string };
+    await expect(workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId })).rejects.toThrow("approval");
+    workspace.approve(proposal.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    proposal = await workspace.invoke("delete_file", { revision: await revision(), path: "renamed.js" }) as { proposalId: string };
+    workspace.approve(proposal.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    expect(f.current().files.some(file => file.name === "renamed.js")).toBe(false);
+  });
   it("cancels running operations on request and disconnect", async () => {
     const f = fixture();
     f.host.python = async (_project, _path, _test, signal) => new Promise((_resolve, reject) => {

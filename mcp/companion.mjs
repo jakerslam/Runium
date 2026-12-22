@@ -125,7 +125,7 @@ if (action === "pair") {
 } else if (action === "stdio") {
   const server = new McpServer({ name: "runium-local", version: "0.1.0" });
   for (const [name, tool] of Object.entries(registry)) {
-    const readOnly = !["propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution"].includes(name);
+    const readOnly = !["propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution", "create_file", "rename_file", "move_file", "delete_file"].includes(name);
     server.registerTool(name, { description: tool.description, inputSchema: tool.schema.shape,
       annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: ["build_project", "run_tests", "run_python"].includes(name) }
     }, async input => {

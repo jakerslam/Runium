@@ -1,7 +1,7 @@
 import { registry, type ConnectionMode } from "../../mcp/registry.mjs";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
-import { projectPath, writeProjectText } from "./codeStudioFilesystem";
+import { projectPath, writeProjectText, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
 import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
@@ -9,7 +9,8 @@ import { runStudioTests } from "../components/Utilities/codeStudioTests";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
 
 type Change = { path: string; content: string; before?: string };
-type Proposal = { revision: string; changes: Change[]; approved: boolean; restoreId?: string };
+type FileOperation = { kind: "move" | "delete"; path: string; destination?: string };
+type Proposal = { revision: string; changes: Change[]; approved: boolean; restoreId?: string; operation?: FileOperation };
 export type McpWorkspaceHost = {
   project(): SandboxProject | undefined;
   activeFile(): string | undefined;
@@ -25,6 +26,15 @@ export type McpWorkspaceHost = {
   git(operation: "gitStatus" | "gitHistory" | "gitDiff", args: Record<string, unknown>): Promise<unknown>;
 };
 
+const credentialPattern = /(?:-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----|\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}|\bAIza[A-Za-z0-9_-]{30,}|\bgh[pousr]_[A-Za-z0-9_]{20,}|\b[a-f0-9]{32}\.[A-Za-z0-9]{20,}|\bBearer\s+[A-Za-z0-9._~+/-]{12,})/gi;
+function redact(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(credentialPattern, "[REDACTED]").slice(0, 100000);
+  if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, /^(?:authorization|api[_-]?key|password|token|secret)$/i.test(key) ? "[REDACTED]" : redact(item)]));
+  return value;
+}
+function containsCredential(text: string) { credentialPattern.lastIndex = 0; return credentialPattern.test(text); }
+
 function safePath(path: string) {
   if (!path || path !== path.trim() || path.startsWith("/") || path.includes("\\") || path.split("/").some(part => !part || part === "." || part === ".." || part.startsWith(".")) || isProtectedVibePath(path) || projectPath(path).slice(1) !== path) throw new Error("Protected or invalid project path.");
   return path;
@@ -37,11 +47,15 @@ export class RuniumMcpWorkspace {
   close() { for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
   constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {}
   approve(id: string) { const p = this.proposals.get(id); if (p) p.approved = true; }
-  pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.changes.map(c => c.path), approved: p.approved })); }
+  pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.operation ? [p.operation.kind + " " + p.operation.path + (p.operation.destination ? " → " + p.operation.destination : "")] : p.changes.map(c => c.path), approved: p.approved })); }
   private current() {
     const project = this.host.project();
     if (!this.valid() || !project || project.id !== this.projectId) throw new Error("Paired workspace is unavailable.");
     return project;
+  }
+  private applyFileOperation(project: SandboxProject, operation: FileOperation) {
+    return operation.kind === "delete" ? removeProjectPath(project, operation.path)
+      : transferProjectPath(project, operation.path, operation.destination!, "move");
   }
   async invoke(name: string, input: unknown, requestId = crypto.randomUUID()): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
@@ -49,10 +63,11 @@ export class RuniumMcpWorkspace {
     const args = tool.schema.parse(input) as Record<string, any>;
     const project = this.current();
     const files = project.files.filter(file => {
-      try { safePath(file.name); return safeContextFile(file); } catch { return false; }
+      try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }
     });
     const revision = () => studioProjectRevisionId(project);
     const execute = async <T>(task: (signal: AbortSignal) => Promise<T>) => {
+      if (this.operations.size >= 4) throw new Error("Too many active executions.");
       const controller = new AbortController();
       this.operations.set(requestId, controller);
       try { return await task(AbortSignal.any([controller.signal, AbortSignal.timeout(120000)])); }
@@ -77,13 +92,37 @@ export class RuniumMcpWorkspace {
         return { path: file.name, content: file.content, revision: await revision() };
       }
       case "search_files": return { matches: files.flatMap(f => f.content.split("\n").flatMap((line, i) => line.includes(args.query) ? [{ path: f.name, line: i + 1 }] : [])).slice(0, 500) };
+      case "create_file": {
+        const path = safePath(args.path);
+        if (project.files.some(f => f.name === path)) throw new Error("File already exists.");
+        return this.invoke("propose_file_changes", { revision: args.revision, changes: [{ path, content: args.content }] });
+      }
+      case "rename_file": case "move_file": case "delete_file": {
+        const path = safePath(args.path);
+        if (!files.some(f => f.name === path)) throw new Error("Safe source file not found.");
+        const destination = name === "delete_file" ? undefined : safePath(args.destination);
+        if (name === "rename_file" && path.split("/").slice(0, -1).join("/") !== destination!.split("/").slice(0, -1).join("/")) throw new Error("Use move_file to change directories.");
+        if (args.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict.");
+        const operation: FileOperation = { kind: name === "delete_file" ? "delete" : "move", path, destination };
+        const next = this.applyFileOperation(project, operation);
+        const changes = project.files.flatMap(file => {
+          const after = next.files.find(f => f.id === file.id);
+          if (after?.name === file.name && after.content === file.content) return [];
+          if (!files.includes(file) || (after && !safeContextFile(after))) throw new Error("Operation would modify protected content.");
+          return [{ path: after?.name ?? file.name, before: file.content, content: after?.content ?? "" }];
+        });
+        if (this.proposals.size >= 20 || changes.length > 50) throw new Error("Too many pending changes.");
+        const id = crypto.randomUUID();
+        this.proposals.set(id, { revision: args.revision, changes, approved: false, operation });
+        return { proposalId: id, approvalRequired: true, operation, changes: changes.map(c => c.path) };
+      }
       case "propose_file_changes": {
         if (args.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict. Read the latest workspace.");
         const changes: Change[] = args.changes;
         if (new Set(changes.map(c => safePath(c.path))).size !== changes.length) throw new Error("Duplicate paths.");
         for (const change of changes) {
           const existing = project.files.find(f => f.name === change.path);
-          if ((existing && !files.includes(existing)) || !safeContextFile({ id: "", name: change.path, lang: "js", content: change.content })) throw new Error("Protected file or content.");
+          if ((existing && !files.includes(existing)) || (!safeContextFile({ id: "", name: change.path, lang: "js", content: change.content }) || containsCredential(change.content))) throw new Error("Protected file or content.");
         }
         if (this.proposals.size >= 20) throw new Error("Too many pending proposals.");
         const id = crypto.randomUUID();
@@ -99,7 +138,8 @@ export class RuniumMcpWorkspace {
           const snapshot = await this.host.checkpointProject(proposal.restoreId);
           if (!snapshot || this.current() !== project) throw new Error("Checkpoint unavailable or workspace changed.");
           next = { ...snapshot, id: project.id, name: project.name };
-        } else for (const change of proposal.changes) next = writeProjectText(next, change.path, change.content);
+        } else if (proposal.operation) next = this.applyFileOperation(project, proposal.operation);
+        else for (const change of proposal.changes) next = writeProjectText(next, change.path, change.content);
         await this.host.replace(project, next, () => this.valid() && this.host.project() === project);
         this.proposals.delete(args.proposalId);
         return { applied: proposal.changes.map(c => c.path), revision: await studioProjectRevisionId(next) };
@@ -107,7 +147,7 @@ export class RuniumMcpWorkspace {
       case "get_build_output": case "get_build_status": return this.lastBuild ?? { status: "not_started" };
       case "build_project": {
         const result = await execute(signal => buildStudioProject({ ...project, files }, undefined, signal));
-        this.lastBuild = { status: result.status, durationMs: result.durationMs, diagnostics: result.structuredDiagnostics };
+        this.lastBuild = redact({ status: result.status, durationMs: result.durationMs, diagnostics: result.structuredDiagnostics });
         return this.lastBuild;
       }
       case "discover_tests": return discoverStudioTests({ ...project, files });
@@ -116,26 +156,26 @@ export class RuniumMcpWorkspace {
         if (!discoverStudioTests({ ...project, files }).some(t => t.path === path)) throw new Error("Test file not found.");
         return execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)])));
       }
-      case "get_diagnostics": return this.host.diagnostics();
+      case "get_diagnostics": return redact(await this.host.diagnostics());
       case "get_preview_status": return this.host.preview();
       case "run_preview": return this.host.runPreview(false);
       case "stop_preview": return this.host.runPreview(true);
-      case "get_console_output": return this.host.consoleOutput();
+      case "get_console_output": return redact(this.host.consoleOutput());
       case "run_python": {
         const path = safePath(args.path);
         if (!/\.py$/i.test(path) || !files.some(f => f.name === path)) throw new Error("Python source file not found.");
-        return execute(signal => this.host.python({ ...project, files }, path, args.test === true, signal));
+        return redact(await execute(signal => this.host.python({ ...project, files }, path, args.test === true, signal)));
       }
       case "get_git_status": {
         const status = await this.host.git("gitStatus", {}) as { branch?: string; rows?: [string, number, number, number][] };
         return { branch: status.branch, rows: status.rows?.filter(row => files.some(file => file.name === row[0])) ?? [] };
       }
-      case "get_git_history": return this.host.git("gitHistory", {});
+      case "get_git_history": return redact(await this.host.git("gitHistory", {}));
       case "get_git_diff": {
         const path = safePath(args.path);
         if (!files.some(f => f.name === path)) throw new Error("Safe source file not found.");
         const diff = await this.host.git("gitDiff", { path }) as { before?: string; after?: string };
-        if (![diff.before, diff.after].every(content => typeof content === "string" && safeContextFile({ id: "", name: path, lang: "js", content }))) throw new Error("Protected Git content.");
+        if (![diff.before, diff.after].every(content => typeof content === "string" && safeContextFile({ id: "", name: path, lang: "js", content }) && !containsCredential(content))) throw new Error("Protected Git content.");
         return diff;
       }
       case "create_checkpoint": await this.host.checkpoint(); return { saved: true };
