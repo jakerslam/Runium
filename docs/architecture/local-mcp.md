@@ -54,6 +54,8 @@ Remove the client configuration with `codex mcp remove runium` or `claude mcp re
 
 With the development server running on port 5173, run `node scripts/verify-local-mcp.mjs`. It launches a temporary companion and isolated browser, checks MCP discovery, pairing, read access, proposal approval, mutation, path rejection, permission denial, revocation, build, test execution and checkpoints. Set `RUNIUM_TEST_URL` to use another permitted local origin. Optional `RUNIUM_CODEX_CHECK=1` and `RUNIUM_CLAUDE_CHECK=1` invoke the installed clients and may consume their normal model allowance. Install Playwright Chromium first with `pnpm exec playwright install chromium`.
 
+To verify the public HTTPS release, set `RUNIUM_TEST_URL=https://jakerslam.github.io/Runium/` and `RUNIUM_ALLOW_LOOPBACK=1`. The latter grants the isolated test browser local network access for that origin. In a normal browser, the user must allow the site's local network permission when prompted or in site settings.
+
 Official references include [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [Codex MCP](https://developers.openai.com/codex/mcp/), [Claude Code MCP](https://code.claude.com/docs/en/mcp), and [Chrome local network access](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access).
 
 Development sessions also expose preview start/stop, recent console output, and Python execution. Active execution IDs appear in workspace status and can be passed to `cancel_execution`. Cancellation is cooperative and compiler work may take time to settle. Git inspection is local and read-only. Git writes and remote operations are intentionally unavailable.

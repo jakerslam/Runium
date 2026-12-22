@@ -20,8 +20,13 @@ try {
   const deniedAgent = await fetch("http://127.0.0.1:43128/agent", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   assert.equal(deniedAgent.status, 403);
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
-  await page.goto(process.env.RUNIUM_TEST_URL || "http://localhost:5173/");
+  const target = process.env.RUNIUM_TEST_URL || "http://localhost:5173/";
+  const context = await browser.newContext();
+  if (process.env.RUNIUM_ALLOW_LOOPBACK === "1") {
+    await context.grantPermissions(["local-network-access"], { origin: new URL(target).origin });
+  }
+  const page = await context.newPage();
+  await page.goto(target);
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
   await page.getByLabel("Loopback port").fill("43128");
