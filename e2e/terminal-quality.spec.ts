@@ -86,15 +86,24 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   await expect(page.locator(".cs-terminal-surface")).toHaveCount(2);
 
   const terminalHost = page.locator(".cs-terminal-host").first();
-  let desktopColumns = Number(await terminalHost.getAttribute("data-terminal-cols"));
-  expect(desktopColumns).toBeGreaterThan(0);
+  expect(Number(await terminalHost.getAttribute("data-terminal-cols"))).toBeGreaterThan(0);
+  const expectTerminalToFit = async () => {
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect.poll(() => terminalHost.evaluate(host => {
+      const screen = host.querySelector(".xterm-screen");
+      if (!screen) return false;
+      const style = getComputedStyle(host);
+      const available = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const remaining = available - screen.getBoundingClientRect().width;
+      // FitAddon reserves scrollbar space and rounds down to whole cells.
+      return remaining >= -2 && remaining < 32;
+    })).toBe(true);
+  };
   for (let resize = 0; resize < 20; resize++) {
     await page.setViewportSize({ width: 700, height: 900 });
-    await expect.poll(async () => Number(await terminalHost.getAttribute("data-terminal-cols"))).not.toBe(desktopColumns);
-    const mobileColumns = Number(await terminalHost.getAttribute("data-terminal-cols"));
+    await expectTerminalToFit();
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect.poll(async () => Number(await terminalHost.getAttribute("data-terminal-cols"))).toBeLessThan(mobileColumns);
-    desktopColumns = Number(await terminalHost.getAttribute("data-terminal-cols"));
+    await expectTerminalToFit();
   }
 
   const searchTrigger = page.getByRole("button", { name: "Search terminal output" }).first();
