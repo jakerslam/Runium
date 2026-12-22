@@ -27,7 +27,11 @@
 .cs-playground-editor.is-collapsed{flex:0 0 auto}
 .cs-playground-editor header{justify-content:space-between;background:var(--rn-surface,#161b22);border-bottom:1px solid var(--rn-border,#2a313c);padding:3px 8px}
 .cs-playground-editor header button,.cs-console-toggle{border:0;background:transparent;font-size:12px}
-.cs-playground-editor-body{flex:1;min-height:0;overflow:hidden}
+.cs-playground-editor-body{display:flex;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+.cs-playground-editor-body .cp-codemirror-shell{width:100%;height:100%;min-width:0;min-height:0}
+.cs-playground-editor-body .cp-codemirror{min-width:0;min-height:0}
+.cs-playground-editor-body .cm-scroller{overflow:auto;overscroll-behavior:contain;min-height:0}
+.cs-playground-editor[hidden],.cs-playground-editors[hidden]{display:none}
 .cs-playground-editor-body .cm-editor{height:100%}
 .cs-simple-file-picker{width:100%;min-width:0;flex:0 0 auto;background:#252830;color:#d5d8de;border:0;border-bottom:1px solid #363a43;padding:4px 8px;font-family:inherit;font-size:12px}
 .cs-simple-file-picker:focus-visible{outline:2px solid #6299ec;outline-offset:-2px}
