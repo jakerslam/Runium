@@ -11,15 +11,6 @@ const destinations = [
   ["Python", "python"],
 ] as const;
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (window.top !== window) return;
-    const key = "lycium.code-studio.playground.preferences.v1";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
-  });
-});
-
 async function activateAdvancedDev(page: Page) {
   await page.goto("/");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
@@ -178,7 +169,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   expect(await page.locator('[data-workbench-panel-type="search"]').count()).toBe(1);
 });
 
-test("activity rail keeps keyboard access and touch layouts use the pane selector", async ({ page }) => {
+test("activity rail keeps keyboard access and phones fall back to Simple Dev", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await activateAdvancedDev(page);
   const rail = page.getByRole("toolbar", { name: "Workspace views" });

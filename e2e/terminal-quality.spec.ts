@@ -1,14 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (window.top !== window) return;
-    const key = "lycium.code-studio.playground.preferences.v1";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
-  });
-});
-
 async function openTerminal(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
