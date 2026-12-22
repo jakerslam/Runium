@@ -192,10 +192,15 @@ test("Project menu groups actions and reveals utilities through submenus", async
   await expect(exportMenu.getByRole("button", { name: "Source ZIP" })).toBeVisible();
   await expect(exportMenu.getByRole("button", { name: "Copy compiled HTML" })).toBeVisible();
   await menu.getByRole("button", { name: "Project settings" }).click();
-  const settings = page.getByRole("region", { name: "Project Settings" }).last();
-  await expect(settings).toBeVisible();
+  const settingsDialog = page.getByRole("dialog", { name: "Project Settings" });
+  const settings = settingsDialog.getByRole("region", { name: "Project Settings" });
+  await expect(settingsDialog).toBeVisible();
+  await expect(settingsDialog.getByRole("button", { name: "Close settings" })).toBeFocused();
   await expect(settings.getByText("Default development view")).toBeVisible();
   await expect(settings.getByText("Autosave")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settingsDialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Project Options" })).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();

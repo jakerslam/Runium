@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 const destinations = [
   ["Files", "explorer"],
@@ -183,14 +182,11 @@ test("activity rail keeps keyboard access and touch layouts use the pane selecto
   await page.keyboard.press("Home");
   await expect(files).toBeFocused();
 
-  await allowAdvancedDevOnPhone(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(rail).toBeHidden();
-  const mobilePicker = page.getByRole("combobox", { name: "Workspace panel" });
-  await expect(mobilePicker).toBeVisible();
-  await mobilePicker.selectOption({ label: "Terminal" });
-  await expect(page.locator('[data-workbench-panel-type="terminal"]')).toBeVisible();
-  await expect(page.locator(".dv-groupview.dv-active-group .dv-tab.dv-inactive-tab:visible")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: "docs/design/evidence/activity-sidebar-mobile-390.png" });
 });

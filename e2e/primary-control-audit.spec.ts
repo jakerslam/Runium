@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 const views = ["Simple Dev", "Advanced Dev", "Vibe Code"] as const;
 
@@ -7,11 +6,14 @@ test("primary controls remain named and usable across all development views", as
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
     if (width === 1440) await page.goto("/");
-    else await allowAdvancedDevOnPhone(page);
     const evidence: Record<string, string[]> = {};
 
     for (const view of views) {
       const trigger = page.getByRole("button", { name: view, exact: true });
+      if (view === "Advanced Dev" && width === 390) {
+        await expect(trigger).toBeHidden();
+        continue;
+      }
       if (await trigger.getAttribute("aria-pressed") !== "true") await trigger.click();
       await expect(trigger).toHaveAttribute("aria-pressed", "true");
       if (view === "Advanced Dev") await expect(page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").first()).toBeVisible();

@@ -207,6 +207,31 @@ export function CodeStudioWorkspace() {
   const [searchSelection, setSearchSelection] = useState<{ from: number; to: number; id: number }>();
   const [showCompiledSource, setShowCompiledSource] = useState(false);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
+  const [showProjectSettings, setShowProjectSettings] = useState(false);
+  const projectSettingsCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const projectSettingsWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (showProjectSettings) {
+      projectSettingsWasOpenRef.current = true;
+      requestAnimationFrame(() => projectSettingsCloseButtonRef.current?.focus());
+    } else if (projectSettingsWasOpenRef.current) {
+      projectSettingsWasOpenRef.current = false;
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Project Options"]')?.focus());
+    }
+  }, [showProjectSettings]);
+  useEffect(() => {
+    const openSettings = () => setShowProjectSettings(true);
+    window.addEventListener("lycium-project-settings-open", openSettings);
+    return () => window.removeEventListener("lycium-project-settings-open", openSettings);
+  }, []);
+  useEffect(() => {
+    if (!showProjectSettings) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowProjectSettings(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [showProjectSettings]);
   const [embedView, setEmbedView] = useState<"split" | "editor" | "results">("split");
   const [embedReadOnly, setEmbedReadOnly] = useState(true);
   const [embedSaveWork, setEmbedSaveWork] = useState(false);
@@ -2244,6 +2269,13 @@ export function CodeStudioWorkspace() {
       {tabConflict && <div className="cp-toolbar cp-tab-conflict" role="alert">
         <span>{tabConflict.incoming ? `Both tabs changed “${tabConflict.current.name}”. Choose which version to keep.` : `This tab changed “${tabConflict.current.name}”, which the other tab deleted.`}</span>
         <div className="cp-toolbar-group"><button type="button" className="cp-btn" onClick={() => resolveTabConflict(false)}>Keep this tab</button><button type="button" className="cp-btn cp-btn-primary" onClick={() => resolveTabConflict(true)}>{tabConflict.incoming ? "Use other tab" : "Accept deletion"}</button></div>
+      </div>}
+
+      {showProjectSettings && <div className="rn-project-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowProjectSettings(false); }}>
+        <section className="rn-project-settings-dialog" role="dialog" aria-modal="true" aria-label="Project Settings">
+          <header><strong>Project Settings</strong><button ref={projectSettingsCloseButtonRef} type="button" className="cp-btn" onClick={() => setShowProjectSettings(false)}>Close settings</button></header>
+          {renderWorkbenchPanel({ type: "settings", instanceId: "project-settings-dialog", visible: true, onClose: () => setShowProjectSettings(false) })}
+        </section>
       </div>}
 
       {showStartScreen && <div className="cp-start-screen" role="dialog" aria-modal="true" aria-label="Create a Runium project">

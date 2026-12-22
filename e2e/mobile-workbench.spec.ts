@@ -1,39 +1,29 @@
 import { expect, test } from "@playwright/test";
-import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
-test("mobile Advanced Dev switches panes without changing desktop layout", async ({ page }) => {
+test("mobile keeps Simple Dev primary and tablet enables Advanced Dev", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const header = page.locator(".rn-project-header");
-  const mode = header.getByRole("button", { name: "Simple Dev", exact: true });
-  await expect(mode).toBeVisible();
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
-  await allowAdvancedDevOnPhone(page);
+  const simple = header.getByRole("button", { name: "Simple Dev", exact: true });
   const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
-  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  const switcher = page.getByRole("navigation", { name: "Workspace panes" });
-  await expect(switcher).toBeVisible();
-  await expect(switcher.getByText("Panel", { exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Workspace views" })).toBeHidden();
-  const panePicker = switcher.getByRole("combobox", { name: "Workspace panel" });
-  await expect(panePicker.locator("option")).toHaveCount(8);
-  await expect.poll(() => page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(340);
-  await page.screenshot({ path: "test-results/dx-advanced-mobile-390.png", fullPage: true });
-  await panePicker.selectOption({ label: "Explorer" });
-  await expect(panePicker.locator("option:checked")).toHaveText("Explorer");
-  await expect(page.locator(".ly-workbench-canvas .dv-active-group")).toContainText("Explorer");
-  await page.screenshot({ path: "test-results/dx-advanced-mobile-explorer-selected.png", fullPage: true });
-  await expect.poll(() => page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(340);
-  await expect.poll(() => switcher.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(simple).toBeVisible();
+  await expect(simple).toHaveAttribute("aria-pressed", "true");
+  await expect(advanced).toBeHidden();
+  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 410 });
+  await expect(simple).toHaveAttribute("aria-pressed", "true");
+  await expect(advanced).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(switcher).toBeHidden();
-  await expect(page.locator(".ly-workbench-sidebar-group .ly-workbench-group-active-title")).toHaveText("Explorer");
-  await expect(page.getByRole("region", { name: "Explorer" })).toBeVisible();
-  await expect(page.getByRole("tab").filter({ hasText: "Editor" })).toBeVisible();
-  await expect(page.getByRole("tab").filter({ hasText: "Preview" })).toBeVisible();
+  await page.screenshot({ path: "test-results/dx-simple-mobile-390.png", fullPage: true });
+
+  await page.setViewportSize({ width: 820, height: 844 });
+  await expect(advanced).toBeVisible();
+  await expect(simple).toHaveAttribute("aria-pressed", "true");
+  await advanced.click();
+  await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: "test-results/dx-advanced-desktop-1280.png", fullPage: true });
+  await page.screenshot({ path: "test-results/dx-advanced-tablet-820.png", fullPage: true });
 });
