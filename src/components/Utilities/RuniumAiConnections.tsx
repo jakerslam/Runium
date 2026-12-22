@@ -30,7 +30,13 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
   const trigger = useRef<HTMLElement | null>(null);
   const addEvent = (name: string, outcome: string) => setEvents(old => [{ time: Date.now(), name, outcome }, ...old].slice(0, 30));
   const post = async (base: string, endpoint: string, data: unknown, token?: string) => {
-    const response = await fetch(base + endpoint, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(10000), cache: "no-store" });
+    let response: Response;
+    try {
+      response = await fetch(base + endpoint, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(10000), cache: "no-store" });
+    } catch (reason) {
+      if (reason instanceof TypeError) throw new Error("Cannot reach the local companion. Check its port and allow this site to access the local network in browser site settings.");
+      throw reason;
+    }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Connection failed.");
     return result;
