@@ -325,7 +325,7 @@ export function CodeStudioProjectControls(props: Props) {
             <button type="button" className="cp-btn" onClick={onImportWorkspace}>Restore workspace</button>
             <button type="button" className="cp-btn" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save as template</button>
             <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save named workspace template</button>
-            <button type="button" className="cp-btn" onClick={async () => { const name = (await studioPrompt("Project name:", activeProject.name))?.trim(); if (name) updateProject(p => ({ ...p, name })); }}>Rename</button>
+            <button type="button" className="cp-btn" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(p => ({ ...p, name })); }}>Rename</button>
             <button type="button" className="cp-btn" onClick={() => {
               void buildPlaygroundExport(activeProject).then(({ html }) => navigator.clipboard.writeText(html)).then(() => setLectureDemoStatus("Browser-ready HTML copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
             }}>Copy compiled HTML</button>
