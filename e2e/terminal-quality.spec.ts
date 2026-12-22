@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+});
+
 async function openTerminal(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -91,13 +100,15 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect.poll(() => terminalHost.evaluate(host => {
       const screen = host.querySelector(".xterm-screen");
-      if (!screen) return false;
+      if (!screen) return "terminal screen not rendered";
       const style = getComputedStyle(host);
       const available = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const remaining = available - screen.getBoundingClientRect().width;
       // FitAddon reserves scrollbar space and rounds down to whole cells.
-      return remaining >= -2 && remaining < 32;
-    })).toBe(true);
+      return remaining >= -2 && remaining < 32
+        ? "fit"
+        : `host ${host.clientWidth}px, screen ${screen.getBoundingClientRect().width.toFixed(1)}px, remaining ${remaining.toFixed(1)}px`;
+    }), { message: "xterm should refit to its resized terminal host" }).toBe("fit");
   };
   for (let resize = 0; resize < 20; resize++) {
     await page.setViewportSize({ width: 820, height: 900 });
