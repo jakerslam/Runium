@@ -72,7 +72,7 @@ The evidence supports a strong refinement, but the 9/10 goal is not claimed acro
 
 ## Verification status
 
-- `corepack pnpm test` passed 329 tests across 74 files; `corepack pnpm typecheck` passed; `corepack pnpm build` passed. The production dependency audit reported zero known advisories.
-- `corepack pnpm test:browser` passed 104 tests and skipped one credential-gated real-Git test. Fixture-backed Vibe coverage includes streaming/error/retry, file edits and stale-conflict protection, rename/delete/dependency changes, history, cancellation, project continuity, the MarketDemand workflow, six widths, zoom, custom provider setup and code-block copy.
+- `corepack pnpm test` passed 331 tests across 74 files; `corepack pnpm typecheck` passed; `corepack pnpm build` passed. The production dependency audit reported zero known advisories.
+- `corepack pnpm test:browser` passed 106 tests and skipped one credential-gated real-Git test. Fixture-backed Vibe coverage includes streaming/error/retry, file edits and stale-conflict protection, rename/delete/dependency changes, history, cancellation, project continuity, the MarketDemand workflow, six widths, zoom, custom provider setup and code-block copy.
 - Live model listing, chat streaming, provider-reported usage and cancellation against the supplied user-authorized key remain unverified. The user can paste a key directly into Provider settings and run a model test.
 - Production deployment and fixture-free production replay remain pending the repository release workflow.

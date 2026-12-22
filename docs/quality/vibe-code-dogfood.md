@@ -35,6 +35,6 @@ Browser acceptance verifies bounded viewport geometry and repeated view/resize/m
 
 ## Local release check
 
-The final local run passed 329 unit tests across 74 files, TypeScript checking, the production Vite build, and 104 of 105 browser tests. The one skipped test requires private GitHub test credentials. `corepack pnpm audit --prod` reported zero known advisories. The live-provider checks above are intentionally separate from the fixture pass.
+The final local run passed 331 unit tests across 74 files, TypeScript checking, the production Vite build, and 106 of 107 browser tests. The one skipped test requires private GitHub test credentials. `corepack pnpm audit --prod` reported zero known advisories. The live-provider checks above are intentionally separate from the fixture pass.
 
 See [competitive assessment](../references/vibe-code-competitive-assessment.md), [provider integration](../roadmap/vibe-provider-integration.md), [security review](../security/vibe-code-security-review.md), and [friction register](real-world-friction-register.md).

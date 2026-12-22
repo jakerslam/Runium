@@ -44,7 +44,7 @@ This route is a public BYOK relay: a user must supply their own provider credent
 
 ## Dependency audit
 
-The campaign's first `corepack pnpm audit --prod` reported 27 advisories (7 high, 19 moderate and 1 low). The lockfile and vulnerable direct/transitive package ranges were updated; the final `corepack pnpm audit --prod` reported 0 advisories. Updates include PostCSS, Svelte, esbuild, source-map-js, isomorphic-git and semver, with transitive overrides for vulnerable parser/glob packages. The first broad Svelte override selected 5.63.0 and failed the browser Svelte starter fixture. It was narrowed to the minimum patched Svelte 5.55.7 and the starter manifest was aligned; the Svelte acceptance workflow then passed. Final full results: 329 unit tests across 74 files; typecheck and production build pass; browser acceptance 104 passed and 1 credential-gated real-Git test skipped.
+The campaign's first `corepack pnpm audit --prod` reported 27 advisories (7 high, 19 moderate and 1 low). The lockfile and vulnerable direct/transitive package ranges were updated; the final `corepack pnpm audit --prod` reported 0 advisories. Updates include PostCSS, Svelte, esbuild, source-map-js, isomorphic-git and semver, with transitive overrides for vulnerable parser/glob packages. The first broad Svelte override selected 5.63.0 and failed the browser Svelte starter fixture. It was narrowed to the minimum patched Svelte 5.55.7 and the starter manifest was aligned; the Svelte acceptance workflow then passed. Final full results after rebasing onto current `main`: 331 unit tests across 74 files; typecheck and production build pass; browser acceptance 106 passed and 1 credential-gated real-Git test skipped.
 
 ## Tests and review references
 
