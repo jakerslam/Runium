@@ -1,0 +1,83 @@
+import type { VibeProviderId, VibeProviderModel, VibeTokenUsage } from "./vibeProviderContract";
+import type { VibeMessage } from "../components/Utilities/codeStudioVibePresentation";
+
+type ProviderError = { error?: string };
+type StreamEvent = { type?: unknown; text?: unknown; inputTokens?: unknown; outputTokens?: unknown; totalTokens?: unknown; error?: unknown };
+
+async function providerRequest<T>(provider: VibeProviderId, apiKey: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const response = await fetch("/api/vibe", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "x-runium-provider-key": apiKey },
+    body: JSON.stringify({ provider, ...body }),
+  });
+  if (!response.ok) {
+    let detail = `Provider request failed (HTTP ${response.status}).`;
+    try { const payload = await response.json() as ProviderError; if (typeof payload.error === "string") detail = payload.error; } catch { /* Keep the safe status message. */ }
+    throw new Error(detail);
+  }
+  return await response.json() as T;
+}
+
+export async function fetchVibeModels(provider: VibeProviderId, apiKey: string, signal?: AbortSignal) {
+  const result = await providerRequest<{ models?: unknown }>(provider, apiKey, { action: "models" }, signal);
+  if (!Array.isArray(result.models)) throw new Error("The provider returned an invalid model list.");
+  return result.models.filter((model): model is VibeProviderModel => !!model && typeof model === "object" &&
+    typeof (model as VibeProviderModel).id === "string" && typeof (model as VibeProviderModel).name === "string");
+}
+
+export async function testVibeModel(provider: VibeProviderId, apiKey: string, model: string, signal?: AbortSignal) {
+  return providerRequest<{ tested: boolean; provider: VibeProviderId; model: string }>(provider, apiKey, { action: "test", model }, signal);
+}
+
+export async function streamVibeChat(
+  provider: VibeProviderId,
+  apiKey: string,
+  model: string,
+  messages: VibeMessage[],
+  signal: AbortSignal,
+  onText: (text: string) => void,
+  onUsage: (usage: VibeTokenUsage) => void,
+) {
+  const response = await fetch("/api/vibe", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "x-runium-provider-key": apiKey },
+    body: JSON.stringify({ action: "chat", provider, model, messages: messages.map(({ role, content }) => ({ role, content })) }),
+  });
+  if (!response.ok) {
+    let detail = `Provider request failed (HTTP ${response.status}).`;
+    try { const payload = await response.json() as ProviderError; if (typeof payload.error === "string") detail = payload.error; } catch { /* Keep the safe status message. */ }
+    throw new Error(detail);
+  }
+  if (!response.body) throw new Error("The provider did not return a streaming response.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const readFrame = (frame: string) => {
+    const data = frame.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n");
+    if (!data) return;
+    let event: StreamEvent;
+    try { event = JSON.parse(data) as StreamEvent; } catch { return; }
+    if (event.type === "text" && typeof event.text === "string") onText(event.text);
+    else if (event.type === "usage") onUsage({
+      inputTokens: typeof event.inputTokens === "number" ? event.inputTokens : undefined,
+      outputTokens: typeof event.outputTokens === "number" ? event.outputTokens : undefined,
+      totalTokens: typeof event.totalTokens === "number" ? event.totalTokens : undefined,
+    });
+    else if (event.type === "error") throw new Error(typeof event.error === "string" ? event.error : "The provider stream was interrupted.");
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, "\n");
+    let boundary = buffer.indexOf("\n\n");
+    while (boundary !== -1) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      readFrame(frame);
+      boundary = buffer.indexOf("\n\n");
+    }
+    if (done) break;
+  }
+  if (buffer.trim()) readFrame(buffer);
+}

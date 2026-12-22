@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { chooseVibeModel, connectVibe, installVibeProviderMock } from "./helpers/vibe";
 
 test("each development view has a clear identity and preserves the active project", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route("**/api/vibe", route => route.request().method() === "GET"
-    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: false, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) })
-    : route.continue());
+  await installVibeProviderMock(page);
   await page.goto("/");
 
   const shell = page.locator(".cp-ide");
@@ -25,6 +24,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(projectOptions).toBeHidden();
 
   await expect(shell).toHaveAttribute("data-workspace-mode", "simple");
+  await expect.poll(() => page.locator('.rn-mode-switch button[data-view="simple"] svg').evaluate(element => getComputedStyle(element).color)).toBe("rgb(98, 203, 189)");
   await expect(page.locator(".rn-view-identity")).toHaveCount(0);
   await expect(page.locator(".rn-mode-switch")).toHaveAttribute("data-active-view", "simple");
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toBeVisible();
@@ -34,6 +34,7 @@ test("each development view has a clear identity and preserves the active projec
 
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(shell).toHaveAttribute("data-workspace-mode", "advanced");
+  await expect.poll(() => page.locator('.rn-mode-switch button[data-view="advanced"] svg').evaluate(element => getComputedStyle(element).color)).toBe("rgb(117, 168, 248)");
   await expect(advancedActions.getByRole("button", { name: "Open file" })).toBeVisible();
   await expect(advancedActions.getByRole("button", { name: "Command palette" })).toBeVisible();
   await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible({ timeout: 15_000 });
@@ -56,13 +57,18 @@ test("each development view has a clear identity and preserves the active projec
 
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await expect(shell).toHaveAttribute("data-workspace-mode", "vibe");
+  await expect.poll(() => page.locator('.rn-mode-switch button[data-view="vibe"] svg').evaluate(element => getComputedStyle(element).color)).toBe("rgb(180, 154, 255)");
+  await shell.evaluate(element => element.setAttribute("data-theme", "light"));
+  await expect.poll(() => page.locator('.rn-mode-switch button[data-view="vibe"] svg').evaluate(element => getComputedStyle(element).color)).toBe("rgb(115, 74, 194)");
+  await shell.evaluate(element => element.removeAttribute("data-theme"));
   await expect(page.locator(".rn-view-identity")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Vibe Code workspace", exact: true })).toBeVisible();
   await expect(page.getByLabel("Message Runium")).toBeVisible();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close provider settings" }).click();
   const modelSelector = page.getByRole("combobox", { name: "Model" });
-  await expect(modelSelector).toHaveValue("gpt-4.1-mini");
-  await modelSelector.selectOption("gpt-4.1");
-  await expect(modelSelector).toHaveValue("gpt-4.1");
+  await chooseVibeModel(page, "qwen3.5:397b");
+  await expect(modelSelector).toContainText("qwen3.5:397b");
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await expect(projectPicker).toHaveAttribute("data-value", projectId ?? "");
   await page.screenshot({ path: "docs/design/evidence/product-identity-vibe-1440.png", fullPage: true });

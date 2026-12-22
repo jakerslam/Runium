@@ -9,6 +9,7 @@ Research checkpoint: **2026-12-22**. This library is a product and architecture 
 | [Coding playgrounds](coding-playgrounds.md) | CodePen, JSFiddle, JS Bin, CodeSandbox, StackBlitz |
 | [Professional IDEs](professional-ides.md) | VS Code, CodeMirror, Monaco, Theia, Cursor, JetBrains |
 | [AI development](ai-development.md) | Replit, Lovable, Bolt, Cursor, Codex, Claude Code, v0 |
+| [Vibe Code competitive assessment](vibe-code-competitive-assessment.md) | Public-docs workflow comparison and Runium's adaptive-hybrid layout tournament |
 | [Visual design](visual-design.md) | Figma, Webflow, Onlook, Builder.io, GrapesJS, Puck |
 | [Block programming](block-programming.md) | Blockly, MakeCode, Scratch, Snap!, Node-RED |
 | [Cloud development](cloud-development.md) | Browser runtimes, remote workspaces, managed compute |

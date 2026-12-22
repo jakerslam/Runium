@@ -15,7 +15,13 @@ test("Vibe drafts remain isolated when switching projects", async ({ page }) => 
   await expect(picker).toContainText("Second draft project");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Vibe Code" }).click();
-  await expect(draft).toHaveValue("");
+  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "style.css", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("style.css");
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("script.js");
+  await page.getByRole("button", { name: "Vibe Code" }).click();
+  await expect(page.getByLabel("Message Runium")).toHaveValue("");
   const secondId = await picker.getAttribute("data-value");
   await draft.fill("Second project draft");
   await picker.click();

@@ -50,6 +50,8 @@ export interface SandboxProject {
   forkOrigin?: { projectId: string; revisionId: string; projectName: string };
 }
 
+const vanillaHtmlTemplate = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>My Project</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n\n  <script src=\"script.js\"></script>\n</body>\n</html>";
+
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
   scss: {
     label: "SCSS mixins", html: '<div class="tile">SCSS is working</div>',
@@ -71,6 +73,16 @@ export const PRESETS: Record<string, { label: string; description?: string; html
   },
   blank: {
     label: "Blank HTML / CSS / JavaScript", html: "", css: "", js: "",
+  },
+  vanilla: {
+    label: "Vanilla HTML starter",
+    html: vanillaHtmlTemplate,
+    css: "", js: "",
+    files: [
+      { id: "html", name: "index.html", lang: "html", content: vanillaHtmlTemplate },
+      { id: "css", name: "style.css", lang: "css", content: "" },
+      { id: "js", name: "script.js", lang: "js", content: "" },
+    ],
   },
   landing: {
     label: "Responsive landing page",
@@ -207,7 +219,7 @@ section { padding: 2rem; }`,
     label: "Svelte component counter",
     description: "Svelte components with reactive state and event handling",
     html: '<div id="app"></div>', css: "", js: "",
-    packages: ["svelte@5.39.6"], entryFile: "src/main.js",
+    packages: ["svelte@5.55.7"], entryFile: "src/main.js",
     files: [
       { id: "html", name: "index.html", lang: "html", content: '<div id="app"></div>' },
       { id: "main", name: "src/main.js", lang: "js", content: 'import { mount } from "svelte";\nimport Counter from "./Counter.svelte";\nmount(Counter, { target: document.getElementById("app") });' },

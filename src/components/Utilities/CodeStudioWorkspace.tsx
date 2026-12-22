@@ -2216,7 +2216,7 @@ export function CodeStudioWorkspace() {
         <section><span className="cp-start-eyebrow">CODE STUDIO</span><h2>Start a project</h2><p>Choose a starter or open a blank workspace. Your projects are saved in this browser.</p>
           <div>{userTemplates.map((template, index) => <button type="button" key={`user-${index}`} onClick={() => openProjectCopy(template)}><FileCode2 size={18} /><strong>{template.name}</strong><small>Personal template</small></button>)}
             {Object.entries(PRESETS).map(([key, preset]) => <button type="button" key={key} onClick={() => createStarterProject(key)}><FileCode2 size={18} /><strong>{preset.label}</strong><small>{preset.description ?? "HTML · CSS · JavaScript"}</small></button>)}
-            <button type="button" onClick={() => createStarterProject("blank")}><Plus size={18} /><strong>Blank project</strong><small>Start with empty HTML, CSS and JavaScript</small></button>
+            <button type="button" onClick={() => createStarterProject("vanilla")}><Plus size={18} /><strong>Vanilla HTML project</strong><small>Start with the HTML template linked to style.css and script.js</small></button>
           </div><button type="button" className="cp-btn" onClick={() => setShowStartScreen(false)}>Continue with sample</button>
         </section>
       </div>}
