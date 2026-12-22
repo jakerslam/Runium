@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
@@ -129,9 +130,6 @@ else connectSignup();`); metrics.count++;
 test("Vibe Code is a third project-linked workspace with accessible controls and safe proposal gating", async ({ page }) => {
   const interactions = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.route("**/api/vibe", route => route.request().method() === "GET"
-    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: true, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) })
-    : route.continue());
   await page.goto("/");
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const originalProject = await projectPicker.getAttribute("data-value");
@@ -139,18 +137,19 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("region", { name: "Vibe Code workspace" })).toBeVisible();
   await expect(page.getByLabel("Conversation history")).toBeVisible();
-  await expect(page.locator(".rn-vibe-provider-state")).toHaveText("Connected");
+  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByLabel("Message Runium").fill("Explain the active project and suggest one small improvement."); interactions.count++;
   let responseNumber = 0;
   let providerCall = 0;
   await page.route("**/api/vibe", route => {
-    if (route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: true, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) });
-    const requestBody = route.request().postDataJSON() as { messages?: { content?: string }[] };
+    const requestBody = route.request().postDataJSON() as { action?: string; messages?: { content?: string }[] };
+    if (requestBody.action === "models") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ models: [{ id: "qwen3-coder:480b", name: "qwen3-coder:480b" }] }) });
+    if (requestBody.action === "test") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tested: true, provider: "ollama", model: "qwen3-coder:480b" }) });
     if (requestBody.messages?.some(message => message.content?.includes("Cancel generation for test."))) {
-      return new Promise<void>(resolve => setTimeout(() => { void route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "data: [DONE]\n\n" }).catch(() => undefined).finally(resolve); }, 1200));
+      return new Promise<void>(resolve => setTimeout(() => { void route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("") }).catch(() => undefined).finally(resolve); }, 1200));
     }
-    if (providerCall++ === 0) return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "The OpenAI provider is not configured for this workspace." }) });
+    if (providerCall++ === 0) return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "temporary provider failure" }) });
     if (providerCall === 2) return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "temporary provider failure" }) });
     const responses = [
       [{ path: "index.html", content: "<main><h1>Proposed result</h1></main>" }],
@@ -160,14 +159,13 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
       [{ op: "package-add", packageName: "date-fns" }],
     ];
     const proposed = JSON.stringify({ changes: responses[responseNumber++] ?? [] });
-    const frame = (content: string) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
-    return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream", "access-control-allow-origin": "*" }, body: `${frame("I prepared a reviewable change. ")}${frame(proposed)}data: [DONE]\n\n` });
+    return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("I prepared a reviewable change. " + proposed) });
   });
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close provider settings" }).click();
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
-  await expect(page.getByRole("alert")).toContainText("OpenAI is not configured for this workspace");
-  await expect(page.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Dismiss error" }).click();
-  await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
+  await expect(page.getByRole("alert")).toContainText("temporary provider failure");
+  await page.getByRole("button", { name: "Retry", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("alert")).toContainText("temporary provider failure");
   await page.getByRole("button", { name: "Retry", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
@@ -217,11 +215,16 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.screenshot({ path: "docs/design/evidence/vibe-code-history-1280.png", fullPage: true });
   await page.locator(".rn-vibe-history-open").filter({ hasText: "Explain the active project" }).click();
   await expect(page.getByText("Explain the active project and suggest one small improvement.")).toBeVisible();
+  await page.locator(".rn-vibe-messages").evaluate(element => { element.scrollTop = 0; });
+  await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
+  await page.getByRole("button", { name: "Jump to latest" }).click();
+  await expect.poll(() => page.locator(".rn-vibe-messages").evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(100);
   await page.getByLabel("Message Runium").fill("Cancel generation for test.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Stop generation" })).toBeVisible();
   await page.getByRole("button", { name: "Stop generation" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
+  await expect(page.getByLabel("Message Runium")).toHaveValue("Cancel generation for test.");
   await expect(page.getByRole("alert")).toHaveCount(0);
   const resizeHandle = page.getByRole("separator", { name: "Resize conversation panel" });
   const beforeKeyboardResize = await resizeHandle.boundingBox();
@@ -289,13 +292,11 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
     { path: "styles.css", content: css },
     { path: "script.js", content: js },
   ] });
-  const frame = (content: string) => "data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\n\n";
-  await page.route("**/api/vibe", route => {
-    if (route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: true, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) });
-    return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: frame(responseText) + "data: [DONE]\n\n" });
-  });
+  await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream(responseText) }));
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close provider settings" }).click();
   await page.getByLabel("Message Runium").fill("Build a MarketDemand utility to explore how price and reachable buyers affect monthly orders.");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("button", { name: "Changes (3)" })).toBeVisible();
@@ -323,16 +324,14 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
 });
 
 test("Vibe context, drafts, and panel geometry remain usable across viewport sizes", async ({ page }) => {
-  await page.route("**/api/vibe", route => route.request().method() === "GET"
-    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: true, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) })
-    : route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Deterministic context test does not send a request." }) }));
+  await installVibeProviderMock(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  const model = page.getByRole("combobox", { name: "Model" });
-  await model.selectOption("gpt-4.1");
-  await expect(model).toHaveValue("gpt-4.1");
-  await model.selectOption("gpt-4.1-mini");
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await chooseVibeModel(page, "qwen3.5:397b");
+  await chooseVibeModel(page, "qwen3-coder:480b");
   await expect(page.locator(".rn-vibe-context-chips button")).toHaveCount(1);
   await page.getByRole("button", { name: "Attach context" }).click();
   await expect(page.getByText(/Only checked, safe files/)).toBeVisible();
@@ -395,15 +394,58 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
 });
 
 test("Vibe Code explains an unavailable provider and keeps send disabled", async ({ page }) => {
-  await page.route("**/api/vibe", route => route.request().method() === "GET"
-    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: false, models: ["gpt-4.1-mini", "gpt-4.1", "o4-mini"] }) })
-    : route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "The OpenAI provider is not configured for this workspace." }) }));
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await expect(page.locator(".rn-vibe-provider-state")).toHaveText("Not configured");
+  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
   await page.getByLabel("Message Runium").fill("Explain this project.");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await expect(page.locator(".rn-vibe-provider-state")).toHaveAttribute("title", "OpenAI provider configuration is unavailable.");
+  await page.getByRole("button", { name: "Provider settings" }).click();
+  await expect(page.getByLabel("Ollama API key")).toBeVisible();
+  await expect(page.getByText(/this browser tab's memory/)).toBeVisible();
+});
+
+test("Vibe provider settings accept a session key without saving it in browser storage", async ({ page }) => {
+  await installVibeProviderMock(page);
+  const seenKeys: string[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith("/api/vibe")) {
+      const key = request.headers()["x-runium-provider-key"];
+      if (key) seenKeys.push(key);
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  const testKey = await connectVibe(page, "e2e-session-only-key");
+  await page.getByRole("button", { name: "Test model", exact: true }).click();
+  await expect(page.locator(".rn-vibe-connection-message[role='status']")).toContainText("answered a short model test");
+  expect(seenKeys.length).toBeGreaterThanOrEqual(2);
+  expect(seenKeys.every(key => key === testKey)).toBe(true);
+  const persisted = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+  expect(persisted).not.toContain(testKey);
+  await page.screenshot({ path: "docs/design/evidence/vibe-provider-settings-1280.png", fullPage: true });
+  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await page.getByRole("button", { name: "Provider settings" }).click();
+  await expect(page.getByLabel("Ollama API key")).toHaveValue("");
+  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
+});
+
+test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("Here is the example.\n\n```ts\nconst answer = 42;\nconsole.log(answer);\n```") }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByLabel("Message Runium").fill("Show a short TypeScript example.");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const copy = page.getByRole("button", { name: "Copy code" });
+  await expect(copy).toBeVisible();
+  await copy.click();
+  await expect(page.getByRole("button", { name: "Code copied" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("const answer = 42;\nconsole.log(answer);");
 });
 
 test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20 maximize/restore cycles", async ({ page }) => {

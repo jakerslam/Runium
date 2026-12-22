@@ -12,8 +12,11 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
-  page.once("dialog", dialog => dialog.accept("Python starter"));
   await page.getByRole("button", { name: "New Python project", exact: true }).click();
+  const newProjectDialog = page.getByRole("dialog", { name: "Enter a value" });
+  await expect(newProjectDialog).toBeVisible();
+  await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
+  await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
 
   const panel = page.getByRole("region", { name: "Python project runtime" });
