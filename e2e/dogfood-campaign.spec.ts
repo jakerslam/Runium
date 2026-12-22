@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
-import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/projectMenu";
+import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
@@ -37,6 +37,11 @@ test("dogfood landing template through creation, edit, preview, save, and export
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
   await checkpoint(page, "landing-formatted", metrics);
+
+  // Keep the explicitly run preview stable while exercising its interactions.
+  const settings = await openProjectSettings(page);
+  await settings.getByRole("checkbox", { name: "Auto-run preview after edits" }).uncheck();
+  await closeProjectSettings(page);
 
 
   await html.fill(`<header><a class="brand" href="#home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#176b58"/><path d="M20 8v24M8 20h24" stroke="#f6f4ee" stroke-width="2"/></svg> Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
