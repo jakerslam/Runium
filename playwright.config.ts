@@ -13,6 +13,7 @@ export default defineConfig({
     command: previewBuild
       ? `pnpm preview --host 0.0.0.0 --port ${serverPort} --strictPort`
       : `npm run dev -- --port ${serverPort} --strictPort`,
+    env: { VITE_LOCAL_COMPLETION_EXPERIMENT: "true" },
     url: baseURL,
     reuseExistingServer: Boolean(process.env.PLAYWRIGHT_BASE_URL),
     timeout: 60_000,

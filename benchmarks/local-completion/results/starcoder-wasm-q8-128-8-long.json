@@ -1,0 +1,70 @@
+{
+  "model": "starcoder",
+  "backend": "wasm",
+  "dtype": "q8",
+  "budget": 128,
+  "maxNewTokens": 8,
+  "longContext": true,
+  "browser": "161.0.8219.4",
+  "platform": "darwin",
+  "baselineBrowserRssBytes": 252100608,
+  "peakBrowserRssBytes": 1829421056,
+  "offlineVerified": true,
+  "loadMs": 2310,
+  "initializationMs": 2270.9000000059605,
+  "p50Ms": 1219.300000011921,
+  "p95Ms": 1529.3999999910593,
+  "expectedMatches": 1,
+  "rows": [
+    {
+      "id": "js-total",
+      "language": "javascript",
+      "prefix": "function total(items) {\n  return items.reduce((sum, item) => ",
+      "suffix": " , 0);\n}",
+      "expected": "sum + item.price",
+      "suggestion": " => item);\n}\nfunction total",
+      "milliseconds": 1219.300000011921,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "item",
+        "function",
+        "total"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-loop",
+      "language": "javascript",
+      "prefix": "const names = [];\nfor (const user of users) {\n  names.push(",
+      "suffix": ");\n}",
+      "expected": "user.name",
+      "suggestion": "user.name);\n}\n\n",
+      "milliseconds": 1529.3999999910593,
+      "matchingPrefixCharacters": 9,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "user"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "js-handler",
+      "language": "javascript",
+      "prefix": "button.addEventListener('click', (event) => {\n  ",
+      "suffix": "\n});",
+      "expected": "event.preventDefault();",
+      "suggestion": "  // if the button is clicked,",
+      "milliseconds": 963.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "button"
+      ],
+      "repeatedLines": false
+    }
+  ]
+}
