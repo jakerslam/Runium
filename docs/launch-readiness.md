@@ -2,7 +2,7 @@
 
 ## 1. Deployment Status
 
-- **Current release gate:** The latest [production verification](quality/production-verification.md) records PR #26 as merged, but Vercel rate-limited its deployment for 24 hours; the production alias still serves the previous release. Recheck the exact merged SHA and replay critical workflows before describing the latest release as production-verified.
+- **Current production state:** PR #28 merged as `1c15289f19bce2c405fd656418f8c7eceb1ea0b7` and Vercel deployed that exact merge SHA. The public bundle reports `1c15289`; the Stop Preview regression passed 3/3 against production. See [production verification](quality/production-verification.md) for the CI and smoke evidence.
 - **Deployment path:** The repository’s Vercel project is connected to GitHub. The production build includes `dist/`, static compiler assets (`public/code-studio/`), Web Workers, WASM assets, and `api/git.ts`.
 - **CI/Release:** GitHub Actions (`Version and release`) builds `runium-web.zip` and `src/version.generated.json` on every push to `main`.
 

@@ -31,12 +31,12 @@ Cloud runtimes and agent orchestration may be integrations inside these existing
 
 ## Current Runium status
 
-The current browser-native CodePen campaign has a scoped capability closure in the [parity matrix](../parity/codepen-2.md). The latest merged PR #26 is a separate release follow-through: the [production record](../quality/production-verification.md) says its Vercel deployment was rate-limited and the production alias still serves the previous release. Therefore the current capability scope can be described as closed while the stable, exact-SHA production gate remains open.
+The current browser-native CodePen campaign has a scoped capability closure in the [parity matrix](../parity/codepen-2.md). PR #26’s application changes and the PR #28 Stop Preview correction are deployed on the production alias at exact merge SHA `1c15289f19bce2c405fd656418f8c7eceb1ea0b7`; the production record documents critical workflow replays. The temporary Vercel rate limit reported for PR #26 was resolved by later main deployments. The current feature scope is closed; separate demand, independent-review and physical-accessibility gates remain explicit.
 
 | Category | Current direction/status |
 | --- | --- |
 | **Committed** | Maintain and release the existing Simple Dev, Advanced Dev and Vibe Code workflows; keep their shared project/source model; close documented regressions; preserve the scoped browser-native CodePen campaign and report real limitations. See [parity matrix](../parity/codepen-2.md). |
-| **Committed** | Maintain production and release evidence. PR #26 is merged, but its Vercel deployment was rate-limited and the production alias has not yet received that merged bundle; see [production verification](../quality/production-verification.md). |
+| **Committed** | Maintain production and release evidence. PR #28’s exact merge SHA is deployed; Stop Preview and auto-run replayed successfully against production. See [production verification](../quality/production-verification.md). |
 | **Proposed** | A future Visual Design feasibility tournament using bounded HTML/CSS and registered-component/React fixtures. See [visual feasibility](visual-design-feasibility.md). |
 | **Proposed** | A future Block Coding feasibility tournament using an explicit JavaScript subset, Blockly and MakeCode-style preservation rules. See [block feasibility](block-coding-feasibility.md). |
 | **Proposed** | User-level view visibility/order/default customization if real user demand shows the current selector becomes crowded. Specification only: [workspace view customization](workspace-view-customization.md). |
@@ -76,7 +76,7 @@ Candidate options to compare after the gates: Visual Design, Block Coding, Cloud
 Before a major product expansion starts:
 
 1. The current browser-native CodePen parity scope has a clear closure record and no release blockers mislabeled as complete.
-2. The latest release is stable on production and its critical workflows have been replayed against the exact merged SHA. The latest current record notes a deployment rate limit for PR #26; therefore this production gate is currently **open**.
+2. The latest release is stable on production and its critical workflows have been replayed against the exact merged SHA. PR #28 is deployed and its Stop Preview regression passed 3/3 on the production alias. This production gate is **closed** for the current release; external user-demand gates remain open.
 3. At least five external developers use Runium consistently enough to provide task-based evidence. Current docs set this as the adoption goal; the verified count is **not documented**.
 4. Repeated unmet needs are observed, with frequency and severity stated only as far as the evidence supports.
 5. Current implementations and licenses have been researched; a shortlist includes one build candidate and a real “do nothing/extend current view” baseline.

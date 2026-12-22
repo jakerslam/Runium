@@ -133,7 +133,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** Existing `e2e/tailwind-acceptance.spec.ts` test, executed against the public production alias.
 - **Verification:** Seven consecutive production reruns passed after the initial result. Track if the stale preview recurs; it is not currently a release blocker.
 
-## R12 — Stop Preview automatically restarted after the auto-run debounce
+## R12 — Stop Preview automatically restarted after the auto-run debounce (resolved)
 
 - **Project/workflow:** Advanced Dev preview controls when the user clicks **Stop Preview**.
 - **Reproduction:** With Auto-run enabled, load a project, click **Stop Preview**, and wait longer than the 400 ms run debounce.
@@ -143,7 +143,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The auto-run effect depended on `previewStopped` and its fallback branch resumed the preview unconditionally.
 - **Correction:** The effect now exits while stopped and no longer treats a stop-state change as an auto-run trigger. Explicit Run resumes the preview; live edits still auto-run.
 - **Regression coverage:** `e2e/workspace.spec.ts` — “stopped preview stays stopped until Run and auto-run still updates a live preview”. It waits past the debounce, edits while stopped, then explicitly resumes and edits again while live.
-- **Verification:** Local Playwright regression passed (3/3). Typecheck and production build passed. Merge and production replay are pending.
+- **Verification:** Local Playwright regression passed (3/3); typecheck and production build passed. PR #28 merged as `1c15289` and Vercel deployed the exact merge SHA. The same production regression passed 3/3.
 
 ## Gates observed but not product defects
 
