@@ -137,7 +137,7 @@ test("project ZIP download completes with readable source files", async ({ page 
 test("ZIP import resolves conflicts with accessible choices and safe cancellation", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
-  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
   const archive = zipSync({ "index.html": new TextEncoder().encode("<h1>Imported page</h1>"), "styles.css": new TextEncoder().encode("body { color: purple; }"), "script.js": new TextEncoder().encode("console.log('updated script')"), "notes/readme.txt": new TextEncoder().encode("Imported notes") });
   const input = page.locator('input[type="file"][accept=".zip,application/zip"]');
   await input.setInputFiles({ name: "conflicts.zip", mimeType: "application/zip", buffer: Buffer.from(archive) });
@@ -159,7 +159,7 @@ test("ZIP import resolves conflicts with accessible choices and safe cancellatio
   await tree.getByRole("treeitem", { name: /script\.js/ }).getByRole("button").first().click();
   await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toContainText("console.log('updated script')");
 
-  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
   const cancelledArchive = zipSync({ "index.html": new TextEncoder().encode("<h1>Should not import</h1>"), "cancelled.txt": new TextEncoder().encode("No changes") });
   await input.setInputFiles({ name: "cancelled.zip", mimeType: "application/zip", buffer: Buffer.from(cancelledArchive) });
   await page.getByRole("dialog", { name: "Resolve import conflict" }).getByRole("button", { name: "Cancel" }).click();
@@ -174,7 +174,7 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
-  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
 });
 

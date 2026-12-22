@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+
+test("Explorer shows nested folders and groups package and config files", async ({ page }) => {
+  await page.goto("/");
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+  const tree = page.getByRole("tree", { name: "Project files" });
+  const create = async (name: string) => {
+    await page.getByRole("button", { name: "New file", exact: true }).click();
+    const input = page.getByPlaceholder("src/utils.js");
+    await input.fill(name);
+    await input.press("Enter");
+  };
+  await create("src/components/button.js");
+  await create("package.json");
+  await create("tsconfig.json");
+  const source = tree.getByRole("button", { name: "src", exact: true });
+  const components = tree.getByRole("button", { name: "components", exact: true });
+  const file = tree.getByRole("button", { name: "button.js", exact: true });
+  await expect(file).toBeVisible();
+  await source.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(file).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(components).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(components).toBeFocused();
+  await page.getByRole("button", { name: "Collapse all folders" }).click();
+  await expect(file).toHaveCount(0);
+  await page.getByRole("button", { name: "Refresh Explorer" }).click();
+  await expect(file).toBeVisible();
+  const packages = tree.getByRole("button", { name: "Package files" });
+  const config = tree.getByRole("button", { name: "Config files" });
+  await packages.click();
+  await expect(tree.getByRole("button", { name: "package.json", exact: true })).toHaveCount(0);
+  await packages.click();
+  await expect(tree.getByRole("button", { name: "package.json", exact: true })).toBeVisible();
+  await config.click();
+  await expect(tree.getByRole("button", { name: "tsconfig.json", exact: true })).toHaveCount(0);
+});
