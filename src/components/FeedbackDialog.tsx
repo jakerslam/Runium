@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { MessageSquarePlus, X } from "lucide-react";
+import version from "../version.generated.json";
+import { describeBrowser, type FeedbackCategory, type FeedbackErrorCode, type FeedbackView } from "../runtime/feedback";
+import "./feedback.css";
+
+let currentView: FeedbackView = "Workspace";
+const observedErrors = new Set<FeedbackErrorCode>();
+export function setFeedbackView(view: FeedbackView) { currentView = view; }
+export function installFeedbackErrorContext() {
+  const error = () => { observedErrors.add("window-error"); };
+  const rejection = () => { observedErrors.add("unhandled-rejection"); };
+  window.addEventListener("error", error);
+  window.addEventListener("unhandledrejection", rejection);
+  return () => {
+    window.removeEventListener("error", error);
+    window.removeEventListener("unhandledrejection", rejection);
+  };
+}
+function diagnostics() {
+  return {
+    version: version.version + "-" + version.commit.slice(0, 7),
+    view: currentView,
+    ...describeBrowser(navigator.userAgent),
+    viewport: window.innerWidth + "x" + window.innerHeight,
+    errors: [...observedErrors],
+  };
+}
+export function FeedbackDialog() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<FeedbackCategory>("bug");
+  const [description, setDescription] = useState("");
+  const [email, setEmail] = useState("");
+  const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
+  const [context, setContext] = useState(diagnostics);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open && !dialog.current?.open) {
+      dialog.current?.showModal();
+      descriptionRef.current?.focus();
+    } else if (!open && dialog.current?.open) dialog.current.close();
+  }, [open]);
+
+  useEffect(() => {
+    if (!confirmation) return;
+    const timer = window.setTimeout(() => setConfirmation(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [confirmation]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || description.trim().length < 3) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + "api/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, description, ...(email.trim() ? { email: email.trim() } : {}), ...(includeDiagnostics ? { diagnostics: context } : {}) }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(data?.error ?? "Feedback could not be delivered. Please try again.");
+      }
+      setDescription(""); setEmail(""); setCategory("bug"); setIncludeDiagnostics(false);
+      setConfirmation("Thank you. Your feedback was sent.");
+      setOpen(false);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.name !== "TimeoutError" && cause.name !== "TypeError"
+        ? cause.message : "Could not reach Runium. Your draft is still here. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  return <>
+    <button ref={trigger} type="button" className="runium-feedback-trigger" onClick={() => {
+      setConfirmation(""); setError(""); setContext(diagnostics()); setOpen(true);
+    }}><MessageSquarePlus size={15} aria-hidden="true" /> Feedback</button>
+    <span role="status" className="runium-feedback-status">{confirmation}</span>
+    <dialog ref={dialog} className="runium-feedback-dialog" aria-labelledby="feedback-title"
+      onCancel={event => { if (busy) event.preventDefault(); else setOpen(false); }}
+      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+      <form onSubmit={submit}>
+        <div className="feedback-heading"><h2 id="feedback-title"><MessageSquarePlus size={19} aria-hidden="true" /> Feedback</h2>
+          <button type="button" aria-label="Close feedback" disabled={busy} onClick={() => setOpen(false)}><X size={18} /></button></div>
+        <fieldset><legend>Feedback type</legend>
+          {([["bug", "Report a bug"], ["suggestion", "Suggest an improvement"], ["general", "General feedback"]] as const).map(([value, label]) =>
+            <label key={value}><input type="radio" name="feedback-category" value={value} checked={category === value} onChange={() => setCategory(value)} /> {label}</label>)}
+        </fieldset>
+        <label className="feedback-field">Description
+          <textarea ref={descriptionRef} value={description} onChange={event => setDescription(event.target.value)} required minLength={3} maxLength={4000}
+            placeholder={category === "bug" ? "What happened? Include steps to reproduce if possible." : category === "suggestion" ? "What could we do better?" : "Share your feedback"} />
+        </label>
+        <label className="feedback-field">Email <span>(optional)</span>
+          <input type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
+        </label>
+        <label className="feedback-consent"><input type="checkbox" checked={includeDiagnostics} onChange={event => { setIncludeDiagnostics(event.target.checked); if (event.target.checked) setContext(diagnostics()); }} /> Include basic diagnostic information</label>
+        <details><summary>Preview diagnostic information</summary>
+          <p>Only sent when selected. Project files, credentials and conversations are excluded. A submission timestamp is added on receipt.</p>
+          <pre>{JSON.stringify(context, null, 2)}</pre>
+        </details>
+        {error && <p role="alert" className="feedback-error">{error}</p>}
+        <button type="submit" className="feedback-submit" disabled={busy || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
+        <p className="feedback-note">Sent privately to the Runium team. No account required.</p>
+      </form>
+    </dialog>
+  </>;
+}

@@ -20,6 +20,9 @@ body { background: var(--rn-bg); color: var(--rn-text); font-family: Inter, ui-s
 .runium-header small { white-space: nowrap; }
 @media (max-width: 600px) {
   .runium-header { gap: 12px; padding-inline: 9px; }
-  .runium-header > span { display: none; }
+  .runium-header > span:not(.runium-feedback-status) { display: none; }
   .runium-header small { margin-left: auto; color: var(--rn-text-muted); font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .runium-header .runium-build-id { display: none; }
 }

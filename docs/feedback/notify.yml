@@ -1,0 +1,17 @@
+name: Notify feedback owner
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  notify:
+    if: contains(github.event.issue.labels.*.name, 'feedback')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mention the inbox owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE_NUMBER" --body "@jakerslam New beta feedback is ready for triage."
