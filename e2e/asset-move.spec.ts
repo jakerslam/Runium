@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("explorer rename preserves responsive local image references", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -18,7 +17,11 @@ test("explorer rename preserves responsive local image references", async ({ pag
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
 
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true }).dblclick();
-  await acceptRuniumDialog(page, "renamed.svg");
+  const rename = page.getByRole("textbox", { name: "Rename image.svg before its extension" });
+  await expect(rename).toBeFocused();
+  await expect(rename).toHaveValue("image");
+  await rename.fill("renamed");
+  await rename.press("Enter");
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await expect(html).toContainText('<img src="/renamed.svg" srcset="./renamed.svg 1x, /renamed.svg 2x">');
   await page.screenshot({ path: "test-results/asset-rename-repaired-after.png", fullPage: true });

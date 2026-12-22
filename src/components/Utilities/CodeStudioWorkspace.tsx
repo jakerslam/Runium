@@ -11,6 +11,7 @@ import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lazy, Suspense } from "react";
+import { createPortal } from "react-dom";
 import { Command, Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
@@ -375,6 +376,9 @@ export function CodeStudioWorkspace() {
   const [previewPath, setPreviewPath] = useState("/");
   const [shared, setShared] = useState(false);
   const [openFileActionsId, setOpenFileActionsId] = useState<string | null>(null);
+  const [fileMenuPosition, setFileMenuPosition] = useState({ top: 0, left: 0 });
+  const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
+  const [renamingFileStem, setRenamingFileStem] = useState("");
   const [creatingFile, setCreatingFile] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
@@ -401,6 +405,7 @@ export function CodeStudioWorkspace() {
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileActionsRef = useRef<HTMLDivElement>(null);
+  const fileMenuRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
   const editorActiveFileIdsRef = useRef(new Map<string, string>());
@@ -416,18 +421,27 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     if (!openFileActionsId) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!fileActionsRef.current?.contains(event.target as Node)) setOpenFileActionsId(null);
+      if (!fileActionsRef.current?.contains(event.target as Node) && !fileMenuRef.current?.contains(event.target as Node)) setOpenFileActionsId(null);
     };
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpenFileActionsId(null);
       fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger")?.focus();
     };
+    const closeOnViewportChange = (event: Event) => {
+      if (event.type === "scroll" && fileMenuRef.current?.contains(event.target as Node)) return;
+      setOpenFileActionsId(null);
+    };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("scroll", closeOnViewportChange, true);
+    window.addEventListener("resize", closeOnViewportChange);
+    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("scroll", closeOnViewportChange, true);
+      window.removeEventListener("resize", closeOnViewportChange);
     };
   }, [openFileActionsId]);
 
@@ -1674,15 +1688,50 @@ export function CodeStudioWorkspace() {
     const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
     return parent === folder;
   });
-  const renameFile = async (file: SandboxProject["files"][number]) => {
-    const currentName = file.name.split("/").at(-1) ?? file.name;
-    const nextName = (await studioPrompt("Rename file", currentName))?.trim();
-    if (!nextName || nextName === currentName || nextName.includes("/")) return;
-    const path = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/${nextName}` : nextName;
+  const fileLeafParts = (file: SandboxProject["files"][number]) => {
+    const leaf = file.name.split("/").at(-1) ?? file.name;
+    const dot = leaf.lastIndexOf(".");
+    return dot > 0 ? { stem: leaf.slice(0, dot), extension: leaf.slice(dot) } : { stem: leaf, extension: "" };
+  };
+  const beginRenameFile = (file: SandboxProject["files"][number]) => {
+    setOpenFileActionsId(null);
+    setRenamingFileId(file.id);
+    setRenamingFileStem(fileLeafParts(file).stem);
+  };
+  const focusFileRow = (id: string) => {
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-file-name-id="${CSS.escape(id)}"]`)?.focus());
+  };
+  const commitRenameFile = (file: SandboxProject["files"][number]) => {
+    if (renamingFileId !== file.id) return;
+    const stem = renamingFileStem.trim();
+    const { extension } = fileLeafParts(file);
+    const currentLeaf = file.name.split("/").at(-1) ?? file.name;
+    const nextLeaf = `${stem}${extension}`;
+    setRenamingFileId(null);
+    if (!stem || nextLeaf === currentLeaf || stem.includes("/") || stem === "." || stem === "..") return;
+    const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
+    const path = `${directory}${nextLeaf}`;
+    if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
+      void studioAlert(`A file named "${path}" already exists.`);
+      return;
+    }
+    transferInExplorer(file.name, path, "move");
+  };
+  const changeFileExtension = async (file: SandboxProject["files"][number]) => {
+    const { stem, extension } = fileLeafParts(file);
+    const requested = await studioPrompt(`Enter the new extension for ${file.name}. Include the dot, such as .ts. Leave blank to remove it.`, extension, "Change file extension");
+    if (requested === null) return;
+    const nextExtension = requested.trim() ? (requested.trim().startsWith(".") ? requested.trim() : `.${requested.trim()}`) : "";
+    if (nextExtension === extension || /[\\/\s]/.test(nextExtension) || nextExtension === ".") return;
+    const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
+    const path = `${directory}${stem}${nextExtension}`;
     if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
       await studioAlert(`A file named "${path}" already exists.`);
       return;
     }
+    const oldType = extension || "no extension";
+    const nextType = nextExtension || "no extension";
+    if (!await studioConfirm(`Changing ${oldType} to ${nextType} can change syntax highlighting and how Runium treats this file. Continue?`, "Change file type")) return;
     transferInExplorer(file.name, path, "move");
   };
   const duplicateFile = (file: SandboxProject["files"][number]) => {
@@ -1706,18 +1755,54 @@ export function CodeStudioWorkspace() {
     });
     openFile(copy.id);
   };
+  const toggleFileMenu = (trigger: HTMLButtonElement, id: string) => {
+    const rect = trigger.getBoundingClientRect();
+    const width = 160, height = 140, gap = 4;
+    setFileMenuPosition({
+      left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
+      top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap),
+    });
+    setOpenFileActionsId(current => current === id ? null : id);
+  };
   const renderFileActions = (file: SandboxProject["files"][number]) => {
     const isOpen = openFileActionsId === file.id;
     return <div className="cp-file-overflow" ref={isOpen ? fileActionsRef : null}>
-      <button type="button" className="cp-file-actions-trigger" aria-label={`File actions for ${file.name}`} aria-expanded={isOpen} aria-controls={`cp-file-actions-${file.id}`} title="File actions" onClick={() => setOpenFileActionsId(current => current === file.id ? null : file.id)}>
+      <button type="button" className="cp-file-actions-trigger" aria-label={`File actions for ${file.name}`} aria-expanded={isOpen} aria-controls={`cp-file-actions-${file.id}`} title="File actions" onClick={(event) => toggleFileMenu(event.currentTarget, file.id)}>
         <MoreVertical size={14} />
       </button>
-      {isOpen && <div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`}>
-        <button type="button" onClick={() => { setOpenFileActionsId(null); renameFile(file); }}><Pencil size={13} />Rename</button>
+      {isOpen && createPortal(<div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
+        <button type="button" onClick={() => beginRenameFile(file)}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); downloadFile(file); }}><Download size={13} />Download</button>
         <button type="button" disabled={files.length <= 1} title={files.length <= 1 ? "A project must keep at least one file." : `Delete ${file.name}`} onClick={() => { setOpenFileActionsId(null); removeFile(file.id); }}><Trash2 size={13} />Delete</button>
-      </div>}
+      </div>, document.body)}
+    </div>;
+  };
+  const navigateFileMenu = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger")?.focus();
+      setOpenFileActionsId(null);
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  };
+  const renderFileLabel = (file: SandboxProject["files"][number]) => {
+    const { stem, extension } = fileLeafParts(file);
+    const leaf = file.name.split("/").at(-1) ?? file.name;
+    const hasDuplicateBasename = files.filter((candidate) => (candidate.name.split("/").at(-1) ?? candidate.name) === leaf).length > 1;
+    const isRenaming = renamingFileId === file.id;
+    const dirtyMark = isFileDirty(file) ? " •" : "";
+    return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`}>
+      <FileIcon name={file.name} />
+      {isRenaming
+        ? <input className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={() => commitRenameFile(file)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); } if (event.key === "Escape") { event.preventDefault(); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); } }} />
+        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={`${hasDuplicateBasename ? file.name : leaf}${dirtyMark}`} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}{dirtyMark}</button>}
+      <button type="button" disabled={isRenaming} className="cp-file-extension" aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
     </div>;
   };
   const renderFolderActions = (folder: string) => {
@@ -1725,13 +1810,13 @@ export function CodeStudioWorkspace() {
     const isOpen = openFileActionsId === key;
     const safeId = folder.replace(/[^a-z0-9_-]/gi, "-");
     return <div className="cp-file-overflow" ref={isOpen ? fileActionsRef : null}>
-      <button type="button" className="cp-file-actions-trigger" aria-label={`Folder actions for ${folder}`} aria-expanded={isOpen} aria-controls={`cp-folder-actions-${safeId}`} title="Folder actions" onClick={() => setOpenFileActionsId((current) => current === key ? null : key)}><MoreVertical size={14} /></button>
-      {isOpen && <div id={`cp-folder-actions-${safeId}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${folder}`}>
+      <button type="button" className="cp-file-actions-trigger" aria-label={`Folder actions for ${folder}`} aria-expanded={isOpen} aria-controls={`cp-folder-actions-${safeId}`} title="Folder actions" onClick={(event) => toggleFileMenu(event.currentTarget, key)}><MoreVertical size={14} /></button>
+      {isOpen && createPortal(<div id={`cp-folder-actions-${safeId}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${folder}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
         <button type="button" onClick={() => { setOpenFileActionsId(null); renameFolder(folder); }}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFolder(folder); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); const folderFiles = files.filter((file) => file.name.startsWith(`${folder}/`)).map((file) => ({ ...file, name: file.name.slice(folder.length + 1) })); const folderPaths = (activeProject.folders ?? []).filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)); downloadArchive(folder, folderFiles, folderPaths); }}><Download size={13} />Download folder</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); removeFolder(folder); }}><Trash2 size={13} />Delete</button>
-      </div>}
+      </div>, document.body)}
     </div>;
   };
   const renameFolder = async (folder: string) => {
@@ -1760,9 +1845,7 @@ export function CodeStudioWorkspace() {
         {folderChildren(folder).map((child) => renderFolder(child, depth + 1))}
         {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested" style={{ paddingLeft: `${(depth + 1) * 12}px` }}>
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <button type="button" draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} onClick={() => openFile(file.id)} onDoubleClick={() => renameFile(file)} className={`cp-file-btn ${activeFile.id === file.id ? "is-active" : ""}`} title="Drag to move, double-click to rename">
-            <FileIcon name={file.name} /><span>{file.name.split("/").at(-1)}{isFileDirty(file) ? " •" : ""}</span>
-          </button>
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
         </div>)}
       </div>}
@@ -1961,7 +2044,7 @@ export function CodeStudioWorkspace() {
       {creatingFile && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src/utils.js" value={newFileName} onChange={(event) => setNewFileName(event.target.value)} onBlur={commitNewFile} onKeyDown={(event) => { if (event.key === "Enter") commitNewFile(); if (event.key === "Escape") { setCreatingFile(false); setNewFileName(""); } }} />}
       <div className="cp-explorer-tree" role="tree" aria-label="Project files" onKeyDown={(event) => {
         if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-        const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".cp-file-btn")];
+        const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".cp-folder-button, .cp-file-name-open")];
         const current = controls.indexOf(event.target as HTMLButtonElement);
         if (current < 0 || !controls.length) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -1984,7 +2067,7 @@ export function CodeStudioWorkspace() {
         {explorerFolders.filter((folder) => !folder.includes("/")).map((folder) => renderFolder(folder))}
         {files.filter((file) => !file.name.includes("/")).map((file) => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <button type="button" draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} onClick={() => openFile(file.id)} onDoubleClick={() => renameFile(file)} className={`cp-file-btn ${activeFile.id === file.id ? "is-active" : ""}`} title="Drag to move, double-click to rename"><FileIcon name={file.name} /><span>{file.name}{isFileDirty(file) ? " •" : ""}</span></button>
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
         </div>)}
       </div>
