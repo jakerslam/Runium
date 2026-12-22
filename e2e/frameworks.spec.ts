@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { chooseProjectTemplate } from "./helpers/projectMenu";
 
 for (const starter of ["Preact component counter", "Lit web component"]) {
   test(`${starter} runs an interactive starter through the project workflow`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Project Options" }).click();
-    await page.getByRole("button", { name: "Templates", exact: true }).click();
-    await page.getByRole("button", { name: new RegExp(starter) }).click();
+    await chooseProjectTemplate(page, starter);
 
     const preview = page.frameLocator('iframe[title="Runium Preview"]');
     const counter = starter.startsWith("Lit")

@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { clickProjectSubmenuAction, chooseProjectTemplate } from "./helpers/projectMenu";
 
 test("app state stored in localStorage survives preview and Runium reloads", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await clickProjectSubmenuAction(page, "New project", "Web project");
   await acceptRuniumDialog(page, "Persistent app state dogfood");
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "Blank HTML / CSS / JavaScript");
+  await chooseProjectTemplate(page, "Blank HTML / CSS / JavaScript");
 
   await page.getByRole("textbox", { name: "Code editor index.html" }).fill(`<main>
   <h1>Saved count: <output id="count"></output></h1>

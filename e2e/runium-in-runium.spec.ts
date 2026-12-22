@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
+import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
   // Keep the dogfood import focused on the source tree and test fixtures. The
@@ -13,9 +14,8 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await page.goto("/");
 
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "New Project", exact: true }).click();
+  await clickProjectSubmenuAction(page, "New project", "Web project");
   await acceptRuniumDialog(page, "Runium source dogfood");
-  await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeHidden();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
 

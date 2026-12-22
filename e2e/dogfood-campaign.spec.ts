@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { chooseProjectTemplate, openProjectSubmenu } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
@@ -24,15 +25,15 @@ test("dogfood landing template through creation, edit, preview, save, and export
 
   // New Project uses the product's normal naming dialog and creates an isolated project.
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await expect(page.getByRole("button", { name: "New Project" })).toBeVisible();
-  await page.getByRole("button", { name: "New Project" }).click(); metrics.count++;
+  await openProjectSubmenu(page, "New project"); metrics.count++;
+  await expect(page.getByRole("button", { name: "Web project" })).toBeVisible();
+  await page.getByRole("button", { name: "Web project", exact: true }).click(); metrics.count++;
   await acceptRuniumDialog(page, "Dogfood landing template");
   await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Dogfood landing template");
   await checkpoint(page, "landing-created", metrics);
 
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "Responsive landing page"); metrics.count++;
+  await chooseProjectTemplate(page, "Responsive landing page"); metrics.count += 2;
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
   const css = page.getByRole("textbox", { name: "Code editor styles.css" });
   await expect(html).toContainText("<main class=\"hero\">\n");
@@ -116,6 +117,7 @@ else connectSignup();`); metrics.count++;
   await page.screenshot({ path: "test-results/dogfood-landing-site-mobile.png", fullPage: true });
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
+  await openProjectSubmenu(page, "Export"); metrics.count++;
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Source ZIP", exact: true }).click(); metrics.count++;
   const download = await downloadPromise;
@@ -248,7 +250,8 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   const mobileModeBox = await page.getByRole("group", { name: "Workspace mode" }).boundingBox();
   expect(projectTriggerBox && mobileModeBox && mobileModeBox.y >= projectTriggerBox.y + projectTriggerBox.height).toBe(true);
   await page.getByRole("button", { name: "Project Options" }).click(); interactions.count++;
-  await expect(page.getByRole("button", { name: "New Project" })).toBeVisible();
+  await openProjectSubmenu(page, "New project");
+  await expect(page.getByRole("button", { name: "Web project" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(projectPicker).toHaveAttribute("data-value", originalProject!);
   await page.getByRole("button", { name: "Source", exact: true }).click();
@@ -473,7 +476,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   for (let i = 0; i < 30; i++) {
     const trigger = page.getByRole("button", { name: "Project Options" });
     await trigger.click(); interactions++;
-    await expect(page.getByRole("button", { name: "New Project" })).toBeVisible();
+    await expect(page.locator("summary").filter({ hasText: "New project" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
   }
@@ -590,7 +593,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); metrics.count++;
+  await chooseProjectTemplate(page, "React + TypeScript"); metrics.count += 2;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
   const npmSearch = page.getByRole("searchbox", { name: "Search npm packages" });
   await npmSearch.fill("date-fns");
@@ -689,7 +692,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); interactions++;
+  await chooseProjectTemplate(page, "React + TypeScript"); interactions += 2;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const appTab = page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "App.tsx", exact: true });
@@ -745,7 +748,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
   let interactions = 0;
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript"); interactions++;
+  await chooseProjectTemplate(page, "React + TypeScript"); interactions += 2;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const openFiles = page.getByRole("group", { name: "Open files" });
@@ -765,7 +768,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
 test("editor tabs support arrow-key navigation", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await chooseRuniumOption(page, page.getByLabel("Load project template"), "React + TypeScript");
+  await chooseProjectTemplate(page, "React + TypeScript");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   const openFiles = page.getByRole("group", { name: "Open files" });
@@ -791,8 +794,12 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   const project = page.getByRole("button", { name: "Project Options" });
   keyPresses += await tabTo(page, project);
   await page.keyboard.press("Enter"); keyPresses++;
-  await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
-  const template = page.getByRole("combobox", { name: "Load project template" });
+  await expect(page.locator("summary").filter({ hasText: "New project" })).toBeFocused();
+  const templatesSummary = page.locator("summary").filter({ hasText: "Templates" }).first();
+  await page.keyboard.press("Tab"); keyPresses++;
+  await expect(templatesSummary).toBeFocused();
+  await page.keyboard.press("Enter"); keyPresses++;
+  const template = page.getByRole("combobox", { name: "Create from template" });
   keyPresses += await tabTo(page, template);
   // The options menu closes after loading; focus returns to the Project Options trigger.
   await expect(template).toBeFocused();
@@ -831,7 +838,8 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
 test("project prompt moves focus into the dialog and restores it after Escape", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  const newProject = page.getByRole("button", { name: "New Project" });
+  await openProjectSubmenu(page, "New project");
+  const newProject = page.getByRole("button", { name: "Web project" });
   await newProject.click();
   const dialog = page.getByRole("dialog");
   const name = dialog.getByRole("textbox");
