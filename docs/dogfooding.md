@@ -9,6 +9,7 @@
 5. Record each friction item with surface, reproduction, expected/actual behavior, evidence, severity, resolution and regression coverage in [`docs/quality/interaction-audit.md`](quality/interaction-audit.md). Keep the control map in [`docs/design/control-inventory.md`](design/control-inventory.md).
 6. Fix one demonstrated source of friction, then replay the same workflow. If a run is blocked by a provider or third-party credential, test the honest configuration error and deterministic UI behavior; do not fake a successful production response.
 7. Use the independent reviewer for a separate rendered pass. Preserve their findings even when they differ from local evidence; recheck the deployed commit before labeling a deployment-only defect fixed.
+8. Before proposing a major view or runtime expansion, read the [competitive reference library](references/README.md), confirm the current [parity and release gates](roadmap/multimodal-development-vision.md), and collect task evidence from returning external users. Separate observed friction from feature requests, check licenses and operating/security costs, and run a bounded feasibility tournament before requesting implementation approval.
 
 Run the isolated browser harness and the full checks with:
 
