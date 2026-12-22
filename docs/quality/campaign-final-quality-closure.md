@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **Repository:** Runium
-**Release state:** PR #26 and its documentation follow-up PR #27 are merged. The PR #26 application tree is live in production as `a885fe1`. Dogfood then found that Stop Preview auto-resumes after the auto-run debounce; the local fix and regression pass, but this last fix still needs merge and production verification.
+**Release state:** PR #26, documentation follow-up PR #27 and Stop Preview fix PR #28 are merged. Vercel serves exact PR #28 merge `1c15289`; the production Stop Preview regression passed 3/3 and the GitHub Pages workflow passed.
 
 ## What changed
 
@@ -24,13 +24,13 @@
 - Browser acceptance after the correction: **101 passed, 1 skipped**. The skip is the real GitHub remote workflow requiring credentials.
 - Production build: passed after the correction, with existing module externalization, mixed static/dynamic import and large-chunk warnings.
 - Production replay: public bundle reports `a885fe1` (the only tree changes from PR #26 merge `aacb9f7` are documentation). Project ZIP export and Project Options/Explorer dismissal each passed once. The visible Tailwind build and rebuild smoke passed seven consecutive reruns after one initial stale-preview result; see R11.
-- Stop Preview regression: the auto-run effect previously undid a user stop after the debounce. The local fix passed a browser test that keeps it stopped across the debounce and source edits, then confirms explicit Run resumes it and active auto-run still follows later edits. Production verification remains pending for this fix (R12).
+- Stop Preview regression: the auto-run effect previously undid a user stop after the debounce. PR #28 fixes it; the browser test passed 3/3 locally and 3/3 against the deployed `1c15289` production bundle. It keeps the preview stopped through a pending timer and source edits, resumes only on explicit Run, and confirms auto-run still follows later live edits (R12).
 See [campaign performance](campaign-performance.md) for two built-preview samples and stress metrics. They are diagnostic samples and do not measure physical devices, assistive technology, or long-session worker/WASM memory.
 
 ## External gates and recommendation
 
 The authenticated CodePen editor previously returned HTTP 403. Live Vibe Code generation remains gated on an authorized server-side credential. Physical touch and screen-reader checks need real devices/assistive technology. The connected browser session lacks `showDirectoryPicker`; a controlled Playwright ZIP import succeeded through Runium without changing browser permissions. A new independent reviewer has not reviewed the deployed build in this continuation.
 
-Vercel initially rate-limited merge `aacb9f7`, but the docs-only follow-up merge `a885fe1` deployed successfully and carries the same application tree. Production ZIP export and Project Options dismissal passed, and Tailwind preview rebuild passed seven consecutive reruns after one initial stale-preview result. R10 is resolved and R11 records the unreproduced replay. Dogfood then found R12: Stop Preview auto-resumed after 400 ms because the auto-run effect reset the stop state. Its local fix and browser regression pass; this release is not fully closed until that fix is merged and production verification passes. Keep live AI, direct CodePen comparison, physical accessibility and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
+Vercel initially rate-limited merge `aacb9f7`, but later main deployments resolved it. PR #28’s exact merge `1c15289` is live; production ZIP export and Project Options dismissal passed, Tailwind rebuild passed seven consecutive reruns after one initial stale-preview result, and Stop Preview/auto-run passed 3/3. R10 is resolved, R11 records the unreproduced replay, and R12 is fixed and production-verified. The browser-native quality closure is complete. Keep live AI, direct CodePen comparison, physical accessibility, independent review and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
 
 The [finite checklist](final-closure-checklist.md) classifies each remaining item. The [friction register](real-world-friction-register.md) records reproduction, impact, root cause, fix, regression coverage and current status.

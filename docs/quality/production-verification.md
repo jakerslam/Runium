@@ -4,13 +4,13 @@
 
 **Application:** [Runium](https://runium.vercel.app/)
 
-## Latest release: PR #26 with PR #27 documentation follow-up
+## Latest release: PR #28
 
-[PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. Its [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The initial Vercel check failed with “Deployment rate limited — retry in 24 hours.” A docs-only follow-up, [PR #27](https://github.com/jakerslam/Runium/pull/27), merged as `a885fe15718e067b01fcf56fe3f73050b9bd913b`; its [release workflow](https://github.com/jakerslam/Runium/actions/runs/51069063905), [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51069061057) and [Vercel deployment](https://vercel.com/jakerslam-3033/runium/5NEFwqwLL4uwxh4PMS7w5KJzf1Rw) passed. The diff from `aacb9f7` to `a885fe1` is documentation-only.
+[PR #28](https://github.com/jakerslam/Runium/pull/28) merged at `1c15289f19bce2c405fd656418f8c7eceb1ea0b7`. Its [Vercel deployment](https://vercel.com/jakerslam-3033/runium/82ztG2nqwRiQ9Z3yyfCEFwNu9GxE) and [GitHub Pages workflow](https://github.com/jakerslam/Runium/actions/runs/51074441684) passed. The public production bundle reports the exact merged SHA `1c15289`.
 
-The public `https://runium.vercel.app/` bundle reports `a885fe1`, so the PR #26 application tree is live. Production replay: `workspace.spec.ts` passed project ZIP export (1/1) and Project Options dismissal (1/1). `tailwind-acceptance.spec.ts` compiled and rebuilt arbitrary width/color utilities seven consecutive times after one initial result retained the prior preview for five seconds. The ready PR #26 preview also emitted an inline source map. See R10 (resolved) and R11 in the [friction register](real-world-friction-register.md).
+The public `https://runium.vercel.app/` bundle reports `1c15289`. Production replay: `workspace.spec.ts` passed project ZIP export (1/1) and Project Options dismissal (1/1). `tailwind-acceptance.spec.ts` compiled and rebuilt arbitrary width/color utilities seven consecutive times after one initial result retained the prior preview for five seconds. The new Stop Preview regression passed 3/3 locally and 3/3 against production. The PR #26 preview emitted an inline source map. R10 is resolved; R11 records the unreproduced replay and R12 the production-verified fix.
 
-After those checks, dogfood found R12: clicking **Stop Preview** resumed execution after the auto-run debounce. The local fix passed its new Playwright regression, including source edits while stopped and normal auto-run after explicit resume. The deployed `a885fe1` build predates this fix; verify it after merge and deployment.
+The PR #28 fix keeps the preview stopped through a pending auto-run timer and source edits. Explicit Run resumes it, and later edits auto-run while live. The production test passed 3/3.
 
 **Release** [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee1fd221d70fb990c31fe0ebb0d0b6ea364`.
 
