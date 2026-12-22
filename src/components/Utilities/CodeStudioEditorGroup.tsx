@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Columns2, Rows2, X } from "lucide-react";
 import type { IdeFile } from "./codePlaygroundHelpers";
+import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { FileIcon } from "./CodeStudioFileIcon";
 
 export interface EditorNavigationRequest {
@@ -255,6 +256,6 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
     </div>, document.body)}
     {!activeFile || openFileIds.length === 0 ? <div className="cp-editor-empty">Select a file from Explorer to start editing</div>
       : activeFile.content.startsWith("data:") ? <div className="cp-editor-empty">Select a text file from Explorer to edit it.</div>
-        : <div className="cp-editor-body"><div className="cp-editor-surface">{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)}</div></div>}
+        : <CodeStudioEditorSurface>{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)}</CodeStudioEditorSurface>}
   </div>;
 }

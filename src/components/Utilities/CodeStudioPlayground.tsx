@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ChevronDown, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucide-react";
+import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -240,7 +241,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
             {!isCollapsed && files.length > 1 && <RuniumSelect className="cs-simple-file-picker" aria-label={`Select ${lang} file`} value={file?.id ?? ""} onChange={event => { setSelectedFiles(old => ({ ...old, [lang]: event.target.value })); onSelectFile?.(event.target.value); }}>
               {files.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </RuniumSelect>}
-            {!isCollapsed && <div className="cs-playground-editor-body">{file ? renderEditor(file, `${project.id}:playground:${file.id}`, true) : !locked ? <button type="button" onClick={() => onAddFile(lang)}>Add {lang.toUpperCase()} file</button> : <p>No source file</p>}</div>}
+            {!isCollapsed && <div className="cs-playground-editor-body">{file ? <CodeStudioEditorSurface>{renderEditor(file, `${project.id}:playground:${file.id}`, true)}</CodeStudioEditorSurface> : !locked ? <button type="button" onClick={() => onAddFile(lang)}>Add {lang.toUpperCase()} file</button> : <p>No source file</p>}</div>}
           </section>{index < 2 && !maximized && !isCollapsed && !collapsed.includes(index === 0 ? "css" : "js") && <div className="cs-editor-divider" role="separator" tabIndex={0} aria-label={`Resize ${lang} editor`} aria-orientation={vertical ? "horizontal" : "vertical"}
             aria-valuemin={25} aria-valuemax={Math.round((panelSizes[index] + panelSizes[index + 1] - 0.25) * 100)}
             aria-valuenow={Math.round(panelSizes[index] * 100)} aria-valuetext={`${Math.round(panelSizes[index] * 100)} relative size`}
