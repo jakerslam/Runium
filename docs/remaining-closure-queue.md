@@ -2,7 +2,7 @@
 
 | Priority | Item | Next step and boundary |
 | --- | --- | --- |
-| In progress | Final quality candidate verification | Prior release verified the exact `fb03a66` merge SHA. This campaign adds ZIP export, Tailwind source maps, popover dismissal, JS diagnostics and project-import polish; merge and replay the candidate on the production alias. See [campaign closure](quality/campaign-final-quality-closure.md). |
+| In progress | Final quality candidate verification | PR #26's application tree is live on production as `a885fe1`; final dogfood found that Stop Preview resumes after the auto-run debounce. Merge the R12 correction and replay it against production. See [campaign closure](quality/campaign-final-quality-closure.md). |
 | P3 | ZIP import conflict controls | Replace the generic typed conflict prompt with clear actions for replace, skip and keep both; retain a safe default for existing projects. |
 | P1 | Live Vibe Code provider | Verify streaming, model choice, cancellation, retry, acceptance and recovery when an authorized server-side provider key is configured. Fixture coverage remains available. |
 | P2 | Physical touch and assistive technology | Exercise resizing, on-screen keyboards, terminal output, dialogs and focus restoration on physical devices and screen readers. Chromium emulation and axe checks cover a narrower scope. |
