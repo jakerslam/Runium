@@ -19,6 +19,7 @@ import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFi
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
+import { RuniumAiConnections } from "./RuniumAiConnections";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
 import { CodeStudioVibeWorkspace } from "./CodeStudioVibeWorkspace";
 import { CodeStudioGitPanel } from "./CodeStudioGitPanel";
@@ -2518,6 +2519,41 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
+      <RuniumAiConnections project={activeProject} onModel={() => { setVibeMode(true); window.setTimeout(() => window.dispatchEvent(new Event("runium-open-model-settings")), 0); }} host={{
+        project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
+        activeFile: () => activeFileId,
+        replace: async (expected, next, valid) => {
+          if (!valid()) throw new Error("Workspace authorization changed.");
+          await saveProjectSnapshot(expected);
+          if (!valid()) throw new Error("Workspace changed while saving the checkpoint.");
+          const updated = projectsRef.current.map(p => p.id === expected.id ? next : p);
+          projectsRef.current = updated;
+          setProjects(updated);
+        },
+        checkpoint: () => saveProjectSnapshot(projectsRef.current.find(p => p.id === activeProjectId)! , true, { label: "Agent checkpoint", always: true }),
+        checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
+        checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
+        diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
+        preview: () => ({ status: previewStopped ? "stopped" : "running", projectId: activeProjectId }),
+        runPreview: stop => {
+          if (stop) setPreviewStopped(true, "agent stopped");
+          else { setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
+          return { status: stop ? "stopped" : "running" };
+        },
+        consoleOutput: () => agentRuntimeRef.current.logs.slice(-100),
+        python: async (project, path, test, signal) => {
+          if (!pythonAgent.current || agentRuntimeRef.current.activeProjectId !== project.id) throw new Error("Python host unavailable.");
+          return pythonAgent.current.run(project, path, test, signal);
+        },
+        git: async (operation, args) => {
+          const project = projectsRef.current.find(p => p.id === activeProjectId);
+          if (!project) throw new Error("Project unavailable.");
+          const adapters = studioAgentAdapters({ currentProject: () => project,
+            isCurrent: id => agentRuntimeRef.current.activeProjectId === id,
+            canDebug: () => false, replaceProject: async () => { throw new Error("Git writes are unavailable."); } });
+          return adapters.git(operation, args);
+        },
+      }} />
       {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}

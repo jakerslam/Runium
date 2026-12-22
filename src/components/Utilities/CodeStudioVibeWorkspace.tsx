@@ -80,6 +80,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [verifiedKeys, setVerifiedKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
   const [verifiedModels, setVerifiedModels] = useState<Partial<Record<VibeProviderId, string>>>({});
   const [connectionOpen, setConnectionOpen] = useState(false);
+  useEffect(() => {
+    const open = () => { setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); };
+    window.addEventListener("runium-open-model-settings", open);
+    return () => window.removeEventListener("runium-open-model-settings", open);
+  }, []);
   const [connectionBusy, setConnectionBusy] = useState(false);
   const [connectionError, setConnectionError] = useState("");
   const [connectionNotice, setConnectionNotice] = useState("");
@@ -597,7 +602,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
-        <header><div><span><KeyRound size={16}/></span><div><h2 id="rn-vibe-connection-title">Connect a model provider</h2><p id="rn-vibe-connection-description">Enter your key here to load models and use Vibe Code.</p></div></div><button type="button" aria-label="Close provider settings" onClick={() => setConnectionOpen(false)}><X size={16}/></button></header>
+        <header><div><span><KeyRound size={16}/></span><div><h2 id="rn-vibe-connection-title">AI Connections</h2><p id="rn-vibe-connection-description">Connect a model provider for Vibe Code conversations.</p></div></div><button type="button" aria-label="Close provider settings" onClick={() => setConnectionOpen(false)}><X size={16}/></button></header><button type="button" className="rn-vibe-external-agent" onClick={() => { setConnectionOpen(false); window.dispatchEvent(new Event("runium-open-ai-connections")); }}>Connect an external agent</button>
         <label className="rn-vibe-connection-field"><span>Provider</span><RuniumSelect aria-label="Provider" value={provider} disabled={busy || connectionBusy} onChange={event => setProvider(event.target.value as VibeProviderId)}>
           {Object.values(VIBE_PROVIDER_CATALOG).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </RuniumSelect></label>

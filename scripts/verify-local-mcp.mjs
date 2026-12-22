@@ -1,0 +1,133 @@
+import { chromium } from "@playwright/test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const home = await mkdtemp(path.join(os.tmpdir(), "runium-mcp-check-"));
+const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: "43128" };
+const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: ["ignore", "ignore", "pipe"] });
+let browser, client;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const code = async () => JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code;
+try {
+  for (let i = 0; i < 50; i++) { try { await code(); break; } catch { await sleep(100); } }
+  const deniedOrigin = await fetch("http://127.0.0.1:43128/pair", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
+  assert.equal(deniedOrigin.status, 403);
+  const deniedAgent = await fetch("http://127.0.0.1:43128/agent", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  assert.equal(deniedAgent.status, 403);
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  await page.goto(process.env.RUNIUM_TEST_URL || "http://localhost:5173/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "AI Connections" }).click();
+  await page.getByLabel("Loopback port").fill("43128");
+  await page.getByLabel("Pairing code").fill(await code());
+  await page.getByLabel("Project permissions").selectOption("review");
+  await page.getByRole("button", { name: "Authorize project connection" }).click();
+  await page.getByText("Connected", { exact: true }).waitFor();
+  client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
+  const tools = await client.listTools();
+  assert(tools.tools.some(t => t.name === "read_file"));
+  const call = async (name, args = {}) => {
+    const response = await client.callTool({ name, arguments: args });
+    const text = response.content[0].text;
+    if (response.isError) throw new Error(text);
+    return JSON.parse(text);
+  };
+  const info = await call("get_workspace_info");
+  const structure = await call("list_files");
+  assert(structure.files.length);
+  const file = await call("read_file", { path: structure.files[0] });
+  assert.equal(typeof file.content, "string");
+  const proposal = await call("propose_file_changes", { revision: info.revision, changes: [{ path: "mcp-check.js", content: "export const check = 1;\n" }] });
+  await assert.rejects(() => call("apply_file_changes", { proposalId: proposal.proposalId }), /approval/);
+  await page.getByRole("button", { name: "Approve proposal" }).click();
+  await call("apply_file_changes", { proposalId: proposal.proposalId });
+  await assert.rejects(() => call("propose_file_changes", { revision: info.revision, changes: [{ path: "stale.js", content: "x" }] }), /conflict/);
+  assert.match((await call("read_file", { path: "mcp-check.js" })).content, /check = 1/);
+  await assert.rejects(() => call("read_file", { path: "../outside" }), /invalid|Protected/);
+  await assert.rejects(() => call("build_project"), /Permission/);
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await assert.rejects(() => call("get_workspace_info"), /paired/);
+  await page.getByLabel("Pairing code").fill(await code());
+  await page.getByLabel("Project permissions").selectOption("development");
+  await page.getByRole("button", { name: "Authorize project connection" }).click();
+  await page.getByText("Connected", { exact: true }).waitFor();
+  const build = await call("build_project");
+  assert.equal(build.status, "complete");
+  await call("discover_tests");
+  const latest = await call("get_workspace_info");
+  const testProposal = await call("propose_file_changes", { revision: latest.revision, changes: [
+    { path: "mcp-check.test.js", content: "import { test, expect } from 'vitest'; test('sum', () => { expect(1 + 1).toBe(2); });" }
+  ] });
+  await call("apply_file_changes", { proposalId: testProposal.proposalId });
+  const tests = await call("discover_tests");
+  assert(tests.some(t => t.path === "mcp-check.test.js"));
+  const results = await call("run_tests", { path: "mcp-check.test.js" });
+  assert(Array.isArray(results) && results.length > 0 && results.every(r => r.passed));
+  await call("run_preview");
+  await call("get_preview_status");
+  await call("stop_preview");
+  if (process.env.RUNIUM_RUNTIME_CHECK === "1") {
+    const state = await call("get_workspace_info");
+    const py = await call("propose_file_changes", { revision: state.revision, changes: [{ path: "mcp-check.py", content: "print(6 * 7)\n" }] });
+    await call("apply_file_changes", { proposalId: py.proposalId });
+    const output = await call("run_python", { path: "mcp-check.py" });
+    assert(JSON.stringify(output).includes("42"));
+  }
+  if (process.env.RUNIUM_CODEX_CHECK === "1") {
+    const companionPath = path.resolve("mcp/companion.mjs");
+    const config = 'mcp_servers.runium.args=' + JSON.stringify([companionPath, "stdio"]);
+    const output = await new Promise((resolve, reject) => {
+      const proc = spawn("codex", ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--json",
+        "-c", 'mcp_servers.runium.command="node"', "-c", config,
+        "-c", 'mcp_servers.runium.default_tools_approval_mode="approve"',
+        "-c", 'mcp_servers.runium.env.RUNIUM_MCP_PORT="43128"',
+        "-c", 'mcp_servers.runium.env.HOME=' + JSON.stringify(home),
+        "Use only the Runium MCP tools to inspect the workspace, read a source file, propose and apply a new dogfood.js file exporting a sum function, build the project, run mcp-check.test.js, and create a checkpoint. Report the outcomes. Do not use shell tools."],
+        { cwd: home, env: { ...process.env, CODEX_HOME: process.env.CODEX_HOME || path.join(os.homedir(), ".codex") }, stdio: ["ignore", "pipe", "pipe"] });
+      let out = "", err = "";
+      const timer = setTimeout(() => { proc.kill("SIGTERM"); reject(new Error("Codex check timed out.")); }, 180000);
+      proc.stdout.on("data", chunk => out += chunk);
+      proc.stderr.on("data", chunk => err += chunk);
+      proc.on("error", reject);
+      proc.on("close", code => { clearTimeout(timer); if (code !== 0) reject(new Error("Codex failed: " + err.slice(-1200))); else resolve(out); });
+    });
+    const used = output.split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return {}; } })
+      .filter(item => item.item?.type === "mcp_tool_call").map(item => item.item);
+    console.log("Codex event types:", output.split("\n").filter(Boolean).map(line => { try { const e = JSON.parse(line); return [e.type, e.item?.type, e.item?.tool, e.item?.status, e.item?.type === "agent_message" ? String(e.item.text).slice(0, 800) : ""].filter(Boolean).join(" "); } catch { return "unparsed"; } }).join(" | "));
+    assert(used.some(item => item.tool === "apply_file_changes" && item.status === "completed"), "Codex did not apply a change via MCP");
+    console.log("Codex MCP calls:", used.map(item => item.tool + ":" + item.status).join(", "));
+  }
+  if (process.env.RUNIUM_CLAUDE_CHECK === "1") {
+    const config = JSON.stringify({ mcpServers: { runium: { command: process.execPath,
+      args: [path.resolve("mcp/companion.mjs"), "stdio"], env: { HOME: home, RUNIUM_MCP_PORT: "43128" } } } });
+    const output = await new Promise((resolve, reject) => {
+      const proc = spawn("claude", ["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
+        "--mcp-config", config, "--tools", "", "--permission-mode", "dontAsk", "--allowedTools", "mcp__runium__*",
+        "--", "Use the Runium MCP tools to inspect workspace info and read a source file. Report the file name."],
+        { cwd: home, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+      let out = "", err = "";
+      const timer = setTimeout(() => { proc.kill("SIGTERM"); reject(new Error("Claude check timed out.")); }, 180000);
+      proc.stdout.on("data", chunk => out += chunk); proc.stderr.on("data", chunk => err += chunk);
+      proc.on("error", reject);
+      proc.on("close", code => { clearTimeout(timer); if (code !== 0) reject(new Error("Claude failed: " + err.slice(-1000))); else resolve(out); });
+    });
+    const events = output.split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return {}; } });
+    const calls = events.flatMap(e => e.message?.content ?? []).filter(c => c.type === "tool_use" && c.name?.startsWith("mcp__runium__"));
+    assert(calls.some(c => c.name === "mcp__runium__read_file"), "Claude did not read a file via MCP");
+    console.log("Claude MCP calls:", calls.map(c => c.name).join(", "));
+  }
+  await call("create_checkpoint");
+  assert((await call("list_checkpoints")).length);
+  console.log("MCP browser pairing, discovery, read, approval, write, isolation, revocation, build and checkpoint verified.");
+} finally {
+  await client?.close(); await browser?.close(); companion.kill("SIGTERM");
+  await new Promise(resolve => companion.once("exit", resolve));
+  await rm(home, { recursive: true, force: true });
+}
