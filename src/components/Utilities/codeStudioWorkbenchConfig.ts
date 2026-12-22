@@ -18,7 +18,7 @@ export const CODE_STUDIO_PANEL_DEFINITIONS: WorkbenchPanelDefinition[] = [
   { id: "settings", title: "Project Settings", description: "Configure editor, preview, and project options.", keywords: ["preferences", "runtime"] },
   { id: "tests", title: "Project Tests", description: "Run local JavaScript and TypeScript tests in isolation.", keywords: ["test", "assert", "validation"] },
   { id: "python", title: "Python Runtime", description: "Run Python projects and inspect generated files using the isolated Notebook kernel.", keywords: ["python", "science", "pyodide"] },
-  { id: "terminal", title: "Terminal", description: "Run safe file commands against this project's browser filesystem.", keywords: ["shell", "command", "filesystem"], multiple: true },
+  { id: "terminal", title: "Terminal", description: "Run safe file commands against this project's browser filesystem.", keywords: ["shell", "command", "filesystem"], multiple: true, activityDock: "bottom" },
 ];
 
 export const CODE_STUDIO_WORKBENCH_PRESETS: WorkbenchPreset[] = [

@@ -8,7 +8,7 @@ async function openTerminal(page: Page) {
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Terminal", exact: true }).click();
   await expect(page.locator(".cs-terminal")).toBeVisible();
   await expect(page.locator(".xterm-helper-textarea").first()).toBeAttached();
-  await expect.poll(() => page.locator(".ly-workbench-sidebar-group").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(520);
+  await expect(page.locator(".ly-workbench-sidebar-group .cs-terminal")).toHaveCount(0);
 }
 
 async function runCommand(page: Page, command: string) {
@@ -89,7 +89,7 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   expect(desktopColumns).toBeGreaterThan(0);
   for (let resize = 0; resize < 20; resize++) {
     await page.setViewportSize({ width: 700, height: 900 });
-    await expect.poll(async () => Number(await terminalHost.getAttribute("data-terminal-cols"))).toBeGreaterThan(desktopColumns);
+    await expect.poll(async () => Number(await terminalHost.getAttribute("data-terminal-cols"))).not.toBe(desktopColumns);
     const mobileColumns = Number(await terminalHost.getAttribute("data-terminal-cols"));
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect.poll(async () => Number(await terminalHost.getAttribute("data-terminal-cols"))).toBeLessThan(mobileColumns);

@@ -9,7 +9,6 @@ const destinations = [
   ["Tests", "tests"],
   ["JS Debugger", "step-debugger"],
   ["Python", "python"],
-  ["Terminal", "terminal"],
 ] as const;
 
 async function activateAdvancedDev(page: Page) {
@@ -37,7 +36,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await activateAdvancedDev(page);
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
   await expect(rail).toHaveAttribute("aria-orientation", "vertical");
-  await expect(rail.locator("button")).toHaveCount(destinations.length);
+  await expect(rail.locator("button")).toHaveCount(destinations.length + 1);
   const filesButton = rail.getByRole("button", { name: "Files", exact: true });
   await expect(filesButton).toHaveAttribute("aria-pressed", "true");
   await expect(filesButton).toHaveAttribute("title", /browse and organize project files/i);
@@ -106,21 +105,9 @@ test("activity destinations share Files' Dockview group and preserve the workspa
     const bounds = await groupBounds(page, type);
     expect(bounds.active, `${label} should be the active panel in the shared group`).toBe(true);
     expect(Math.abs(bounds.x - initialSidebar.x), `${label} should occupy Files' horizontal position`).toBeLessThan(2);
-    if (type === "terminal") {
-      expect(bounds.width, "Terminal should expand the shared sidebar for its controls").toBeGreaterThanOrEqual(520);
-    } else {
-      expect(Math.abs(bounds.width - initialSidebar.width), `${label} should preserve the sidebar width`).toBeLessThan(2);
-    }
-    const sidebarExpansion = type === "terminal" ? bounds.width - initialSidebar.width : 0;
-    expect(Math.abs((await groupBounds(page, "editor")).x - initialEditor.x - sidebarExpansion)).toBeLessThan(2);
-    const previewBounds = await groupBounds(page, "preview");
-    if (type === "terminal") {
-      const editorBounds = await groupBounds(page, "editor");
-      expect(previewBounds.x).toBeGreaterThan(editorBounds.x);
-      expect(previewBounds.width, "the preview should remain visible beside the wider terminal").toBeGreaterThan(220);
-    } else {
-      expect(Math.abs(previewBounds.x - initialPreview.x)).toBeLessThan(2);
-    }
+    expect(Math.abs(bounds.width - initialSidebar.width), `${label} should preserve the sidebar width`).toBeLessThan(2);
+    expect(Math.abs((await groupBounds(page, "editor")).x - initialEditor.x)).toBeLessThan(2);
+    expect(Math.abs((await groupBounds(page, "preview")).x - initialPreview.x)).toBeLessThan(2);
     await expect(htmlEditor).toContainText(sourceMarker);
     await expect(preview.locator("#count"), `Preview state should survive selecting ${label}`).toHaveText("1");
   }
@@ -162,6 +149,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
     }
   }
 
+  await rail.getByRole("button", { name: "Terminal", exact: true }).click();
   const projectId = await page.getByRole("combobox", { name: "Select project" }).getAttribute("data-value");
   expect(projectId).toBeTruthy();
   const selectedActivity = await page.evaluate(id => localStorage.getItem(`lycium.code-studio.workbench.v1:${id}:activity-view`), projectId);
@@ -176,8 +164,8 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await expect(restoredRail.getByRole("button", { name: "Terminal", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText(sourceMarker);
   const restoredTerminalBounds = await groupBounds(page, "terminal");
-  expect(Math.abs(restoredTerminalBounds.x - initialSidebar.x)).toBeLessThan(2);
-  expect(restoredTerminalBounds.width).toBeGreaterThanOrEqual(520);
+  expect(restoredTerminalBounds.y).toBeGreaterThan((await groupBounds(page, "editor")).y);
+  expect(restoredTerminalBounds.width).toBeGreaterThan(initialSidebar.width);
   expect(await page.locator('[data-workbench-panel-type="search"]').count()).toBe(1);
 });
 

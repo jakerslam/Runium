@@ -20,6 +20,7 @@ export interface WorkbenchPanelDefinition {
   description: string;
   keywords: string[];
   multiple?: boolean;
+  activityDock?: "bottom";
 }
 
 export interface WorkbenchPanelParams {
