@@ -26,9 +26,10 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const header = page.locator(".rn-project-header");
-  for (const name of ["Simple Dev", "Advanced Dev", "Publish", "Share", "Run"]) {
+  for (const name of ["Simple Dev", "Vibe Code", "Publish", "Share", "Run"]) {
     await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
   }
+  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
   const project = header.getByRole("button", { name: "Project Options" });
   await project.focus();
   await page.keyboard.press("Enter");
@@ -37,6 +38,49 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await expect(project).toBeFocused();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "test-results/simple-workbench-390.png" });
+});
+
+test("phone view falls back without replacing the saved desktop view and ignores height changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const header = page.locator(".rn-project-header");
+  const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
+  await advanced.click();
+  const storedProjectKey = await page.evaluate(() => Object.keys(localStorage).find(key => key.startsWith("runium:view:")));
+  expect(storedProjectKey).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(header.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key!), storedProjectKey)).toBe("advanced");
+  await page.setViewportSize({ width: 390, height: 410 });
+  await expect(header.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 820, height: 768 });
+  await expect(advanced).toBeVisible();
+  await expect(advanced).toHaveAttribute("aria-pressed", "false");
+  await advanced.click();
+  await expect(advanced).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(header.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 820, height: 390 });
+  await expect(advanced).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key!), storedProjectKey)).toBe("advanced");
+  await expect(advanced).toBeVisible();
+});
+
+test("small screen Advanced Dev override is accessible and persists", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const header = page.locator(".rn-project-header");
+  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await header.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "Project settings", exact: true }).click();
+  const override = page.getByRole("checkbox", { name: "Allow Advanced Dev on phone-sized screens" });
+  await override.check();
+  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}").advancedOnSmallScreens)).toBe(true);
+  await override.uncheck();
+  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
 });
 
 test("project library deep route survives navigation and reload on static hosting", async ({ page }) => {

@@ -224,9 +224,12 @@ export function CodeStudioWorkspace() {
   const [vibeMode, setVibeModeState] = useState(false);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(true);
+  const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
+  const [phoneViewport, setPhoneViewport] = useState(false);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [modeLoaded, setModeLoaded] = useState(false);
+  const mobileFallbackProjectRef = useRef<string | null>(null);
   const [autoSave, setAutoSave] = useState(true);
   const [formatOnSave, setFormatOnSave] = useState(false);
   const [formatOnPaste, setFormatOnPaste] = useState(false);
@@ -241,6 +244,7 @@ export function CodeStudioWorkspace() {
     try {
       const prefs = JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}");
       if (typeof prefs.defaultSimple === "boolean") setDefaultSimpleState(prefs.defaultSimple);
+      if (typeof prefs.advancedOnSmallScreens === "boolean") setAdvancedOnSmallScreens(prefs.advancedOnSmallScreens);
       if (typeof prefs.autoSave === "boolean") setAutoSave(prefs.autoSave);
       if (typeof prefs.formatOnSave === "boolean") setFormatOnSave(prefs.formatOnSave);
       if (typeof prefs.formatOnPaste === "boolean") setFormatOnPaste(prefs.formatOnPaste);
@@ -254,8 +258,15 @@ export function CodeStudioWorkspace() {
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
-  }, [modeLoaded, defaultSimple, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
+  }, [modeLoaded, defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const update = () => setPhoneViewport(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
     setPlaygroundModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
@@ -276,9 +287,17 @@ export function CodeStudioWorkspace() {
     let choice: string | null = null;
     try { choice = localStorage.getItem("runium:view:" + activeProjectId); } catch { /* optional preference */ }
     const selected = requested === "ide" ? "advanced" : requested === "playground" ? "simple" : choice ?? (defaultSimple ? "simple" : "advanced");
-    setVibeModeState(selected === "vibe");
-    setPlaygroundModeState(selected === "simple");
-  }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple]);
+    if (mobileFallbackProjectRef.current !== activeProjectId) mobileFallbackProjectRef.current = null;
+    let available = selected;
+    if (selected === "advanced" && phoneViewport && !advancedOnSmallScreens) {
+      mobileFallbackProjectRef.current = activeProjectId;
+      available = "simple";
+    } else if (selected === "advanced" && !advancedOnSmallScreens && mobileFallbackProjectRef.current === activeProjectId) {
+      available = "simple";
+    } else if (advancedOnSmallScreens) mobileFallbackProjectRef.current = null;
+    setVibeModeState(available === "vibe");
+    setPlaygroundModeState(available === "simple");
+  }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple, phoneViewport, advancedOnSmallScreens]);
   const [clearOnRun, setClearOnRun] = useState(true);
   const [formatStatus, setFormatStatus] = useState("");
   const [viewport, setViewport] = useState<string>("100%");
@@ -2137,6 +2156,7 @@ export function CodeStudioWorkspace() {
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
       <fieldset><legend>General</legend>
         <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
+        <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
         <label><input type="checkbox" checked={autoSave} onChange={event => setAutoSave(event.target.checked)} /> Autosave</label>
       </fieldset>
       <fieldset><legend>Editor</legend>
@@ -2271,7 +2291,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
@@ -2284,7 +2304,7 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
