@@ -132,6 +132,32 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
 });
 
+test("stopped preview stays stopped until Run and auto-run still updates a live preview", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
+
+  const editor = page.getByRole("textbox", { name: "Code editor index.html" });
+  await editor.fill("<main><h1>Pending edit before Stop</h1></main>");
+  await page.getByRole("button", { name: "Stop Preview" }).click();
+  await expect(page.getByText("Preview stopped · Run to resume")).toBeVisible();
+  await expect(page.getByTitle("Runium Preview")).toHaveCount(0);
+  await page.waitForTimeout(700);
+  await expect(page.getByText("Preview stopped · Run to resume")).toBeVisible();
+  await expect(page.getByTitle("Runium Preview")).toHaveCount(0);
+
+  await editor.fill("<main><h1>Edited while stopped</h1></main>");
+  await page.waitForTimeout(700);
+  await expect(page.getByText("Preview stopped · Run to resume")).toBeVisible();
+  await expect(page.getByTitle("Runium Preview")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Run preview", exact: true }).click();
+  await expect(preview.getByRole("heading", { name: "Edited while stopped" })).toBeVisible();
+  await editor.fill("<main><h1>Auto-run still works</h1></main>");
+  await expect(preview.getByRole("heading", { name: "Auto-run still works" })).toBeVisible();
+});
+
 test("authored exercise checks run in the embed", async ({ page }) => {
   const project = makeProject("Exercise", "blank");
   project.files = [
