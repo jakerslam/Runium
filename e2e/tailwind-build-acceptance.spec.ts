@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SourceMapConsumer } from "source-map-js";
 
 test("Tailwind v4 build mode generates responsive, stateful, arbitrary CSS for preview and export", async ({ page }) => {
   await page.goto("/");
@@ -42,30 +43,45 @@ test("Tailwind v4 build mode generates responsive, stateful, arbitrary CSS for p
   expect(result.css).toContain("@media (width >= 900px)");
   expect(result.css).toContain("#ff0000");
   expect(result.compileMs).toBeGreaterThan(0);
+  const sourceMapPayload = result.css.match(/sourceMappingURL=data:application\/json;charset=utf-8;base64,([^\s]+) \*\//)?.[1];
+  expect(sourceMapPayload).toBeTruthy();
+  const sourceMap = await page.evaluate(payload => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload), char => char.charCodeAt(0)))), sourceMapPayload);
+  expect(sourceMap.version).toBe(3);
+  expect(sourceMap.mappings).not.toBe("");
+  expect(sourceMap.sources).toContain("runium-project/styles.css");
+  expect(sourceMap.sourcesContent).toContain("@theme { --color-cssbrand: #abcdef; }");
+  const sourceMapConsumer = new SourceMapConsumer(sourceMap);
+  let authoredCssMapping = false;
+  sourceMapConsumer.eachMapping(mapping => {
+    if (mapping.source === "runium-project/styles.css") authoredCssMapping = true;
+  });
+  expect(authoredCssMapping).toBe(true);
 
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.setContent(result.preview, { waitUntil: "domcontentloaded" });
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).display)).toBe("none");
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).width)).toBe("173px");
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 52, 86)");
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).color)).toBe("rgb(171, 205, 239)");
+  const previewPage = await page.context().newPage();
+  await previewPage.setViewportSize({ width: 390, height: 800 });
+  await previewPage.setContent(result.preview, { waitUntil: "domcontentloaded" });
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).display)).toBe("none");
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).width)).toBe("173px");
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 52, 86)");
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).color)).toBe("rgb(171, 205, 239)");
 
-  await page.setViewportSize({ width: 800, height: 800 });
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).display)).toBe("block");
-  await page.locator("#target").hover();
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).color)).toBe("rgb(255, 0, 0)");
-  await page.setViewportSize({ width: 960, height: 800 });
-  await expect.poll(() => page.locator("#target").evaluate(element => getComputedStyle(element).fontWeight)).toBe("700");
-  const previewStyles = await page.locator("#target").evaluate(element => {
+  await previewPage.setViewportSize({ width: 800, height: 800 });
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).display)).toBe("block");
+  await previewPage.locator("#target").hover();
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).color)).toBe("rgb(255, 0, 0)");
+  await previewPage.setViewportSize({ width: 960, height: 800 });
+  await expect.poll(() => previewPage.locator("#target").evaluate(element => getComputedStyle(element).fontWeight)).toBe("700");
+  const previewStyles = await previewPage.locator("#target").evaluate(element => {
     const style = getComputedStyle(element);
     return { display: style.display, width: style.width, backgroundColor: style.backgroundColor, fontWeight: style.fontWeight };
   });
-  await page.setContent(result.exported, { waitUntil: "domcontentloaded" });
-  const exportStyles = await page.locator("#target").evaluate(element => {
+  await previewPage.setContent(result.exported, { waitUntil: "domcontentloaded" });
+  const exportStyles = await previewPage.locator("#target").evaluate(element => {
     const style = getComputedStyle(element);
     return { display: style.display, width: style.width, backgroundColor: style.backgroundColor, fontWeight: style.fontWeight };
   });
   expect(exportStyles).toEqual(previewStyles);
+  await previewPage.close();
 
   console.log(`Tailwind v4 first build: ${result.compileMs.toFixed(1)} ms; generated CSS: ${new TextEncoder().encode(result.css).byteLength} bytes`);
 

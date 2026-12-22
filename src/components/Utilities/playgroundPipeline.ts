@@ -7,6 +7,7 @@ import { getProcessor } from "../../compiler/processorRegistry";
 import { inspectableArtifact, type ProcessorTrace } from "../../compiler/processorTrace";
 import { asInlineModule, findInlineMarkupBlocks, withoutInlineLanguage, type InlineMarkupBlock } from "./playgroundInline";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
+import { inlineTailwindSourceMap, serializeTailwindSourceMap } from "./playgroundTailwindSourceMap";
 
 export interface PlaygroundResource {
   id: string;
@@ -477,17 +478,35 @@ export async function preparePlaygroundProject(
         const found = await getTailwindClasses({ content: sources.join("\n"), extension });
         for (const candidate of found) candidates.add(typeof candidate === "string" ? candidate : candidate.candidate);
       }
-      const authoredCss = files.filter(file => file.lang === "css" && !file.content.startsWith("data:"))
-        .map(file => file.content.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["']\s*;?/gi, "")).join("\n");
-      if (/@(?:config|plugin)\b/i.test(authoredCss)) throw new Error("Tailwind @config and @plugin directives load executable modules and are not supported in the browser build. Use JSON theme colors/screens or CSS @theme instead.");
-      if (/@import\s+["'](?!tailwindcss(?:\/[^"']*)?["'])/i.test(authoredCss)) throw new Error("Build-time Tailwind currently accepts only its built-in tailwindcss import; combine local CSS files in the project instead.");
-      const generated = await generateTailwindCSS({
-        candidates: [...candidates],
-        css: [themeCss, authoredCss].filter(Boolean).join("\n"),
-        importCSS: '@import "tailwindcss";',
+      const authoredCssFiles = files.filter(file => file.lang === "css" && !file.content.startsWith("data:"));
+      const authoredCss = authoredCssFiles.map(file => file.content.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["']\s*;?/gi, ""));
+      if (authoredCss.some(content => /@(?:config|plugin)\b/i.test(content))) throw new Error("Tailwind @config and @plugin directives load executable modules and are not supported in the browser build. Use JSON theme colors/screens or CSS @theme instead.");
+      if (authoredCss.some(content => /@import\s+["'](?!tailwindcss(?:\/[^"']*)?["'])/i.test(content))) {
+        throw new Error("Build-time Tailwind does not support CSS @import directives. Link project CSS files from HTML instead.");
+      }
+      const sourceCss = [
+        '@import "tailwindcss";',
+        themeCss,
+        ...authoredCssFiles.map(file => `@import ${JSON.stringify(`/__runium_project__/${file.name.split("/").map(encodeURIComponent).join("/")}`)};`),
+      ].filter(Boolean).join("\n");
+      const { compile } = await import("tailwindcss");
+      const { loadTailwindCSS } = await import("tailwindcss-iso/browser");
+      const compiler = await compile(sourceCss, {
+        base: "/",
+        from: "runium-project/__runium_tailwind_build__.css",
+        loadStylesheet: async (id, base) => {
+          const importedPath = decodeURIComponent(id.split("?")[0] ?? "").replaceAll("\\", "/");
+          const source = authoredCssFiles.find(file => importedPath === `/__runium_project__/${file.name}` || importedPath.endsWith(`/__runium_project__/${file.name}`));
+          if (!source) return loadTailwindCSS(id, base);
+          return { path: `runium-project/${source.name}`, base: "/", content: source.content.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["']\s*;?/gi, "") };
+        },
+        loadModule: async () => { throw new Error("External Tailwind modules are not supported in the browser build."); },
       });
-      if (new TextEncoder().encode(generated).byteLength > 4 * 1024 * 1024) throw new Error("Generated Tailwind CSS exceeds the 4 MiB browser compiler limit.");
-      return { path: "__runium_tailwind_generated__.css", content: generated };
+      const generated = compiler.build([...candidates]);
+      const sourceMap = serializeTailwindSourceMap(compiler.buildSourceMap(), "__runium_tailwind_generated__.css");
+      const output = inlineTailwindSourceMap(generated, sourceMap);
+      if (new TextEncoder().encode(output).byteLength > 4 * 1024 * 1024) throw new Error("Generated Tailwind CSS and source map exceed the 4 MiB browser compiler limit.");
+      return { path: "__runium_tailwind_generated__.css", content: output };
     });
     files = [...files, { id: crypto.randomUUID(), name: output.path, lang: "css", content: output.content }];
   }

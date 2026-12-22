@@ -2,7 +2,8 @@
 
 | Priority | Item | Next step and boundary |
 | --- | --- | --- |
-| Complete | Production candidate verification | Exact merged SHA and 15 live browser checks verified. See [release evidence](quality/campaign-release-evidence.md). |
+| In progress | Final quality candidate verification | Prior release verified the exact `fb03a66` merge SHA. This campaign adds ZIP export, Tailwind source maps, popover dismissal, JS diagnostics and project-import polish; merge and replay the candidate on the production alias. See [campaign closure](quality/campaign-final-quality-closure.md). |
+| P3 | ZIP import conflict controls | Replace the generic typed conflict prompt with clear actions for replace, skip and keep both; retain a safe default for existing projects. |
 | P1 | Live Vibe Code provider | Verify streaming, model choice, cancellation, retry, acceptance and recovery when an authorized server-side provider key is configured. Fixture coverage remains available. |
 | P2 | Physical touch and assistive technology | Exercise resizing, on-screen keyboards, terminal output, dialogs and focus restoration on physical devices and screen readers. Chromium emulation and axe checks cover a narrower scope. |
 | P2 | Direct CodePen comparison | Repeat equivalent workflows in an authenticated CodePen account and record task times, interactions and recovery. The editor returned 403 in the fresh browser session. |

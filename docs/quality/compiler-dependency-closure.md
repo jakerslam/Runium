@@ -16,4 +16,6 @@ Targeted Vitest suites for TypeScript configuration, playground processing, depe
 
 ## Boundaries
 
-The browser compiler supports a vetted processor set and declarative Tailwind color and screen configuration. Executable Tailwind plugins and arbitrary config modules are unsupported. Registry metadata and CDN availability affect resolution. Flat browser locks reject incompatible transitive versions rather than emulating npm's nested installation tree. Source maps and intermediate traces depend on the processor; the generated Tailwind CSS does not provide source maps.
+The browser compiler supports a vetted processor set and declarative Tailwind color and screen configuration. Executable Tailwind plugins and arbitrary config modules are unsupported. Registry metadata and CDN availability affect resolution. Flat browser locks reject incompatible transitive versions rather than emulating npm's nested installation tree.
+
+Tailwind CSS v4 build mode now serializes the browser compiler's decoded map to source-map v3 and embeds it as a UTF-8-safe inline data URL. Imported authored CSS sources and their content are present in the map; the browser scanner exposes detected class names without source offsets, so class tokens in HTML/TSX are not mapped to exact original locations. CSS plus its source map is capped at 4 MiB. Runtime Play CDN mode does not produce a build artifact map. See `e2e/tailwind-build-acceptance.spec.ts` and `src/components/Utilities/playgroundTailwindSourceMap.test.ts`.
