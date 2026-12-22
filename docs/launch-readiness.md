@@ -2,8 +2,8 @@
 
 ## 1. Deployment Status
 
-- **Blocker:** Vercel CLI/account authorization is not configured in the current environment (`vercel not found`).
-- **Required Action:** Run `vercel login` (or connect `jakerslam/Runium` in the Vercel dashboard) to deploy `dist/`, static compiler assets (`public/code-studio/`), Web Workers, WASM assets, and `api/git.ts`.
+- **Current release gate:** The latest [production verification](quality/production-verification.md) records PR #26 as merged, but Vercel rate-limited its deployment for 24 hours; the production alias still serves the previous release. Recheck the exact merged SHA and replay critical workflows before describing the latest release as production-verified.
+- **Deployment path:** The repository’s Vercel project is connected to GitHub. The production build includes `dist/`, static compiler assets (`public/code-studio/`), Web Workers, WASM assets, and `api/git.ts`.
 - **CI/Release:** GitHub Actions (`Version and release`) builds `runium-web.zip` and `src/version.generated.json` on every push to `main`.
 
 ## 2. Organic Distribution Plan
@@ -22,7 +22,7 @@
 - **Maintenance:** Security updates, dependency updates, regression fixes, and Lycium embed compatibility.
 - **Nonblocking Backlog:**
   - Virtual `node_modules` `.d.ts` type-snapshot fetcher.
-  - ESLint / Stylelint Web Worker diagnostics.
+  - Broader ESLint / Stylelint rule coverage beyond the documented browser-safe diagnostics subset.
   - Preact / Solid / Lit representative acceptance projects.
   - Metadata-only IndexedDB index queries and bulk library actions.
-- **Future Optionality:** See [vscode-lite.md](file:///Users/jay/Document%20%28Lcl%29/Coding/Runium/docs/roadmap/vscode-lite.md).
+- **Future Optionality:** See [Advanced Dev scope](roadmap/vscode-lite.md) and the [multimodal product roadmap](roadmap/multimodal-development-vision.md).
