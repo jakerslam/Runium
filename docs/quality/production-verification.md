@@ -4,7 +4,7 @@
 
 **Application:** [Runium](https://runium.vercel.app/)
 
-## Latest production release before PR #30
+## Final production release through PR #31
 
 [PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. Its [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The initial Vercel check failed with “Deployment rate limited — retry in 24 hours.” A docs-only follow-up, [PR #27](https://github.com/jakerslam/Runium/pull/27), merged as `a885fe15718e067b01fcf56fe3f73050b9bd913b`; its [release workflow](https://github.com/jakerslam/Runium/actions/runs/51069063905), [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51069061057) and [Vercel deployment](https://vercel.com/jakerslam-3033/runium/5NEFwqwLL4uwxh4PMS7w5KJzf1Rw) passed. The diff from `aacb9f7` to `a885fe1` is documentation-only.
 
@@ -12,7 +12,11 @@ The public `https://runium.vercel.app/` bundle reported `a885fe1` for the PR #26
 
 PR #28 merged the R12 Stop Preview correction as `1c15289f19bce2c405fd656418f8c7eceb1ea0b7`; the regression passed 3/3 against that production deployment. PR #29 then merged as `7d21fa8dcf224d4d419ccf080e84cf99f6520bfe`; Vercel and GitHub Pages reported successful deployment, and the Stop Preview regression passed 1/1 against the current production alias.
 
-PR #30 (`34e3b9476f8520c0a20b0a2b26fd304aed15a54b`) adds path-specific archive conflict decisions, GitHub feedback forms, and a valid Python starter. Its Vercel preview and candidate browser replay passed; the updated mainline release workflow is in progress. Replay mixed ZIP choices, cancellation, and the unedited Python starter after deployment.
+PR #30 adds path-specific archive conflict decisions, GitHub feedback forms, and a valid Python starter. It merged to main as `126098786915af7c97b119e005fc126bb4ac99ed`; its [Version and release workflow](https://github.com/jakerslam/Runium/actions/runs/51089286136), [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51089280775), and Vercel production deployment passed. Production browser replay passed for ZIP conflict choice/cancellation (1/1), the Python runtime and curriculum suite (1/1), Stop Preview (1/1), and Runium self-import/edit (1/1).
+
+PR #31 polished project rename using an accessible Runium dialog rather than a native browser prompt. It merged as `080cec3a4bce0e7238eaae9ef1c683833cf913d9`; its [Version and release workflow](https://github.com/jakerslam/Runium/actions/runs/51090966271), Vercel preview, and GitGuardian checks passed. The exact main merge is live: its [Version and release workflow](https://github.com/jakerslam/Runium/actions/runs/51092315242), [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51092311679), and [Vercel deployment](https://vercel.com/jakerslam-3033/runium/CZKKAwqYqPNjm6e4rCwNnRZztvMi) passed.
+
+Production browser replay against `https://runium.vercel.app/` at `080cec3` passed: rename dialog and Stop Preview (2/2), ZIP conflict choice/cancellation (1/1), Python runtime and curriculum suite with the unedited starter (1/1), and Runium self-import/edit (1/1). The Stop Preview result confirms the preview remains stopped after clicking Stop until the user explicitly runs it. The production Python suite reported cold run 2364 ms, warm plot 1875 ms, pandas 1915 ms, scientific packages 3391 ms, and scikit-learn 2386 ms in this run; these are one-run diagnostics, not device benchmarks.
 
 **Release** [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee1fd221d70fb990c31fe0ebb0d0b6ea364`.
 

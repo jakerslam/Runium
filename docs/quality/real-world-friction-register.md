@@ -97,7 +97,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** `codeStudioTypeScriptService.test.ts` proves the same JavaScript source is clean by default and checked when `checkJs` is true. A browser UI replay imported the real portfolio archive and rechecked its Problems panel.
 - **Verification:** The portfolio preview, images, filters and hidden case-study details worked; after the correction, its Problems panel displayed “No problems found.”
 
-## R9 — ZIP import conflict asks users to type a choice (resolved in candidate)
+## R9 — ZIP import conflict asks users to type a choice (resolved in production)
 
 - **Project/workflow:** Import a full-project archive into a newly created project.
 - **Reproduction:** Import a ZIP with `index.html` into a fresh blank project that already has its starter `index.html`.
@@ -107,7 +107,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** A generic text prompt handles import conflict choices.
 - **Correction:** Replaced the typed prompt with a path-specific accessible dialog. Users can replace, skip, or keep both for each conflict, cancel without changing the project, and opt into applying a choice to remaining conflicts. Replace explains that it overwrites the named file; batch application starts unchecked and focus starts on Keep both.
 - **Regression coverage:** `codeStudioProjectImports.test.ts` covers mixed per-file choices. `e2e/workspace.spec.ts` imports a ZIP through the visible Explorer control, verifies mixed decisions and apply-to-remaining, and checks cancellation without mutation. The Runium-in-Runium workflow now applies Keep both to all conflicts through the dialog.
-- **Verification:** Focused Chromium conflict replay passed (1/1); full browser suite passed (102 passed, 1 credential-gated skip). Production replay is pending this candidate's release.
+- **Verification:** Focused Chromium conflict replay passed (1/1). PR #30 release browser suite passed (103 passed, 1 credential-gated skip); PR #31 release browser suite passed (104 passed, 1 credential-gated skip). Production conflict choice and cancellation replay passed 1/1 at `1260987`, then again 1/1 at `080cec3`.
 
 ## R10 — Vercel rate-limited the merged release deployment (resolved)
 
@@ -119,7 +119,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** Vercel’s deployment rate limit for the connected project/account. The status links to Vercel’s plan upgrade prompt.
 - **Correction:** The follow-up main deployment succeeded without a plan or account-security change.
 - **Regression coverage:** PR #26 GitHub release workflow passed unit, browser acceptance and archive/release jobs; GitHub Pages passed. PR #27 release and Vercel deployment checks passed.
-- **Verification:** Main merge `7d21fa8` is deployed. Production ZIP export and Project Options dismissal each passed once; Tailwind compiled and rebuilt arbitrary width/color utilities in seven consecutive reruns after one initial stale-preview result (R11). Stop Preview passed 3/3 at `1c15289` and 1/1 against current production.
+- **Verification:** Main merge `080cec3` is deployed. Production ZIP export and Project Options dismissal each passed once; Tailwind compiled and rebuilt arbitrary width/color utilities in seven consecutive reruns after one initial stale-preview result (R11). Stop Preview passed 3/3 at `1c15289`, 1/1 at `7d21fa8`, and again 1/1 at `080cec3`.
 
 ## R11 — Tailwind production replay returned the previous preview once
 
@@ -143,7 +143,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The auto-run effect depended on `previewStopped` and its fallback branch resumed the preview unconditionally.
 - **Correction:** The effect now exits while stopped and no longer treats a stop-state change as an auto-run trigger. Explicit Run resumes the preview; live edits still auto-run.
 - **Regression coverage:** `e2e/workspace.spec.ts` — “stopped preview stays stopped until Run and auto-run still updates a live preview”. It waits past the debounce, edits while stopped, then explicitly resumes and edits again while live.
-- **Verification:** Local Playwright regression passed (3/3), as did the exact `1c15289` production replay (3/3). The same regression passed 1/1 on current production merge `7d21fa8`.
+- **Verification:** Local Playwright regression passed (3/3), as did the exact `1c15289` production replay (3/3). The same regression passed 1/1 on production at `7d21fa8`, `1260987`, and `080cec3`.
 
 ## R13 — Runium self-import dogfood archive exceeded the import limit (resolved)
 
@@ -155,9 +155,9 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The test bundled design evidence images although it only needs source files, test fixtures, and root project metadata.
 - **Correction:** The test now archives `src`, `e2e`, `pnpm-lock.yaml`, `README.md`, `package.json`, and `index.html`; this keeps the file count above 200, preserves its 2 MiB preview-limit assertion, and stays within the importer limit.
 - **Regression coverage:** `e2e/runium-in-runium.spec.ts` imports the filtered archive, chooses Keep both for the expected `index.html` conflict, edits source, and checks source-limit diagnostics.
-- **Verification:** The corrected test passed locally, in PR #29 CI, and in the PR #29 main release workflow.
+- **Verification:** The corrected test passed locally, in PR #29 CI, the PR #29 main release workflow, and production replays at `1260987` and `080cec3`.
 
-## R14 — New Python starter contained literal line-break escapes (fixed in PR #30)
+## R14 — New Python starter contained literal line-break escapes (resolved in production)
 
 - **Project/workflow:** Create a Python project from Project Options and run `main.py` without editing it.
 - **Expected:** The starter prints “Hello from Runium Python”.
@@ -166,7 +166,19 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The starter string used escaped backslashes rather than actual newline characters.
 - **Correction:** PR #30 stores real source line breaks in the starter.
 - **Regression coverage:** `playgroundProcessing.test.ts` checks the source line breaks, and `python-runtime.spec.ts` runs the unedited starter.
-- **Verification:** PR #30 candidate run pending final result; production replay follows deployment.
+- **Verification:** PR #30 main release checks passed. The Python runtime/curriculum suite ran the unedited starter successfully on production at `1260987` and `080cec3`.
+
+## R15 — Project rename lacked an action-specific dialog label (resolved in production)
+
+- **Project/workflow:** Rename the active project from Project Options.
+- **Reproduction:** Open Project Options and choose **Rename**.
+- **Expected:** A Runium-styled accessible dialog identifies the action and project-name field; confirming updates the project without opening a browser JavaScript prompt.
+- **Actual:** The flow already used the Runium modal, but its generic “Enter a value” title and “Value” field label did not identify the action clearly.
+- **Impact/frequency/severity:** Routine project management felt generic; P3.
+- **Root cause:** The shared prompt API always assigned a generic title and field label.
+- **Correction:** PR #31 gives project rename the explicit “Rename project” title and “Project name” field label while keeping the shared accessible modal.
+- **Regression coverage:** `e2e/workspace.spec.ts` renames through visible controls, checks the accessible dialog and result, and fails if a browser JavaScript dialog appears.
+- **Verification:** Local focused browser regression and isolated production replay both passed (1/1) on merge `080cec3`.
 
 ## Gates observed but not product defects
 
