@@ -85,12 +85,14 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/product-identity-simple-390.png", fullPage: true });
 
+  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await page.setViewportSize({ width: 820, height: 844 });
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(shell).toHaveAttribute("data-workspace-mode", "advanced");
-  await expect(page.getByRole("navigation", { name: "Workspace panes" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();
   await expect(advancedActions.getByRole("button", { name: "Open file" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: "docs/design/evidence/product-identity-advanced-390.png", fullPage: true });
+  await page.screenshot({ path: "docs/design/evidence/product-identity-advanced-820.png", fullPage: true });
 
   const sharedPrototype = "<div class=\"card\"><h2>Shared cross-view prototype</h2><p id=\"count\">0</p><div class=\"row\"><button id=\"dec\">−</button><button id=\"inc\">+</button></div></div>";
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
@@ -100,10 +102,10 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.locator("#count")).toHaveText("1");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Shared cross-view prototype");
-  await page.getByRole("navigation", { name: "Workspace panes" }).getByRole("combobox", { name: "Workspace panel" }).selectOption({ label: "Preview" });
   await expect(preview.getByRole("heading", { name: "Shared cross-view prototype" })).toBeVisible();
   await expect(preview.locator("#count")).toHaveText("1");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Source", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Shared cross-view prototype");
   await page.screenshot({ path: "docs/design/evidence/product-identity-cross-view-source-390.png", fullPage: true });
