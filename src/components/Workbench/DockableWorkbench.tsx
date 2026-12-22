@@ -5,6 +5,7 @@ import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHead
 import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
 import { RuniumSelect } from "../Utilities/RuniumSelect";
 import { studioPrompt } from "../Utilities/RuniumDialog";
+import { enableWorkbenchSashKeyboard } from "./workbenchSashKeyboard";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
@@ -368,6 +369,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
 
   useEffect(() => {
     if (!dockviewApi) return;
+    const root = workbenchRootRef.current;
+    if (!root) return;
+    const disableSashKeyboard = enableWorkbenchSashKeyboard(root, dockviewApi);
+    const popoutFailure = dockviewApi.onDidOpenPopoutWindowFail(({ reason }) => {
+      setLayoutMessage(reason === "blocked" ? "Pop-up blocked. Allow pop-ups for Runium and try again. The panel remains in the workspace."
+        : "The panel could not open in a new window. It remains in the workspace.");
+    });
+    const popoutClose = dockviewApi.onWillClosePopoutWindow(() => {
+      setLayoutMessage("Window closed. Its panels returned to the workspace.");
+    });
     const dockedTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
     const activityTypes = new Set(activityItems.filter((item) => !dockedTypes.has(item.type)).map((item) => item.type));
     syncActivityGroup(dockviewApi, activityTypes);
@@ -386,6 +397,9 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
     });
     return () => {
+      disableSashKeyboard();
+      popoutFailure.dispose();
+      popoutClose.dispose();
       layoutSubscription.dispose();
       activeSubscription.dispose();
     };

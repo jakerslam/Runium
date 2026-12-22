@@ -21,3 +21,9 @@ The shared sidebar browser test checks that Files and other sidebar destinations
 ## Remaining limits
 
 The terminal runs commands against the project filesystem and does not provide an operating system shell or PTY. Physical touch and screen reader testing remain outstanding. Keyboard sash resizing and popup denial and rejoin still need dedicated implementation and verification. Custom layouts are retained, including terminals moved into the sidebar.
+
+## Window interaction follow-up
+
+Dockview sashes now expose keyboard focus and separator size values. Arrow keys adjust the adjacent group by 10 pixels, or 40 pixels with Shift. Dockview still enforces the group size constraints. A blocked popout leaves the panel in the workspace and displays a retry message. Closing a popout lets Dockview return its panel to the workspace.
+
+The browser test `e2e/workbench-accessible-resize.spec.ts` passed for width and height keyboard resizing, blocked popups, and closing a real browser popup. Typechecking passed. Screen reader announcements and physical touch behavior remain unverified.

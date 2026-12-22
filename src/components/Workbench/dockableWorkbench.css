@@ -94,3 +94,10 @@
   .ly-workbench-canvas .dv-groupview.dv-active-group { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
   .ly-workbench-canvas .dv-sash-container { display: none !important; }
 }
+
+.lycium-dockview-theme .dv-sash:focus-visible {
+  outline: 2px solid #75a8f8;
+  outline-offset: -1px;
+  background: #75a8f8;
+  z-index: 10;
+}
