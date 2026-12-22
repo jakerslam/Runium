@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
-import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../src/runtime/vibeProviderContract";
+import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../src/runtime/vibeProviderContract.js";
 
 type ChatRole = "user" | "assistant";
 type ChatMessage = { role: ChatRole; content: string };
