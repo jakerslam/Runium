@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-22. This checklist closes the browser-native Runium milestone at the scope supported by its local-first browser architecture.
 
+The latest merged release baseline is PR #33 (`917d5a8`). The bounded ceiling audit introduced an optional Website Starter and confirmed-URL sitemap workflow. Candidate verification passed: 334 unit tests, typecheck, production build, zero production dependency advisories, and 107 browser tests with one credential-gated skip. Merge, exact production deployment and replay remain the release gate.
+
 | Class | Closure item | Evidence | Status |
 | --- | --- | --- | --- |
 | Release blocker | Preserve project source on portable ZIP export. | PR #26 is merged. Browser acceptance waits for the actual download, unpacks the archive, and checks `index.html`; deployed production export passed. | Resolved in production. |
@@ -13,6 +15,7 @@ Reviewed 2026-12-22. This checklist closes the browser-native Runium milestone a
 | Professional usability defect | Make archive conflict choices understandable and recoverable. | PR #30 adds path-specific Replace, Keep existing, and Keep both decisions, optional apply-to-remaining, explicit overwrite descriptions, and cancel-before-mutation. Main CI and production replay passed. | Resolved in production at `1260987` and rechecked at `080cec3`. |
 | Professional usability defect | Make a new Python starter runnable without editing it first. | PR #30 changes literal escape sequences to real line breaks and adds starter-source coverage. The full Python runtime/curriculum browser suite passed on production. | Resolved in production at `1260987` and rechecked at `080cec3`. |
 | Professional usability defect | Make project rename clear and accessible. | PR #31 gives the Runium dialog a “Rename project” title and “Project name” field label; browser acceptance confirms rename completes without a native prompt. | Resolved in production at `080cec3`. |
+| Product gap | Preserve useful website essentials in ordinary static exports. | Website Starter carries `public/robots.txt`, favicon and manifest plus `404.html`; sitemap creation requires a confirmed HTTPS URL, and build export copies public files into `dist/`. Source and build ZIP UI tests cover preservation. | Candidate tests green; merge and exact production replay required. |
 | Competitive parity gap | Support browser-native compilation, source maps, package use, history and export. | [Parity matrix](../parity/codepen-2.md), compiler tests, browser acceptance and dogfood report. | Scoped parity is complete; hosted compiler breadth, arbitrary Node configuration and hosted services are partial or deferred. |
 | Verification gap | Independently replay the exact merged build on production. | Main merge `080cec3` is deployed; rename, Stop Preview, ZIP conflict, Python runtime/curriculum and Runium self-import/edit replays passed on the production alias. | Closed for the scoped browser workflows. |
 | Verification gap | Fresh review by a separate reviewer. | Independent reviewers checked import-dialog accessibility, per-file semantics, cancellation, and security boundaries. They found no remaining issue in the candidate scope. | Candidate-specific review complete; whole-product ratings and physical assistive-technology testing remain separate gates. |
@@ -25,9 +28,9 @@ Reviewed 2026-12-22. This checklist closes the browser-native Runium milestone a
 
 ## Acceptance to close
 
-- Unit tests, typecheck, full browser suite and production build pass.
-- Main branch release and Pages workflows pass and the exact PR #31 merge is deployed to Vercel production.
-- Production replay checks project creation, editor/preview, Python starter, ZIP import conflict choices, Tailwind build, project ZIP download, Project Options/Explorer interaction, rename, and Runium self-import/edit.
+- Unit tests, typecheck, full browser suite, production dependency audit and production build pass for the final candidate.
+- Main release and Pages workflows pass and the exact merged candidate is deployed to Vercel production.
+- Production replay covers core edit/preview, Python starter, ZIP conflict choices, Tailwind build, export, project rename, Website Starter, confirmed-URL sitemap, static assets, and Runium self-import/edit.
 - The [friction register](real-world-friction-register.md) names each remaining gate and does not relabel unavailable environments as product defects.
 
 Do not wait for hosted CodePen services, live AI credentials, physical assistive technology, or deferred infrastructure before closing the browser-native milestone. Keep those gates visible for later verification.

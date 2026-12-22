@@ -4,6 +4,16 @@
 
 **Application:** [Runium](https://runium.vercel.app/)
 
+## Current baseline after PR #33
+
+[PR #33](https://github.com/jakerslam/Runium/pull/33) merged as `917d5a814377d73f41efbcd8b5783343055000e7`. Its [main release workflow](https://github.com/jakerslam/Runium/actions/runs/51104701236) and [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51104698485) passed. GitHub reports Vercel deployment [6p1qxSH9NXRscmBd1ZeKFgZYAhyL](https://vercel.com/jakerslam-3033/runium/6p1qxSH9NXRscmBd1ZeKFgZYAhyL) as successful; a fresh rendered production browser tab visibly reported the full SHA `917d5a814377d73f41efbcd8b5783343055000e7` and version marker `917d5a8`.
+
+PR #33 CI evidence: 331 unit tests across 74 files, typecheck and production build passed, 106 browser tests passed and one credential-gated GitHub test was skipped. `corepack pnpm audit --prod` reported no known vulnerabilities. The Vibe generation workflow uses deterministic fixtures; this does not verify a live model provider. The Website Starter and sitemap candidate in `docs/parity/browser-native-ceiling.md` is newer than this deployment and must not be described as live until its own exact-SHA replay passes.
+
+## Ceiling-audit candidate verification
+
+On the isolated `codex/browser-native-ceiling` candidate, all 334 unit tests across 75 files pass, typecheck and the production build pass, and `corepack pnpm audit --prod` reports no known vulnerabilities. Playwright passes 107 tests with one credential-gated skip, including the focused Website Starter/source ZIP/build ZIP/sitemap workflow (1/1). The full suite used a dedicated local port to avoid overlapping dev-server sessions. Workspace stress measured 153 interactions, 50 view switches at 72 ms p50 / 120 ms p95, 20 Dockview operations at 226 ms p50 / 230 ms p95, and zero page errors; a 2,000-line edit pasted to visible paint in 50.4 ms. These are local Chromium samples, not device guarantees. Merge, release workflow, Vercel exact-SHA deployment, and production UI replay remain pending.
+
 ## Final production release through PR #31
 
 [PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. Its [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The initial Vercel check failed with “Deployment rate limited — retry in 24 hours.” A docs-only follow-up, [PR #27](https://github.com/jakerslam/Runium/pull/27), merged as `a885fe15718e067b01fcf56fe3f73050b9bd913b`; its [release workflow](https://github.com/jakerslam/Runium/actions/runs/51069063905), [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51069061057) and [Vercel deployment](https://vercel.com/jakerslam-3033/runium/5NEFwqwLL4uwxh4PMS7w5KJzf1Rw) passed. The diff from `aacb9f7` to `a885fe1` is documentation-only.

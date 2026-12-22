@@ -32,6 +32,18 @@ describe("custom project templates", () => {
     expect(project.files[2]?.content).toBe("");
   });
 
+  it("keeps website essentials optional in a separate deployable website starter", () => {
+    const project = makeProject("New site", "website");
+    const files = new Map(project.files.map(file => [file.name, file.content]));
+    expect([...files.keys()]).toEqual(["index.html", "style.css", "script.js", "public/favicon.svg", "public/robots.txt", "public/manifest.webmanifest", "404.html"]);
+    expect(files.get("index.html")).toContain('<link rel="manifest" href="./manifest.webmanifest">');
+    expect(files.get("index.html")).toContain('<link rel="icon" href="./favicon.svg"');
+    expect(files.get("public/robots.txt")).toContain("User-agent: *");
+    expect(() => JSON.parse(files.get("public/manifest.webmanifest")!)).not.toThrow();
+    expect(files.has("sitemap.xml")).toBe(false);
+    expect(makeProject("Blank project", "blank").files.map(file => file.name)).toEqual(["index.html", "styles.css", "script.js"]);
+  });
+
   it("creates, updates, duplicates, instantiates independently, and deletes templates", () => {
     const store = new Map<string, string>();
     (globalThis as unknown as { localStorage?: unknown }).localStorage = {

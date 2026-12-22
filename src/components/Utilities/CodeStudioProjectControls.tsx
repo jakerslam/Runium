@@ -1,6 +1,7 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
 import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult, type StudioPublicationRecord } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
+import { createWebsiteSitemap } from "../../runtime/websiteSitemap";
 import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
@@ -266,6 +267,22 @@ export function CodeStudioProjectControls(props: Props) {
               .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
               .catch(error => { void studioAlert(error instanceof Error ? error.message : "Export failed."); });
           }}>Export build</button>
+          <button type="button" className="cp-btn" onClick={async () => {
+            if (activeProject.files.some(file => file.name === "sitemap.xml" || file.name === "public/sitemap.xml")) {
+              await studioAlert("This project already has sitemap.xml. It was left unchanged.");
+              return;
+            }
+            const deploymentUrl = await studioPrompt("Enter the confirmed HTTPS deployment URL (include a GitHub Pages project path when needed). This creates entries for the project's HTML pages.", "https://", "Create sitemap.xml");
+            if (!deploymentUrl?.trim()) return;
+            try {
+              const content = createWebsiteSitemap(activeProject, deploymentUrl);
+              updateProject(project => ({ ...project, files: [...project.files, { id: crypto.randomUUID(), name: "public/sitemap.xml", lang: "js", content }] }));
+              setLectureDemoStatus("Created sitemap.xml from the confirmed deployment URL. Check the URLs before publishing.");
+              setShowProjectMenu(false);
+            } catch (error) {
+              await studioAlert(error instanceof Error ? error.message : "Could not create sitemap.xml.");
+            }
+          }}>Create sitemap.xml</button>
           {!playgroundMode && <button type="button" onClick={() => openWorkbenchPanel("explorer")} className="cp-icon-btn" title="Open Explorer" aria-label="Open Explorer">
             <PanelLeft size={15} />
           </button>}
