@@ -37,6 +37,7 @@
     "@huggingface/transformers": "4.3.2",
     "@isomorphic-git/lightning-fs": "4.6.2",
     "@lezer/highlight": "1.2.5",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@solidjs/babel-plugin": "2.0.4",
     "@vitejs/plugin-react": "^5.0.0",
     "@vue/compiler-sfc": "3.5.22",

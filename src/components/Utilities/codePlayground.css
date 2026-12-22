@@ -1081,6 +1081,20 @@
    a preview overflow menu is open so the menu stays clickable above the iframe. */
 .dv-render-overlay:has(.cp-preview-toolbar .cs-panel-overflow[open]) { z-index: 3 !important; }
 
+.rn-ai-connections { width: min(480px, calc(100vw - 32px)); max-height: 85dvh; overflow: auto; border: 1px solid #424955; border-radius: 12px; background: #181b21; color: #e4e8ef; padding: 20px; font: 14px/1.5 system-ui, sans-serif; }
+.rn-ai-connections::backdrop { background: #0009; }
+.rn-ai-connections header,.rn-ai-connections h2 { display: flex; align-items: center; gap: 8px; }
+.rn-ai-connections header { justify-content: space-between; }
+.rn-ai-connections h2 { margin: 0; font-size: 18px; }
+.rn-ai-connections fieldset { display: grid; gap: 8px; margin: 16px 0; border: 1px solid #424955; border-radius: 6px; }
+.rn-ai-connections section > label { display: grid; gap: 4px; margin: 10px 0; }
+.rn-ai-connections input:not([type=radio]),.rn-ai-connections select,.rn-ai-connections button { background: #252a33; color: inherit; border: 1px solid #495260; border-radius: 5px; padding: 7px 10px; font: inherit; }
+.rn-ai-connections button { cursor: pointer; }
+.rn-ai-connections :focus-visible { outline: 2px solid #72adff; outline-offset: 2px; }
+.rn-ai-connections [role=alert] { color: #ffb4ab; }
+
+.rn-ai-indicator { position: fixed; right: 12px; bottom: 28px; z-index: 8; padding: 5px 9px; border: 1px solid #477467; border-radius: 6px; background: #17372f; color: #c5f4df; font: 12px system-ui, sans-serif; cursor: pointer; }
+.rn-ai-connections pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #11151a; padding: 8px; }
 /* Explorer */
 .cp-explorer { background: #191c20; color: #c8cbd1; }
 .cp-explorer-heading { display: flex; min-height: 34px; align-items: center; justify-content: space-between; padding: 0 9px; color: #c7cbd3; font-size: 12px; font-weight: 650; }
