@@ -2135,24 +2135,38 @@ export function CodeStudioWorkspace() {
     </section>;
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
-      <label><input type="checkbox" checked={autoRun} onChange={(event) => setAutoRun(event.target.checked)} /> Auto-run preview after edits</label><label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
-      <fieldset className="cp-formatting-settings"><legend>Formatting and fixes</legend>
-        <label><input type="checkbox" checked={formatOnSave} onChange={event => setFormatOnSave(event.target.checked)} /> Format on save</label>
-        <label><input type="checkbox" checked={formatOnPaste} onChange={event => setFormatOnPaste(event.target.checked)} /> Format on paste</label>
-        <div><button type="button" onClick={() => requestFormat()}>Format document</button><button type="button" onClick={() => { void formatProjectWithPreview(); }}>Format project…</button><button type="button" onClick={() => { void fixAllAutoFixableProblems(); }}>Fix all auto-fixable problems</button></div>
-        <p>Prettier reads <code>.prettierrc.json</code> or <code>package.json</code>. Python uses Ruff and SQL uses SQL Formatter. Format Project opens a review before applying changes.</p>
-        {formatStatus && <p role="status">{formatStatus}</p>}
+      <fieldset><legend>General</legend>
+        <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
+        <label><input type="checkbox" checked={autoSave} onChange={event => setAutoSave(event.target.checked)} /> Autosave</label>
       </fieldset>
-      <label>Editor theme <RuniumSelect value={editorTheme} onChange={(event) => setEditorTheme(event.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
-      <label>Font size <RuniumSelect value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))}>{[12, 13, 14, 16].map((size) => <option key={size} value={size}>{size}px</option>)}</RuniumSelect></label>
-      <label>Indent using <RuniumSelect value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
-      <label>Indentation <RuniumSelect value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</RuniumSelect></label>
-      <label>Preview viewport <RuniumSelect value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</RuniumSelect></label>
-      <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind utilities</label>
-      <label>Tailwind mode <RuniumSelect aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></RuniumSelect></label>
-      <label>Preview document <RuniumSelect value={activeProject.previewDocument ?? ""} onChange={(event) => updateProject((project) => ({ ...project, previewDocument: event.target.value || undefined }))} disabled={!activeProject.files.some((file) => file.lang === "html")}><option value="">Automatic</option>{activeProject.files.filter((file) => file.lang === "html").map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
-      <label>Entry file <RuniumSelect value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
-      <small>{CODE_STUDIO_CAPABILITIES.runtime} · {CODE_STUDIO_CAPABILITIES.security}</small>
+      <fieldset><legend>Editor</legend>
+        <label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
+        <fieldset className="cp-formatting-settings"><legend>Formatting and fixes</legend>
+          <label><input type="checkbox" checked={formatOnSave} onChange={event => setFormatOnSave(event.target.checked)} /> Format on save</label>
+          <label><input type="checkbox" checked={formatOnPaste} onChange={event => setFormatOnPaste(event.target.checked)} /> Format on paste</label>
+          <div><button type="button" onClick={() => requestFormat()}>Format document</button><button type="button" onClick={() => { void formatProjectWithPreview(); }}>Format project…</button><button type="button" onClick={() => { void fixAllAutoFixableProblems(); }}>Fix all auto-fixable problems</button></div>
+          <p>Prettier reads <code>.prettierrc.json</code> or <code>package.json</code>. Python uses Ruff and SQL uses SQL Formatter. Format Project opens a review before applying changes.</p>
+          {formatStatus && <p role="status">{formatStatus}</p>}
+        </fieldset>
+        <label>Editor theme <RuniumSelect value={editorTheme} onChange={(event) => setEditorTheme(event.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
+        <label>Font size <RuniumSelect value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))}>{[12, 13, 14, 16].map((size) => <option key={size} value={size}>{size}px</option>)}</RuniumSelect></label>
+        <label>Indent using <RuniumSelect value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
+        <label>Indentation <RuniumSelect value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</RuniumSelect></label>
+      </fieldset>
+      <fieldset><legend>Preview</legend>
+        <label><input type="checkbox" checked={autoRun} onChange={(event) => setAutoRun(event.target.checked)} /> Auto-run preview after edits</label>
+        <label>Preview debounce <RuniumSelect value={debounceMs} onChange={event => setDebounceMs(Number(event.target.value))}>{[100, 250, 500, 1000, 2000].map(value => <option key={value} value={value}>{value} ms</option>)}</RuniumSelect></label>
+        <label>Preview viewport <RuniumSelect value={viewport} onChange={(event) => setViewport(event.target.value as typeof viewport)}><option value="100%">Responsive</option><option value="768px">Tablet · 768px</option><option value="375px">Mobile · 375px</option>{!["100%", "768px", "375px"].includes(viewport) && <option value={viewport}>Custom · {viewport}</option>}</RuniumSelect></label>
+        <label>Preview document <RuniumSelect value={activeProject.previewDocument ?? ""} onChange={(event) => updateProject((project) => ({ ...project, previewDocument: event.target.value || undefined }))} disabled={!activeProject.files.some((file) => file.lang === "html")}><option value="">Automatic</option>{activeProject.files.filter((file) => file.lang === "html").map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
+      </fieldset>
+      <fieldset><legend>Compilation</legend>
+        <label><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(event) => updateProject((project) => ({ ...project, tailwind: event.target.checked }))} /> Tailwind utilities</label>
+        <label>Tailwind mode <RuniumSelect aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></RuniumSelect></label>
+      </fieldset>
+      <fieldset><legend>Runtime</legend>
+        <label>Entry file <RuniumSelect value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
+        <small>{CODE_STUDIO_CAPABILITIES.runtime} · {CODE_STUDIO_CAPABILITIES.security}</small>
+      </fieldset>
     </section>;
 
     if (type === "step-debugger") return <Suspense fallback={<span>Loading debugger…</span>}><CodeStudioStepperPanel key={activeProject.id} project={activeProject} onLocation={location => {
