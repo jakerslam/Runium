@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+test("feedback preserves a failed draft and sends only consented diagnostics", async ({ page }) => {
+  const payloads: unknown[] = [];
+  await page.route("**/api/feedback", async route => {
+    payloads.push(route.request().postDataJSON());
+    await route.fulfill(payloads.length === 1
+      ? { status: 503, json: { error: "Try again later." } }
+      : { status: 201, json: { ok: true } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  await dialog.getByRole("radio", { name: "Suggest an improvement" }).check();
+  await dialog.getByRole("textbox", { name: "Description" }).fill("Please improve navigation");
+  await dialog.getByRole("button", { name: "Send feedback" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Try again later.");
+  await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Please improve navigation");
+  await dialog.getByRole("checkbox", { name: "Include basic diagnostic information" }).check();
+  await dialog.getByText("Preview diagnostic information").click();
+  await expect(dialog.locator("pre")).toContainText("390x844");
+  await dialog.getByRole("button", { name: "Send feedback" }).click();
+  await expect(page.getByText("Thank you. Your feedback was sent.")).toBeVisible();
+  expect(payloads[0]).toEqual({ category: "suggestion", description: "Please improve navigation" });
+  expect(payloads[1]).toMatchObject({ category: "suggestion", diagnostics: { viewport: "390x844" } });
+});
+
+test("feedback is available across development views and projects", async ({ page }) => {
+  await page.goto("/");
+  for (const view of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    await page.getByRole("button", { name: "Feedback", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Feedback" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByText("Preview diagnostic information").click();
+    await expect(dialog.locator("pre")).toContainText(view);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Feedback", exact: true })).toBeFocused();
+  }
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
+});

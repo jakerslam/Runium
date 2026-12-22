@@ -1,3 +1,4 @@
+import { setFeedbackView } from "../FeedbackDialog";
 import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
@@ -248,6 +249,7 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
+  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"); }, [vibeMode, playgroundMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(true);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
