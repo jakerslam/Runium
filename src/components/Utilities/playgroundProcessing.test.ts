@@ -4,6 +4,12 @@ import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, reso
 import { processPlaygroundCss } from "./playgroundCssProcessing";
 
 describe("Playground processing", () => {
+  it("creates a Python starter with real source line breaks", () => {
+    const project = makeProject("Python", "python");
+    const source = project.files.find(file => file.name === "main.py")?.content;
+    expect(source).toContain('def main():\n    print("Hello from Runium Python")');
+    expect(source).not.toContain("\\n");
+  });
   it("merges nested Tailwind theme tokens and rejects hidden invalid config", () => {
     const project = makeProject("Theme", "blank");
     project.files.push({ id: "theme", name: "tailwind.config.json", lang: "js", content: JSON.stringify({ theme: { colors: { brand: { 100: "pink", 500: "red" } } } }) });

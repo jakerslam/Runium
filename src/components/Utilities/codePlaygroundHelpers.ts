@@ -245,7 +245,7 @@ section { padding: 2rem; }`,
     html: "", css: "", js: "",
     entryFile: "main.py",
     files: [
-      { id: "python-main", name: "main.py", lang: "js", content: 'def main():\\n    print("Hello from Runium Python")\\n\\nif __name__ == "__main__":\\n    main()\\n' },
+      { id: "python-main", name: "main.py", lang: "js", content: 'def main():\n    print("Hello from Runium Python")\n\nif __name__ == "__main__":\n    main()\n' },
     ],
   },
 };
