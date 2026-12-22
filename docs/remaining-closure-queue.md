@@ -2,7 +2,7 @@
 
 | Priority | Item | Next step and boundary |
 | --- | --- | --- |
-| P1 | Production candidate verification | After merge, confirm the exact Vercel production SHA and replay external embeds, workspace modes, terminal, preview reconnection and supported live checks. |
+| Complete | Production candidate verification | Exact merged SHA and 15 live browser checks verified. See [release evidence](quality/campaign-release-evidence.md). |
 | P1 | Live Vibe Code provider | Verify streaming, model choice, cancellation, retry, acceptance and recovery when an authorized server-side provider key is configured. Fixture coverage remains available. |
 | P2 | Physical touch and assistive technology | Exercise resizing, on-screen keyboards, terminal output, dialogs and focus restoration on physical devices and screen readers. Chromium emulation and axe checks cover a narrower scope. |
 | P2 | Direct CodePen comparison | Repeat equivalent workflows in an authenticated CodePen account and record task times, interactions and recovery. The editor returned 403 in the fresh browser session. |
