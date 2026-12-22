@@ -3,7 +3,12 @@ import { expect, test } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
-  const sourceArchive = execFileSync("git", ["archive", "--format=zip", "HEAD"], { maxBuffer: 20 * 1024 * 1024 });
+  // Keep the dogfood import focused on the source tree and test fixtures. The
+  // full repository includes design evidence images that exceed the importer’s
+  // 10 MiB expanded-archive limit, even though they are irrelevant to this test.
+  const sourceArchive = execFileSync("git", [
+    "archive", "--format=zip", "HEAD", "src", "e2e", "pnpm-lock.yaml", "README.md", "package.json", "index.html",
+  ], { maxBuffer: 20 * 1024 * 1024 });
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
 

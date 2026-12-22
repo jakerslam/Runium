@@ -145,6 +145,18 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** `e2e/workspace.spec.ts` — “stopped preview stays stopped until Run and auto-run still updates a live preview”. It waits past the debounce, edits while stopped, then explicitly resumes and edits again while live.
 - **Verification:** Local Playwright regression passed (3/3); typecheck and production build passed. PR #28 merged as `1c15289` and Vercel deployed the exact merge SHA. The same production regression passed 3/3.
 
+## R13 — Runium self-import dogfood archive exceeded the import limit
+
+- **Project/workflow:** Import the tracked Runium repository into a blank project during the visible IDE self-edit acceptance test.
+- **Reproduction:** Create a ZIP with `git archive HEAD` and import it. The archive includes the screenshot-heavy design and quality evidence directories.
+- **Expected:** The source project imports, then the test edits a source file through the visible IDE.
+- **Actual:** The importer correctly rejected the archive because its expanded size exceeded the 10 MiB import limit. The test waited for a conflict-choice prompt and timed out while the actual modal reported the size limit.
+- **Impact/frequency/severity:** The self-dogfood release test failed and delayed the release gate; no user project behavior defect was found; P2 verification friction.
+- **Root cause:** The test bundled all tracked design evidence images even though it only needs source files, test fixtures, and root project metadata.
+- **Correction:** The test now archives `src`, `e2e`, `pnpm-lock.yaml`, `README.md`, `package.json`, and `index.html`. This keeps the imported file count above 200, preserves the 2 MiB preview-limit assertion, and stays within the importer’s expanded archive limit.
+- **Regression coverage:** `e2e/runium-in-runium.spec.ts` imports the filtered archive, chooses keep-both for the expected `index.html` conflict, edits source, and checks the project source-limit diagnostics.
+- **Verification:** The corrected self-import test passed locally. Full CI rerun pending.
+
 ## Gates observed but not product defects
 
 - Authenticated CodePen editor access returned HTTP 403 in the prior review; the public documentation remains available and no access control was bypassed.
