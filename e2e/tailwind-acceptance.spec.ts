@@ -68,22 +68,35 @@ test("Tailwind CDN configuration is editable and validates JSON in workspace set
 
 test("Tailwind build mode is available in project options", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Project Options" }).click();
-  const mode = page.getByRole("combobox", { name: "Tailwind mode" });
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Command palette", exact: true }).click();
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await palette.getByRole("searchbox", { name: "Filter commands" }).fill("Open Project Settings");
+  await palette.getByRole("option", { name: /Open Project Settings/i }).click();
+  const settings = page.getByRole("region", { name: "Project Settings" }).last();
+  await expect(settings).toBeVisible();
+  const mode = settings.getByRole("combobox", { name: "Tailwind mode" });
   await expect(mode).toHaveAttribute("data-value", "runtime");
   await chooseRuniumOption(page, mode, "Build-time CSS (v4)");
   await expect(mode).toHaveAttribute("data-value", "build");
-  await expect(page.getByRole("checkbox", { name: "Tailwind utilities" })).toBeVisible();
+  await expect(settings.getByRole("checkbox", { name: "Tailwind utilities" })).toBeVisible();
 });
 
 test("build-time Tailwind applies compiled CSS in the visible workspace preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("checkbox", { name: "Tailwind utilities" }).check();
-  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Tailwind mode" }), "Build-time CSS (v4)");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Command palette", exact: true }).click();
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await palette.getByRole("searchbox", { name: "Filter commands" }).fill("Open Project Settings");
+  await palette.getByRole("option", { name: /Open Project Settings/i }).click();
+  const projectSettings = page.getByRole("region", { name: "Project Settings" }).last();
+  await expect(projectSettings).toBeVisible();
+  await projectSettings.getByRole("checkbox", { name: "Tailwind utilities" }).check();
+  await chooseRuniumOption(page, projectSettings.getByRole("combobox", { name: "Tailwind mode" }), "Build-time CSS (v4)");
   await page.keyboard.press("Escape");
 
+  await page.getByRole("tab", { name: "Editor", exact: true }).first().click();
   const editor = page.getByRole("textbox", { name: "Code editor index.html" });
   await editor.fill('<main id="tailwind-target" class="w-[173px] bg-[#123456]">Compiled Tailwind</main>');
   await page.getByRole("button", { name: "Run", exact: true }).click();

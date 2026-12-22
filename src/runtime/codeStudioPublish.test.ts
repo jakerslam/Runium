@@ -22,6 +22,9 @@ describe("GitHub Pages atomic static publishing", () => {
       { id: "page", name: "pages/about.html", lang: "html", content: "<h1>About</h1>" },
       { id: "image", name: "assets/logo.png", lang: "js", content: "data:image/png;base64,AP+AAQ==" },
       { id: "robots", name: "public/robots.txt", lang: "js", content: "User-agent: *" },
+      { id: "favicon", name: "public/favicon.svg", lang: "js", content: "<svg/>" },
+      { id: "manifest", name: "public/manifest.webmanifest", lang: "js", content: '{"name":"Site"}' },
+      { id: "sitemap", name: "public/sitemap.xml", lang: "js", content: "<urlset/>" },
     ];
     const requests: { url: string; body?: Record<string, unknown> }[] = [];
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -39,13 +42,18 @@ describe("GitHub Pages atomic static publishing", () => {
       const blobs = requests.filter(item => item.url.endsWith("/git/blobs"));
       expect(blobs[1]?.body?.content).toBe("AP+AAQ==");
       expect(blobs[2]?.body?.content).toBe(btoa("User-agent: *"));
+      expect(blobs.slice(3, 6).map(item => item.body?.content)).toEqual([btoa("<svg/>"), btoa('{"name":"Site"}'), btoa("<urlset/>")]);
       const tree = requests.find(item => item.url.endsWith("/git/trees"))?.body?.tree as { path: string }[];
-      expect(tree.map(item => item.path)).toEqual(["pages/about.html", "assets/logo.png", "robots.txt", ".runium-publish.json"]);
-      const manifest = JSON.parse(atob(String(blobs[3]?.body?.content))) as { pages: string[]; sourceRevisionId: string; buildId: string; artifacts: { path: string; sha256: string }[] };
-      expect(manifest.pages).toEqual(["pages/about.html", "assets/logo.png", "robots.txt"]);
+      expect(tree.map(item => item.path)).toEqual(["pages/about.html", "assets/logo.png", "robots.txt", "favicon.svg", "manifest.webmanifest", "sitemap.xml", ".runium-publish.json"]);
+      const manifestBlob = blobs.find(item => {
+        try { return (JSON.parse(atob(String(item.body?.content))) as { managedBy?: string }).managedBy === "runium"; }
+        catch { return false; }
+      });
+      const manifest = JSON.parse(atob(String(manifestBlob?.body?.content))) as { pages: string[]; sourceRevisionId: string; buildId: string; artifacts: { path: string; sha256: string }[] };
+      expect(manifest.pages).toEqual(["pages/about.html", "assets/logo.png", "robots.txt", "favicon.svg", "manifest.webmanifest", "sitemap.xml"]);
       expect(manifest.sourceRevisionId).toMatch(/^[a-f0-9]{64}$/);
       expect(manifest.buildId).toMatch(/^[a-f0-9]{64}$/);
-      expect(manifest.artifacts).toHaveLength(3);
+      expect(manifest.artifacts).toHaveLength(6);
       expect(manifest.artifacts.every(artifact => /^[a-f0-9]{64}$/.test(artifact.sha256))).toBe(true);
     } finally { spy.mockRestore(); }
   });

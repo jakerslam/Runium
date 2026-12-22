@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chooseRuniumOption } from "./helpers/runiumSelect";
+import { openProjectSubmenu } from "./helpers/projectMenu";
 
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
   await page.goto("/");
@@ -57,8 +58,9 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await settings.getByRole("button", { name: "Close settings" }).click();
 
   await page.getByRole("button", { name: "Project Options" }).click();
+  await openProjectSubmenu(page, "Export");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export build" }).click();
+  await page.getByRole("button", { name: "Compiled build", exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.zip$/);
   expect(await download.path()).toBeTruthy();

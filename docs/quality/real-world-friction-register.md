@@ -258,7 +258,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** Presentation work covered formatting and token colors but not a code-block action.
 - **Correction:** Added a per-block Copy button with success feedback and clipboard failure feedback.
 - **Regression coverage:** Browser fixture grants clipboard access and checks exact copied text.
-- **Verification:** Local browser replay is part of the pending full acceptance run.
+- **Verification:** The full candidate browser suite passed 107 tests with one credential-gated skip; fixture-driven code-block copy is included.
 
 ### R20 — Broad security override broke the Svelte starter (resolved)
 
@@ -270,4 +270,16 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** A broad minimum-version override pulled a newer compiler/runtime pair than the checked-in starter manifest and existing browser fixture had exercised.
 - **Correction:** Pin Runium's Svelte dependency to patched 5.55.7, narrow the override to that version, and update the Svelte starter package declaration to the same version.
 - **Regression coverage:** Svelte multi-file preview/export acceptance plus Python and Vibe provider-dialog tests reran after the pin.
-- **Verification:** The focused Svelte, Python and provider-dialog acceptance tests passed; full browser suite rerun pending.
+- **Verification:** The full candidate browser suite passed 107 tests with one credential-gated skip, including Svelte, Python and provider configuration workflows.
+
+### R21 — Static website essentials were omitted from build ZIPs (candidate fix)
+
+- **Project/workflow:** Prepare an optional website starter for source export and static publication.
+- **Reproduction:** Place a favicon, `robots.txt`, web manifest and sitemap under the documented `public/` path, then use Project Options → Export build and inspect `dist/`.
+- **Expected:** Source ZIP keeps authored paths, and build ZIP includes the generated pages plus explicitly public static files at deploy-root paths. A sitemap is generated only after a user confirms an HTTPS deployment URL.
+- **Actual:** Source ZIP and GitHub Pages publication preserved `public/` files, but build ZIP included generated HTML only. There was no Website Starter or visible sitemap generation path.
+- **Impact/frequency/severity:** Affects deployable website projects when they use standard metadata/robots files; P2 because a developer can hand-copy these assets or use source ZIP.
+- **Root cause:** Build archive assembled only `src/` and generated HTML pages; a general coding starter intentionally had no website-specific files.
+- **Correction:** Added an optional Website Starter, a confirmed-URL sitemap action that preserves an existing sitemap, and `public/`/binary static-file copies into `dist/` build archives.
+- **Regression coverage:** `website-essentials.spec.ts` uses visible template, sitemap, source ZIP and build ZIP controls; `websiteSitemap.test.ts` covers HTTPS/path/404 validation; template tests preserve Vanilla and Blank choices.
+- **Verification:** Focused UI replay passed 1/1 with source/build archive inspection. The full candidate browser suite passed 107 tests with one credential-gated skip; all 334 unit tests across 75 files passed, typecheck and production build passed, and `pnpm audit --prod` reported no known vulnerabilities. Exact production replay remains release-gated.

@@ -1,6 +1,6 @@
 # CodePen 2.0 Browser-Native Parity Matrix
 
-**Reviewed:** 2026-12-22 against the integrated candidate and current public CodePen documentation. The merge SHA and live deployment result are recorded in [production verification](../quality/production-verification.md).
+**Reviewed:** 2026-12-22 against `main` at `917d5a8`, current public CodePen documentation, and the Website Starter candidate in this audit. The candidate SHA and its live deployment result will be recorded in [production verification](../quality/production-verification.md) after release.
 
 This is the authoritative current-state matrix. Earlier campaign notes and point-in-time snapshots were removed from this page because they became contradictory as functionality changed. Product-specific identity findings live in [Product identity assessment](../product-identity-assessment.md); terminal, interaction, window-management, performance, and publication evidence belongs in their focused reports when those reviews are complete.
 
@@ -12,6 +12,8 @@ Runium is a static, browser-native, local-first development workspace. It does n
 - **Workflow:** `Complete` means the named Runium path has browser-level evidence; `Partial` means an important step or scenario is missing; `Unverified` means there is no adequate user-workflow evidence.
 - **Competitive parity:** `Core parity` means the specific development task is comparable; `Partial` means a material workflow or service gap remains; `Not comparable` means the feature is not offered on equivalent terms.
 - **Production verification:** Live results refer to the scoped workflows in the [campaign release evidence](../quality/campaign-release-evidence.md). Local/CI results alone do not establish production behavior.
+
+For a consolidated final assessment of compiler, package, storage, sharing and infrastructure trade-offs, see the [browser-native ceiling report](browser-native-ceiling.md).
 
 ## Current capability matrix
 
@@ -34,6 +36,7 @@ Runium is a static, browser-native, local-first development workspace. It does n
 | Publishing | **Implemented for user-owned GitHub Pages.** A guarded Git Data API publisher creates artifacts and records source, build and deployment identities. | **Complete for the smoke workflow.** Runium published root and nested pages and a binary image, then redeployed with the original project identity. GitHub reported the second commit built. | **Not comparable.** CodePen's PRO deployment creates CodePen-hosted URLs and supports custom domains; Runium requires the user's GitHub repository and Pages service. | **Live publication verified through Runium.** See [production verification](../quality/production-verification.md) for exact commits and public route checks. | The test used a restored local identity. Ownership rejection and failure paths are covered by unit tests. The disposable repository is archived pending deletion. |
 | Advanced workbench | **Implemented.** Shared activity sidebar, dockable bottom terminal, editor groups, Quick Open, Command Palette, Problems, Git and preview. Keyboard sash sizing and popup-denial feedback are available. | **Complete for covered pointer and keyboard paths.** | **Partial.** Familiar IDE workflows without an extension host. | **Live terminal, window management and keyboard resizing passed.** | Physical touch, screen readers and extended crowded layouts remain unverified. See [terminal tournament](../quality/terminal-layout-tournament.md). |
 | Vibe Code and AI | **Implemented as a separate workflow.** Context selection, provider/model controls, streaming handling, source proposals, review, checkpoint recovery, Preview/Source/Changes surfaces exist. | **Partial.** Deterministic fixture coverage exists, including cross-view editing; no live authorized provider session was verified in this review. | **Partial.** CodePen advertises AI build/edit/debug; Runium's server-backed AI workflow has separate controls and review semantics, but live-provider reliability is not established. | **Live Vercel controls and unavailable-provider state passed; live generation remains unverified.** | Keep secrets server-side. If an authorized provider key is not configured, keep the live-provider gate explicit; test stream, context, usage, cancel, retry, stale proposals, acceptance, and recovery when available. |
+| Website essentials | **Implemented in the Website Starter candidate.** Standard HTML/CSS/JS, `public/robots.txt`, `public/favicon.svg`, `public/manifest.webmanifest`, and `404.html`; sitemap generation asks for a confirmed HTTPS deployment URL. | **Complete for covered static starter workflows.** Browser replay checks no-domain default, sitemap URL prefix, no-overwrite behavior, source ZIP and build ZIP paths. | **Core parity for a static starter workflow.** No managed hosting or domain is implied. | **Candidate focused UI passed 1/1; full browser suite passed 107 with one credential-gated skip. Production replay pending merge.** | Files remain optional by choosing Vanilla or Blank. Static files under `public/` are explicitly copied by build export and GitHub Pages publication. See [browser-native ceiling](browser-native-ceiling.md). |
 
 ## Explicit deferrals
 
@@ -49,14 +52,14 @@ These are not missing implementation details in the scoped browser-native editor
 
 ## Evidence and production boundary
 
-- [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee`. The [main release workflow](https://github.com/jakerslam/Runium/actions/runs/50930484032) passed and published [build 201](https://github.com/jakerslam/Runium/releases/tag/v0.1.0-build.201).
-- The public Vercel alias served the merged bundle and passed 54 supported browser checks. The source-module formatter harness passed in development and CI. It requires Vite's `/src` transform.
-- The user-owned Pages smoke publication and redeployment passed provider and public route checks. The disposable repository is archived pending deletion. Live AI generation and hosted features remain outside the verified scope.
-- The `No` entries identify capabilities whose specific hosted or external scenarios were not verified in the live replay. See [production verification](../quality/production-verification.md) for the exact scope.
+- [PR #33](https://github.com/jakerslam/Runium/pull/33) merged as `917d5a8`. Its [main release workflow](https://github.com/jakerslam/Runium/actions/runs/51104701236) and Pages deployment passed; GitHub reports Vercel deployment [6p1qxSH9NXRscmBd1ZeKFgZYAhyL](https://vercel.com/jakerslam-3033/runium/6p1qxSH9NXRscmBd1ZeKFgZYAhyL) as successful. A rendered production tab confirmed the exact SHA marker.
+- The PR #33 CI baseline reports 331 unit tests across 74 files, typecheck and production build passing, 106 browser tests passing with one credential-gated test skipped, and zero production dependency advisories. The source-module formatter harness requires Vite's `/src` transform and is covered in development/CI rather than the live bundle.
+- The user-owned Pages smoke publication and redeployment passed provider and public route checks. The disposable repository is archived pending deletion. Live AI generation, authenticated CodePen tasks and hosted services remain outside verified scope.
+- The `Partial`, `Not comparable` and `Unverified` entries identify external or bounded scenarios that were not established by the live replay. See [production verification](../quality/production-verification.md) for exact evidence and [browser-native ceiling](browser-native-ceiling.md) for the architectural assessment.
 
 ## CodePen reference documentation reviewed
 
-The current public documentation reviewed on 2026-12-21 includes:
+The public documentation rechecked on 2026-12-22 includes:
 
 - [CodePen 2.0 features](https://codepen.io/features) — Files, Blocks/compiler, versions, deployment, AI, live preview, collaboration, privacy, assets, and embeds.
 - [Blocks](https://blog.codepen.io/docs/pens/blocks/) and [Packages](https://blog.codepen.io/docs/pens/packages/) — automatic/configured processors and client-side package import maps.
@@ -65,6 +68,7 @@ The current public documentation reviewed on 2026-12-21 includes:
 - [Asset Hosting](https://codepen.io/features/asset-hosting) and [Deployment](https://codepen.io/features/deployment) — PRO asset CDN, hosted URL, and custom-domain service.
 - [Embeds](https://blog.codepen.io/docs/embeds/) — configurable code/preview tabs, theme, live editing, and click-to-load.
 - [Privacy and Collaboration](https://blog.codepen.io/docs/pens/privacy-sharing/) — hosted access policies and invited editor workflows.
+- [Files](https://blog.codepen.io/docs/pens/files/), [Builds](https://blog.codepen.io/docs/pens/builds/), [Diagnostics](https://blog.codepen.io/docs/pens/builds/diagnostics/), [Editor Settings](https://blog.codepen.io/docs/pens/settings/), and [CodePen AI](https://blog.codepen.io/docs/pens/codepen-ai/) — official 2.0 docs used for the ceiling inventory.
 
 This reference audit uses public documentation, not an authenticated task-time comparison in the CodePen editor. The Runium side has rendered Playwright workflow evidence; direct CodePen edit/save/deploy tasks remain unverified until an authenticated CodePen account is available.
 
@@ -74,4 +78,4 @@ See [compiler](../quality/compiler-dependency-closure.md), [preview and assets](
 
 ## Final campaign release
 
-[PR #24](https://github.com/jakerslam/Runium/pull/24) merged as `fb03a66694f5fb06f6f966c73e3bdc8f242c5058`. The public alias served that commit during the 15-check live replay. See [release evidence](../quality/campaign-release-evidence.md) for scope and remaining limits.
+The latest verified deployed baseline is `917d5a814377d73f41efbcd8b5783343055000e7` (PR #33). Any candidate changes described above remain candidates until merged, deployed and replayed against their exact commit. See [production verification](../quality/production-verification.md) and [release evidence](../quality/campaign-release-evidence.md) for workflow and live-test scope.

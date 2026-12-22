@@ -47,9 +47,14 @@ export async function studioBuildArchive(project: SandboxProject, signal?: Abort
   const pages = await buildPlaygroundPages(revision, signal);
   const manifest = await studioBuildManifest(revision, pages);
   const readme = `# ${revision.name}\n\nServe the dist directory with a static HTTP server. Open the desired HTML entry page.\n\nEditable source is in src/. External CDN dependencies require network access.\n\nbuild-manifest.json records the source revision and SHA-256 hashes of generated pages.\n`;
+  const publicFiles = revision.files.flatMap(file => {
+    const publicPath = file.name.startsWith("public/") ? file.name.slice("public/".length) : file.content.startsWith("data:") ? file.name : "";
+    return publicPath ? [{ ...file, name: `dist/${publicPath}` }] : [];
+  });
   return studioArchive([
     ...revision.files.map(file => ({ ...file, name: `src/${file.name}` })),
     ...pages.map(page => ({ id: "dist:" + page.name, name: `dist/${page.name}`, lang: "html" as const, content: page.html })),
+    ...publicFiles,
     { id: "config", name: "playground.json", lang: "js", content: JSON.stringify(revision, null, 2) },
     { id: "manifest", name: "build-manifest.json", lang: "js", content: JSON.stringify(manifest, null, 2) },
     { id: "readme", name: "README.md", lang: "html", content: readme },

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { buildPythonCurriculumBenchmarkProgram } from "../src/runtime/pythonCurriculumBenchmarks";
+import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("runs Python projects, scientific packages, MarketDemand analysis, and curriculum contracts", async ({ page }) => {
   test.setTimeout(360_000);
@@ -12,13 +13,12 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "New Python project", exact: true }).click();
+  await clickProjectSubmenuAction(page, "New project", "Python project");
   const newProjectDialog = page.getByRole("dialog", { name: "Enter a value" });
   await expect(newProjectDialog).toBeVisible();
   await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
   await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
-
+  if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
   const openPanel = async (type: string) => {

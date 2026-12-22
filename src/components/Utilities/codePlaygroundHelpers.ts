@@ -84,6 +84,22 @@ export const PRESETS: Record<string, { label: string; description?: string; html
       { id: "js", name: "script.js", lang: "js", content: "" },
     ],
   },
+  website: {
+    label: "Website starter",
+    description: "A responsive, deployable website with optional site essentials",
+    html: "",
+    css: "",
+    js: "",
+    files: [
+      { id: "html", name: "index.html", lang: "html", content: `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="description" content="A new website.">\n  <meta name="theme-color" content="#f7f7f5">\n  <title>My Website</title>\n  <link rel="icon" href="./favicon.svg" type="image/svg+xml">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>My Website</h1>\n    <p>Start building here.</p>\n  </main>\n  <script src="script.js"></script>\n</body>\n</html>` },
+      { id: "website-css", name: "style.css", lang: "css", content: "* { box-sizing: border-box; }\nbody { margin: 0; min-height: 100vh; font: 1rem/1.6 system-ui, sans-serif; color: #17212b; background: #f7f7f5; }\nmain { width: min(100% - 2rem, 70rem); margin: 0 auto; padding: clamp(3rem, 10vw, 8rem) 0; }\nh1 { font-size: clamp(2.5rem, 8vw, 6rem); line-height: 1.05; letter-spacing: -.04em; }" },
+      { id: "website-js", name: "script.js", lang: "js", content: "// Add progressive enhancement here.\n" },
+      { id: "website-favicon", name: "public/favicon.svg", lang: "js", content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#315cba"/><path d="M17 18h8l7 24 7-24h8l-11 30h-8z" fill="#fff"/></svg>\n` },
+      { id: "website-robots", name: "public/robots.txt", lang: "js", content: "# Review this policy before publishing a private or staging site.\nUser-agent: *\nAllow: /\n" },
+      { id: "website-manifest", name: "public/manifest.webmanifest", lang: "js", content: JSON.stringify({ name: "My Website", short_name: "My Website", start_url: ".", display: "standalone", background_color: "#f7f7f5", theme_color: "#f7f7f5", icons: [{ src: "favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }] }, null, 2) + "\n" },
+      { id: "website-404", name: "404.html", lang: "html", content: `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Page not found</title>\n  <link rel="icon" href="./favicon.svg" type="image/svg+xml">\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <p>404</p>\n    <h1>Page not found</h1>\n    <p>The page may have moved or the link may be out of date.</p>\n    <a href="./index.html">Return to the home page</a>\n  </main>\n</body>\n</html>` },
+    ],
+  },
   landing: {
     label: "Responsive landing page",
     html: `<main class="hero">

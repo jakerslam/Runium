@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("Vibe drafts remain isolated when switching projects", async ({ page }) => {
   await page.goto("/");
@@ -9,7 +10,7 @@ test("Vibe drafts remain isolated when switching projects", async ({ page }) => 
   const draft = page.getByRole("textbox", { name: "Message Runium" });
   await draft.fill("Original project draft");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "New Project" }).click();
+  await clickProjectSubmenuAction(page, "New project", "Web project");
   await page.getByRole("dialog").getByRole("textbox").fill("Second draft project");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(picker).toContainText("Second draft project");

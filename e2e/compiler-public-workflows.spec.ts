@@ -3,6 +3,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
 import { encodeStudioShare } from "../src/runtime/codeStudioShare";
+import { openProjectSubmenu } from "./helpers/projectMenu";
 
 test("public workspace compiles and exports a mixed template project", async ({ page }) => {
   const project = makeProject("Template workflow", "blank");
@@ -20,8 +21,9 @@ test("public workspace compiles and exports a mixed template project", async ({ 
   await expect(preview.locator("main")).toHaveAttribute("data-ready", "yes");
   await expect(preview.locator("main")).toHaveCSS("color", "rgb(36, 87, 206)");
   await page.getByRole("button", { name: "Project Options" }).click();
+  await openProjectSubmenu(page, "Export");
   const downloading = page.waitForEvent("download", { timeout: 60000 });
-  await page.getByRole("button", { name: "Export build" }).click();
+  await page.getByRole("button", { name: "Compiled build", exact: true }).click();
   const download = await downloading;
   const archive = unzipSync(await readFile((await download.path())!));
   expect(strFromU8(archive["dist/index.njk"] ?? archive["dist/index.html"] ?? new Uint8Array())).toContain("Verified template");

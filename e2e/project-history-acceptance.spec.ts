@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/projectMenu";
 
 test("Project History snapshots, compares, restores, and preserves pre-restore recovery", async ({ page }) => {
   await page.goto("/");
@@ -53,13 +54,15 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await expect(page.locator(".cm-content").first()).not.toContainText("History acceptance edited");
 
   await page.getByRole("button", { name: "Project Options" }).click();
+  await openProjectSubmenu(page, "Export");
   const archivePromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Source ZIP", exact: true }).click();
   const archive = await archivePromise;
   const archivePath = await archive.path();
   expect(archivePath).toBeTruthy();
+  await page.getByRole("button", { name: "Project Options" }).click();
   const chooserPromise = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("button", { name: "Import project", exact: true }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({ name: archive.suggestedFilename(), mimeType: "application/zip", buffer: await readFile(archivePath!) });
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
