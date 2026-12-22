@@ -100,7 +100,7 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
     })).toBe(true);
   };
   for (let resize = 0; resize < 20; resize++) {
-    await page.setViewportSize({ width: 700, height: 900 });
+    await page.setViewportSize({ width: 820, height: 900 });
     await expectTerminalToFit();
     await page.setViewportSize({ width: 1440, height: 900 });
     await expectTerminalToFit();

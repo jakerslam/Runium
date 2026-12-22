@@ -1,26 +1,43 @@
-import type { Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { chooseRuniumOption } from "./runiumSelect";
 
-export async function ensureProjectOptionsOpen(page: Page) {
-  const options = page.getByRole("region", { name: "Project options" });
-  if (!await options.isVisible()) await page.getByRole("button", { name: "Project Options" }).click();
-  return options;
+async function projectMenu(page: Page): Promise<Locator> {
+  const menu = page.getByRole("region", { name: "Project options" });
+  if (!await menu.isVisible()) await page.getByRole("button", { name: "Project Options" }).click();
+  await menu.waitFor({ state: "visible" });
+  return menu;
 }
 
-export async function openProjectSubmenu(page: Page, label: string) {
-  const options = await ensureProjectOptionsOpen(page);
-  const submenu = options.locator(".rn-project-submenu").filter({ hasText: label }).first();
-  await submenu.locator("summary").click();
+export async function openProjectSubmenu(page: Page, name: string): Promise<Locator> {
+  const menu = await projectMenu(page);
+  const submenu = menu.locator(".rn-project-submenu").filter({ hasText: name });
+  const summary = submenu.locator("summary");
+  if (!await submenu.evaluate(element => (element as HTMLDetailsElement).open)) await summary.click();
   return submenu;
 }
 
-export async function clickProjectSubmenuAction(page: Page, submenuLabel: string, actionLabel: string) {
-  const submenu = await openProjectSubmenu(page, submenuLabel);
-  await submenu.getByRole("button", { name: actionLabel, exact: true }).click();
+export async function clickProjectSubmenuAction(page: Page, submenuName: string, actionName: string) {
+  const submenu = await openProjectSubmenu(page, submenuName);
+  await submenu.getByRole("button", { name: actionName, exact: true }).click();
 }
 
-export async function chooseProjectTemplate(page: Page, label: string) {
+export async function chooseProjectTemplate(page: Page, templateName: string) {
   const submenu = await openProjectSubmenu(page, "Templates");
-  const picker = submenu.getByRole("combobox", { name: "Create from template" });
-  const { chooseRuniumOption } = await import("./runiumSelect");
-  await chooseRuniumOption(page, picker, label);
+  await chooseRuniumOption(page, submenu.getByRole("combobox", { name: "Create from template" }), templateName);
+}
+
+export async function clickProjectMenuAction(page: Page, actionName: string) {
+  const menu = await projectMenu(page);
+  await menu.getByRole("button", { name: new RegExp(`^${actionName}(?:\\s+\\d+)?$`) }).click();
+}
+
+export async function openProjectSettings(page: Page) {
+  await clickProjectMenuAction(page, "Project settings");
+  const settings = page.locator(".cp-settings-panel[aria-label='Project Settings']");
+  await settings.waitFor({ state: "visible" });
+  return settings;
+}
+
+export async function closeProjectSettings(page: Page) {
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 }

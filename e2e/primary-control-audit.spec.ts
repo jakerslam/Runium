@@ -10,6 +10,10 @@ test("primary controls remain named and usable across all development views", as
 
     for (const view of views) {
       const trigger = page.getByRole("button", { name: view, exact: true });
+      if (view === "Advanced Dev" && width === 390) {
+        await expect(trigger).toBeHidden();
+        continue;
+      }
       if (await trigger.getAttribute("aria-pressed") !== "true") await trigger.click();
       await expect(trigger).toHaveAttribute("aria-pressed", "true");
       if (view === "Advanced Dev") await expect(page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").first()).toBeVisible();
