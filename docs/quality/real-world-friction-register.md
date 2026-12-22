@@ -119,7 +119,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** Vercel’s deployment rate limit for the connected project/account. The status links to Vercel’s plan upgrade prompt.
 - **Correction:** The follow-up main deployment succeeded without a plan or account-security change.
 - **Regression coverage:** PR #26 GitHub release workflow passed unit, browser acceptance and archive/release jobs; GitHub Pages passed. PR #27 release and Vercel deployment checks passed.
-- **Verification:** The public bundle reports `a885fe1`. Production ZIP export and Project Options dismissal each passed once; Tailwind compiled and rebuilt arbitrary width/color utilities in seven consecutive reruns after one initial stale-preview result (R11).
+- **Verification:** Main merge `7d21fa8` is deployed. Production ZIP export and Project Options dismissal each passed once; Tailwind compiled and rebuilt arbitrary width/color utilities in seven consecutive reruns after one initial stale-preview result (R11). Stop Preview passed 3/3 at `1c15289` and 1/1 against current production.
 
 ## R11 — Tailwind production replay returned the previous preview once
 
@@ -133,7 +133,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** Existing `e2e/tailwind-acceptance.spec.ts` test, executed against the public production alias.
 - **Verification:** Seven consecutive production reruns passed after the initial result. Track if the stale preview recurs; it is not currently a release blocker.
 
-## R12 — Stop Preview automatically restarted after the auto-run debounce (merged; production replay pending)
+## R12 — Stop Preview automatically restarted after the auto-run debounce (resolved)
 
 - **Project/workflow:** Advanced Dev preview controls when the user clicks **Stop Preview**.
 - **Reproduction:** With Auto-run enabled, load a project, click **Stop Preview**, and wait longer than the 400 ms run debounce.
@@ -143,7 +143,30 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The auto-run effect depended on `previewStopped` and its fallback branch resumed the preview unconditionally.
 - **Correction:** The effect now exits while stopped and no longer treats a stop-state change as an auto-run trigger. Explicit Run resumes the preview; live edits still auto-run.
 - **Regression coverage:** `e2e/workspace.spec.ts` — “stopped preview stays stopped until Run and auto-run still updates a live preview”. It waits past the debounce, edits while stopped, then explicitly resumes and edits again while live.
-- **Verification:** Local Playwright regression passed (3/3). Merged in PR #28 as `1c15289`; GitHub reports Vercel deployment success for that exact main commit. Rendered production replay is pending.
+- **Verification:** Local Playwright regression passed (3/3), as did the exact `1c15289` production replay (3/3). The same regression passed 1/1 on current production merge `7d21fa8`.
+
+## R13 — Runium self-import dogfood archive exceeded the import limit (resolved)
+
+- **Project/workflow:** Import the tracked Runium repository into a blank project during the visible IDE self-edit acceptance test.
+- **Reproduction:** Create a ZIP with `git archive HEAD` and import it. The archive includes screenshot-heavy design and quality evidence directories.
+- **Expected:** The source project imports, then the test edits a source file through the visible IDE.
+- **Actual:** The importer correctly rejected the archive because its expanded size exceeded the 10 MiB limit. The test waited for a conflict-choice prompt while the actual modal reported the size limit.
+- **Impact/frequency/severity:** The self-dogfood release test failed and delayed the release gate; no user project behavior defect was found; P2 verification friction.
+- **Root cause:** The test bundled design evidence images although it only needs source files, test fixtures, and root project metadata.
+- **Correction:** The test now archives `src`, `e2e`, `pnpm-lock.yaml`, `README.md`, `package.json`, and `index.html`; this keeps the file count above 200, preserves its 2 MiB preview-limit assertion, and stays within the importer limit.
+- **Regression coverage:** `e2e/runium-in-runium.spec.ts` imports the filtered archive, chooses Keep both for the expected `index.html` conflict, edits source, and checks source-limit diagnostics.
+- **Verification:** The corrected test passed locally, in PR #29 CI, and in the PR #29 main release workflow.
+
+## R14 — New Python starter contained literal line-break escapes (fixed in PR #30)
+
+- **Project/workflow:** Create a Python project from Project Options and run `main.py` without editing it.
+- **Expected:** The starter prints “Hello from Runium Python”.
+- **Actual:** The starter stored literal `\\n` sequences, so Python parsed it as one invalid line.
+- **Impact/frequency/severity:** Every new Python project started with a syntax error; P1 onboarding defect.
+- **Root cause:** The starter string used escaped backslashes rather than actual newline characters.
+- **Correction:** PR #30 stores real source line breaks in the starter.
+- **Regression coverage:** `playgroundProcessing.test.ts` checks the source line breaks, and `python-runtime.spec.ts` runs the unedited starter.
+- **Verification:** PR #30 candidate run pending final result; production replay follows deployment.
 
 ## Gates observed but not product defects
 
