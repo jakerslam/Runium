@@ -15,8 +15,10 @@ type Layout = "top" | "left" | "stacked" | "preview" | "editors";
 const layouts: [Layout, string][] = [["top", "Classic"], ["left", "Side by side"], ["stacked", "Stacked"], ["editors", "Editor only"], ["preview", "Preview only"]];
 const storageKey = "lycium.code-studio.playground.layout.v1";
 
-export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false, openGit }: {
+export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, onFileOperation, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false, openGit, advancedOnSmallScreens, setAdvancedOnSmallScreens }: {
   openGit?: () => void;
+  advancedOnSmallScreens?: boolean;
+  setAdvancedOnSmallScreens?: (value: boolean) => void;
   project: SandboxProject;
   resourceStates: Record<string,string>;
   locked?: boolean;
@@ -124,6 +126,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
       <header><strong>Playground settings</strong><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
       <div className="cs-playground-fields">
+        <label className="cs-wide"><input type="checkbox" checked={advancedOnSmallScreens ?? false} onChange={event => setAdvancedOnSmallScreens?.(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
         <label className="cs-wide">Nunjucks template context<textarea aria-label="Nunjucks template context" value={contextJson} onChange={event => {
           const value = event.target.value;
           setContextJson(value);

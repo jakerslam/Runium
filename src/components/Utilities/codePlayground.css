@@ -149,6 +149,9 @@
   .rn-project-header .rn-project-actions svg { display: none; }
   .rn-advanced-actions .cp-btn { min-height: 27px; padding-inline: 6px; }
 }
+@media (max-width: 767px) {
+  .rn-mode-switch[data-allow-small-advanced="false"] button[data-view="advanced"] { display: none; }
+}
 @media (max-width: 420px) { .rn-advanced-actions .cp-btn span { display: none; } }
 
 .cp-select,

@@ -21,6 +21,7 @@ interface Props {
   saveLabel: string;
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
+  advancedOnSmallScreens: boolean; setAdvancedOnSmallScreens: Setter<boolean>;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
   vibeMode: boolean; setVibeMode: Setter<boolean>;
   setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
@@ -141,7 +142,7 @@ export function CodeStudioProjectControls(props: Props) {
         </div>
 
           <div className="rn-project-navigation">
-            <div className="cp-segmented rn-mode-switch" data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
+            <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
               <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
               <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={13} aria-hidden="true" />Advanced Dev</button>
               <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
@@ -313,7 +314,7 @@ export function CodeStudioProjectControls(props: Props) {
                 }}>Copy embed code</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowCapabilities(value => !value); setShowProjectMenu(false); }}>Runtime capabilities</button>
               </div></details>}
-              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setPlaygroundMode(false); window.setTimeout(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "settings" })), 100); }}><Settings/>Project settings</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); if (playgroundMode && !vibeMode) window.dispatchEvent(new Event("lycium-playground-settings")); else { if (vibeMode) setPlaygroundMode(false); window.setTimeout(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "settings" })), 100); } }}><Settings/>Project settings</button>
             </section>
             {projects.length > 1 && <section className="rn-project-menu-group rn-project-menu-danger" aria-label="Destructive actions"><button type="button" className="rn-project-menu-item" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const id = activeProject.id; const next = projects.filter(project => project.id !== id); setSaveState("saving"); void saveSandboxProjects(next).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(project => project.id !== id)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(() => setSaveState("error")); }}><Trash2/>Delete project</button></section>}
           </div>
