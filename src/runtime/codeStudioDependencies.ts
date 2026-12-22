@@ -31,7 +31,9 @@ export function inspectStudioDependencies(project: SandboxProject): StudioDepend
       for (const [name, requested] of Object.entries(dependencies ?? {})) {
         const direct = project.browserPackageLock?.[name];
         const active = direct && entries.get(name)?.requested === direct.requested ? direct : undefined;
-        const status = !active ? "missing" : validRange(requested) && satisfies(active.version, requested, { includePrerelease: true }) ? "declared" : "conflict";
+        const pinned = kind === "dependency" ? locked.resolvedDependencies?.[name] : undefined;
+        const version = pinned ?? active?.version;
+        const status = !version ? "missing" : validRange(requested) && satisfies(version, requested, { includePrerelease: true }) ? "declared" : "conflict";
         transitive.push({ parent, name, requested, kind, status });
         if (kind === "peer" && status !== "declared") errors.push("Peer dependency " + name + "@" + requested + " required by " + parent + " (" + status + ").");
       }

@@ -35,6 +35,8 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await expect(beforeEdits).toBeVisible();
   await beforeEdits.getByRole("button", { name: "Compare" }).click();
   await expect(beforeEdits.locator(".cp-snapshot-diff")).toContainText("Changed: index.html");
+  await expect(beforeEdits.getByRole("region", { name: "Revision comparison" }).locator(".cm-mergeView")).toBeVisible();
+  await expect(beforeEdits.locator(".cp-snapshot-diff .cm-content").last()).toContainText("History acceptance edited");
 
   await beforeEdits.getByRole("button", { name: "Preview revision" }).click();
   await expect(reloadedHistory.getByRole("status")).toContainText("Previewing revision");

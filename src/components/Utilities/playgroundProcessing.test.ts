@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { makeProject } from "./codePlaygroundHelpers";
-import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, resourceVersion } from "./playgroundPipeline";
+import { DEFAULT_PLAYGROUND_CONFIG, preparePlaygroundProject, resourceTags, resourceVersion, tailwindBuildConfig, tailwindBuildThemeCss } from "./playgroundPipeline";
 import { processPlaygroundCss } from "./playgroundCssProcessing";
 
 describe("Playground processing", () => {
+  it("merges nested Tailwind theme tokens and rejects hidden invalid config", () => {
+    const project = makeProject("Theme", "blank");
+    project.files.push({ id: "theme", name: "tailwind.config.json", lang: "js", content: JSON.stringify({ theme: { colors: { brand: { 100: "pink", 500: "red" } } } }) });
+    const config = { ...DEFAULT_PLAYGROUND_CONFIG, tailwindConfig: { theme: { colors: { brand: { 500: "blue" } } } } };
+    const css = tailwindBuildThemeCss(tailwindBuildConfig(project, config));
+    expect(css).toContain("--color-brand-100: pink");
+    expect(css).toContain("--color-brand-500: blue");
+    project.files.at(-1)!.content = '{"theme":{"colors":null}}';
+    expect(() => tailwindBuildConfig(project, config)).toThrow(/theme.colors/);
+  });
   it("runs the optional PostCSS nesting plugin before browser prefixing", async () => {
     const result = await processPlaygroundCss(".card { & .title { user-select: none } }", { reset: "none", order: "reset-first", nesting: true, prefixes: true }, "styles.css");
     expect(result).toContain(".card .title");

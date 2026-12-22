@@ -5,6 +5,7 @@ import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHead
 import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
 import { RuniumSelect } from "../Utilities/RuniumSelect";
 import { studioPrompt } from "../Utilities/RuniumDialog";
+import { enableWorkbenchSashKeyboard } from "./workbenchSashKeyboard";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
@@ -112,7 +113,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const handledOpenRequest = useRef("");
   const catalogTargetGroup = useRef<string | null>(null);
   const applyingLayout = useRef(false);
-  const nonTerminalSidebarWidth = useRef<number | null>(null);
   const presetIdRef = useRef(defaultPresetId);
   const customLayoutsKey = `${layoutStorageKey}:saved-layouts`;
   const activityViewKey = `${layoutStorageKey}:activity-view`;
@@ -196,7 +196,27 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
     if (!api) return;
-    const activityTypes = new Set(activityItems.map((item) => item.type));
+    if (definition.activityDock === "bottom") {
+      const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
+      if (existing) {
+        existing.api.setActive();
+        const diagnosticsGroup = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "problems")?.group;
+        if (existing.group.id === diagnosticsGroup?.id && existing.group.element.getBoundingClientRect().height < 180
+          && !existing.group.element.classList.contains("ly-workbench-sidebar-group")) {
+          existing.group.api.setSize({ height: 280 });
+        }
+      }
+      else {
+        const problems = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "problems");
+        const reference = problems ?? api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "editor") ?? api.panels[0];
+        setPanel({ id: makeWorkbenchPanelId(definition.id, ++panelSequence.current), type: definition.id, title: definition.title,
+          ...(reference ? { referencePanelId: reference.id, direction: problems ? "within" as const : "below" as const } : {}) });
+      }
+      setCatalogOpen(false);
+      return;
+    }
+    const dockedTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
+    const activityTypes = new Set(activityItems.filter((item) => !dockedTypes.has(item.type)).map((item) => item.type));
     const getType = (panel: typeof api.panels[number]) => (panel.params as WorkbenchPanelParams).type;
     let target = api.panels.find((panel) => getType(panel) === definition.id);
     let sidebar = api.panels.find((panel) => getType(panel) === "explorer")
@@ -239,7 +259,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     target.api.setActive();
     setCatalogOpen(false);
     catalogTargetGroup.current = null;
-  }, [activityItems, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel]);
+  }, [activityItems, defaultPresetId, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel]);
 
   const applyPreset = useCallback((nextPresetId: string, reset = false) => {
     const api = apiRef.current;
@@ -279,7 +299,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         if (width < 700 || height < 300) return;
         api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
         api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .35) });
-        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.round(height * .23) });
+        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(280, Math.round(height * .23)) });
       };
       requestAnimationFrame(sizeDefault);
     }
@@ -350,7 +370,18 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
 
   useEffect(() => {
     if (!dockviewApi) return;
-    const activityTypes = new Set(activityItems.map((item) => item.type));
+    const root = workbenchRootRef.current;
+    if (!root) return;
+    const disableSashKeyboard = enableWorkbenchSashKeyboard(root, dockviewApi);
+    const popoutFailure = dockviewApi.onDidOpenPopoutWindowFail(({ reason }) => {
+      setLayoutMessage(reason === "blocked" ? "Pop-up blocked. Allow pop-ups for Runium and try again. The panel remains in the workspace."
+        : "The panel could not open in a new window. It remains in the workspace.");
+    });
+    const popoutClose = dockviewApi.onWillClosePopoutWindow(() => {
+      setLayoutMessage("Window closed. Its panels returned to the workspace.");
+    });
+    const dockedTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
+    const activityTypes = new Set(activityItems.filter((item) => !dockedTypes.has(item.type)).map((item) => item.type));
     syncActivityGroup(dockviewApi, activityTypes);
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
       syncActivityGroup(dockviewApi, activityTypes);
@@ -364,9 +395,12 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       }
       if (window.matchMedia("(max-width: 760px)").matches) setMobilePanelId(event.panel?.id ?? null);
       onActivePanelChange?.(event.panel?.id ?? null, params?.type ?? null);
-      if (!applyingLayout.current && nonTerminalSidebarWidth.current === null) saveCurrentLayout(dockviewApi);
+      if (!applyingLayout.current) saveCurrentLayout(dockviewApi);
     });
     return () => {
+      disableSashKeyboard();
+      popoutFailure.dispose();
+      popoutClose.dispose();
       layoutSubscription.dispose();
       activeSubscription.dispose();
     };
@@ -391,28 +425,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (selected !== active) selected.api.setActive();
   }, [dockviewApi, isMobile, mobilePanelId, presetId]);
 
-  useEffect(() => {
-    if (!dockviewApi || isMobile) return;
-    const edgeGroup = dockviewApi.getEdgeGroup("left");
-    if (!edgeGroup) return;
-    const currentSidebarWidth = () => workbenchRootRef.current?.querySelector<HTMLElement>(".ly-workbench-sidebar-group")?.getBoundingClientRect().width ?? 230;
-    if (activeType === "terminal") {
-      if (nonTerminalSidebarWidth.current === null) nonTerminalSidebarWidth.current = Math.max(230, currentSidebarWidth());
-      const targetWidth = Math.max(520, nonTerminalSidebarWidth.current);
-      if (currentSidebarWidth() < targetWidth) {
-        const wasApplyingLayout = applyingLayout.current;
-        applyingLayout.current = true;
-        try { edgeGroup.setSize({ width: targetWidth }); }
-        finally { applyingLayout.current = wasApplyingLayout; }
-      }
-    } else if (nonTerminalSidebarWidth.current !== null) {
-      const wasApplyingLayout = applyingLayout.current;
-      applyingLayout.current = true;
-      try { edgeGroup.setSize({ width: nonTerminalSidebarWidth.current }); }
-      finally { applyingLayout.current = wasApplyingLayout; }
-      nonTerminalSidebarWidth.current = null;
-    }
-  }, [activeType, dockviewApi, isMobile]);
 
   const selectMobilePanel = (panelId: string) => {
     setMobilePanelId(panelId);

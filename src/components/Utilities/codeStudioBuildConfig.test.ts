@@ -9,6 +9,13 @@ vi.mock("esbuild-wasm", async () => {
 });
 
 describe("project-local TypeScript configuration", () => {
+  it("prefers exact and most-specific wildcard mappings over broad mappings", () => {
+    const config = studioBuildConfig({ files: [{ name: "tsconfig.json", content: JSON.stringify({ compilerOptions: {
+      paths: { "*": ["fallback/*"], "@/*": ["src/*"], "@/special/*": ["special/*"], "@/special/item": ["exact.ts"] }
+    } }) }] });
+    expect(studioAliasPaths("@/special/item", config)).toEqual(["exact.ts"]);
+    expect(studioAliasPaths("@/special/other", config)).toEqual(["special/other"]);
+  });
   it("resolves inherited paths relative to the declaring config and applies overrides", () => {
     const config = studioBuildConfig({ files: [
       { name: "tsconfig.json", content: '{"extends":"./config/base","compilerOptions":{"target":"ES2020"}}' },

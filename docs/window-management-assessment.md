@@ -1,5 +1,7 @@
 # Window management assessment
 
+See the [latest campaign review](quality/terminal-docking-review.md) for the current candidate and verification boundaries.
+
 **Scope:** Runium's Advanced Dev workbench, based on Dockview React 8.11.1. This review covers the implementation and local browser evidence collected on 2026-12-21. It does not claim VS Code compatibility.
 
 ## Result

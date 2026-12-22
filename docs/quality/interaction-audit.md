@@ -1,5 +1,7 @@
 # Interaction audit
 
+The latest campaign review is in [campaign-candidate-review.md](campaign-candidate-review.md). Earlier observations below describe their original checkpoints.
+
 ## Scope and method
 
 Dogfood used the rendered app at 1440×900 and 390×844 in an isolated browser project. Interactions were driven through visible controls with Playwright. Screenshots were inspected visually. The UI-only test separates usability annotations and timing/count metrics from functional assertions. Evidence and the control-by-control inventory are linked from [`control-inventory.md`](../design/control-inventory.md).

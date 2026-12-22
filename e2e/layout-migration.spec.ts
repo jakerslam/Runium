@@ -26,7 +26,7 @@ test("obsolete default layout migrates without clearing project data", async ({ 
   }, key);
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Workspace layout" })).toHaveAttribute("data-value", "default-development");
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(2);
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(3);
   expect(await page.evaluate(() => localStorage.getItem("runium-migration-sentinel"))).toBe("preserved");
 });
 
@@ -40,7 +40,7 @@ test("legacy custom layout remains selected until explicitly reset", async ({ pa
   await page.reload();
   const selector = page.getByRole("combobox", { name: "Workspace layout" });
   await expect(selector).toHaveAttribute("data-value", "custom");
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(2);
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(3);
   await page.getByRole("button", { name: "Reset to current default layout" }).click();
   await expect(selector).toHaveAttribute("data-value", "default-development");
 });

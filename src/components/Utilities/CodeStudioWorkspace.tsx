@@ -1,3 +1,4 @@
+import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
@@ -25,6 +26,7 @@ import { isStudioStyleOnlyUpdate } from "./codeStudioStyleUpdate";
 import { isStudioHotUpdate } from "./codeStudioHotUpdate";
 import { CodeStudioCompiledSource } from "./CodeStudioCompiledSource";
 import { CodeStudioDiffReview } from "./CodeStudioDiffReview";
+import { CodeStudioRevisionComparison } from "./CodeStudioRevisionComparison";
 import { CODE_STUDIO_AGENT_MANIFEST, CodeStudioAgent, type AgentReply } from "../../runtime/codeStudioAgent";
 import { CodeStudioExecutionHistory, type CodeStudioExecution } from "../../runtime/codeStudioExecutions";
 import { startExplorerDrag, readExplorerDrop } from "./codeStudioExplorerDrag";
@@ -353,29 +355,6 @@ export function CodeStudioWorkspace() {
   const addMenuRef = useRef<HTMLDivElement>(null);
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const standalonePreviewRef = useRef<{ window: Window; frame: HTMLIFrameElement; status: HTMLElement; projectId: string; blobUrls: string[] } | null>(null);
-  const standalonePreviewRunKeyRef = useRef(-1);
-  const updateStandalonePreview = useCallback(async (
-    standalone: NonNullable<typeof standalonePreviewRef.current>,
-    target: SandboxProject,
-  ) => {
-    if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
-    standalone.status.textContent = "Updating preview…";
-    try {
-      const compiled = await compileSandboxProject(await preparePlaygroundProject(target));
-      if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
-      const generated = buildSandboxedSrcDoc(compiled, crypto.randomUUID(), { projectId: target.id, values: readStudioPreviewStorage(target.id) });
-      const previousUrls = standalone.blobUrls;
-      standalone.frame.addEventListener("load", () => {
-        previousUrls.forEach(url => { if (!generated.blobUrls.includes(url)) URL.revokeObjectURL(url); });
-        standalone.blobUrls = generated.blobUrls;
-      }, { once: true });
-      standalone.frame.srcdoc = generated.srcDoc;
-      standalone.status.textContent = `Live preview · updated ${new Date().toLocaleTimeString()}`;
-    } catch (error) {
-      standalone.status.textContent = `Update failed · previous preview retained · ${error instanceof Error ? error.message : "could not compile"}`;
-    }
-  }, []);
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
@@ -770,8 +749,10 @@ export function CodeStudioWorkspace() {
   }, []);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
-  const standalonePreviewTargetRef = useRef<SandboxProject>(activeProject);
-  standalonePreviewTargetRef.current = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
+  const openStandalonePreview = useDetachedPreview(
+    previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject,
+    autoRun, runKey, debounceMs,
+  );
   const files = activeProject.files;
   useEffect(() => { agent.current.observeProject(activeProject); }, [activeProject]);
   const saveNow = useCallback(async () => {
@@ -902,20 +883,6 @@ export function CodeStudioWorkspace() {
   }, [activeProject, autoRun, pendingShared, debounceMs, previewStopped, sessionToken]);
 
   const previewProject = runProject ?? activeProject;
-  useEffect(() => {
-    const standalone = standalonePreviewRef.current;
-    if (!standalone) return;
-    if (standalone.window.closed) { standalonePreviewRef.current = null; return; }
-    if (standalone.projectId !== activeProject.id) return;
-    if (!autoRun && standalonePreviewRunKeyRef.current === runKey) return;
-    standalonePreviewRunKeyRef.current = runKey;
-    const target = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      if (!cancelled) void updateStandalonePreview(standalone, target);
-    }, autoRun ? debounceMs : 0);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [activeProject, autoRun, debounceMs, previewingSnapshotId, runKey, runProject, updateStandalonePreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1158,42 +1125,6 @@ export function CodeStudioWorkspace() {
     } catch (error) {
       setFormatStatus(error instanceof Error ? `Fix All failed: ${error.message}` : "Fix All failed.");
     }
-  };
-  const openStandalonePreview = () => {
-    const previewWindow = window.open("about:blank", "_blank");
-    if (!previewWindow) return;
-    previewWindow.document.title = `${activeProject.name} · Preview`;
-    previewWindow.document.body.style.cssText = "margin:0;width:100vw;height:100vh;overflow:hidden;background:#fff;display:flex;flex-direction:column;font:13px system-ui,sans-serif";
-    const toolbar = previewWindow.document.createElement("header");
-    toolbar.style.cssText = "box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-bottom:1px solid #ddd;color:#242424;background:#f7f7f7";
-    const status = previewWindow.document.createElement("span");
-    status.textContent = "Preparing live preview…";
-    status.setAttribute("role", "status");
-    toolbar.append(status);
-    const refreshButton = previewWindow.document.createElement("button");
-    refreshButton.type = "button";
-    refreshButton.textContent = "Refresh preview";
-    refreshButton.addEventListener("click", () => {
-      const standalone = standalonePreviewRef.current;
-      if (standalone && standalone.window === previewWindow) void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
-    });
-    toolbar.append(refreshButton);
-    previewWindow.document.body.append(toolbar);
-    const frame = previewWindow.document.createElement("iframe");
-    frame.title = `${activeProject.name} preview`;
-    frame.setAttribute("sandbox", "allow-scripts");
-    frame.style.cssText = "border:0;width:100%;height:100%;flex:1;min-height:0";
-    previewWindow.document.body.append(frame);
-    const standalone = { window: previewWindow, frame, status, projectId: activeProject.id, blobUrls: [] as string[] };
-    standalonePreviewRef.current = standalone;
-    standalonePreviewRunKeyRef.current = runKey;
-    void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
-    const cleanup = window.setInterval(() => {
-      if (!previewWindow.closed) return;
-      standalone.blobUrls.forEach((url) => URL.revokeObjectURL(url));
-      if (standalonePreviewRef.current === standalone) standalonePreviewRef.current = null;
-      window.clearInterval(cleanup);
-    }, 1000);
   };
   const previewSharedProject = async () => {
     if (!pendingShared) return;
@@ -2172,7 +2103,7 @@ export function CodeStudioWorkspace() {
       }}><option value={10}>10 revisions</option><option value={25}>25 revisions</option><option value={50}>50 revisions</option></RuniumSelect></label>
       <p>Automatic and named revisions are stored in this browser. Browser storage limits still apply.</p>
       {previewingSnapshotId && <p role="status">Previewing revision “{snapshots.find(snapshot => snapshot.id === previewingSnapshotId)?.label || activeProject.name}”. The editor and saved project are unchanged. <button type="button" onClick={returnToCurrentPreview}>Return to current preview</button></p>}
-      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" aria-pressed={inspectSnapshotId === snapshot.id} onClick={() => setInspectSnapshotId(current => current === snapshot.id ? null : snapshot.id)}>{inspectSnapshotId === snapshot.id ? "Hide source" : "Inspect source"}</button><button type="button" onClick={() => downloadArchive(snapshot.projectName, snapshot.project.files, snapshot.project.folders ?? [])}>Export revision ZIP</button><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" aria-pressed={previewingSnapshotId === snapshot.id} onClick={() => previewingSnapshotId === snapshot.id ? returnToCurrentPreview() : previewSnapshot(snapshot)}>{previewingSnapshotId === snapshot.id ? "Stop revision preview" : "Preview revision"}</button><button type="button" onClick={() => { void forkSnapshot(snapshot); }}>Fork revision</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore revision</button></div>{inspectSnapshotId === snapshot.id && <section aria-label={`Source files in ${snapshot.label || snapshot.projectName}`}>{snapshot.project.files.map(file => <details key={file.id}><summary>{file.name}</summary>{file.content.startsWith("data:") ? <p>Binary asset ({file.content.length.toLocaleString()} encoded characters)</p> : <pre>{file.content}</pre>}</details>)}</section>}{compareSnapshotId === snapshot.id && <div className="cp-snapshot-diff">{snapshotDiff.length ? snapshotDiff.map((change) => <code key={change.name}>{change.kind}: {change.name}</code>) : <small>No file changes.</small>}</div>}</article>) : <small>No snapshots yet.</small>}
+      {snapshots.length ? snapshots.map((snapshot) => <article key={snapshot.id}><div><strong>{snapshot.label || snapshot.projectName}</strong><span>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.kind ?? "legacy"}</span></div><label>Name <input aria-label={`Name for snapshot ${snapshot.id}`} defaultValue={snapshot.label ?? ""} maxLength={100} onBlur={event => { void editSnapshotDetails(snapshot, event.target.value, snapshot.description ?? "").catch(() => setSaveState("error")); }} /></label><label>Description <textarea aria-label={`Description for snapshot ${snapshot.id}`} defaultValue={snapshot.description ?? ""} maxLength={500} onBlur={event => { void editSnapshotDetails(snapshot, snapshot.label ?? "", event.target.value).catch(() => setSaveState("error")); }} /></label><div><button type="button" aria-pressed={inspectSnapshotId === snapshot.id} onClick={() => setInspectSnapshotId(current => current === snapshot.id ? null : snapshot.id)}>{inspectSnapshotId === snapshot.id ? "Hide source" : "Inspect source"}</button><button type="button" onClick={() => downloadArchive(snapshot.projectName, snapshot.project.files, snapshot.project.folders ?? [])}>Export revision ZIP</button><button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button><button type="button" aria-pressed={previewingSnapshotId === snapshot.id} onClick={() => previewingSnapshotId === snapshot.id ? returnToCurrentPreview() : previewSnapshot(snapshot)}>{previewingSnapshotId === snapshot.id ? "Stop revision preview" : "Preview revision"}</button><button type="button" onClick={() => { void forkSnapshot(snapshot); }}>Fork revision</button><button type="button" onClick={() => restoreSnapshot(snapshot)}>Restore revision</button></div>{inspectSnapshotId === snapshot.id && <section aria-label={`Source files in ${snapshot.label || snapshot.projectName}`}>{snapshot.project.files.map(file => <details key={file.id}><summary>{file.name}</summary>{file.content.startsWith("data:") ? <p>Binary asset ({file.content.length.toLocaleString()} encoded characters)</p> : <pre>{file.content}</pre>}</details>)}</section>}{compareSnapshotId === snapshot.id && <CodeStudioRevisionComparison key={snapshot.id} before={snapshot.project} after={activeProject} changes={snapshotDiff} />}</article>) : <small>No snapshots yet.</small>}
     </section>;
 
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Project Search</strong><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></header>
@@ -2318,7 +2249,7 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      {vibeMode ? <CodeStudioVibeWorkspace project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
@@ -2353,7 +2284,7 @@ export function CodeStudioWorkspace() {
         projectId={activeProject.id}
         openPanelRequest={workbenchPanelRequest}
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
-        layoutVersion={2}
+        layoutVersion={3}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}
         presets={CODE_STUDIO_WORKBENCH_PRESETS}
         defaultPresetId={DEFAULT_CODE_STUDIO_WORKBENCH_PRESET}

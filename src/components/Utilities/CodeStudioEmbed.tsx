@@ -81,7 +81,7 @@ export function CodeStudioEmbed() {
         setPresentation(artifact.mode);
         const initialFile = imported.files.find(f => f.name === params.get("file") && !f.content.startsWith("data:")) ?? imported.files[0];
         setSelectedFileId(initialFile.id); setTab(initialFile.lang);
-        setView(artifact.mode === "results" ? "results" : artifact.mode === "static" ? "editor" : "split");
+        setView(artifact.mode === "results" ? "results" : artifact.mode === "static" || artifact.mode === "editable" && requested === "editor" ? "editor" : "split");
         setStaticSource(artifact.mode === "static");
         setReadOnly(artifact.mode === "static" || !artifact.permissions.edit);
         const runnable = artifact.mode !== "static" && artifact.permissions.run;
@@ -202,7 +202,7 @@ export function CodeStudioEmbed() {
     view !== "results" && project && <section className="cs-embed-editor">
       <nav aria-label="Example files">{project.files.filter(f => !f.content.startsWith("data:")).map(f => <button key={f.id} type="button" aria-pressed={file?.id === f.id} onClick={() => { setSelectedFileId(f.id); setTab(f.lang); }}>{f.name}</button>)}</nav>
       {file && staticSource ? <Suspense fallback={<pre>{file.content}</pre>}><StaticSource name={file.name} source={file.content} /></Suspense> : file ? <CodeStudioEditor key={file.id} fileId={`embed:${project.id}:${file.id}`} name={file.name} value={file.content} readOnly={readOnly}
-        fontSize={13} wordWrap editorTheme="dark" formatRequest={0}
+        fontSize={13} wordWrap editorTheme={theme} formatRequest={0}
         onChange={content => { if (!readOnly) setProject(p => p && ({ ...p, files: p.files.map(f => f.id === file.id ? { ...f, content } : f) })); }}
         onCursor={() => undefined} onRun={() => undefined} onFormatRequest={() => undefined} onFormatStatus={() => undefined}
         onDiagnostics={() => undefined} onOpenFile={() => false} onOpenSymbol={() => undefined}

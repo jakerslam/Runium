@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
+import { studioProjectRevisionId, studioSha256Hex } from "./codeStudioRevision";
 
 /** Portable source archive shared by downloads and permissioned agent exports. */
 export function studioArchive(files: SandboxProject["files"], folders: string[] = []): Uint8Array<ArrayBuffer> {
@@ -28,14 +29,29 @@ export function studioArchiveBase64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
+export async function studioBuildManifest(project: SandboxProject, pages: { name: string; html: string }[]) {
+  const encoder = new TextEncoder();
+  const sourceRevisionId = await studioProjectRevisionId(project);
+  const outputs = await Promise.all(pages.map(async page => ({
+    path: `dist/${page.name}`,
+    sha256: await studioSha256Hex(encoder.encode(page.html)),
+  })));
+  const buildId = await studioSha256Hex(encoder.encode(JSON.stringify({ sourceRevisionId, outputs })));
+  return { format: 1, sourceRevisionId, buildId, outputs };
+}
+
 export async function studioBuildArchive(project: SandboxProject, signal?: AbortSignal) {
+  // Keep the exported source and generated files on the same revision while compilation runs.
+  const revision = structuredClone(project);
   const { buildPlaygroundPages } = await import("../components/Utilities/playgroundExport");
-  const pages = await buildPlaygroundPages(project, signal);
-  const readme = `# ${project.name}\n\nServe the dist directory with a static HTTP server. Open the desired HTML entry page.\n\nEditable source is in src/. External CDN dependencies require network access.\n`;
+  const pages = await buildPlaygroundPages(revision, signal);
+  const manifest = await studioBuildManifest(revision, pages);
+  const readme = `# ${revision.name}\n\nServe the dist directory with a static HTTP server. Open the desired HTML entry page.\n\nEditable source is in src/. External CDN dependencies require network access.\n\nbuild-manifest.json records the source revision and SHA-256 hashes of generated pages.\n`;
   return studioArchive([
-    ...project.files.map(file => ({ ...file, name: `src/${file.name}` })),
+    ...revision.files.map(file => ({ ...file, name: `src/${file.name}` })),
     ...pages.map(page => ({ id: "dist:" + page.name, name: `dist/${page.name}`, lang: "html" as const, content: page.html })),
-    { id: "config", name: "playground.json", lang: "js", content: JSON.stringify(project, null, 2) },
+    { id: "config", name: "playground.json", lang: "js", content: JSON.stringify(revision, null, 2) },
+    { id: "manifest", name: "build-manifest.json", lang: "js", content: JSON.stringify(manifest, null, 2) },
     { id: "readme", name: "README.md", lang: "html", content: readme },
   ]);
 }

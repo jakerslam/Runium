@@ -15,6 +15,16 @@ it("reports missing peers and incompatible direct versions from locked metadata"
   ]));
   expect(report.errors.join(" ")).toContain("Peer dependency react");
 });
+
+it("recognizes resolved transitive pins without treating them as direct peers", () => {
+  const report = inspectStudioDependencies({ id: "p", name: "test", files: [], packages: ["widget@1.0.0"],
+    browserPackageLock: { widget: { requested: "1.0.0", version: "1.0.0", dependencies: { helper: "^2" },
+      peerDependencies: { helper: "^2" }, resolvedDependencies: { helper: "2.1.0" } } } });
+  expect(report.transitive).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: "helper", kind: "dependency", status: "declared" }),
+    expect.objectContaining({ name: "helper", kind: "peer", status: "missing" }),
+  ]));
+});
 const project: SandboxProject = { id: "p", name: "Test", packages: ["react"], files: [
   { id: "manifest", name: "package.json", lang: "js", content: '{"dependencies":{"react":"19.2.0","local":"file:../local"}}' },
 ] };
