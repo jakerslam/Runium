@@ -4,6 +4,12 @@
 
 **Application:** [Runium](https://runium.vercel.app/)
 
+## Latest release attempt: PR #26
+
+[PR #26](https://github.com/jakerslam/Runium/pull/26) merged at `aacb9f7e717807603b40a66332f55c29b989995d`. The [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/50993104391) and [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/50993102749) passed. The Vercel check on the merge commit failed with “Deployment rate limited — retry in 24 hours.” The public production bundle still contains `fb03a66`, so the PR #26 changes have not received production replay.
+
+The PR head `3df870611002e07391671c313efcd219b22f8d94` has a Ready Vercel preview. In the authenticated preview, a Tailwind arbitrary width and color utility compiled to the expected rendered dimensions and color; the generated stylesheet contained an inline source map. This preview result does not establish production deployment or a production workflow replay. The release status and next checks are tracked in the [final closure report](campaign-final-quality-closure.md) and [friction register](real-world-friction-register.md#r10--vercel-rate-limited-the-merged-release-deployment).
+
 **Release** [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee1fd221d70fb990c31fe0ebb0d0b6ea364`.
 
 ## Release evidence
