@@ -7,7 +7,11 @@ test("forking a history revision creates a separately selectable project", async
   await page.getByRole("button", { name: "History", exact: true }).click();
 
   const history = page.locator("section[aria-label='Project History']");
+  const settings = history.locator(".cp-history-settings");
+  if (!(await settings.evaluate(element => element.hasAttribute("open")))) await settings.locator("summary").click();
   await chooseRuniumOption(page, history.getByRole("combobox", { name: "Project history retention" }), "10 revisions");
+  const creation = history.locator(".cp-history-create");
+  if (!(await creation.evaluate(element => element.hasAttribute("open")))) await creation.locator("summary").click();
   const saveSnapshot = history.getByRole("button", { name: "Save snapshot" });
   for (let index = 0; index < 11; index += 1) {
     await expect(saveSnapshot).toBeEnabled();
@@ -25,6 +29,7 @@ test("forking a history revision creates a separately selectable project", async
   await expect(history.locator("article")).toHaveCount(10);
   const revision = history.locator("article").filter({ hasText: "Independent fork point" }).first();
   await expect(revision).toBeVisible();
+  await revision.locator(".cp-history-revision-menu > summary").click();
   await revision.getByRole("button", { name: "Fork revision" }).click();
 
   const projects = page.getByRole("combobox", { name: "Select project" });

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { RuniumSelect } from "./RuniumSelect";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { StepCommand, StepResult } from "../../runtime/codeStudioStepper";
+import { CircleStop, CornerDownLeft, CornerDownRight, Play, StepForward } from "lucide-react";
+import { PanelIconButton, PanelToolbar } from "./CodeStudioPanelPrimitives";
 
 export function CodeStudioStepperPanel({ project, onLocation }: {
   project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void;
@@ -55,21 +57,27 @@ export function CodeStudioStepperPanel({ project, onLocation }: {
       fileBreakpoints: allFiles ? fileBreakpoints : [], condition, watches: watches.split(",").map(value => value.trim()).filter(Boolean) });
   };
   const paused = result?.state === "paused";
-  return <section className="cp-dock-panel cp-history-panel" aria-label="JavaScript step debugger">
-    <header><strong>JavaScript step debugger</strong></header>
-    <p>Isolated classic scripts, executed in file order when debugging all files. No DOM, imports, or browser APIs. This does not pause the live preview.</p>
-    <label><input type="checkbox" checked={allFiles} onChange={event => setAllFiles(event.target.checked)} /> Debug all JavaScript files</label>
+  return <section className="cp-dock-panel cp-stepper-panel" aria-label="JavaScript step debugger">
+    <header><strong>JavaScript debugger</strong><PanelToolbar className="cp-stepper-toolbar" label="Debugger controls">
+      {(["start", "continue", "into", "over", "out"] as const).map(command => {
+        const label = ({ start: "Start", continue: "Continue", into: "Step into", over: "Step over", out: "Step out" })[command];
+        const icon = ({ start: <Play size={14} />, continue: <Play size={14} />, into: <CornerDownRight size={14} />, over: <StepForward size={14} />, out: <CornerDownLeft size={14} /> })[command];
+        return <PanelIconButton className="cp-icon-button" key={command} label={label} disabled={busy || !file || (command !== "start" && !paused)} onClick={() => run(command)}>{icon}</PanelIconButton>;
+      })}
+      <PanelIconButton className="cp-icon-button" label="Stop debugging" disabled={!busy && !result} onClick={stop}><CircleStop size={14} /></PanelIconButton>
+    </PanelToolbar></header>
+    <p className="cp-stepper-limits">Isolated classic scripts only. No DOM, imports, or browser APIs; this does not pause the live preview.</p>
     <label>Source <RuniumSelect value={file?.name ?? ""} onChange={event => setSelected(event.target.value)}>
       {!files.length && <option value="">No JavaScript files</option>}
       {files.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
     </RuniumSelect></label>
-    <label>Breakpoint lines <input value={points} onChange={event => setPoints(event.target.value)} placeholder={allFiles ? "main.js:3, utils.js:8" : "3, 8"} /></label>
-    <label>Condition <input value={condition} onChange={event => setCondition(event.target.value)} placeholder="count >= 3" /></label>
-    <p>Optional condition: one variable compared with a literal.</p>
-    <label>Watch expressions <input value={watches} onChange={event => setWatches(event.target.value)} placeholder="count, total / 2" /></label>
-    <div>{(["start", "continue", "into", "over", "out"] as const).map(command => <button className="cp-btn" key={command} type="button" disabled={busy || !file || (command !== "start" && !paused)}
-      onClick={() => run(command)}>{({ start: "Start debugging", continue: "Continue", into: "Step into", over: "Step over", out: "Step out" })[command]}</button>)}
-      <button className="cp-btn" type="button" onClick={stop}>Stop</button></div>
+    <details className="cp-stepper-config"><summary>Breakpoints and watches</summary>
+      <label><input type="checkbox" checked={allFiles} onChange={event => setAllFiles(event.target.checked)} /> Debug all JavaScript files</label>
+      <label>Breakpoint lines <input value={points} onChange={event => setPoints(event.target.value)} placeholder={allFiles ? "main.js:3, utils.js:8" : "3, 8"} /></label>
+      <label>Condition <input value={condition} onChange={event => setCondition(event.target.value)} placeholder="count >= 3" /></label>
+      <small>Condition: one variable compared with a literal.</small>
+      <label>Watch expressions <input value={watches} onChange={event => setWatches(event.target.value)} placeholder="count, total / 2" /></label>
+    </details>
     {result && <><p role="status">{result.state}{result.line ? ` · ${result.fileName ? `${result.fileName} · ` : ""}Line ${result.line}` : ""}{result.error ? ` · ${result.error}` : ""}</p>
       {result.line && file && <button type="button" className="cp-btn" onClick={() => onLocation({ fileName: result.fileName ?? file.name, line: result.line!, column: result.column ?? 1 })}>Open source location</button>}
       {paused && <><strong>Scope</strong><pre>{JSON.stringify(result.scope, null, 2)}</pre></>}

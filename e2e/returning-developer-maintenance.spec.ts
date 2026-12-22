@@ -33,6 +33,8 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
   const history = page.locator("section[aria-label='Project History']");
+  const historyCreation = history.locator(".cp-history-create");
+  if (!(await historyCreation.evaluate(element => element.hasAttribute("open")))) await historyCreation.locator("summary").click();
   await history.getByRole("textbox", { name: "New snapshot name" }).fill("Course shelf before maintenance");
   await history.getByRole("button", { name: "Save snapshot" }).click();
   await page.getByRole("tab", { name: "Editor", exact: true }).click();
@@ -89,9 +91,11 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "History", exact: true }).click();
+  if (!(await historyCreation.evaluate(element => element.hasAttribute("open")))) await historyCreation.locator("summary").click();
   await history.getByRole("textbox", { name: "New snapshot name" }).fill("Course shelf after maintenance");
   await history.getByRole("button", { name: "Save snapshot" }).click();
   const before = history.locator("article").filter({ hasText: "Course shelf before maintenance" }).first();
+  await before.locator(".cp-history-revision-menu > summary").click();
   await before.getByRole("button", { name: "Compare" }).click();
   await expect(before.locator(".cp-snapshot-diff")).toContainText("Changed: App.tsx");
 
@@ -122,7 +126,7 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   await projectPicker.click();
   const options = page.getByRole("option");
   await expect(options.first()).toBeVisible();
-  const restoredProjectIndex = (await options.allTextContents()).lastIndexOf("Course Shelf maintenance");
+  const restoredProjectIndex = (await options.allTextContents()).findIndex(text => text.includes("Course Shelf maintenance"));
   expect(restoredProjectIndex).toBeGreaterThanOrEqual(0);
   await options.nth(restoredProjectIndex).click();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();

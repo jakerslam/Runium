@@ -10,6 +10,7 @@ import { compareStudioText } from "../../runtime/codeStudioDiff";
 export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void }) {
   const [repo, setRepo] = useState<Awaited<ReturnType<typeof openStudioGit>> | null>(null);
   const [rows, setRows] = useState<[string, number, number, number][]>([]);
+  const [currentBranch, setCurrentBranch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -37,7 +38,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     void import("../../runtime/codeStudioGit").then(({ openStudioGit }) => openStudioGit(project)).then(async current => {
       if (!await current.isRepository()) return;
       const [status, refs] = await Promise.all([current.status(), current.branches()]);
-      if (live) { setRepo(current); setRows(status); setBranches(refs); }
+      if (live) { setRepo(current); setRows(status); setBranches(refs); setCurrentBranch((await current.currentBranch()) ?? ""); }
     }).catch(() => undefined);
     return () => { live = false; };
   }, [project.id]);
@@ -47,13 +48,26 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     finally { setBusy(false); }
   };
   const refresh = async (current: NonNullable<typeof repo>) => {
-    await current.sync(getProject()); setRows(await current.status()); setBranches(await current.branches()); setSelected([]);
+    await current.sync(getProject()); setRows(await current.status()); setBranches(await current.branches()); setCurrentBranch((await current.currentBranch()) ?? ""); setSelected([]);
   };
-  return <section className="cp-dock-panel cp-history-panel" aria-label="Local Git">
-    <header><strong>Git workspace</strong></header>
-    <button onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); })}>Check browser storage</button>
+  return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
+    <header><strong>Source Control</strong><button className="cp-icon-button" type="button" title="Refresh working tree" aria-label="Refresh working tree" disabled={busy} onClick={() => void action(async () => {
+      const current = repo ?? await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
+      await refresh(current); setRepo(current);
+    })}>↻</button><details className="cp-git-overflow"><summary aria-label="More source control actions">•••</summary><div><button type="button" onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); })}>Check browser storage</button><button type="button" disabled={!repo || busy} onClick={() => void action(async () => { if (!repo) return; const bytes = await repo.exportRepository(); const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "code-studio-git.zip"; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); })}>Export local Git archive</button></div></details></header>
+    {repo && <p className="cp-git-branch">⌘ <strong>{currentBranch || "detached HEAD"}</strong> · {rows.filter(([, head, work]) => head !== work).length} changes</p>}
+    {repo && <section className="cp-git-commit" aria-label="Commit changes">
+      <label>Commit message <input value={message} onChange={e => setMessage(e.target.value)} placeholder="Commit message" /></label>
+      <details className="cp-git-identity"><summary>Commit identity</summary>
+        <label>Author <input value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>Email <input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+      </details>
+      <button className="cp-btn" disabled={busy || !message || !name || !email} onClick={() => void action(async () => {
+        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid); setMessage(""); setRows(await repo.status());
+      })}>✓ Commit</button>
+    </section>}
     {storage && <p>Origin storage: {((storage.usage ?? 0) / 1048576).toFixed(1)} MiB / {((storage.quota ?? 0) / 1048576).toFixed(1)} MiB</p>}
-    <details open><summary>GitHub connection</summary>
+    <details className="cp-git-connection"><summary>GitHub connection and clone</summary>
       <p>Use a fine-grained token with Contents read/write for private repositories and pushes. Tokens stay in memory.</p>
       <label>GitHub repository <input value={ghRepo} onChange={e => setGhRepo(e.target.value)} placeholder="owner/repository" /></label>
       <label>GitHub token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
@@ -150,12 +164,6 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
       })}>Pull public origin</button>
-      <button disabled={busy} onClick={() => void action(async () => {
-        const bytes = await repo.exportRepository();
-        const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
-        const anchor = document.createElement("a"); anchor.href = url; anchor.download = "code-studio-git.zip"; anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      })}>Export local Git archive</button>
       {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;
@@ -180,12 +188,6 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       })}>Restore selected from HEAD</button>
       <button disabled={busy || !selected.length} onClick={() => void action(async () => { await repo.stage(selected); setRows(await repo.status()); setSelected([]); })}>Stage selected</button>
       <button disabled={busy || !selected.length} onClick={() => void action(async () => { await repo.unstage(selected); setRows(await repo.status()); setSelected([]); })}>Unstage selected</button>
-      <label>Commit message <input value={message} onChange={e => setMessage(e.target.value)} /></label>
-      <label>Author <input value={name} onChange={e => setName(e.target.value)} /></label>
-      <label>Email <input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <button disabled={busy || !message || !name || !email} onClick={() => void action(async () => {
-        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid); setMessage(""); setRows(await repo.status());
-      })}>Commit staged files</button>
       <button disabled={busy} onClick={() => void action(async () => {
         const commits = await repo.log(); setNotice(commits.map(item => item.oid.slice(0, 8) + " " + item.commit.message).join("\n"));
       })}>Show history</button>
