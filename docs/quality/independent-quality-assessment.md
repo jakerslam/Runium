@@ -1,5 +1,7 @@
 # Independent quality assessment
 
+The latest campaign review is in [campaign-quality-assessment.md](campaign-quality-assessment.md). Earlier observations below describe their original checkpoints.
+
 **Review date:** 2026-12-21
 **Scope:** Rendered Runium workflows on the final-closure branch, with screenshots at desktop and narrow widths, browser interactions, and recorded test evidence. The reviewer assessed the app itself rather than scoring from implementation notes alone.
 

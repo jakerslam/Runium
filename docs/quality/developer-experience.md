@@ -1,5 +1,7 @@
 # Developer experience benchmark
 
+The latest campaign review is in [campaign-quality-assessment.md](campaign-quality-assessment.md). Earlier observations below describe their original checkpoints.
+
 Campaign evidence is collected in the current isolated branch from actual rendered Runium controls and editor fields. Scores are independent judgments against observed friction (1 = blocking, 5 = usable with recurring friction, 10 = polished and dependable). They are provisional where the checklist below identifies an unverified surface.
 
 | Category | Simple Dev | Advanced Dev | Evidence behind current score |

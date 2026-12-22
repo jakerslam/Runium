@@ -77,6 +77,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [thread, setThread] = useState<VibeThread>(() => normalizeThread({ messages: [] })!);
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
   const [prompt, setPrompt] = useState("");
+  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
   const [model, setModel] = useState("gpt-4.1-mini");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,6 +112,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const resizeStart = useRef<{ rootLeft: number } | null>(null);
   const previousMessageCount = useRef(0);
   const retryQuestion = useRef("");
+  useEffect(() => () => controller.current?.abort(), []);
 
   useEffect(() => {
     try {
@@ -132,18 +134,23 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
     setProposals([]); setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
     setContextIds(active && safeContextFile(active) ? [active.id] : []);
+    setLoadedProjectId(project.id);
   }, [project.id]);
 
   useEffect(() => {
+    if (loadedProjectId !== project.id) return;
     try { localStorage.setItem(threadKey(project.id), JSON.stringify({ active: thread, archived: threadHistory })); } catch { /* Storage may be unavailable. */ }
-  }, [project.id, thread, threadHistory]);
+  }, [loadedProjectId, project.id, thread, threadHistory]);
   useEffect(() => {
-    try { localStorage.setItem(draftKey(project.id), prompt); } catch { /* Storage may be unavailable. */ }
+    if (loadedProjectId === project.id) {
+      try { localStorage.setItem(draftKey(project.id), prompt); } catch { /* Storage may be unavailable. */ }
+    }
     if (textarea.current) { textarea.current.style.height = "auto"; textarea.current.style.height = Math.min(180, textarea.current.scrollHeight) + "px"; }
-  }, [project.id, prompt]);
+  }, [loadedProjectId, project.id, prompt]);
   useEffect(() => {
+    if (loadedProjectId !== project.id) return;
     try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ width: chatSize, collapsed })); } catch { /* Storage may be unavailable. */ }
-  }, [project.id, chatSize, collapsed]);
+  }, [loadedProjectId, project.id, chatSize, collapsed]);
   useEffect(() => {
     const pane = messagesPane.current;
     const nearBottom = pane ? pane.scrollHeight - pane.scrollTop - pane.clientHeight < 100 : true;

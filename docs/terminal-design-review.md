@@ -1,5 +1,7 @@
 # Terminal design and interaction review
 
+See the [latest campaign review](quality/terminal-rendering-assessment.md) for the current candidate and verification boundaries.
+
 ## Current architecture
 
 Runium renders its workbench terminal with xterm.js 6 and its Fit, Search, and WebLinks addons. The terminal session service routes commands to a browser project filesystem backend. That backend edits only the active Runium project files; it does not start an operating-system process, install packages, or access a general shell. The help text names this restriction, and the panel footer repeats it.

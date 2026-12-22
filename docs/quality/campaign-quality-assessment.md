@@ -8,7 +8,7 @@ The [independent baseline](campaign-independent-baseline.md) reviewed the deploy
 | Simple Dev | The portfolio editing and preview loop works. Physical touch behavior is unverified. |
 | Advanced desktop | 8/10 provisional. Dockable bottom terminal and separate command actions improved the reviewed layout. Keyboard sash and popup recovery have targeted coverage. |
 | Advanced mobile | 6/10 provisional before the final tab refinement. Picker and overflow checks cover the narrower layout. Physical device review remains open. |
-| Vibe Code | The distinct conversation, context and review surfaces remain available. Live provider generation requires authorized configuration. |
+| Vibe Code | The distinct conversation, context and review surfaces remain available. Project-specific drafts and conversation state now hydrate before writes, with a project-switch regression. Live provider generation requires authorized configuration. |
 | Reliability and performance | Release checks and [measurements](campaign-performance.md) cover the tested paths. Long-running sessions and worker memory need further sampling. |
 | Accessibility | Keyboard sash values, focus return and automated audits are covered. Screen-reader certification remains open. |
 

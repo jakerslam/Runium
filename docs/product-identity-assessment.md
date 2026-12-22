@@ -1,5 +1,7 @@
 # Runium product identity assessment
 
+See the [latest campaign review](quality/campaign-candidate-review.md) for the current candidate and verification boundaries.
+
 **Reviewed:** 2026-12-21 against the integrated final-closure worktree, rendered screenshots under `docs/design/evidence`, and the current `e2e/product-identity.spec.ts` workflow. Release commit and production SHA are recorded in the production verification report.
 
 ## Assessment
