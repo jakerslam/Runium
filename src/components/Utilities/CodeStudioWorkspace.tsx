@@ -316,6 +316,7 @@ export function CodeStudioWorkspace() {
   const [runKey, setRunKey] = useState(0);
   const [runProject, setRunProject] = useState<SandboxProject | null>(() => projects[0]);
   const [previewStopped, setPreviewStoppedState] = useState(false);
+  const previousPreviewStopped = useRef(previewStopped);
   const executionHistory = useRef(new CodeStudioExecutionHistory(MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES));
   const executionId = useRef("");
   const previewStorageProjectId = useRef("");
@@ -840,11 +841,13 @@ export function CodeStudioWorkspace() {
   };
 
   useEffect(() => {
-    if (!autoRun || pendingShared) return;
+    const wasStopped = previousPreviewStopped.current;
+    previousPreviewStopped.current = previewStopped;
+    if (!autoRun || pendingShared || previewStopped || wasStopped) return;
     const t = setTimeout(() => {
       const previous = lastPreviewProject.current;
-      const cssOnly = !previewStopped && isStudioStyleOnlyUpdate(previous, activeProject);
-      if (!previewStopped && isStudioHotUpdate(previous, activeProject) && iframeRef.current?.contentWindow) {
+      const cssOnly = isStudioStyleOnlyUpdate(previous, activeProject);
+      if (isStudioHotUpdate(previous, activeProject) && iframeRef.current?.contentWindow) {
         const frame = iframeRef.current.contentWindow;
         void (async () => {
           try {
@@ -875,7 +878,6 @@ export function CodeStudioWorkspace() {
         }).catch(error => { if (!cancelledStyleUpdate) setPreviewError(error instanceof Error ? error.message : "Style update failed."); });
       } else {
         setRunProject(activeProject);
-        setPreviewStopped(false);
       }
     }, debounceMs);
     let cancelledStyleUpdate = false;
