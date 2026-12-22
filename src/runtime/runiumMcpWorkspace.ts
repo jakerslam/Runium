@@ -154,7 +154,7 @@ export class RuniumMcpWorkspace {
       case "run_tests": {
         const path = safePath(args.path);
         if (!discoverStudioTests({ ...project, files }).some(t => t.path === path)) throw new Error("Test file not found.");
-        return execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)])));
+        return redact(await execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)]))));
       }
       case "get_diagnostics": return redact(await this.host.diagnostics());
       case "get_preview_status": return this.host.preview();

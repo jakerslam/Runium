@@ -16,6 +16,8 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"model" | "agent">("agent");
   const [port, setPort] = useState("43127");
+  const [scriptPath, setScriptPath] = useState("/absolute/path/to/Runium/mcp/companion.mjs");
+  const [copyStatus, setCopyStatus] = useState("");
   const [code, setCode] = useState("");
   const [mode, setMode] = useState<ConnectionMode>("read");
   const [status, setStatus] = useState("Disconnected");
@@ -48,11 +50,23 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
     if (!open && dialog.current?.open) { dialog.current.close(); trigger.current?.focus(); }
   }, [open]);
   useEffect(() => {
+    setStatus("Disconnected"); setPending([]); setClientName(""); setConnectedAt(0); setCode(""); setError(""); setEvents([]);
     return () => {
       const c = connection.current;
       if (c) { c.alive = false; c.workspace.close(); connection.current = null; void post(c.base, "/disconnect", {}, c.token).catch(() => {}); }
     };
   }, [project.id]);
+  const quotedPath = "'" + scriptPath.replace(/'/g, "'\\''") + "'";
+  const setupCommands = [
+    ["Start companion", "node " + quotedPath + " serve"],
+    ["Generate pairing code", "node " + quotedPath + " pair"],
+    ["Configure Codex", "codex mcp add runium -- node " + quotedPath + " stdio"],
+    ["Configure Claude Code", "claude mcp add --transport stdio runium -- node " + quotedPath + " stdio"],
+  ];
+  const copyCommand = async (command: string) => {
+    try { await navigator.clipboard.writeText(command); setCopyStatus("Command copied."); }
+    catch { setCopyStatus("Select and copy the command below."); }
+  };
   const pair = async () => {
     setError("");
     if (!/^\d{4,5}$/.test(port) || +port > 65535 || +port < 1024 || !/^[a-f0-9]{64}$/.test(code.trim())) { setError("Enter a valid port and the 64-character pairing code."); return; }
@@ -103,7 +117,7 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
       setStatus("Disconnected"); setError(reason instanceof Error ? reason.message : "Could not reach companion. Check browser loopback permission.");
     }
   };
-  return <>{status === "Connected" && <button type="button" className="rn-ai-indicator" onClick={() => setOpen(true)}>AI agent connected</button>}<dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => setOpen(false)}>
+  return <>{status === "Connected" && <button type="button" className="rn-ai-indicator" onClick={() => { setKind("agent"); setOpen(true); }}>AI agent connected</button>}<dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => setOpen(false)}>
     <header><h2 id="rn-ai-title"><Cable size={18}/> AI Connections</h2><button type="button" aria-label="Close AI Connections" onClick={() => setOpen(false)}><X size={16}/></button></header>
     <fieldset><legend>Connection type</legend>
       <label><input type="radio" name="connection-type" checked={kind === "model"} onChange={() => setKind("model")}/> Connect a model</label>
@@ -119,6 +133,11 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
           <button type="button" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button>
         </> : <>
           <p>Start the local companion using the repository instructions. Run the pair command to obtain a code.</p>
+          <details><summary>Set up an MCP client</summary>
+            <label>Absolute companion script path<input value={scriptPath} onChange={e => setScriptPath(e.target.value)}/></label>
+            {setupCommands.map(([label, command]) => <div key={label}><p>{label}</p><pre>{command}</pre><button type="button" onClick={() => void copyCommand(command)}>Copy command</button></div>)}
+            <p role="status">{copyStatus}</p>
+          </details>
           <label>Loopback port<input value={port} onChange={e => setPort(e.target.value)} inputMode="numeric"/></label>
           <label>Pairing code<input type="password" autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></label>
           <label>Project permissions<select value={mode} onChange={e => setMode(e.target.value as ConnectionMode)}>{modes.map(m => <option key={m} value={m}>{labels[m]}</option>)}</select></label>
