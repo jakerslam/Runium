@@ -1,12 +1,20 @@
 import { expect, it } from "vitest";
 import { assetPreviewKind, inspectProjectAssets, moveReferencedAsset, removeUnreferencedAsset } from "./codeStudioAssets";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
+import { mergeStudioImports } from "../components/Utilities/codeStudioProjectImports";
 
 const project: SandboxProject = { id: "p", name: "Assets", packages: [], files: [
   { id: "css", name: "src/style.css", lang: "css", content: "body { background: url('../img/a.png?v=1') }" },
   { id: "img", name: "img/a.png", lang: "js", content: "data:image/png;base64,YWJj" },
   { id: "other", name: "img/b.png", lang: "js", content: "data:image/png;base64,YWJj" },
 ] };
+it("replaces binary contents at the same path without breaking references or file identity", () => {
+  const replacement = { ...project.files[1]!, id: "new-id", content: "data:image/png;base64,AAH/" };
+  const result = mergeStudioImports(project, [replacement], [], "replace").project;
+  expect(result.files.find(file => file.name === "img/a.png")).toMatchObject({ id: "img", content: replacement.content });
+  expect(inspectProjectAssets(result).assets[0]).toMatchObject({ bytes: 3, references: ["src/style.css"] });
+  expect(inspectProjectAssets(result).missing).toEqual([]);
+});
 it("protects and relocates responsive and unquoted HTML assets", () => {
   const source: SandboxProject = { ...project, files: [
     { id: "html", name: "index.html", lang: "html", content: '<img src=img/a.png srcset="img/a.png 1x, img/b.png 2x">' },

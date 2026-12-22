@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runium live preview</title>
+<style>
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:13px system-ui,sans-serif;background:white;color:#242424}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-bottom:1px solid #ddd;background:#f7f7f7}
+iframe{border:0;width:100%;flex:1;min-height:0}
+</style>
+</head>
+<body>
+<header><span role="status">Waiting for workspace…</span><button type="button">Refresh preview</button></header>
+<iframe title="Runium preview" sandbox="allow-scripts"></iframe>
+<script>
+(() => {
+  const token = location.hash.slice(1);
+  const status = document.querySelector('[role=status]');
+  const frame = document.querySelector('iframe');
+  window.opener = null;
+  if (!/^[0-9a-f-]{36}$/i.test(token) || !('BroadcastChannel' in window)) {
+    status.textContent = 'Preview connection unavailable';
+    return;
+  }
+  const channel = new BroadcastChannel('runium.detached-preview.v1:' + token);
+  const request = () => channel.postMessage({type:'request'});
+  let lastContact = Date.now();
+  const heartbeat = setInterval(() => {
+    channel.postMessage({type:'ping'});
+    if (Date.now() - lastContact > 15000) status.textContent = 'Workspace disconnected · waiting to reconnect';
+  }, 5000);
+  channel.onmessage = event => {
+    const message = event.data;
+    if (['ready', 'present', 'document', 'error'].includes(message?.type)) lastContact = Date.now();
+    if (message?.type === 'ready') request();
+    if (message?.type === 'document' && typeof message.srcDoc === 'string') {
+      frame.srcdoc = message.srcDoc;
+      document.title = String(message.title || 'Runium') + ' · Preview';
+      status.textContent = 'Live preview · updated ' + new Date().toLocaleTimeString();
+    }
+    if (message?.type === 'error') status.textContent = 'Update failed · previous preview retained · ' + String(message.message);
+  };
+  document.querySelector('button').addEventListener('click', request);
+  window.addEventListener('pagehide', () => { clearInterval(heartbeat); channel.close(); }, {once:true});
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  request();
+})();
+</script>
+</body>
+</html>

@@ -20,8 +20,20 @@ test("detached preview follows browser edits and keeps a manual refresh control"
   await page.keyboard.type("<h1>Detached preview updated</h1>");
   await expect(preview.getByRole("heading", { name: "Detached preview updated" })).toBeVisible({ timeout: 20_000 });
   await expect(popup.getByRole("status")).toContainText("Live preview · updated");
+  const secondPreview = await page.context().newPage();
+  await secondPreview.goto(popup.url());
+  await expect(secondPreview.frameLocator("iframe[title$='preview']").getByRole("heading", { name: "Detached preview updated" })).toBeVisible();
 
   await popup.getByRole("button", { name: "Refresh preview" }).click();
   await expect(preview.getByRole("heading", { name: "Detached preview updated" })).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("<h1>Reconnected preview</h1>");
+  await expect(preview.getByRole("heading", { name: "Reconnected preview" })).toBeVisible({ timeout: 20_000 });
+  await expect(secondPreview.frameLocator("iframe[title$='preview']").getByRole("heading", { name: "Reconnected preview" })).toBeVisible();
+  await secondPreview.close();
   await popup.close();
 });

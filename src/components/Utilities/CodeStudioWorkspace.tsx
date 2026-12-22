@@ -1,3 +1,4 @@
+import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
@@ -353,29 +354,6 @@ export function CodeStudioWorkspace() {
   const addMenuRef = useRef<HTMLDivElement>(null);
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const standalonePreviewRef = useRef<{ window: Window; frame: HTMLIFrameElement; status: HTMLElement; projectId: string; blobUrls: string[] } | null>(null);
-  const standalonePreviewRunKeyRef = useRef(-1);
-  const updateStandalonePreview = useCallback(async (
-    standalone: NonNullable<typeof standalonePreviewRef.current>,
-    target: SandboxProject,
-  ) => {
-    if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
-    standalone.status.textContent = "Updating preview…";
-    try {
-      const compiled = await compileSandboxProject(await preparePlaygroundProject(target));
-      if (standalone.window.closed || standalonePreviewRef.current !== standalone) return;
-      const generated = buildSandboxedSrcDoc(compiled, crypto.randomUUID(), { projectId: target.id, values: readStudioPreviewStorage(target.id) });
-      const previousUrls = standalone.blobUrls;
-      standalone.frame.addEventListener("load", () => {
-        previousUrls.forEach(url => { if (!generated.blobUrls.includes(url)) URL.revokeObjectURL(url); });
-        standalone.blobUrls = generated.blobUrls;
-      }, { once: true });
-      standalone.frame.srcdoc = generated.srcDoc;
-      standalone.status.textContent = `Live preview · updated ${new Date().toLocaleTimeString()}`;
-    } catch (error) {
-      standalone.status.textContent = `Update failed · previous preview retained · ${error instanceof Error ? error.message : "could not compile"}`;
-    }
-  }, []);
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
@@ -770,8 +748,10 @@ export function CodeStudioWorkspace() {
   }, []);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
-  const standalonePreviewTargetRef = useRef<SandboxProject>(activeProject);
-  standalonePreviewTargetRef.current = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
+  const openStandalonePreview = useDetachedPreview(
+    previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject,
+    autoRun, runKey, debounceMs,
+  );
   const files = activeProject.files;
   useEffect(() => { agent.current.observeProject(activeProject); }, [activeProject]);
   const saveNow = useCallback(async () => {
@@ -902,20 +882,6 @@ export function CodeStudioWorkspace() {
   }, [activeProject, autoRun, pendingShared, debounceMs, previewStopped, sessionToken]);
 
   const previewProject = runProject ?? activeProject;
-  useEffect(() => {
-    const standalone = standalonePreviewRef.current;
-    if (!standalone) return;
-    if (standalone.window.closed) { standalonePreviewRef.current = null; return; }
-    if (standalone.projectId !== activeProject.id) return;
-    if (!autoRun && standalonePreviewRunKeyRef.current === runKey) return;
-    standalonePreviewRunKeyRef.current = runKey;
-    const target = previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      if (!cancelled) void updateStandalonePreview(standalone, target);
-    }, autoRun ? debounceMs : 0);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [activeProject, autoRun, debounceMs, previewingSnapshotId, runKey, runProject, updateStandalonePreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1158,42 +1124,6 @@ export function CodeStudioWorkspace() {
     } catch (error) {
       setFormatStatus(error instanceof Error ? `Fix All failed: ${error.message}` : "Fix All failed.");
     }
-  };
-  const openStandalonePreview = () => {
-    const previewWindow = window.open("about:blank", "_blank");
-    if (!previewWindow) return;
-    previewWindow.document.title = `${activeProject.name} · Preview`;
-    previewWindow.document.body.style.cssText = "margin:0;width:100vw;height:100vh;overflow:hidden;background:#fff;display:flex;flex-direction:column;font:13px system-ui,sans-serif";
-    const toolbar = previewWindow.document.createElement("header");
-    toolbar.style.cssText = "box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-bottom:1px solid #ddd;color:#242424;background:#f7f7f7";
-    const status = previewWindow.document.createElement("span");
-    status.textContent = "Preparing live preview…";
-    status.setAttribute("role", "status");
-    toolbar.append(status);
-    const refreshButton = previewWindow.document.createElement("button");
-    refreshButton.type = "button";
-    refreshButton.textContent = "Refresh preview";
-    refreshButton.addEventListener("click", () => {
-      const standalone = standalonePreviewRef.current;
-      if (standalone && standalone.window === previewWindow) void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
-    });
-    toolbar.append(refreshButton);
-    previewWindow.document.body.append(toolbar);
-    const frame = previewWindow.document.createElement("iframe");
-    frame.title = `${activeProject.name} preview`;
-    frame.setAttribute("sandbox", "allow-scripts");
-    frame.style.cssText = "border:0;width:100%;height:100%;flex:1;min-height:0";
-    previewWindow.document.body.append(frame);
-    const standalone = { window: previewWindow, frame, status, projectId: activeProject.id, blobUrls: [] as string[] };
-    standalonePreviewRef.current = standalone;
-    standalonePreviewRunKeyRef.current = runKey;
-    void updateStandalonePreview(standalone, standalonePreviewTargetRef.current);
-    const cleanup = window.setInterval(() => {
-      if (!previewWindow.closed) return;
-      standalone.blobUrls.forEach((url) => URL.revokeObjectURL(url));
-      if (standalonePreviewRef.current === standalone) standalonePreviewRef.current = null;
-      window.clearInterval(cleanup);
-    }, 1000);
   };
   const previewSharedProject = async () => {
     if (!pendingShared) return;
