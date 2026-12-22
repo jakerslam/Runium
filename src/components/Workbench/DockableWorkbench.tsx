@@ -456,8 +456,21 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (definition) openDefinition(definition);
     };
     window.addEventListener("lycium-workbench-open-panel", onOpenPanel);
-    return () => window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
-  }, [definitions, openDefinition]);
+    const onSplitEditor = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (!detail || typeof detail !== "object") return;
+      const request = detail as { instanceId?: unknown; direction?: unknown };
+      if (typeof request.instanceId !== "string" || (request.direction !== "right" && request.direction !== "below")) return;
+      const source = apiRef.current?.panels.find((panel) => panel.id === request.instanceId && (panel.params as WorkbenchPanelParams).type === "editor");
+      if (!source) return;
+      setPanel({ id: makeWorkbenchPanelId("editor", ++panelSequence.current), type: "editor", title: "Editor", referencePanelId: source.id, direction: request.direction });
+    };
+    window.addEventListener("lycium-workbench-split-editor", onSplitEditor);
+    return () => {
+      window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
+      window.removeEventListener("lycium-workbench-split-editor", onSplitEditor);
+    };
+  }, [definitions, openDefinition, setPanel]);
 
   useEffect(() => {
     if (!dockviewApi || !openPanelRequest || openPanelRequest.projectId !== projectId || handledOpenRequest.current === openPanelRequest.requestId) return;
