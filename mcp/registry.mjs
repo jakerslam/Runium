@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+const path = z.string().min(1).max(1024);
+const revision = z.string().regex(/^[a-f0-9]{64}$/);
+const changes = z.array(z.object({ path, content: z.string().max(100000) }).strict()).min(1).max(20);
+export const modes = ["read", "review", "edit", "development"];
+const all = ["read", "review", "edit", "development"];
+const editing = ["review", "edit", "development"];
+const development = ["development"];
+export const registry = {
+  get_workspace_info: { description: "Inspect the paired project and revision.", modes: all, schema: z.object({}).strict() },
+  get_project_structure: { description: "List safe project paths.", modes: all, schema: z.object({}).strict() },
+  get_runtime_capabilities: { description: "Inspect available browser runtimes.", modes: all, schema: z.object({}).strict() },
+  get_active_file: { description: "Inspect the active safe source file name.", modes: all, schema: z.object({}).strict() },
+  get_workspace_status: { description: "Inspect connection and project revision.", modes: all, schema: z.object({}).strict() },
+  list_files: { description: "List safe source files.", modes: all, schema: z.object({}).strict() },
+  read_file: { description: "Read a safe project-relative source file.", modes: all, schema: z.object({ path }).strict() },
+  search_files: { description: "Search safe source files for literal text.", modes: all, schema: z.object({ query: z.string().min(1).max(500) }).strict() },
+  propose_file_changes: { description: "Prepare a revision-bound multi-file proposal for review.", modes: editing, schema: z.object({ revision, changes }).strict() },
+  apply_file_changes: { description: "Apply a proposal after approval in review mode.", modes: editing, schema: z.object({ proposalId: z.string().uuid() }).strict() },
+  build_project: { description: "Build the paired project in the browser.", modes: development, schema: z.object({}).strict() },
+  cancel_execution: { description: "Cancel an active browser build, test, or Python execution by operation ID.", modes: development, schema: z.object({ id: z.string().uuid() }).strict() },
+  get_build_output: { description: "Inspect diagnostics from the last browser build.", modes: all, schema: z.object({}).strict() },
+  get_build_status: { description: "Inspect the last build result in this connection.", modes: all, schema: z.object({}).strict() },
+  discover_tests: { description: "List supported test files.", modes: all, schema: z.object({}).strict() },
+  run_tests: { description: "Run a supported browser test file.", modes: development, schema: z.object({ path }).strict() },
+  get_diagnostics: { description: "Inspect project diagnostics.", modes: all, schema: z.object({}).strict() },
+  get_preview_status: { description: "Inspect preview status.", modes: all, schema: z.object({}).strict() },
+  run_preview: { description: "Start the paired project preview.", modes: development, schema: z.object({}).strict() },
+  stop_preview: { description: "Stop the paired project preview.", modes: development, schema: z.object({}).strict() },
+  get_console_output: { description: "Inspect recent preview console messages.", modes: development, schema: z.object({}).strict() },
+  run_python: { description: "Run a Python project entry in the browser kernel. May download runtime dependencies.", modes: development, schema: z.object({ path, test: z.boolean().optional() }).strict() },
+  get_git_status: { description: "Inspect local Git status.", modes: all, schema: z.object({}).strict() },
+  get_git_history: { description: "Inspect local Git history.", modes: all, schema: z.object({}).strict() },
+  get_git_diff: { description: "Inspect the local Git diff for a safe source file.", modes: all, schema: z.object({ path }).strict() },
+  create_checkpoint: { description: "Save a recovery checkpoint.", modes: editing, schema: z.object({}).strict() },
+  restore_checkpoint: { description: "Prepare a checkpoint restoration for explicit user approval.", modes: editing, schema: z.object({ id: z.string().min(1).max(200), revision }).strict() },
+  list_checkpoints: { description: "List project recovery checkpoints.", modes: all, schema: z.object({}).strict() },
+};

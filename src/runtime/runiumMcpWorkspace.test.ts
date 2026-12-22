@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
+import { RuniumMcpWorkspace, type McpWorkspaceHost } from "./runiumMcpWorkspace";
+import { studioProjectRevisionId } from "./codeStudioRevision";
+
+function fixture() {
+  let project = makeProject("MCP test");
+  let active = true;
+  const snapshots = new Map<string, typeof project>();
+  const host: McpWorkspaceHost = {
+    project: () => project, activeFile: () => project.files[0]?.id,
+    replace: async (expected, next, valid) => { if (!valid() || project !== expected) throw new Error("Conflict"); project = next; },
+    checkpoint: async () => ({}), checkpoints: async () => [...snapshots.keys()].map(id => ({ id, createdAt: 0 })),
+    checkpointProject: async id => snapshots.get(id),
+    runPreview: () => ({}), consoleOutput: () => [], python: async () => ({}), git: async () => ({}), diagnostics: () => [], preview: () => ({ status: "running" }),
+  };
+  return { host, current: () => project, valid: () => active, revoke: () => { active = false; }, snapshots };
+}
+
+describe("local MCP workspace", () => {
+  it("enforces read permissions and rejects protected paths", async () => {
+    const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    await expect(workspace.invoke("read_file", { path: "../outside" })).rejects.toThrow();
+    await expect(workspace.invoke("read_file", { path: ".env" })).rejects.toThrow();
+    await expect(workspace.invoke("build_project", {})).rejects.toThrow("Permission");
+    f.revoke();
+    await expect(workspace.invoke("list_files", {})).rejects.toThrow("unavailable");
+  });
+  it("requires approval and rejects stale revisions", async () => {
+    const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "review", f.valid);
+    const revision = await studioProjectRevisionId(f.current());
+    const p = await workspace.invoke("propose_file_changes", { revision, changes: [{ path: "new.js", content: "export const n = 1;" }] }) as { proposalId: string };
+    await expect(workspace.invoke("apply_file_changes", { proposalId: p.proposalId })).rejects.toThrow("approval");
+    workspace.approve(p.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: p.proposalId });
+    expect(f.current().files.some(file => file.name === "new.js")).toBe(true);
+    await expect(workspace.invoke("propose_file_changes", { revision, changes: [{ path: "other.js", content: "x" }] })).rejects.toThrow("conflict");
+  });
+  it("cancels running operations on request and disconnect", async () => {
+    const f = fixture();
+    f.host.python = async (_project, _path, _test, signal) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("Cancelled")), { once: true });
+    });
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    const revision = await studioProjectRevisionId(f.current());
+    const p = await workspace.invoke("propose_file_changes", { revision, changes: [{ path: "main.py", content: "print(1)" }] }) as { proposalId: string };
+    await workspace.invoke("apply_file_changes", { proposalId: p.proposalId });
+    const id = crypto.randomUUID();
+    const running = workspace.invoke("run_python", { path: "main.py" }, id);
+    const rejected = expect(running).rejects.toThrow("Cancelled");
+    await workspace.invoke("cancel_execution", { id });
+    await rejected;
+  });
+  it("requires approval for restoration even in development mode", async () => {
+    const f = fixture(); f.snapshots.set("saved", structuredClone(f.current()));
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    const p = await workspace.invoke("restore_checkpoint", { id: "saved", revision: await studioProjectRevisionId(f.current()) }) as { proposalId: string };
+    await expect(workspace.invoke("apply_file_changes", { proposalId: p.proposalId })).rejects.toThrow("approval");
+    workspace.approve(p.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: p.proposalId });
+  });
+});
