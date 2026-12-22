@@ -162,3 +162,89 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - Authenticated CodePen editor access returned HTTP 403 in the prior review; the public documentation remains available and no access control was bypassed.
 - Live Vibe Code generation requires an authorized server-side provider credential. Deterministic fixtures are clearly labeled and do not establish live-provider behavior.
 - Physical touch, screen-reader and long-duration memory checks require environments not available in this Chromium run.
+
+## Vibe Code campaign additions — 2026-12-22
+
+### R14 — Vibe Code depended on a server-owned OpenAI secret (resolved)
+
+- **Project/workflow:** First-run Vibe Code setup and model selection.
+- **Reproduction:** Open Vibe Code without a configured server environment secret. The composer could not send and the old setup offered no place to use a user's provider key.
+- **Expected:** A user can configure a supported provider in the product and see which models are available.
+- **Actual:** The connection depended on one server-side OpenAI key and a hard-coded model set; an unconfigured deployment had no user recovery path.
+- **Impact/frequency/severity:** Blocks all Vibe requests in deployments without the operator's OpenAI secret; P1 for Vibe use.
+- **Root cause:** The boundary represented an operator-managed OpenAI account rather than a project-neutral BYOK flow.
+- **Correction:** Added app-owned Provider settings for OpenAI and Ollama Cloud, dynamic model listing, optional model test, and a same-origin fixed-host relay. Keys remain in tab memory and clear on reload.
+- **Regression coverage:** API fixtures verify fixed destinations, key forwarding without echo, no-server-key status and bounded model catalogues. Playwright uses a synthetic key and checks it is absent from local storage and cleared on reload.
+- **Verification:** Local fixture/type checks pass. Live provider access remains pending a user-entered key in the UI; no live connection is claimed.
+
+### R15 — Model selection advertised models that were not discovered from the account (resolved)
+
+- **Project/workflow:** Choose a model for a user's provider account.
+- **Reproduction:** Inspect the previous static model selector when using a different account/model catalog.
+- **Expected:** Show IDs returned by the selected provider account and distinguish model listing from feature support.
+- **Actual:** The selector used a fixed catalog and could not reflect provider availability.
+- **Impact/frequency/severity:** Could present unusable IDs or hide usable IDs; P2.
+- **Root cause:** The earlier adapter treated a short allowlist as provider capability information.
+- **Correction:** Fetch provider model IDs through the fixed OpenAI-compatible endpoint, bound the response at 1 MiB and 500 IDs, and label IDs as identifiers only. No context window, modality, tooling, reasoning or pricing is inferred.
+- **Regression coverage:** API route fixtures exercise model filtering, duplicate handling, fixed destinations and oversized catalog rejection; browser fixtures check selector selection.
+- **Verification:** Local unit and browser fixtures pass. Account-specific live model discovery is unverified.
+
+### R16 — A failed or stopped response could leave a misleading partial turn (resolved)
+
+- **Project/workflow:** Stop or retry a streamed response.
+- **Reproduction:** Stop mid-request or make a provider request fail after the user submits a prompt.
+- **Expected:** The user can tell no complete answer was committed and can retry without losing the prompt.
+- **Actual:** An incomplete message pair could remain in the thread and make follow-up context misleading.
+- **Impact/frequency/severity:** Confusing conversation recovery and possible prompt loss; P2.
+- **Root cause:** The request lifecycle did not restore the composer/thread snapshot on interruption.
+- **Correction:** Failed and stopped requests remove the incomplete pair, retain the draft for retry, and avoid recording a false completed turn. Jump-to-latest appears when the user is reading older messages.
+- **Regression coverage:** Dogfood browser test covers stop, prompt restore, failure and retry; cancellation fixture delays the response deterministically.
+- **Verification:** Local Playwright replay passes. Real network disconnection behavior remains subject to live-provider verification.
+
+### R17 — Accept-all could apply a subset before finding a stale proposal (resolved)
+
+- **Project/workflow:** Accept a coordinated multi-file/dependency proposal.
+- **Reproduction:** Change a target file after generation while another proposal in the same group remains valid, then accept the group.
+- **Expected:** All proposals apply against the same current project revision or none do.
+- **Actual:** Sequential acceptance could apply earlier items before a later item reported a conflict.
+- **Impact/frequency/severity:** Leaves a coordinated feature partially applied; P1 when files depend on one another.
+- **Root cause:** Group acceptance called the per-file mutation path one proposal at a time.
+- **Correction:** Preflight all operations against a cloned project, verify baselines and collisions, then publish one project update after a single recovery checkpoint.
+- **Regression coverage:** Unit fixture proves a concurrent conflict leaves the original project unchanged; browser MarketDemand accepts three coordinated files as one group.
+- **Verification:** Local tests pass; production replay is pending release.
+
+### R18 — Model-generated paths could use ambiguous normalized segments (resolved)
+
+- **Project/workflow:** Review and apply a model file proposal.
+- **Reproduction:** Return an empty segment, `.`/`..` segment, leading/trailing spaces or a backslash in a proposal path.
+- **Expected:** Reject paths that do not identify one canonical relative Runium project path.
+- **Actual:** The first path filter rejected absolute paths and traversal but did not reject every ambiguous segment form.
+- **Impact/frequency/severity:** Inconsistent path matching or bypass of intended file identity; P1 security review finding.
+- **Root cause:** Validation checked traversal and protected names but not normalized path shape.
+- **Correction:** Require non-empty, trimmed relative slash-separated paths with no empty, `.` or `..` segment, both when parsing and again during batch apply.
+- **Regression coverage:** Unit cases cover each rejected form and a directly constructed malformed batch proposal.
+- **Verification:** Local unit/type checks pass; browser batch replay is covered by the existing review workflow.
+
+### R19 — Code examples had no one-click copy affordance (resolved)
+
+- **Project/workflow:** Copy an assistant-provided source example from a conversation.
+- **Reproduction:** Ask for a fenced code example and attempt to copy its text.
+- **Expected:** The code block exposes a labeled Copy control that copies source without Markdown fences.
+- **Actual:** Code was rendered with syntax highlighting but had no copy action.
+- **Impact/frequency/severity:** Extra selection friction, especially on mobile; P3.
+- **Root cause:** Presentation work covered formatting and token colors but not a code-block action.
+- **Correction:** Added a per-block Copy button with success feedback and clipboard failure feedback.
+- **Regression coverage:** Browser fixture grants clipboard access and checks exact copied text.
+- **Verification:** Local browser replay is part of the pending full acceptance run.
+
+### R20 — Broad security override broke the Svelte starter (resolved)
+
+- **Project/workflow:** Rebuild and preview the multi-file Svelte starter after dependency audit remediation.
+- **Reproduction:** The first audit fix overrode the Svelte package to the latest compatible 5.x release (5.63.0), while the example project manifest still requested Svelte 5.39.6. Compile the fixture and expect its interactive “Save Atlas” control.
+- **Expected:** Security updates preserve the existing supported project workflow.
+- **Actual:** The preview did not render the expected Svelte app; the test timed out waiting for its control.
+- **Impact/frequency/severity:** Broken included starter after upgrade; P1 release gate.
+- **Root cause:** A broad minimum-version override pulled a newer compiler/runtime pair than the checked-in starter manifest and existing browser fixture had exercised.
+- **Correction:** Pin Runium's Svelte dependency to patched 5.55.7, narrow the override to that version, and update the Svelte starter package declaration to the same version.
+- **Regression coverage:** Svelte multi-file preview/export acceptance plus Python and Vibe provider-dialog tests reran after the pin.
+- **Verification:** The focused Svelte, Python and provider-dialog acceptance tests passed; full browser suite rerun pending.

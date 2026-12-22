@@ -37,10 +37,29 @@
 .cp-ide[data-workspace-mode="simple"] { --rn-accent: #62cbbd; }
 .cp-ide[data-workspace-mode="advanced"] { --rn-accent: #75a8f8; }
 .cp-ide[data-workspace-mode="vibe"] { --rn-accent: #b49aff; }
+.cp-ide {
+  --rn-mode-icon-neutral: #8d99a8;
+  --rn-mode-simple: #62cbbd;
+  --rn-mode-advanced: #75a8f8;
+  --rn-mode-vibe: #b49aff;
+}
+.cp-ide[data-theme="light"] {
+  --rn-mode-icon-neutral: #647184;
+  --rn-mode-simple: #087f72;
+  --rn-mode-advanced: #2f64b8;
+  --rn-mode-vibe: #734ac2;
+}
 .rn-mode-switch button { display: inline-flex; align-items: center; gap: 5px; }
+.rn-mode-switch button svg { color: var(--rn-mode-icon-neutral); transition: color .14s ease; }
+.rn-mode-switch[data-active-view="simple"] button[data-view="simple"][aria-pressed="true"] svg { color: var(--rn-mode-simple); }
+.rn-mode-switch[data-active-view="advanced"] button[data-view="advanced"][aria-pressed="true"] svg { color: var(--rn-mode-advanced); }
+.rn-mode-switch[data-active-view="vibe"] button[data-view="vibe"][aria-pressed="true"] svg { color: var(--rn-mode-vibe); }
 .rn-mode-switch[data-active-view="simple"] button[aria-pressed="true"] { color: #c9f6ef; background: #183a3a; }
 .rn-mode-switch[data-active-view="advanced"] button[aria-pressed="true"] { color: #e3edff; background: #26384f; }
 .rn-mode-switch[data-active-view="vibe"] button[aria-pressed="true"] { color: #eee5ff; background: #33294c; }
+.cp-ide[data-theme="light"] .rn-mode-switch[data-active-view="simple"] button[aria-pressed="true"] { color: #075d55; background: #d8f2ed; }
+.cp-ide[data-theme="light"] .rn-mode-switch[data-active-view="advanced"] button[aria-pressed="true"] { color: #264e8d; background: #e0eafb; }
+.cp-ide[data-theme="light"] .rn-mode-switch[data-active-view="vibe"] button[aria-pressed="true"] { color: #593596; background: #eee7fb; }
 .rn-project-navigation { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 6px; }
 .rn-advanced-actions { display: flex; align-items: center; gap: 4px; }
 .rn-advanced-actions { flex-shrink: 0; }

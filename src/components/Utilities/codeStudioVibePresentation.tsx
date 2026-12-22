@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { cssLanguage } from "@codemirror/lang-css";
 import { htmlLanguage } from "@codemirror/lang-html";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
@@ -34,6 +35,12 @@ export function safeContextFile(file: SandboxProject["files"][number]) {
   return true;
 }
 
+function isSafeVibeProposalPath(path: unknown): path is string {
+  if (typeof path !== "string" || !path || path !== path.trim() || path.startsWith("/") || path.includes("\\") || isProtectedVibePath(path)) return false;
+  const parts = path.split("/");
+  return parts.every(part => !!part && part !== "." && part !== "..");
+}
+
 export function normalizeThread(value: unknown): VibeThread | null {
   if (!value || typeof value !== "object") return null;
   const thread = value as Partial<VibeThread> & { messages?: unknown };
@@ -62,16 +69,51 @@ export function readVibeProposals(text: string, project: SandboxProject): VibePr
       if (typeof change.packageName !== "string" || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(change.packageName)) throw new Error("The proposal contained an invalid dependency name.");
       return { op, path: "package:" + change.packageName, packageName: change.packageName, before: project.packages.includes(change.packageName) ? "present" : "absent", beforeExists: project.packages.includes(change.packageName) };
     }
-    const validPath = (path: unknown): path is string => typeof path === "string" && !!path.trim() && !path.startsWith("/") && !path.split("/").includes("..") && !path.includes("\\") && !isProtectedVibePath(path);
-    if (!validPath(change.path) || !["write", "delete", "rename"].includes(op)) throw new Error("The proposal contained an invalid operation or protected path.");
+    if (!isSafeVibeProposalPath(change.path) || !["write", "delete", "rename"].includes(op)) throw new Error("The proposal contained an invalid operation or protected path.");
     if (op === "write" && typeof change.content !== "string") throw new Error("A file write needs complete file contents.");
-    if (op === "rename" && (!validPath(change.to) || change.to === change.path)) throw new Error("A file rename needs a distinct safe destination path.");
+    if (op === "rename" && (!isSafeVibeProposalPath(change.to) || change.to === change.path)) throw new Error("A file rename needs a distinct safe destination path.");
     if (change.content !== undefined && typeof change.content !== "string") throw new Error("The proposal contained an invalid file body.");
     if (typeof change.content === "string" && /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|(?:api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]\s*["'][A-Za-z0-9_./+=-]{16,}["']/i.test(change.content)) throw new Error("The proposal included credential-like content and was blocked.");
     const current = project.files.find(file => file.name === change.path);
     if (op !== "write" && !current) throw new Error("A delete or rename proposal must refer to an existing file.");
     return { op: op as VibeProposal["op"], path: change.path, to: typeof change.to === "string" ? change.to : undefined, content: typeof change.content === "string" ? change.content : undefined, before: current?.content ?? "", beforeExists: !!current };
   });
+}
+
+export function applyVibeProposalBatch(project: SandboxProject, proposals: VibeProposal[]): { project: SandboxProject; error?: undefined } | { project: null; error: string } {
+  let next: SandboxProject = { ...project, files: project.files.map(file => ({ ...file })), packages: [...project.packages], folders: [...(project.folders ?? [])] };
+  const addFolders = (path: string) => {
+    const parts = path.split("/").slice(0, -1);
+    next = { ...next, folders: [...new Set([...(next.folders ?? []), ...parts.map((_, index) => parts.slice(0, index + 1).join("/"))])] };
+  };
+  for (const proposal of proposals) {
+    if (proposal.op === "package-add" || proposal.op === "package-remove") {
+      const packageName = proposal.packageName ?? "";
+      if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(packageName)) return { project: null, error: "The proposal contained an invalid dependency name." };
+      const exists = next.packages.includes(packageName);
+      if (exists !== proposal.beforeExists) return { project: null, error: proposal.path + " changed after the proposal. Review project dependencies before applying." };
+      next = proposal.op === "package-add" ? { ...next, packages: [...new Set([...next.packages, packageName])] } : { ...next, packages: next.packages.filter(name => name !== packageName) };
+      continue;
+    }
+    if (!isSafeVibeProposalPath(proposal.path) || proposal.op === "rename" && (!isSafeVibeProposalPath(proposal.to) || proposal.to === proposal.path)) return { project: null, error: "The proposal contained an invalid or protected path." };
+    const current = next.files.find(file => file.name === proposal.path);
+    if (!!current !== proposal.beforeExists || (current && current.content !== proposal.before)) return { project: null, error: proposal.path + " changed after the proposal. Review the latest file before applying." };
+    if (proposal.op === "rename" && next.files.some(file => file.name === proposal.to)) return { project: null, error: proposal.to + " already exists. Review the destination before applying." };
+    if (proposal.op === "delete") next = { ...next, files: next.files.filter(file => file.name !== proposal.path) };
+    else if (proposal.op === "rename") {
+      addFolders(proposal.to!);
+      next = { ...next, files: next.files.map(file => file.name === proposal.path ? { ...file, name: proposal.to! } : file) };
+    } else if (proposal.op === "write") {
+      if (typeof proposal.content !== "string") return { project: null, error: "A file write needs complete file contents." };
+      if (current) next = { ...next, files: next.files.map(file => file.name === proposal.path ? { ...file, content: proposal.content! } : file) };
+      else {
+        addFolders(proposal.path);
+        const extension = proposal.path.split(".").at(-1)?.toLowerCase();
+        next = { ...next, files: [...next.files, { id: crypto.randomUUID(), name: proposal.path, lang: extension === "css" ? "css" : ["js", "jsx", "ts", "tsx", "py"].includes(extension ?? "") ? "js" : "html", content: proposal.content }] };
+      }
+    }
+  }
+  return { project: next };
 }
 
 export function lineDelta(before: string, after: string) {
@@ -163,6 +205,19 @@ function highlighted(content: string, language: string) {
   return <code>{nodes}</code>;
 }
 
+function VibeCodeBlock({ code, language }: { code: string; language: string }) {
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); setCopied(true); setCopyFailed(false); window.setTimeout(() => setCopied(false), 1400); }
+    catch { setCopied(false); setCopyFailed(true); }
+  };
+  return <div className="rn-vibe-code-block">
+    <header><small>{language || "Code"}</small><button type="button" aria-label={copied ? "Code copied" : "Copy code"} title={copyFailed ? "Clipboard access was unavailable" : "Copy code"} onClick={() => void copy()}>{copied ? <Check size={12}/> : <Copy size={12}/>}<span>{copied ? "Copied" : "Copy"}</span></button></header>
+    <pre className="rn-vibe-code">{highlighted(code, language)}</pre>
+  </div>;
+}
+
 function inlineMarkdown(text: string, key: string): React.ReactNode[] {
   const result: React.ReactNode[] = [];
   const pattern = /(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g;
@@ -199,7 +254,7 @@ export function VibeMarkdown({ content }: { content: string }) {
       const language = line.slice(3).trim().split(/\s/)[0] ?? "";
       const code: string[] = []; i++;
       while (i < lines.length && !lines[i]!.startsWith(String.fromCharCode(96).repeat(3))) { code.push(lines[i]!); i++; }
-      blocks.push(<pre className="rn-vibe-code" key={"code" + i}>{highlighted(code.join("\n"), language)}</pre>);
+      blocks.push(<VibeCodeBlock code={code.join("\n")} language={language} key={"code" + i}/>);
     } else if (!line.trim()) { flushParagraph("p" + i); flushList("l" + i); }
     else if (/^\s*[-*]\s+/.test(line)) { flushParagraph("p" + i); list.push(line.replace(/^\s*[-*]\s+/, "")); }
     else {

@@ -1,0 +1,28 @@
+export const VIBE_PROVIDER_CATALOG = {
+  openai: {
+    id: "openai",
+    name: "OpenAI",
+    keyLabel: "OpenAI API key",
+    keyPlaceholder: "sk-…",
+    endpointLabel: "OpenAI API",
+    supportsStreaming: true,
+    contextModality: "text-only",
+  },
+  ollama: {
+    id: "ollama",
+    name: "Ollama Cloud",
+    keyLabel: "Ollama API key",
+    keyPlaceholder: "Paste your Ollama Cloud key",
+    endpointLabel: "ollama.com",
+    supportsStreaming: true,
+    contextModality: "text-only",
+  },
+} as const;
+
+export type VibeProviderId = keyof typeof VIBE_PROVIDER_CATALOG;
+export type VibeProviderModel = { id: string; name: string };
+export type VibeTokenUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
+
+export function isVibeProviderId(value: unknown): value is VibeProviderId {
+  return typeof value === "string" && Object.hasOwn(VIBE_PROVIDER_CATALOG, value);
+}

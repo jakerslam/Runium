@@ -12,6 +12,26 @@ import {
 } from "./codeStudioTemplates";
 
 describe("custom project templates", () => {
+  it("starts vanilla HTML projects with the requested document and matching asset filenames", () => {
+    const project = makeProject("Vanilla starter", "vanilla");
+    expect(project.files.map(file => file.name)).toEqual(["index.html", "style.css", "script.js"]);
+    expect(project.files[0]?.content).toBe(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <script src="script.js"></script>
+</body>
+</html>`);
+    expect(project.files[1]?.content).toBe("");
+    expect(project.files[2]?.content).toBe("");
+  });
+
   it("creates, updates, duplicates, instantiates independently, and deletes templates", () => {
     const store = new Map<string, string>();
     (globalThis as unknown as { localStorage?: unknown }).localStorage = {

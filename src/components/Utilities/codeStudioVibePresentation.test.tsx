@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  lineDelta, normalizeThread, proposalDiffRows, readVibeProposals, safeContextFile, type VibeThread,
+  applyVibeProposalBatch, lineDelta, normalizeThread, proposalDiffRows, readVibeProposals, safeContextFile, type VibeProposal, type VibeThread,
 } from "./codeStudioVibePresentation";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
@@ -28,8 +28,47 @@ describe("Vibe Code presentation helpers", () => {
     expect(changes[1]?.before).toBe("");
   });
 
+  it("applies coordinated file and dependency proposals to one project revision", () => {
+    const proposals = readVibeProposals(JSON.stringify({ changes: [
+      { path: "index.html", content: "<main>New</main>\n" },
+      { path: "src/new.ts", content: "export {};" },
+      { op: "package-add", packageName: "date-fns" },
+    ] }), project);
+    const result = applyVibeProposalBatch(project, proposals);
+    expect(result.project?.files.find(file => file.name === "index.html")?.content).toBe("<main>New</main>\n");
+    expect(result.project?.files.find(file => file.name === "src/new.ts")?.lang).toBe("js");
+    expect(result.project?.folders).toContain("src");
+    expect(result.project?.packages).toContain("date-fns");
+    expect(project.files[0]?.content).toBe("<main>Old</main>\n");
+  });
+
+  it("rejects a batch without partially applying a proposal after a concurrent edit", () => {
+    const proposals = readVibeProposals(JSON.stringify({ changes: [
+      { path: "index.html", content: "<main>New</main>\n" },
+      { path: "src/new.ts", content: "export {};" },
+    ] }), project);
+    const concurrent = { ...project, files: project.files.map(file => file.name === "index.html" ? { ...file, content: "<main>User edit</main>\n" } : file) };
+    const result = applyVibeProposalBatch(concurrent, proposals);
+    expect(result.project).toBeNull();
+    expect(result.error).toContain("changed after the proposal");
+    expect(concurrent.files.some(file => file.name === "src/new.ts")).toBe(false);
+  });
+
   it("rejects protected proposal paths", () => {
     expect(() => readVibeProposals(JSON.stringify({ changes: [{ path: ".env", content: "x" }] }), project)).toThrow("protected path");
+  });
+
+  it("rejects ambiguous path segments before a proposal can enter review", () => {
+    for (const path of ["src//new.ts", "src/./new.ts", "src/../new.ts", " src/new.ts", "src/new.ts ", "/src/new.ts", "src\\new.ts"]) {
+      expect(() => readVibeProposals(JSON.stringify({ changes: [{ path, content: "export {};" }] }), project), path).toThrow("protected path");
+    }
+  });
+
+  it("rechecks safe normalized paths when applying a batch", () => {
+    const malformed = { op: "write", path: "src//new.ts", before: "", beforeExists: false, content: "export {};" } satisfies VibeProposal;
+    const result = applyVibeProposalBatch(project, [malformed]);
+    expect(result.project).toBeNull();
+    expect(result.error).toContain("invalid or protected path");
   });
 
   it("computes line additions and removals from the diff", () => {
