@@ -403,6 +403,7 @@ export function CodeStudioWorkspace() {
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
+  const editorActiveFileIdsRef = useRef(new Map<string, string>());
   const editorNavigationSequenceRef = useRef(0);
   const runtimeLimitRef = useRef<number | null>(null);
   const previewSourceMapRef = useRef<string | undefined>(undefined);
@@ -1014,15 +1015,18 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
 
-  const registerEditor = useCallback((instanceId: string) => {
+  const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
+    editorActiveFileIdsRef.current.set(instanceId, fileId);
     activeEditorInstanceRef.current ??= instanceId;
   }, []);
   const unregisterEditor = useCallback((instanceId: string) => {
     editorInstancesRef.current.delete(instanceId);
+    editorActiveFileIdsRef.current.delete(instanceId);
     if (activeEditorInstanceRef.current === instanceId) activeEditorInstanceRef.current = editorInstancesRef.current.values().next().value ?? null;
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
+  const recordEditorGroup = useCallback((instanceId: string, fileId: string) => { editorActiveFileIdsRef.current.set(instanceId, fileId); }, []);
   const selectFile = (fileId: string) => {
     activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
@@ -1030,6 +1034,7 @@ export function CodeStudioWorkspace() {
   };
   const selectEditorFile = useCallback((instanceId: string, fileId: string) => {
     activeEditorInstanceRef.current = instanceId;
+    editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
 
@@ -1877,8 +1882,12 @@ export function CodeStudioWorkspace() {
     } else window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: type }));
   };
   const handleActiveWorkbenchPanelChange = useCallback((panelId: string | null, type: string | null) => {
-    if (panelId && type === "editor") activeEditorInstanceRef.current = panelId;
-  }, []);
+    if (panelId && type === "editor") {
+      activeEditorInstanceRef.current = panelId;
+      const fileId = editorActiveFileIdsRef.current.get(panelId);
+      if (fileId) selectFile(fileId);
+    }
+  }, [activeProjectId]);
   const suspendInactivePreview = React.useCallback(() => {
     if (previewStopped) return;
     setPreviewStopped(true, "inactivity limit");
@@ -1983,7 +1992,14 @@ export function CodeStudioWorkspace() {
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup
+      projectId={activeProject.id}
+      key={`${activeProject.id}:${instanceId}`}
       instanceId={instanceId}
+      onGroupStateChange={recordEditorGroup}
+      onMove={(sourceInstanceId, fileId) => window.dispatchEvent(new CustomEvent("runium-editor-tab-moved", { detail: { projectId: activeProject.id, instanceId: sourceInstanceId, fileId } }))}
+      onOpenInGroup={(targetInstanceId, fileId) => setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId, targetInstanceId })}
+      getOtherGroups={(currentId) => [...editorInstancesRef.current].filter(id => id !== currentId)}
+      onSplit={(editorInstanceId, direction) => window.dispatchEvent(new CustomEvent("lycium-workbench-split-editor", { detail: { instanceId: editorInstanceId, direction } }))}
       files={files}
       initialFileId={activeFile.id}
       navigation={editorNavigation}
