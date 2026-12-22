@@ -129,10 +129,16 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
         reportDimensions();
       } catch { /* the panel may not have a measurable size yet */ }
     };
+    // Dockview can finish a viewport resize one frame after the terminal's
+    // ResizeObserver callback. Refit on both signals and defer until layout
+    // has settled so xterm does not retain the old column count.
+    const scheduleResize = () => requestAnimationFrame(() => requestAnimationFrame(resize));
+    const onWindowResize = () => scheduleResize();
+    window.addEventListener("resize", onWindowResize);
     const resizeSubscription = terminal.onResize(reportDimensions);
-    const observer = new ResizeObserver(() => requestAnimationFrame(resize));
+    const observer = new ResizeObserver(scheduleResize);
     observer.observe(hostRef.current);
-    requestAnimationFrame(resize);
+    scheduleResize();
     let isBracketedPaste = false;
     let bracketedPasteBuffer = "";
     const insertPastedText = (text: string) => {
@@ -282,6 +288,7 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     });
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", onWindowResize);
       resizeSubscription.dispose();
       inputSubscription.dispose();
       terminal.dispose();

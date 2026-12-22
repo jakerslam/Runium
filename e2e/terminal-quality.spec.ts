@@ -91,13 +91,14 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect.poll(() => terminalHost.evaluate(host => {
       const screen = host.querySelector(".xterm-screen");
-      if (!screen) return false;
+      if (!screen) return { fits: false, available: 0, screenWidth: 0, remaining: 0, cols: host.getAttribute("data-terminal-cols") };
       const style = getComputedStyle(host);
       const available = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const remaining = available - screen.getBoundingClientRect().width;
+      const screenWidth = screen.getBoundingClientRect().width;
+      const remaining = available - screenWidth;
       // FitAddon reserves scrollbar space and rounds down to whole cells.
-      return remaining >= -2 && remaining < 32;
-    })).toBe(true);
+      return { fits: remaining >= -2 && remaining < 32, available, screenWidth, remaining, cols: host.getAttribute("data-terminal-cols") };
+    }), { message: `terminal should fit at ${await page.evaluate(() => innerWidth)}px`, timeout: 5_000 }).toMatchObject({ fits: true });
   };
   for (let resize = 0; resize < 20; resize++) {
     await page.setViewportSize({ width: 820, height: 900 });
