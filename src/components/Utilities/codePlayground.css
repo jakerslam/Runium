@@ -292,12 +292,19 @@
 .cp-folder-download:hover { background: #242424; color: #e5e5e5; }
 .cp-file-row .cp-file-btn { flex: 1; min-width: 0; overflow: hidden; }
 .cp-file-row-nested { gap: 0; }
+.cp-file-entry { padding: 0 !important; }
+.cp-file-label { display: flex; width: 100%; min-width: 0; min-height: 25px; align-items: center; gap: 5px; }
+.cp-file-name-open { min-width: 0; flex: 1; overflow: hidden; padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.cp-file-extension { flex: 0 0 auto; padding: 2px 3px; border: 0; border-radius: 3px; background: transparent; color: #a2adbc; font: inherit; font-size: 10px; cursor: pointer; }
+.cp-file-extension:hover,.cp-file-extension:focus-visible { outline: none; background: #343b47; color: #e8edf5; }
+.cp-file-name-input { min-width: 20px; flex: 1; padding: 3px 4px; border: 1px solid #5d8cc4; border-radius: 3px; outline: none; background: #11151a; color: #f2f5fa; font: inherit; font-size: 11px; }
 .cp-file-overflow { position: relative; z-index: 20; display: flex; flex: 0 0 25px; width: 25px; align-self: stretch; align-items: center; justify-content: center; }
-.cp-file-actions-trigger { display: flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; align-self: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #737373; line-height: 0; cursor: pointer; }
+.cp-file-actions-trigger { display: flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; align-self: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #aab1bd; line-height: 0; cursor: pointer; }
 .cp-file-actions-trigger svg { display: block; flex: 0 0 auto; }
 .cp-file-actions-trigger { transition: background-color 100ms ease, color 100ms ease; }
 .cp-file-actions-trigger:hover,.cp-file-actions-trigger:focus-visible,.cp-file-actions-trigger[aria-expanded="true"] { outline: none; background: #303640; color: #f2f6fc; }
-.cp-file-overflow-panel { position: absolute; top: calc(100% + 2px); right: 0; z-index: 30; display: grid; width: 144px; gap: 2px; padding: 4px; border: 1px solid #343434; border-radius: 7px; background: #191919; box-shadow: 0 10px 28px rgb(0 0 0 / 42%); }
+.cp-file-row:hover .cp-file-actions-trigger,.cp-file-row:focus-within .cp-file-actions-trigger,.cp-folder-row:hover .cp-file-actions-trigger,.cp-folder-row:focus-within .cp-file-actions-trigger { background: #292e36; color: #e0e5ed; }
+.cp-file-overflow-panel { position: fixed; z-index: 1000; display: grid; box-sizing: border-box; width: 160px; gap: 2px; padding: 4px; border: 1px solid #343b46; border-radius: 7px; background: #191d24; box-shadow: 0 10px 28px rgb(0 0 0 / 42%); }
 .cp-file-overflow-panel button { display: flex; min-height: 29px; align-items: center; gap: 8px; padding: 5px 7px; border: 0; border-radius: 4px; background: transparent; color: #ddd; text-align: left; font: inherit; font-size: 11px; cursor: pointer; }
 .cp-file-overflow-panel button:hover,.cp-file-overflow-panel button:focus-visible { outline: none; background: #292929; color: #fff; }
 .cp-file-overflow-panel button:disabled { color: #666; cursor: not-allowed; }
