@@ -79,7 +79,17 @@ export function studioBuildConfig(project: { files: Pick<SandboxProject["files"]
 
 export function studioAliasPaths(specifier: string, config: ReturnType<typeof studioBuildConfig>) {
   const paths: string[] = [];
-  for (const [pattern, targets] of config.aliases) {
+  // TypeScript selects an exact match first, then the longest wildcard prefix.
+  const matching = config.aliases.filter(([pattern]) => {
+    const [prefix, suffix] = pattern.split("*");
+    return suffix === undefined ? specifier === prefix : specifier.startsWith(prefix!) && specifier.endsWith(suffix) && specifier.length >= prefix!.length + suffix.length;
+  }).sort(([a], [b]) => {
+    const aWildcard = a.includes("*");
+    const bWildcard = b.includes("*");
+    if (aWildcard !== bWildcard) return aWildcard ? 1 : -1;
+    return b.split("*")[0]!.length - a.split("*")[0]!.length;
+  });
+  for (const [pattern, targets] of matching.slice(0, 1)) {
     const [prefix, suffix] = pattern.split("*");
     if (suffix === undefined ? specifier !== prefix : !specifier.startsWith(prefix!) || !specifier.endsWith(suffix) || specifier.length < prefix!.length + suffix.length) continue;
     const match = suffix === undefined ? "" : specifier.slice(prefix!.length, suffix ? -suffix.length : undefined);

@@ -68,6 +68,16 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
+function mergeTheme(base: Record<string, unknown>, overrides: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    const previous = record(merged[key]);
+    const next = record(value);
+    merged[key] = previous && next ? mergeTheme(previous, next) : value;
+  }
+  return merged;
+}
+
 /** Build mode intentionally accepts a small, declarative subset of Tailwind's v3 JSON theme shape. */
 export function tailwindBuildThemeCss(config: PlaygroundConfig): string {
   const root = record(config.tailwindConfig) ?? {};
@@ -83,7 +93,7 @@ export function tailwindBuildThemeCss(config: PlaygroundConfig): string {
   for (const key of ["colors", "screens"] as const) if (extend[key] !== undefined && !record(extend[key])) invalid(`theme.extend.${key}`);
 
   const declarations: string[] = [];
-  const colors = { ...(record(theme.colors) ?? {}), ...(record(extend.colors) ?? {}) };
+  const colors = mergeTheme(record(theme.colors) ?? {}, record(extend.colors) ?? {});
   const addColors = (entries: Record<string, unknown>, prefix: string[] = []) => {
     for (const [key, value] of Object.entries(entries)) {
       if (!/^[a-zA-Z0-9_-]+$/.test(key)) invalid(`theme.colors.${[...prefix, key].join(".")}`);
@@ -127,11 +137,10 @@ export function tailwindBuildConfig(project: SandboxProject, config: PlaygroundC
   const fileTheme = record(fileConfig.theme) ?? {};
   const settings = record(config.tailwindConfig) ?? {};
   const settingsTheme = record(settings.theme) ?? {};
-  const theme = {
-    ...fileTheme,
-    ...settingsTheme,
-    extend: { ...(record(fileTheme.extend) ?? {}), ...(record(settingsTheme.extend) ?? {}) },
-  };
+  // Validate each source before merging so invalid values cannot disappear behind overrides.
+  tailwindBuildThemeCss({ ...config, tailwindConfig: fileConfig });
+  tailwindBuildThemeCss({ ...config, tailwindConfig: settings });
+  const theme = mergeTheme(fileTheme, settingsTheme);
   return { ...config, tailwindConfig: { ...fileConfig, ...settings, theme } };
 }
 
