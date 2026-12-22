@@ -109,6 +109,18 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** `e2e/workspace.spec.ts` covers backup/restore and ZIP export; a controlled visible ZIP-import replay covered the portfolio archive.
 - **Verification:** Choosing `replace` produced `/index.html`, loaded the portfolio and assets, and retained the working filter controls.
 
+## R10 — Vercel rate-limited the merged release deployment
+
+- **Project/workflow:** Publish the final quality closure release to the public Runium production alias.
+- **Reproduction:** Merge PR #26 (`3df870611002e07391671c313efcd219b22f8d94`) to produce merge commit `aacb9f7e717807603b40a66332f55c29b989995d`; inspect its GitHub commit statuses and the public `https://runium.vercel.app/` bundle.
+- **Expected:** Vercel deploys the merged commit to the production alias after the release workflow passes.
+- **Actual:** The Vercel commit status failed with “Deployment rate limited — retry in 24 hours.” The production bundle still contains `fb03a66`. GitHub release and Pages workflows passed; the exact PR head preview is Ready and its browser UI compiled a changed Tailwind utility and emitted an inline source map.
+- **Impact/frequency/severity:** Blocks publishing this release and its production smoke replay; P1 release gate.
+- **Root cause:** Vercel’s deployment rate limit for the connected project/account. The status links to Vercel’s plan upgrade prompt.
+- **Correction:** No repository change can clear the external quota. Retry after the rate-limit window, or have the project owner decide whether to change the Vercel plan. No plan or account-security setting was changed during this campaign.
+- **Regression coverage:** GitHub release workflow passed unit, browser acceptance, archive/release jobs; the Pages workflow passed. The ready PR preview was opened in the authenticated browser and a second Tailwind class edit recompiled successfully. This is preview evidence, not production evidence.
+- **Verification:** Public production still reports commit `fb03a66`; merged commit `aacb9f7e717807603b40a66332f55c29b989995d` is not deployed on the Vercel alias. Recheck the deployment status and replay ZIP export, Tailwind build, and Project Options dismissal against production after Vercel accepts the release.
+
 ## Gates observed but not product defects
 
 - Authenticated CodePen editor access returned HTTP 403 in the prior review; the public documentation remains available and no access control was bypassed.

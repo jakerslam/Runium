@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **Repository:** Runium
-**Release state:** Local candidate verified; exact production deployment replay is pending.
+**Release state:** PR #26 is merged and its CI and GitHub Pages publication passed. The exact merge commit is not on the Vercel production alias: Vercel reported a 24-hour deployment rate limit. The ready PR preview was verified; production replay remains blocked until Vercel accepts a deployment.
 
 ## What changed
 
@@ -29,6 +29,6 @@ See [campaign performance](campaign-performance.md) for two built-preview sample
 
 The authenticated CodePen editor previously returned HTTP 403. Live Vibe Code generation remains gated on an authorized server-side credential. Physical touch and screen-reader checks need real devices/assistive technology. The connected browser session lacks `showDirectoryPicker`; a controlled Playwright ZIP import succeeded through Runium without changing browser permissions. A new independent reviewer has not reviewed the deployed build in this continuation.
 
-The browser-native release candidate is ready for deployment verification. Close this milestone after the merged SHA is confirmed on the production alias and the critical export, compiler and popover workflows replay against that exact build. Keep live AI, direct CodePen comparison, physical accessibility and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
+The browser-native release candidate is merged. Its release workflow and Pages deployment passed, and its Vercel PR preview is ready. The Vercel check for merge commit `aacb9f7e717807603b40a66332f55c29b989995d` failed with “Deployment rate limited — retry in 24 hours”; the public production bundle still identifies `fb03a66`. Close this milestone after Vercel deploys the merge commit and the critical export, compiler and popover workflows replay against that production build. See R10 in the [friction register](real-world-friction-register.md). Keep live AI, direct CodePen comparison, physical accessibility and other infrastructure as explicit verification gates or deferrals; they are not evidence of a defect in the bounded browser runtime.
 
 The [finite checklist](final-closure-checklist.md) classifies each remaining item. The [friction register](real-world-friction-register.md) records reproduction, impact, root cause, fix, regression coverage and current status.
