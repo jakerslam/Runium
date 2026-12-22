@@ -115,7 +115,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await rail.getByRole("button", { name: "Search", exact: true }).click();
   expect(Math.abs((await groupBounds(page, "search")).width - initialSidebar.width)).toBeLessThan(2);
   const search = page.getByRole("searchbox", { name: "Search all project files" });
-  await expect(page.locator(".ly-workbench-sidebar-panel .cp-search-panel > header > strong")).toBeHidden();
+  await expect(page.locator(".ly-workbench-sidebar-panel .cp-search-panel > header > strong")).toBeVisible();
   await search.fill("Counter");
   await expect(page.getByRole("listitem").filter({ hasText: "index.html" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/activity-sidebar-search-1440.png" });
@@ -169,7 +169,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   expect(await page.locator('[data-workbench-panel-type="search"]').count()).toBe(1);
 });
 
-test("activity rail keeps keyboard access and touch layouts use the pane selector", async ({ page }) => {
+test("activity rail keeps keyboard access and phones fall back to Simple Dev", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await activateAdvancedDev(page);
   const rail = page.getByRole("toolbar", { name: "Workspace views" });

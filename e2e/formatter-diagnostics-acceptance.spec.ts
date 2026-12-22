@@ -141,6 +141,7 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   const history = page.getByRole("region", { name: "Project History" }).last();
   const savedRevision = history.locator("article").first();
   await expect(savedRevision).toBeVisible();
+  await savedRevision.locator(".cp-history-revision-menu > summary").click();
   await savedRevision.getByRole("button", { name: "Restore revision" }).click();
   const confirm = page.getByRole("dialog");
   await expect(confirm).toBeVisible();

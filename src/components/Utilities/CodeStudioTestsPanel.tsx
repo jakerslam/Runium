@@ -5,6 +5,8 @@ import { RuniumSelect } from "./RuniumSelect";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { createStudioTestReport, runStudioTests, type StudioTestProgress, type StudioTestResult } from "./codeStudioTests";
 import { discoverStudioTests } from "../../runtime/codeStudioTestDiscovery";
+import { CircleStop, Play, RotateCw } from "lucide-react";
+import { PanelIconButton, PanelToolbar } from "./CodeStudioPanelPrimitives";
 
 export function CodeStudioTestsPanel({ project, onLocation }: { project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void }) {
   const entries = discoverStudioTests(project);
@@ -15,12 +17,13 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<StudioTestProgress | null>(null);
   const [watch, setWatch] = useState(false);
+  const [testFilter, setTestFilter] = useState("");
   const controller = useRef<AbortController | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
   const runSequence = useRef(0);
   useEffect(() => () => controller.current?.abort(), []);
-  const run = async (nameFilter = "") => {
+  const run = async (nameFilter = testFilter) => {
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
@@ -48,16 +51,20 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
     // Project identity changes only when the authoritative project changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watch, project.files, project.browserPackageLock, entry]);
-  return <section className="cp-dock-panel cp-history-panel" aria-label="Project tests">
-    <header><strong>Project tests</strong></header>
-    <p>Local JS and TS tests support <code>describe</code>, <code>test.each</code>, hooks and <code>assert</code>. Network access is disabled.</p>
-    <label>Test file <RuniumSelect value={entry} onChange={event => setEntry(event.target.value)}>
+  return <section className="cp-dock-panel cp-tests-panel" aria-label="Project tests">
+    <header><strong>Project tests</strong><PanelToolbar className="cp-tests-toolbar" label="Test controls">
+      <PanelIconButton label="Run tests" disabled={busy || !entries.length} onClick={() => { void run(); }}><Play size={14} /></PanelIconButton>
+      <PanelIconButton label="Stop tests" disabled={!busy && !watch} onClick={() => { setWatch(false); controller.current?.abort(); }}><CircleStop size={14} /></PanelIconButton>
+      <label><input type="checkbox" checked={watch} disabled={!entries.length} onChange={event => setWatch(event.target.checked)} />Watch</label>
+      <PanelIconButton label="Refresh tests" disabled={!entries.length} onClick={() => { void run(); }}><RotateCw size={14} /></PanelIconButton>
+    </PanelToolbar></header>
+    <label className="cp-tests-file">Test file <RuniumSelect value={entry} onChange={event => setEntry(event.target.value)}>
       <option value="">{entries.length ? "All test files" : "Create a .test.ts or .spec.js file"}</option>
       {entries.map(file => <option key={file.fileId} value={file.path}>{file.path}</option>)}
     </RuniumSelect></label>
-    <button type="button" className="cp-btn" disabled={busy || !entries.length} onClick={() => { void run(); }}>Run tests</button>
-    <label><input type="checkbox" checked={watch} disabled={!entries.length} onChange={event => setWatch(event.target.checked)} />Watch project changes</label>
-    <button type="button" className="cp-btn" disabled={!busy && !watch} onClick={() => { setWatch(false); controller.current?.abort(); }}>Cancel tests</button>
+    <input type="search" aria-label="Filter tests" placeholder="Filter tests" value={testFilter} onChange={event => setTestFilter(event.target.value)} disabled={!entries.length} />
+    <p className="cp-tests-help">Runs local JavaScript and TypeScript tests in isolation. Network access is disabled.</p>
+    {!entries.length && <p className="cp-tests-empty">No supported test files found. Add a <code>.test.ts</code> or <code>.spec.js</code> file to this project.</p>}
     {busy && <p role="status">{progress ? `Running ${progress.completed} of ${progress.total}${progress.latest ? ` · ${progress.latest}` : ""}` : "Preparing tests…"}</p>}
     {error && <p role="alert">{error}</p>}
     {results && <><p role="status">{results.filter(item => item.passed && !item.skipped).length} passed · {results.filter(item => !item.passed && !item.skipped).length} failed{results.some(item => item.skipped) ? ` · ${results.filter(item => item.skipped).length} skipped` : ""}</p>
@@ -66,9 +73,10 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
         const link = document.createElement("a"); link.href = url; link.download = "code-studio-test-report.json"; link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       }}>Export JSON report</button>}
-      {results.map((item, index) => <div key={index}>{item.skipped ? "SKIP" : item.passed ? "PASS" : "FAIL"} · {item.name} · {item.durationMs ?? 0}ms
-        <button type="button" disabled={busy || !item.id || item.skipped} onClick={() => { void run(item.id); }}>Rerun test</button>
-        {item.location && <button type="button" onClick={() => item.location && onLocation(item.location)}>{item.location.fileName}:{item.location.line}:{item.location.column}</button>}
-        {item.error && <pre>{item.error}</pre>}</div>)}</>}
+      <div className="cp-tests-results">{results.filter(item => !testFilter || item.name.toLowerCase().includes(testFilter.toLowerCase())).map((item, index) => <article className={`cp-test-result ${item.passed ? "is-passed" : item.skipped ? "is-skipped" : "is-failed"}`} key={index}>
+        <div><span aria-hidden="true">{item.skipped ? "○" : item.passed ? "✓" : "×"}</span><strong>{item.name}</strong><small>{item.durationMs ?? 0} ms</small></div>
+        <div className="cp-test-result-actions"><button type="button" className="cp-btn" disabled={busy || !item.id || item.skipped} onClick={() => { void run(item.id); }}>Rerun</button>
+          {item.location && <button type="button" className="cp-btn" onClick={() => item.location && onLocation(item.location)}>{item.location.fileName}:{item.location.line}</button>}</div>
+        {item.error && <details><summary>Failure details</summary><pre>{item.error}</pre></details>}</article>)}</div></>}
   </section>;
 }

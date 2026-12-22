@@ -43,17 +43,23 @@ export function CodeStudioPythonPanel({ project, onChange }: { project: SandboxP
   };
   return <section className="cp-dock-panel cp-history-panel" aria-label="Python project runtime">
     <header><strong>Python project</strong></header>
-    <p>Runs in the isolated Notebook Pyodide kernel. Runtime and selected packages download from jsDelivr.</p>
-    <label>Entry file <RuniumSelect value={entry || entries[0]?.name || ""} onChange={event => setEntry(event.target.value)}>
+    <p>Runs locally in this browser with Pyodide. Runtime and selected packages download from jsDelivr.</p>
+    {!entries.length && <p className="cp-python-empty-state">No Python entry file yet. Create a <code>.py</code> file in Files, then select it here to run.</p>}
+    <label>Entry file <RuniumSelect disabled={!entries.length} value={entry || entries[0]?.name || ""} onChange={event => setEntry(event.target.value)}>
       {!entries.length && <option value="">Create a .py file first</option>}
       {entries.map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
     </RuniumSelect></label>
-    <fieldset><legend>Scientific packages</legend>{PYTHON_SCIENCE_PACKAGES.map(name => <label key={name} style={{ display: "block" }}>
-      <input type="checkbox" checked={packages.includes(name)} onChange={event => setPackages(previous => event.target.checked ? [...previous, name] : previous.filter(item => item !== name))} /> {name}
-    </label>)}</fieldset>
+    <details className="cp-python-packages"><summary>Scientific packages · {packages.length} selected</summary>
+      <p>Selections load on the next run; only imported packages load into the current runtime.</p>
+      <fieldset><legend>Available packages</legend>{PYTHON_SCIENCE_PACKAGES.map(name => <label key={name}>
+        <input type="checkbox" checked={packages.includes(name)} onChange={event => setPackages(previous => event.target.checked ? [...previous, name] : previous.filter(item => item !== name))} /> {name}
+      </label>)}</fieldset>
+    </details>
     <label>Program input (one line per input() call)<textarea value={stdinText} maxLength={100000} onChange={event => setStdinText(event.target.value)} placeholder="One response per line" /></label>
-    <p role="status">{status}</p>
-    <button type="button" className="cp-btn" disabled={!ready || running || !entries.length} onClick={() => { void run(); }}>Run Python</button>
+    <p className="cp-python-status" role="status"><span className={`cp-python-status-dot ${ready ? "is-ready" : running ? "is-running" : ""}`} aria-hidden="true" />{running ? "Running" : ready ? "Ready" : status}</p>
+    <div className="cp-python-actions"><button type="button" className="cp-btn cp-btn-primary" disabled={!ready || running || !entries.length} onClick={() => { void run(); }}>Run Python</button>
+      <button type="button" className="cp-btn" disabled={running} onClick={() => { kernel.current?.restart("Kernel restarted."); setResult(null); setError(""); }}>Restart kernel</button>
+    </div>
     <label>Test suite <RuniumSelect value={testEntry} onChange={event => setTestEntry(event.target.value)}>
       <option value="*">All test files</option>{testFiles.map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
     </RuniumSelect></label>

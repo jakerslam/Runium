@@ -21,6 +21,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
+  await panel.locator(".cp-python-packages > summary").click();
   const openPanel = async (type: string) => {
     await page.evaluate(panelType => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: panelType })), type);
   };
