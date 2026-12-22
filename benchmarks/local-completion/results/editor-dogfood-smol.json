@@ -1,0 +1,56 @@
+{
+  "model": "smol",
+  "results": [
+    {
+      "name": "script.js",
+      "expected": "sum + item.price",
+      "suggestion": " {",
+      "elapsedMs": 798,
+      "accepted": true,
+      "correctionNeeded": true,
+      "insertedCharacters": 2
+    },
+    {
+      "name": "style.css",
+      "expected": "grid;",
+      "suggestion": " flex;",
+      "elapsedMs": 295,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    },
+    {
+      "name": "App.tsx",
+      "expected": "<h1>{title}</h1>;",
+      "suggestion": " `<div class=\"card\">",
+      "elapsedMs": 792,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    },
+    {
+      "name": "main.py",
+      "expected": "f\"Hello, {name}\"",
+      "suggestion": " name",
+      "elapsedMs": 292,
+      "accepted": true,
+      "correctionNeeded": true,
+      "insertedCharacters": 5
+    },
+    {
+      "name": "script.js",
+      "expected": "event.preventDefault();",
+      "suggestion": " console.log('button clicked');",
+      "elapsedMs": 794,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    }
+  ],
+  "errors": [
+    "Unexpected end of input",
+    "Unexpected end of input",
+    "Unexpected end of input",
+    "Unexpected end of input"
+  ]
+}

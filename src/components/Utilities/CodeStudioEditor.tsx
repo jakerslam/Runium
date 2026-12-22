@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { clearLocalSuggestion, localCompletionExtension } from "./localCompletionExtension";
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleTabFocusMode } from "@codemirror/commands";
 import { css } from "@codemirror/lang-css";
@@ -211,6 +212,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
           }).catch(() => undefined); }, 180);
         })] : []),
         language,
+        ...(readOnly ? [] : [localCompletionExtension()]),
         indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
         EditorView.domEventHandlers({ paste: (event, view) => {
@@ -289,6 +291,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     if (savedScroll) { view.scrollDOM.scrollTop = savedScroll.top; view.scrollDOM.scrollLeft = savedScroll.left; }
     return () => {
       clearTimeout(signatureTimer);
+      clearLocalSuggestion(view);
       editorStates.set(cacheKey, view.state);
       scrollPositions.set(cacheKey, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
       view.destroy();

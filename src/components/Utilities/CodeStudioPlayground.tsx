@@ -1,4 +1,5 @@
 "use client";
+import { LocalCompletionSettings } from "./LocalCompletionSettings";
 
 import React, { useEffect, useState } from "react";
 import { ChevronDown, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucide-react";
@@ -160,6 +161,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <label className="cs-wide">Head content<textarea value={config.head} onChange={e => change({ head: e.target.value })} /></label>
         <label><input type="checkbox" checked={config.viewport} onChange={e => change({ viewport: e.target.checked })} /> Viewport metadata</label>
       </div>
+      <LocalCompletionSettings />
       {editorPreferences && <><h3>Editor</h3><div className="cs-playground-fields">
         <label><input type="checkbox" checked={editorPreferences.wordWrap} onChange={e => editorPreferences.setWordWrap(e.target.checked)} /> Word wrap</label>
         <label>Font size <RuniumSelect value={editorPreferences.fontSize} onChange={e => editorPreferences.setFontSize(Number(e.target.value))}>{[12, 13, 14, 16].map(n => <option key={n} value={n}>{n}px</option>)}</RuniumSelect></label>

@@ -1,0 +1,394 @@
+{
+  "model": "smol",
+  "backend": "wasm",
+  "dtype": "q4",
+  "budget": 256,
+  "maxNewTokens": 8,
+  "longContext": false,
+  "browser": "161.0.8219.4",
+  "platform": "darwin",
+  "baselineBrowserRssBytes": 251805696,
+  "peakBrowserRssBytes": 1400291328,
+  "offlineVerified": true,
+  "loadMs": 1249.6000000089407,
+  "initializationMs": 1173.0999999940395,
+  "p50Ms": 1122.7999999970198,
+  "p95Ms": 1286,
+  "expectedMatches": 9,
+  "rows": [
+    {
+      "id": "js-total",
+      "language": "javascript",
+      "prefix": "function total(items) {\n  return items.reduce((sum, item) => ",
+      "suffix": " , 0);\n}",
+      "expected": "sum + item.price",
+      "suggestion": "1 + sum, 0);\n",
+      "milliseconds": 1122.6000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "sum"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-loop",
+      "language": "javascript",
+      "prefix": "const names = [];\nfor (const user of users) {\n  names.push(",
+      "suffix": ");\n}",
+      "expected": "user.name",
+      "suggestion": "user.name);\n}\n\n",
+      "milliseconds": 1098.6000000089407,
+      "matchingPrefixCharacters": 9,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "user"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "js-handler",
+      "language": "javascript",
+      "prefix": "button.addEventListener('click', (event) => {\n  ",
+      "suffix": "\n});",
+      "expected": "event.preventDefault();",
+      "suggestion": " const [a, b] = event",
+      "milliseconds": 1059.7000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "event"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-condition",
+      "language": "javascript",
+      "prefix": "function label(count) {\n  if (count === 0) {\n    ",
+      "suffix": "\n  }\n}",
+      "expected": "return 'Empty';",
+      "suggestion": " return \"0\";\n  }\n  return",
+      "milliseconds": 1172.4000000059605,
+      "matchingPrefixCharacters": 7,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-pattern",
+      "language": "javascript",
+      "prefix": "const colors = { red: '#f00', green: '#0f0', blue: ",
+      "suffix": " };",
+      "expected": "'#00f'",
+      "suggestion": "0, alpha: 1 };",
+      "milliseconds": 1118.1000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-import",
+      "language": "javascript",
+      "prefix": "import { readFile } from ",
+      "suffix": ";\n",
+      "expected": "'node:fs/promises'",
+      "suggestion": " 'replit';\nimport { read",
+      "milliseconds": 1093.2000000029802,
+      "matchingPrefixCharacters": 1,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "import"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ts-interface",
+      "language": "typescript",
+      "prefix": "interface User {\n  id: string;\n  ",
+      "suffix": "\n}",
+      "expected": "name: string;",
+      "suggestion": "\n  /// <summary>\n  //",
+      "milliseconds": 1165.1000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "ts-function",
+      "language": "typescript",
+      "prefix": "function first<T>(items: T[]): T | undefined {\n  return ",
+      "suffix": ";\n}",
+      "expected": "items[0]",
+      "suggestion": "1;\n};\n\n// const",
+      "milliseconds": 1317.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "ts-map",
+      "language": "typescript",
+      "prefix": "type User = { id: string };\nconst ids = users.map(user => ",
+      "suffix": ");",
+      "expected": "user.id",
+      "suggestion": " {\n    return {\n        id: user",
+      "milliseconds": 1194.7000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "id",
+        "user"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "react-component",
+      "language": "typescript",
+      "prefix": "export function Counter({ count }: { count: number }) {\n  return <span>{",
+      "suffix": "}</span>;\n}",
+      "expected": "count",
+      "suggestion": "count}</span>;\n  const",
+      "milliseconds": 1176.7000000029802,
+      "matchingPrefixCharacters": 5,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "count",
+        "span"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "react-handler",
+      "language": "typescript",
+      "prefix": "const [count, setCount] = useState(0);\nreturn <button onClick={() => ",
+      "suffix": "}>Add</button>;",
+      "expected": "setCount(c => c + 1)",
+      "suggestion": " setCount(count + 1)",
+      "milliseconds": 1213.2999999970198,
+      "matchingPrefixCharacters": 10,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "setCount",
+        "count"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "html-list",
+      "language": "html",
+      "prefix": "<ul>\n  <li>First</li>\n  ",
+      "suffix": "\n</ul>",
+      "expected": "<li>Second</li>",
+      "suggestion": " <li>Second</li>\n  ",
+      "milliseconds": 1152.3999999910593,
+      "matchingPrefixCharacters": 15,
+      "expectedMatch": true,
+      "syntaxValid": null,
+      "usedIdentifiers": [
+        "li"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "html-form",
+      "language": "html",
+      "prefix": "<form>\n  <label for=\"email\">Email</label>\n  ",
+      "suffix": "\n</form>",
+      "expected": "<input",
+      "suggestion": " <input type=\"text\" name=\"",
+      "milliseconds": 1095.5,
+      "matchingPrefixCharacters": 6,
+      "expectedMatch": true,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "css-grid",
+      "language": "css",
+      "prefix": ".grid {\n  display: grid;\n  grid-template-columns: ",
+      "suffix": ";\n}",
+      "expected": "repeat(2, 1fr)",
+      "suggestion": "100% 100",
+      "milliseconds": 1286,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "css-hover",
+      "language": "css",
+      "prefix": ".button:hover {\n  background: ",
+      "suffix": ";\n}",
+      "expected": "#",
+      "suggestion": "1 1 1 1 ",
+      "milliseconds": 1083,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-sum",
+      "language": "python",
+      "prefix": "def total(items):\n    return sum(item['price'] for item in ",
+      "suffix": ")\n",
+      "expected": "items",
+      "suggestion": " items)\n\ndef total(items",
+      "milliseconds": 1172.0999999940395,
+      "matchingPrefixCharacters": 5,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "items",
+        "def",
+        "total"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-loop",
+      "language": "python",
+      "prefix": "def names(users):\n    result = []\n    for user in users:\n        result.append(",
+      "suffix": ")\n    return result",
+      "expected": "user.name",
+      "suggestion": "user.name)\n    return result\n",
+      "milliseconds": 1182.9000000059605,
+      "matchingPrefixCharacters": 9,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "user",
+        "result"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-condition",
+      "language": "python",
+      "prefix": "def label(count):\n    if count == 0:\n        ",
+      "suffix": "\n    return 'Items'",
+      "expected": "return 'Empty'",
+      "suggestion": " return \"0\"\n    return count *",
+      "milliseconds": 1136.4000000059605,
+      "matchingPrefixCharacters": 7,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "count"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-import",
+      "language": "python",
+      "prefix": "from pathlib import ",
+      "suffix": "\npath = Path('data.txt')",
+      "expected": "Path",
+      "suggestion": " Path\nfrom pathlib import Directory\nfrom",
+      "milliseconds": 1049,
+      "matchingPrefixCharacters": 4,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "from",
+        "pathlib",
+        "import"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-function",
+      "language": "python",
+      "prefix": "def square(value):\n    return ",
+      "suffix": "",
+      "expected": "value * value",
+      "suggestion": "1/value\n\ndef main():",
+      "milliseconds": 1117.3999999910593,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "value",
+        "def"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "js-prefix",
+      "language": "javascript",
+      "prefix": "function double(value) {\n  return ",
+      "suffix": "",
+      "expected": "value * 2;",
+      "suggestion": "1.0;\n}\n\n",
+      "milliseconds": 1121.1000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": true
+    },
+    {
+      "id": "ts-prefix",
+      "language": "typescript",
+      "prefix": "export interface Point {\n  x: number;\n  ",
+      "suffix": "",
+      "expected": "y: number;",
+      "suggestion": " y: number;\n  constructor(x",
+      "milliseconds": 1122.7999999970198,
+      "matchingPrefixCharacters": 10,
+      "expectedMatch": true,
+      "syntaxValid": null,
+      "usedIdentifiers": [
+        "number",
+        "x"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "css-prefix",
+      "language": "css",
+      "prefix": ".card {\n  padding: 8px;\n  ",
+      "suffix": "",
+      "expected": "border-radius: 4px;",
+      "suggestion": "\n  color: #0000",
+      "milliseconds": 1230.699999988079,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "html-prefix",
+      "language": "html",
+      "prefix": "<main>\n  <h1>Title</h1>\n  ",
+      "suffix": "",
+      "expected": "<p>",
+      "suggestion": " <p>This is a simple example",
+      "milliseconds": 1061.7000000029802,
+      "matchingPrefixCharacters": 3,
+      "expectedMatch": true,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    }
+  ]
+}

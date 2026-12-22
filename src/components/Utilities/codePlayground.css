@@ -1129,3 +1129,8 @@
 .cp-file-dirty-mark { margin-left: 4px; color: #e6bd70; font-size: 10px; }
 .cp-file-extension.no-extension { width: 0; overflow: hidden; padding: 0; opacity: 0; }
 .cp-file-label:hover .cp-file-extension.no-extension,.cp-file-extension.no-extension:focus-visible { width: auto; padding: 2px 3px; opacity: 1; }
+.cp-local-completion-settings { display: grid; gap: 6px; min-width: 0; }
+.cp-local-completion-settings p { margin: 0; color: inherit; font-size: 11px; line-height: 1.45; }
+.cp-local-completion-settings label { display: flex; align-items: center; gap: 6px; }
+.cp-local-completion-settings select { max-width: 100%; }
+.cp-local-completion-actions { display: flex; flex-wrap: wrap; gap: 5px; }

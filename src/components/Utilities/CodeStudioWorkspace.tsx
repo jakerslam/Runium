@@ -5,6 +5,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
+import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
 
 import { studioPreviewCss } from "./codeStudioPreviewAssets";
@@ -2381,6 +2382,7 @@ export function CodeStudioWorkspace() {
         <label>Indent using <RuniumSelect value={indentStyle} onChange={event => setIndentStyle(event.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
         <label>Indentation <RuniumSelect value={indentSize} onChange={event => setIndentSize(Number(event.target.value))}>{[2, 4, 8].map(size => <option key={size} value={size}>{size} spaces</option>)}</RuniumSelect></label>
       </fieldset>
+      <LocalCompletionSettings />
       <fieldset><legend>Preview</legend>
         <label><input type="checkbox" checked={autoRun} onChange={(event) => setAutoRun(event.target.checked)} /> Auto-run preview after edits</label>
         <label>Preview debounce <RuniumSelect value={debounceMs} onChange={event => setDebounceMs(Number(event.target.value))}>{[100, 250, 500, 1000, 2000].map(value => <option key={value} value={value}>{value} ms</option>)}</RuniumSelect></label>

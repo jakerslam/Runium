@@ -1,0 +1,56 @@
+{
+  "model": "starcoder",
+  "results": [
+    {
+      "name": "script.js",
+      "expected": "sum + item.price",
+      "suggestion": "0)",
+      "elapsedMs": 1312,
+      "accepted": true,
+      "correctionNeeded": true,
+      "insertedCharacters": 2
+    },
+    {
+      "name": "style.css",
+      "expected": "grid;",
+      "suggestion": "1",
+      "elapsedMs": 294,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    },
+    {
+      "name": "App.tsx",
+      "expected": "<h1>{title}</h1>;",
+      "suggestion": "1;",
+      "elapsedMs": 810,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    },
+    {
+      "name": "main.py",
+      "expected": "f\"Hello, {name}\"",
+      "suggestion": "100 * name + 2",
+      "elapsedMs": 289,
+      "accepted": true,
+      "correctionNeeded": true,
+      "insertedCharacters": 14
+    },
+    {
+      "name": "script.js",
+      "expected": "event.preventDefault();",
+      "suggestion": " if (event.type === 'click",
+      "elapsedMs": 792,
+      "accepted": false,
+      "correctionNeeded": true,
+      "insertedCharacters": 0
+    }
+  ],
+  "errors": [
+    "Unexpected end of input",
+    "Unexpected end of input",
+    "Unexpected end of input",
+    "Unexpected end of input"
+  ]
+}
