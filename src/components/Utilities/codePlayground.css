@@ -709,6 +709,142 @@
 /* Compact, container-responsive IDE panel primitives. Width queries follow the
    docked panel itself, so splitters and nested groups get the right density. */
 .cp-dock-panel { container: code-panel / size; }
+
+/* Shared compact geometry for Advanced Dev side panels. */
+.cp-dock-panel,
+.cp-dock-panel * { box-sizing: border-box; }
+.cp-dock-panel { min-width: 0; min-height: 0; overscroll-behavior: contain; }
+.cp-dock-panel > header { display: flex; min-width: 0; min-height: 32px; align-items: center; gap: 6px; }
+.cp-dock-panel > header > strong { min-width: 0; overflow: hidden; margin-right: auto; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dock-panel :is(input:not([type="checkbox"]):not([type="radio"]), select, .runium-select-trigger) { min-width: 0; max-width: 100%; min-height: 28px; }
+.cp-dock-panel .runium-select-trigger { height: 30px; min-height: 30px; padding-block: 3px; }
+.cp-dock-panel input[type="checkbox"],
+.cp-dock-panel input[type="radio"] { width: 15px; height: 15px; min-width: 15px; min-height: 15px; flex: 0 0 15px; margin: 0; accent-color: #75a8f8; }
+.cp-dock-panel label:has(> input[type="checkbox"]),
+.cp-dock-panel label:has(> input[type="radio"]) { display: inline-flex; min-width: 0; align-items: center; gap: 7px; }
+.cp-dock-panel :is(button, .cp-btn) { min-width: 0; min-height: 28px; flex: 0 0 auto; }
+.cp-dock-panel fieldset { min-width: 0; margin: 0; padding: 8px; border: 1px solid #30343d; border-radius: 5px; }
+.cp-dock-panel fieldset > legend { padding: 0 4px; color: #b9c0cb; font-size: 11px; }
+.cp-dock-panel fieldset > label { display: flex; min-width: 0; min-height: 26px; align-items: center; gap: 7px; }
+.cp-search-panel > header { justify-content: flex-start; }
+.cp-search-panel > header > strong { margin-right: auto; }
+.cp-search-panel > header > label { flex: 0 0 auto; white-space: nowrap; }
+.cp-search-panel > input[type="search"] { width: 100%; }
+.cp-search-replace { display: flex; min-width: 0; align-items: center; gap: 5px; }
+.cp-search-replace input { flex: 1 1 auto; }
+.cp-project-search-results { min-width: 0; }
+.cp-project-search-results > button { display: grid; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 2px; overflow: hidden; text-align: left; }
+.cp-project-search-results > button > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dependencies > form { display: flex; min-width: 0; gap: 5px; }
+.cp-dependencies > form input { min-width: 0; flex: 1 1 auto; }
+.cp-dependencies > details,
+.cp-dependencies > details > :is(p, div) { min-width: 0; overflow-wrap: anywhere; }
+.cp-history-panel > header { position: sticky; z-index: 1; top: -8px; background: #14161a; }
+.cp-history-panel > article { min-width: 0; overflow: hidden; }
+.cp-history-panel > article > div:not(:first-child) { display: flex; min-width: 0; flex-wrap: wrap; gap: 4px; }
+.cp-history-panel > article > section { min-width: 0; max-height: 35vh; overflow: auto; }
+.cp-history-panel > article pre { max-width: 100%; overflow: auto; }
+.cp-dock-panel :is(.runium-select, .runium-select-trigger) { min-width: 0; max-width: 100%; }
+.cp-python-packages { min-width: 0; }
+.cp-python-packages > summary { display: flex; min-height: 28px; align-items: center; color: #cbd2dd; cursor: pointer; }
+.cp-python-packages > p { margin: 4px 0 8px; color: #969eaa; font-size: 10px; line-height: 1.4; }
+.cp-python-packages fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 2px 8px; }
+.cp-python-status { display: flex; min-width: 0; align-items: center; gap: 7px; margin: 2px 0; }
+.cp-python-status-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #89909d; }
+.cp-python-status-dot.is-ready { background: #54c28c; }
+.cp-python-status-dot.is-running { background: #e2ad52; }
+.cp-python-actions { display: flex; min-width: 0; flex-wrap: wrap; gap: 5px; }
+.cp-tests-panel { gap: 6px; padding: 8px; font-size: 11px; }
+.cp-tests-panel > header { flex-wrap: wrap; }
+.cp-tests-toolbar { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cp-tests-toolbar .cp-btn { min-height: 26px; padding: 3px 7px; }
+.cp-tests-toolbar label { font-size: 10px; white-space: nowrap; }
+.cp-tests-file { display: grid; min-width: 0; gap: 3px; color: #b7bfca; }
+.cp-tests-help,.cp-tests-empty { margin: 0; color: #969eaa; font-size: 10px; line-height: 1.4; }
+.cp-tests-empty { padding: 10px; border: 1px dashed #353a44; border-radius: 5px; }
+.cp-tests-results { display: grid; min-width: 0; gap: 4px; }
+.cp-test-result { display: grid; min-width: 0; gap: 4px; padding: 6px 7px; border: 1px solid #2c3139; border-radius: 4px; }
+.cp-test-result > div:first-child { display: flex; min-width: 0; align-items: center; gap: 6px; }
+.cp-test-result > div:first-child strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-test-result > div:first-child small { margin-left: auto; color: #929aa7; }
+.cp-test-result.is-passed > div:first-child > span { color: #54c28c; }
+.cp-test-result.is-failed > div:first-child > span { color: #ee6b73; }
+.cp-test-result-actions { display: flex; flex-wrap: wrap; gap: 3px; }
+.cp-test-result-actions .cp-btn { min-height: 23px; font-size: 10px; }
+.cp-test-result details pre { max-height: 180px; overflow: auto; white-space: pre-wrap; }
+.cp-stepper-panel { gap: 6px; padding: 8px; font-size: 11px; }
+.cp-stepper-toolbar { display: flex; align-items: center; gap: 2px; }
+.cp-stepper-toolbar .cp-icon-button { width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; font-size: 12px; }
+@container code-panel (max-width: 260px) {
+  .cp-stepper-panel > header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .cp-stepper-panel > header > strong { margin-right: 0; }
+  .cp-stepper-panel > header .cp-stepper-toolbar { width: 100%; }
+}
+.cp-stepper-limits { margin: 0; color: #969eaa; font-size: 10px; line-height: 1.4; }
+.cp-stepper-panel > label { display: grid; width: 100%; min-width: 0; gap: 3px; color: #b7bfca; }
+.cp-stepper-panel > label > .runium-select { width: 100%; }
+.cp-stepper-config { display: grid; gap: 6px; min-width: 0; }
+.cp-stepper-config > summary { min-height: 27px; color: #cbd2dd; cursor: pointer; }
+.cp-stepper-config > label { display: grid; min-width: 0; gap: 3px; color: #b7bfca; }
+.cp-stepper-config > label:has(> input[type="checkbox"]) { display: flex; align-items: center; }
+.cp-stepper-config > small { color: #969eaa; }
+.cp-history-create,.cp-history-settings { min-width: 0; }
+.cp-history-create > summary,.cp-history-settings > summary { min-height: 27px; color: #cbd2dd; cursor: pointer; }
+.cp-history-timeline { display: grid; min-width: 0; gap: 2px; }
+.cp-history-timeline > article { display: grid; min-width: 0; gap: 4px; padding: 7px 4px; border: 0; border-bottom: 1px solid #292c33; border-radius: 0; }
+.cp-history-revision { display: flex; min-width: 0; align-items: flex-start; gap: 8px; }
+.cp-history-revision > div { display: grid; min-width: 0; flex: 1 1 auto; gap: 3px; }
+.cp-history-revision > div > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-history-revision > div > span { color: #969eaa; font-size: 10px; }
+.cp-history-marker { width: 7px; height: 7px; flex: 0 0 7px; margin-top: 5px; border: 1px solid #75a8f8; border-radius: 50%; }
+.cp-history-revision-menu { position: relative; flex: 0 0 auto; }
+.cp-history-revision-menu > summary { color: #abb3bf; cursor: pointer; list-style: none; }
+.cp-history-revision-menu > summary::-webkit-details-marker { display: none; }
+.cp-history-revision-menu > div { position: absolute; z-index: 3; top: 100%; right: 0; display: grid; min-width: 150px; padding: 4px; border: 1px solid #343a45; border-radius: 5px; background: #1c1f25; box-shadow: 0 8px 24px #0008; }
+.cp-history-revision-menu button { width: 100%; justify-content: flex-start; text-align: left; }
+.cp-history-revision-edit > summary { color: #929aa7; font-size: 10px; cursor: pointer; }
+.cp-search-replace-disclosure > summary { color: #aeb7c3; cursor: pointer; }
+.cp-search-replace-disclosure[open] { display: grid; gap: 5px; }
+.cp-search-count { margin: 0; color: #aeb7c3; font-size: 10px; }
+.ly-workbench-sidebar-panel .cp-search-panel > header > strong,
+.ly-workbench-sidebar-panel .cp-history-panel > header > strong { display: inline-block; }
+.ly-workbench-sidebar-panel .cp-history-panel > header,
+.ly-workbench-sidebar-panel .cp-dependencies > header { display: flex; }
+.cp-icon-button { display: inline-grid; width: 26px; min-width: 26px; height: 26px; min-height: 26px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #aab2bf; font: 11px/1 system-ui, sans-serif; cursor: pointer; }
+.cp-icon-button:hover,.cp-icon-button[aria-pressed="true"] { border-color: #353b46; background: #252a33; color: #eef3fa; }
+.cp-icon-button:focus-visible { outline: 2px solid #75a8f8; outline-offset: 1px; }
+.cp-git-panel { gap: 6px; padding: 8px; font-size: 11px; }
+.cp-git-panel > header { flex-wrap: nowrap; }
+.cp-git-branch { display: flex; min-width: 0; align-items: center; gap: 6px; margin: 0; padding: 7px 4px; border-bottom: 1px solid #292c33; }
+.cp-git-branch strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-git-commit { display: grid; min-width: 0; gap: 5px; padding: 3px 0 8px; border-bottom: 1px solid #30343c; }
+.cp-git-commit > label,.cp-git-identity > label { display: grid; min-width: 0; gap: 3px; color: #adb5c0; }
+.cp-git-identity { min-width: 0; }
+.cp-git-identity > summary { min-height: 24px; color: #929aa7; cursor: pointer; }
+.cp-git-identity[open] { display: grid; gap: 5px; }
+.cp-git-commit > button { width: 100%; border-color: #315d91; background: #245b98; color: #f4f8ff; }
+.cp-git-commit > button:hover:not(:disabled) { background: #2d6bac; }
+.cp-git-connection,.cp-git-panel > details:not(.cp-git-overflow) { min-width: 0; }
+.cp-git-connection > summary,.cp-git-panel > details:not(.cp-git-overflow) > summary { min-height: 28px; color: #bfc7d2; cursor: pointer; }
+.cp-git-connection[open],.cp-git-panel > details:not(.cp-git-overflow)[open] { display: grid; gap: 6px; }
+.cp-git-panel > label:has(input[type="file"]) { display: grid; gap: 5px; padding: 6px 0; color: #b5bdc8; }
+.cp-git-panel > label:not(:has(input[type="checkbox"])):not(:has(input[type="file"])) { display: grid; min-width: 0; gap: 3px; color: #adb5c0; }
+.cp-git-panel > label > input:not([type="checkbox"]),.cp-git-panel > label > .runium-select { min-width: 0; }
+.cp-git-panel pre { max-width: 100%; max-height: 240px; overflow: auto; white-space: pre; }
+.cp-git-overflow { position: relative; flex: 0 0 auto; }
+.cp-git-overflow > summary { list-style: none; cursor: pointer; }
+.cp-git-overflow > summary::-webkit-details-marker { display: none; }
+.cp-git-overflow > div { position: absolute; z-index: 4; top: 100%; right: 0; display: grid; min-width: 170px; padding: 4px; border: 1px solid #353a44; border-radius: 5px; background: #1c1f25; box-shadow: 0 8px 24px #0008; }
+.cp-git-overflow button { text-align: left; }
+.cp-dependencies-subheading { display: flex; min-width: 0; align-items: center; gap: 7px; margin: 2px 0 0; color: #cbd2dd; font-size: 11px; font-weight: 600; }
+.cp-dependencies-subheading span { color: #929aa7; font-size: 10px; font-weight: 400; }
+.cp-dependency-tools { min-width: 0; margin-top: 4px; border-top: 1px solid #292c33; padding-top: 5px; }
+.cp-dependency-tools > summary { min-height: 27px; color: #aeb7c3; cursor: pointer; }
+.cp-dependency-tools[open] { display: grid; gap: 5px; }
+.cp-dependency-tools > button { width: fit-content; }
+.cp-history-settings { display: grid; gap: 4px; }
+.cp-python-empty-state { margin: 2px 0; padding: 9px; border: 1px dashed #343a45; border-radius: 5px; color: #aeb7c3; font-size: 10px; line-height: 1.45; }
+.cp-tests-panel > input[type="search"] { width: 100%; }
 .cs-panel-toolbar { position: relative; z-index: 4; display: flex; min-width: 0; min-height: 32px; flex: 0 0 auto; align-items: center; gap: 4px; overflow: visible; padding: 3px 7px; border-bottom: 1px solid #292c33; background: #17191e; color: #c9cdd5; white-space: nowrap; }
 .cs-panel-icon-button { display: inline-flex; width: 26px; height: 26px; flex: 0 0 26px; align-items: center; justify-content: center; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #9aa1ad; cursor: pointer; }
 .cs-panel-icon-button:hover,.cs-panel-icon-button:focus-visible,.cs-panel-icon-button[aria-pressed="true"] { outline: none; border-color: #353a44; background: #262a32; color: #f2f4f8; }
