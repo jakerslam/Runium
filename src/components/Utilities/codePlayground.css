@@ -1111,3 +1111,7 @@
 .cp-folder-button,.cp-file-row .cp-file-btn { font-family: inherit; font-size: 12px; }
 .cp-file-row:has(.is-active) { background: #293b50; }
 .cp-file-row:has(.is-active) .cp-file-btn.is-active { background: transparent; }
+.cp-studio-file-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; color: #aeb5bf; }
+.cp-file-dirty-mark { margin-left: 4px; color: #e6bd70; font-size: 10px; }
+.cp-file-extension.no-extension { width: 0; overflow: hidden; padding: 0; opacity: 0; }
+.cp-file-label:hover .cp-file-extension.no-extension,.cp-file-extension.no-extension:focus-visible { width: auto; padding: 2px 3px; opacity: 1; }
