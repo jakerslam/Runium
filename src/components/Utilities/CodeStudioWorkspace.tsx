@@ -146,6 +146,7 @@ declare global {
 }
 
 import { FileIcon } from "./CodeStudioFileIcon";
+import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
 
 export function CodeStudioWorkspace() {
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
@@ -386,6 +387,7 @@ export function CodeStudioWorkspace() {
   const [newFolderName, setNewFolderName] = useState("");
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
   const [collapsedExplorerSections, setCollapsedExplorerSections] = useState<Record<string, boolean>>({});
+  const [showHiddenExplorerFiles, setShowHiddenExplorerFiles] = useState(true);
   const [addingPkg, setAddingPkg] = useState(false);
   const [packageResolution, setPackageResolution] = useState("");
   const [resolvingPackages, setResolvingPackages] = useState(false);
@@ -449,7 +451,7 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     if (!showAddMenu) return;
     const menu = addMenuRef.current;
-    const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+    const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)') ?? []);
     items()[0]?.focus();
     const closeOutside = (event: PointerEvent) => {
       if (event.target !== addMenuTriggerRef.current && !menu?.contains(event.target as Node)) setShowAddMenu(false);
@@ -1048,6 +1050,7 @@ export function CodeStudioWorkspace() {
     const name = files.find(file => file.id === fileId)?.name;
     if (name) {
       const parts = name.split("/");
+      if (isHiddenExplorerPath(name)) setShowHiddenExplorerFiles(true);
       setCollapsedFolders(current => {
         const next = { ...current };
         for (let i = 1; i < parts.length; i++) delete next[parts.slice(0, i).join("/")];
@@ -1056,7 +1059,7 @@ export function CodeStudioWorkspace() {
       setCollapsedExplorerSections(current => {
         const next = { ...current };
         delete next.root;
-        delete next[explorerSection(parts[0]!)];
+        delete next[explorerFileSection(parts[0]!)];
         return next;
       });
     }
@@ -1699,12 +1702,7 @@ export function CodeStudioWorkspace() {
     await importFiles(result.files, result.folders, "keep-both");
   };
 
-  const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).sort();
-  const explorerSection = (name: string): "packages" | "config" | "project" => {
-    if (/^(node_modules|\.pythonlibs|\.upm|vendor|package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements\.txt|poetry\.lock|pyproject\.toml)$/i.test(name)) return "packages";
-    if (/^\.|(^|\.)(config|conf)\.|^(tsconfig|jsconfig)(\.|$)|^(vite|eslint|webpack|rollup|babel|postcss|tailwind)\.config\./i.test(name)) return "config";
-    return "project";
-  };
+  const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).filter(path => showHiddenExplorerFiles || !isHiddenExplorerPath(path)).sort();
   const revealExplorerFile = () => {
     const ancestors: Record<string, boolean> = {};
     const parts = activeFile.name.split("/").slice(0, -1);
@@ -1718,7 +1716,7 @@ export function CodeStudioWorkspace() {
   });
   const directFolderFiles = (folder: string) => files.filter((file) => {
     const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
-    return parent === folder;
+    return parent === folder && (showHiddenExplorerFiles || !isHiddenExplorerPath(file.name));
   });
   const fileLeafParts = (file: SandboxProject["files"][number]) => {
     const leaf = file.name.split("/").at(-1) ?? file.name;
@@ -1833,8 +1831,9 @@ export function CodeStudioWorkspace() {
       <FileIcon name={file.name} />
       {isRenaming
         ? <input className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={() => commitRenameFile(file)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); } if (event.key === "Escape") { event.preventDefault(); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); } }} />
-        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={`${hasDuplicateBasename ? file.name : leaf}${dirtyMark}`} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}{dirtyMark}</button>}
-      <button type="button" disabled={isRenaming} className="cp-file-extension" aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
+        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}</button>}
+      <button type="button" disabled={isRenaming} className={`cp-file-extension${extension ? "" : " no-extension"}`} aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
+      {dirtyMark && <span className="cp-file-dirty-mark" aria-hidden="true" title="Unsaved changes">•</span>}
     </div>;
   };
   const renderFolderActions = (folder: string) => {
@@ -2050,6 +2049,7 @@ export function CodeStudioWorkspace() {
         {showAddMenu && <div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-explorer-add-menu" role="menu" aria-label="Create or import files">
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFile(true); setNewFileName(""); }}>New File</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
+          <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
@@ -2104,8 +2104,8 @@ export function CodeStudioWorkspace() {
         controls[next]?.focus();
       }}>
         {!collapsedExplorerSections.root && (["project", "packages", "config"] as const).map(section => {
-          const folders = explorerFolders.filter(folder => !folder.includes("/") && explorerSection(folder) === section);
-          const rootFiles = files.filter(file => !file.name.includes("/") && explorerSection(file.name) === section).sort((a, b) => a.name.localeCompare(b.name));
+          const folders = explorerFolders.filter(folder => !folder.includes("/") && explorerFileSection(folder) === section);
+          const rootFiles = files.filter(file => !file.name.includes("/") && (showHiddenExplorerFiles || !isHiddenExplorerPath(file.name)) && explorerFileSection(file.name) === section).sort((a, b) => a.name.localeCompare(b.name));
           if (!folders.length && !rootFiles.length) return null;
           const collapsed = Boolean(collapsedExplorerSections[section]);
           return <React.Fragment key={section}>
