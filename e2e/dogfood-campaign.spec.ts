@@ -3,6 +3,15 @@ import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+});
+
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
   await page.screenshot({ path: `test-results/dogfood-${name}.png`, fullPage: true });

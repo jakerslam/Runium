@@ -27,3 +27,25 @@ test("mobile keeps Simple Dev primary and tablet enables Advanced Dev", async ({
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/dx-advanced-tablet-820.png", fullPage: true });
 });
+
+test("phone Advanced Dev switches panes when the user has enabled it", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const header = page.locator(".rn-project-header");
+  const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  const switcher = page.getByRole("navigation", { name: "Workspace panes" });
+  await expect(switcher).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace views" })).toBeHidden();
+  const panePicker = switcher.getByRole("combobox", { name: "Workspace panel" });
+  await expect(panePicker.locator("option")).toHaveCount(8);
+  await panePicker.selectOption({ label: "Explorer" });
+  await expect(page.locator(".ly-workbench-canvas .dv-active-group")).toContainText("Explorer");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
