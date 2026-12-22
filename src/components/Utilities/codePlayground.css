@@ -1095,3 +1095,37 @@
 
 .rn-ai-indicator { position: fixed; right: 12px; bottom: 28px; z-index: 8; padding: 5px 9px; border: 1px solid #477467; border-radius: 6px; background: #17372f; color: #c5f4df; font: 12px system-ui, sans-serif; cursor: pointer; }
 .rn-ai-connections pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #11151a; padding: 8px; }
+/* Explorer */
+.cp-explorer { background: #191c20; color: #c8cbd1; }
+.cp-explorer-heading { display: flex; min-height: 34px; align-items: center; justify-content: space-between; padding: 0 9px; color: #c7cbd3; font-size: 12px; font-weight: 650; }
+.cp-explorer-toolbar { min-height: 32px; gap: 2px; padding: 2px 6px; border-bottom: 0; }
+.cp-explorer-root { display: flex; min-width: 0; flex: 1; align-items: center; gap: 3px; padding: 3px 0; border: 0; background: transparent; color: #d5d8de; font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+.cp-explorer-root svg,.cp-explorer-root-actions svg { flex-shrink: 0; }
+.cp-explorer-root span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-explorer-root-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; }
+.cp-explorer-root-actions .cp-icon-btn,.cp-explorer-heading .cp-icon-btn { width: 23px; height: 23px; padding: 2px; }
+.cp-explorer-tree { padding: 2px 4px 8px; }
+.cp-folder-children { margin-left: 11px; padding-left: 5px; border-left: 1px solid #343941; }
+.cp-folder-row,.cp-file-row { min-height: 27px; border-radius: 4px; }
+.cp-folder-row:hover,.cp-file-row:hover { background: #252930; }
+.cp-folder-button { justify-content: flex-start; gap: 5px; padding: 3px 4px; font-weight: 500; }
+.cp-folder-chevron { display: grid; width: 14px; flex: 0 0 14px; place-items: center; color: #a2aab5; }
+.cp-folder-button > svg { flex: 0 0 auto; color: #aab2bd; }
+.cp-file-row .cp-file-entry { padding-left: 18px !important; }
+.cp-file-label { gap: 0; }
+.cp-file-label > :first-child { flex-shrink: 0; margin-right: 6px; }
+.cp-file-name-open { flex: 0 1 auto; }
+.cp-file-extension { padding: 2px 0; color: inherit; font-size: inherit; }
+.cp-file-row .cp-file-btn.is-active { background: #293b50; }
+.cp-explorer-section { display: flex; width: 100%; min-height: 31px; align-items: center; gap: 4px; margin-top: 8px; padding: 5px 3px; border: 0; border-top: 1px solid #30343b; background: transparent; color: #b7bec8; font: inherit; font-size: 11px; font-weight: 600; text-align: left; cursor: pointer; }
+.cp-explorer-section:hover,.cp-explorer-root:hover { color: #fff; }
+.cp-explorer-root:focus-visible,.cp-explorer-section:focus-visible { outline: 1px solid #659bd5; outline-offset: -1px; }
+.cp-explorer-utilities { flex: 0 1 auto; min-height: 0; max-height: 35%; overflow: auto; border-top: 1px solid #30343b; }
+.cp-explorer-utilities .cp-asset-inspector { margin: 0; padding: 5px 8px; }
+.cp-folder-button,.cp-file-row .cp-file-btn { font-family: inherit; font-size: 12px; }
+.cp-file-row:has(.is-active) { background: #293b50; }
+.cp-file-row:has(.is-active) .cp-file-btn.is-active { background: transparent; }
+.cp-studio-file-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; color: #aeb5bf; }
+.cp-file-dirty-mark { margin-left: 4px; color: #e6bd70; font-size: 10px; }
+.cp-file-extension.no-extension { width: 0; overflow: hidden; padding: 0; opacity: 0; }
+.cp-file-label:hover .cp-file-extension.no-extension,.cp-file-extension.no-extension:focus-visible { width: auto; padding: 2px 3px; opacity: 1; }

@@ -8,7 +8,7 @@ test("unsupported local folder access explains the portable import options", asy
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
-  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
   await expect(page.locator(".cp-explorer-toolbar[role='status']")).toContainText("This browser does not support local folder access. Use Upload Folder or ZIP import instead.");
 });
@@ -47,7 +47,7 @@ test("connected local folder detects, resolves, and reloads external changes", a
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
-  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
   await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Connected local folder" })).toContainText("lesson-site");

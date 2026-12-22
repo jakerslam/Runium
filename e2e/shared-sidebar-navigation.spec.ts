@@ -48,7 +48,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
     expect(target?.height, `${label} should have the shared 42px hit target`).toBe(42);
   }
 
-  const addMenuTrigger = page.getByRole("button", { name: "New file or folder" });
+  const addMenuTrigger = page.getByRole("button", { name: "Explorer actions" });
   await addMenuTrigger.click();
   const addMenu = page.getByRole("menu", { name: "Create or import files" });
   await expect(addMenu).toBeVisible();

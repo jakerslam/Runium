@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import gitGateway from "./api/git";
 import vibeGateway from "./api/vibe";
+import feedbackGateway from "./api/feedback";
 
 const localGitGateway: Plugin = {
   name: "runium-local-git-gateway",
@@ -34,8 +35,14 @@ const localVibeGateway: Plugin = {
     });
   },
 };
+const localFeedbackGateway: Plugin = {
+  name: "runium-local-feedback",
+  configureServer(server) {
+    server.middlewares.use("/api/feedback", (request, response) => { void feedbackGateway(request, response); });
+  },
+};
 export default defineConfig({
-  plugins: [react(), localGitGateway, localVibeGateway],
+  plugins: [react(), localGitGateway, localVibeGateway, localFeedbackGateway],
   resolve: { alias: { assert: "assert/" } },
   base: process.env.RUNIUM_BASE_PATH || "/",
   optimizeDeps: { esbuildOptions: { target: "es2022" } },
