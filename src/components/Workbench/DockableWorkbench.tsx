@@ -99,12 +99,13 @@ export interface DockableWorkbenchProps {
   popoutUrl?: string;
   className?: string;
   activityItems?: WorkbenchActivityItem[];
+  toolbarActions?: React.ReactNode;
   renderPanel: (panel: WorkbenchPanelContentProps) => React.ReactNode;
   onLayoutRestored?: () => void;
   onActivePanelChange?: (panelId: string | null, type: string | null) => void;
 }
 
-export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
+export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], toolbarActions, renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
   const apiRef = useRef<DockviewApi | null>(null);
   const [dockviewApi, setDockviewApi] = useState<DockviewApi | null>(null);
   const panelSequence = useRef(0);
@@ -546,6 +547,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
           <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} aria-label="Save layout" title="Save current workspace layout"><Save size={14} /></button>
         </div>
         <div className="ly-workbench-toolbar-end">
+          {toolbarActions}
           {layoutMessage && <span role="status" className="ly-workbench-status">{layoutMessage}</span>}
           <button type="button" aria-label="Add panel" className="ly-workbench-toolbar-button ly-workbench-add" onClick={() => { catalogTargetGroup.current = null; setCatalogQuery(""); setCatalogOpen(true); }}><Plus size={15} /><span>Add panel</span></button>
         </div>
