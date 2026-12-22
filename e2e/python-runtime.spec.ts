@@ -22,10 +22,20 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
     await page.evaluate(panelType => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: panelType })), type);
   };
   const editor = page.locator('.cm-content[aria-label="Code editor main.py"]:visible').first();
+  const replaceEditorContents = async (source: string) => {
+    await editor.click();
+    await editor.press("ControlOrMeta+A");
+    await editor.press("Backspace");
+    await expect(editor).toBeEmpty();
+    await editor.fill(source);
+    await editor.press("ControlOrMeta+Home");
+    await expect(editor).toContainText(source.split("\n")[0]);
+    await expect(editor).not.toContainText("Hello from Runium Python");
+  };
   await openPanel("editor");
   await expect(editor).toBeVisible();
   await expect(editor).toContainText("Hello from Runium Python");
-  await editor.fill("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
+  await replaceEditorContents("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
   await openPanel("python");
   await expect(panel).toBeVisible();
   await panel.getByRole("checkbox", { name: "numpy", exact: true }).check();
@@ -37,7 +47,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   console.log("PYTHON_PERF cold-run-ms=" + (Date.now() - firstRunStarted));
 
   await openPanel("editor");
-  await editor.fill("name = input('Name: ')\nage = input('Age: ')\nprint('input-values:', name, age)");
+  await replaceEditorContents("name = input('Name: ')\nage = input('Age: ')\nprint('input-values:', name, age)");
   await openPanel("python");
   await panel.getByLabel("Program input (one line per input() call)").fill("Zoë 🌱\n42\n");
   await run.click();
@@ -45,7 +55,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
 
   await panel.getByRole("checkbox", { name: "matplotlib", exact: true }).check();
   await openPanel("editor");
-  await editor.fill("import matplotlib.pyplot as plt\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [2, 4, 3])\nax.set_title('curriculum chart')\nfig2, ax2 = plt.subplots()\nax2.bar([1, 2], [3, 4])\nax2.set_title('second chart')\nplt.show()");
+  await replaceEditorContents("import matplotlib.pyplot as plt\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [2, 4, 3])\nax.set_title('curriculum chart')\nfig2, ax2 = plt.subplots()\nax2.bar([1, 2], [3, 4])\nax2.set_title('second chart')\nplt.show()");
   await openPanel("python");
   const plotStarted = Date.now();
   await run.click();
@@ -54,7 +64,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   console.log("PYTHON_PERF warm-plot-ms=" + (Date.now() - plotStarted));
 
   await openPanel("editor");
-  await editor.fill(buildPythonCurriculumBenchmarkProgram());
+  await replaceEditorContents(buildPythonCurriculumBenchmarkProgram());
   await openPanel("python");
   await panel.getByLabel("Program input (one line per input() call)").fill("");
   await run.click();
@@ -74,7 +84,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
     "print('marketdemand-offline:', int(result['tam']), result['businesses'], result['stats_dif']['count'])",
   ].join("\n");
   await openPanel("editor");
-  await editor.fill(marketDemandProgram);
+  await replaceEditorContents(marketDemandProgram);
   await openPanel("python");
   const marketStarted = Date.now();
   await run.click();
@@ -97,7 +107,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
     "print('science-packages:', int(data.groupby('group')['value'].sum()['A']), int(round(norm([3, 4]))), len(sp.solve(x ** 2 - 1, x)), distance, pixel)",
   ].join("\n");
   await openPanel("editor");
-  await editor.fill(scienceProgram);
+  await replaceEditorContents(scienceProgram);
   await openPanel("python");
   const scienceStarted = Date.now();
   await run.click();
@@ -106,7 +116,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
 
   await panel.getByRole("checkbox", { name: "scikit-learn", exact: true }).check();
   await openPanel("editor");
-  await editor.fill("from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit([[0], [1], [2]], [1, 3, 5])\nprint('scikit-learn-prediction:', round(model.predict([[3]])[0]))");
+  await replaceEditorContents("from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit([[0], [1], [2]], [1, 3, 5])\nprint('scikit-learn-prediction:', round(model.predict([[3]])[0]))");
   await openPanel("python");
   const sklearnStarted = Date.now();
   await run.click();
@@ -114,7 +124,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   console.log("PYTHON_PERF scikit-learn-ms=" + (Date.now() - sklearnStarted));
 
   await openPanel("editor");
-  await editor.fill("while True:\n    pass");
+  await replaceEditorContents("while True:\n    pass");
   await openPanel("python");
   await run.click();
   const cancel = panel.getByRole("button", { name: "Cancel" });

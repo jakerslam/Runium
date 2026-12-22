@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, unzipSync, zipSync } from "fflate";
 import { createCodeStudioArtifact } from "../src/components/Utilities/codeStudioArtifact";
 import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
@@ -86,6 +86,39 @@ test("project ZIP download completes with readable source files", async ({ page 
   const entries = unzipSync(await readFile(path!));
   expect(Object.keys(entries)).toContain("index.html");
   expect(strFromU8(entries["index.html"]!)).toContain("Counter");
+});
+
+test("ZIP import resolves conflicts with accessible choices and safe cancellation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  const archive = zipSync({ "index.html": new TextEncoder().encode("<h1>Imported page</h1>"), "styles.css": new TextEncoder().encode("body { color: purple; }"), "script.js": new TextEncoder().encode("console.log('updated script')"), "notes/readme.txt": new TextEncoder().encode("Imported notes") });
+  const input = page.locator('input[type="file"][accept=".zip,application/zip"]');
+  await input.setInputFiles({ name: "conflicts.zip", mimeType: "application/zip", buffer: Buffer.from(archive) });
+  const dialog = page.getByRole("dialog", { name: "Resolve import conflict" });
+  await expect(dialog).toContainText("index.html already exists");
+  await expect(dialog.getByRole("checkbox", { name: "Apply this choice to all remaining conflicts" })).not.toBeChecked();
+  await expect(dialog.getByRole("button", { name: "Keep both index.html files" })).toBeFocused();
+  await page.screenshot({ path: "test-results/import-conflict-choice.png" });
+  await dialog.getByRole("button", { name: "Keep both index.html files" }).click();
+  const nextDialog = page.getByRole("dialog", { name: "Resolve import conflict" });
+  await expect(nextDialog).toContainText("styles.css already exists");
+  await nextDialog.getByRole("checkbox", { name: "Apply this choice to all remaining conflicts" }).check();
+  await nextDialog.getByRole("button", { name: "Replace styles.css" }).click();
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await expect(tree.getByRole("treeitem", { name: /index \(2\)\.html/ })).toBeVisible();
+  await expect(tree.getByRole("treeitem", { name: /notes\/readme\.txt/ })).toBeVisible();
+  await tree.getByRole("treeitem", { name: /styles\.css/ }).getByRole("button").first().click();
+  await expect(page.getByRole("textbox", { name: "Code editor styles.css" })).toContainText("body { color: purple; }");
+  await tree.getByRole("treeitem", { name: /script\.js/ }).getByRole("button").first().click();
+  await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toContainText("console.log('updated script')");
+
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  const cancelledArchive = zipSync({ "index.html": new TextEncoder().encode("<h1>Should not import</h1>"), "cancelled.txt": new TextEncoder().encode("No changes") });
+  await input.setInputFiles({ name: "cancelled.zip", mimeType: "application/zip", buffer: Buffer.from(cancelledArchive) });
+  await page.getByRole("dialog", { name: "Resolve import conflict" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(tree.getByRole("treeitem", { name: /cancelled\.txt/ })).toHaveCount(0);
+  await expect(tree.getByRole("treeitem", { name: /index \(2\)\.html/ })).toBeVisible();
 });
 
 test("Project Options dismisses outside the popover before Explorer actions", async ({ page }) => {

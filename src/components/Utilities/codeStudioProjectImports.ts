@@ -45,14 +45,15 @@ export async function readStudioArchive(archive: File): Promise<{ files: Importe
   return { files, folders: [...folders] };
 }
 
-export function mergeStudioImports(project: SandboxProject, incoming: Imported[], folders: string[], choice: ImportChoice) {
+export function mergeStudioImports(project: SandboxProject, incoming: Imported[], folders: string[], choice: ImportChoice | ReadonlyMap<string, ImportChoice>) {
   const byName = new Map(project.files.map(file => [file.name, file]));
   const added: string[] = [];
   for (const file of incoming) {
     let name = file.name;
     const existing = byName.get(name);
-    if (existing && choice === "skip") continue;
-    if (existing && choice === "keep-both") {
+    const fileChoice = typeof choice === "string" ? choice : choice.get(file.name) ?? "replace";
+    if (existing && fileChoice === "skip") continue;
+    if (existing && fileChoice === "keep-both") {
       const dot = name.lastIndexOf("."), split = dot > name.lastIndexOf("/") ? dot : name.length;
       const stem = name.slice(0, split), extension = name.slice(split);
       let index = 2;

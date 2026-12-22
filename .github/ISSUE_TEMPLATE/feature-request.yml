@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a workflow improvement
+title: "Idea: "
+labels: [enhancement, triage]
+body:
+  - type: markdown
+    attributes:
+      value: "Please describe the workflow rather than attaching private project files. Public issues are visible to everyone."
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to accomplish?
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: What do you do today, and where does it get difficult?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a better outcome look like?
+    validations:
+      required: true

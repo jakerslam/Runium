@@ -2,7 +2,7 @@
 
 Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. Simple Dev is a low-friction HTML/CSS/JavaScript playground, Advanced Dev is a multi-file IDE workbench, and Vibe Code is a project-aware prompt and change-review workspace. All three views share the same browser-local project files and isolated preview, with project files and assets, compilation, diagnostics, local Git, tests, and portable exports available as the work grows.
 
-[Open the workspace](https://runium.vercel.app/) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues) · [Parity and support matrix](docs/parity/codepen-2.md) · [Multimodal product vision and references](docs/roadmap/multimodal-development-vision.md) · [Developer case study](docs/case-study.md)
+[Open the workspace](https://runium.vercel.app/) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues/new/choose) · [Parity and support matrix](docs/parity/codepen-2.md) · [Multimodal product vision](docs/roadmap/multimodal-development-vision.md) · [Developer case study](docs/case-study.md)
 
 ![Runium Advanced Dev with Explorer, editor, diagnostics, and preview](docs/quality/evidence/campaign-production/advanced-terminal-1440.png)
 

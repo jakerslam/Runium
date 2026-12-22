@@ -13,3 +13,11 @@
 .runium-dialog-secondary { background: #22262e; color: #d4d8de; }
 .runium-dialog-primary { border-color: #3471b9 !important; background: #2364a8; color: #fff; }
 .runium-dialog footer button:focus-visible,.runium-dialog-close:focus-visible { outline: 2px solid #79b8ff; outline-offset: 2px; }
+.runium-dialog-choices { display: grid; gap: 8px; }
+.runium-dialog-choice { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 1px solid #3c4451; border-radius: 7px; background: #202630; color: #edf2f8; text-align: left; font: inherit; cursor: pointer; }
+.runium-dialog-choice:hover { border-color: #5798ee; background: #252e3a; }
+.runium-dialog-choice:focus-visible,.runium-dialog-apply input:focus-visible { outline: 2px solid #79b8ff; outline-offset: 2px; }
+.runium-dialog-choice small { color: #aeb8c5; }
+.runium-dialog-choice.is-destructive { border-color: #75454a; }
+.runium-dialog-apply { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: #c5cbd3; }
+.runium-dialog-apply input { accent-color: #3471b9; }
