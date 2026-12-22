@@ -5,7 +5,7 @@
       "name": "script.js",
       "expected": "sum + item.price",
       "suggestion": " {",
-      "elapsedMs": 794,
+      "elapsedMs": 798,
       "accepted": true,
       "correctionNeeded": true,
       "insertedCharacters": 2
@@ -14,7 +14,7 @@
       "name": "style.css",
       "expected": "grid;",
       "suggestion": " flex;",
-      "elapsedMs": 302,
+      "elapsedMs": 295,
       "accepted": false,
       "correctionNeeded": true,
       "insertedCharacters": 0
@@ -23,7 +23,7 @@
       "name": "App.tsx",
       "expected": "<h1>{title}</h1>;",
       "suggestion": " `<div class=\"card\">",
-      "elapsedMs": 790,
+      "elapsedMs": 792,
       "accepted": false,
       "correctionNeeded": true,
       "insertedCharacters": 0
@@ -32,7 +32,7 @@
       "name": "main.py",
       "expected": "f\"Hello, {name}\"",
       "suggestion": " name",
-      "elapsedMs": 293,
+      "elapsedMs": 292,
       "accepted": true,
       "correctionNeeded": true,
       "insertedCharacters": 5
@@ -40,9 +40,11 @@
     {
       "name": "script.js",
       "expected": "event.preventDefault();",
-      "suggestion": null,
+      "suggestion": " console.log('button clicked');",
+      "elapsedMs": 794,
       "accepted": false,
-      "elapsedMs": 12003
+      "correctionNeeded": true,
+      "insertedCharacters": 0
     }
   ],
   "errors": [
