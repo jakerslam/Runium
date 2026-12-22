@@ -32,7 +32,7 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   const project = header.getByRole("button", { name: "Project Options" });
   await project.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Templates", exact: true }).first()).toBeFocused();
+  await expect(page.locator(".rn-project-submenu").filter({ hasText: "New project" }).locator("summary")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(project).toBeFocused();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
@@ -58,6 +58,7 @@ test("workspace backup can be restored as a separate project", async ({ page }) 
   await page.goto("/");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
+  await page.locator(".rn-project-submenu").filter({ hasText: "Backup and restore" }).locator("summary").click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Back up workspace" }).click();
   const download = await downloadPromise;
@@ -78,8 +79,9 @@ test("workspace backup can be restored as a separate project", async ({ page }) 
 test("project ZIP download completes with readable source files", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
+  await page.locator(".rn-project-submenu").filter({ hasText: "Export" }).locator("summary").click();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download Project ZIP", exact: true }).click();
+  await page.getByRole("button", { name: "Source ZIP", exact: true }).click();
   const download = await downloadPromise;
   const path = await download.path();
   expect(path).toBeTruthy();
@@ -132,6 +134,30 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
 });
 
+test("Project menu groups actions and reveals utilities through submenus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const menu = page.getByRole("region", { name: "Project options" });
+  await page.screenshot({ path: "test-results/project-menu-desktop.png" });
+  for (const group of ["Creation", "Project management", "Utilities"]) {
+    await expect(menu.getByRole("region", { name: group })).toBeVisible();
+  }
+  const exportMenu = menu.locator(".rn-project-submenu").filter({ hasText: "Export" });
+  await exportMenu.locator("summary").click();
+  await expect(exportMenu.getByRole("button", { name: "Source ZIP" })).toBeVisible();
+  await expect(exportMenu.getByRole("button", { name: "Copy compiled HTML" })).toBeVisible();
+  await menu.getByRole("button", { name: "Project settings" }).click();
+  const settings = page.getByRole("region", { name: "Project Settings" }).last();
+  await expect(settings).toBeVisible();
+  await expect(settings.getByText("Default development view")).toBeVisible();
+  await expect(settings.getByText("Autosave")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
+  await page.screenshot({ path: "test-results/project-menu-mobile.png" });
+});
+
 test("renaming a project uses the accessible Runium dialog, not a browser prompt", async ({ page }) => {
   const browserDialogs: string[] = [];
   page.on("dialog", dialog => {
@@ -140,7 +166,7 @@ test("renaming a project uses the accessible Runium dialog, not a browser prompt
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  await page.getByRole("button", { name: "Rename project", exact: true }).click();
 
   const renameDialog = page.getByRole("dialog", { name: "Rename project" });
   await expect(renameDialog).toBeVisible();
@@ -477,7 +503,9 @@ test("automatic per-file processor detection compiles mixed extensions without g
 test("custom templates persist, duplicate, and delete in the Project Library", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Save as template", exact: true }).click();
+  const templateSubmenu = page.getByRole("region", { name: "Project options" }).locator(".rn-project-submenu").filter({ hasText: "Templates" });
+  await templateSubmenu.locator("summary").click();
+  await templateSubmenu.getByRole("button", { name: "Save current project as template", exact: true }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   const section = page.getByRole("region", { name: "Custom templates" });
   await expect(section).toBeVisible();

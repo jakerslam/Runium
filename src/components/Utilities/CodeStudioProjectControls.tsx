@@ -6,7 +6,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Bug, Code2, ChevronDown, History, Monitor, PanelLeft, Play, Plus, Settings, Share2, Smartphone, Sparkles, Tablet } from "lucide-react";
+import { AlignLeft, Archive, Bug, Code2, ChevronDown, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Monitor, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, SquareCode, Tablet, Trash2 } from "lucide-react";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -80,7 +80,7 @@ export function CodeStudioProjectControls(props: Props) {
   const projectPanel = React.useRef<HTMLElement>(null);
   const publishPanel = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
-    if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("button")?.focus();
+    if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("summary, button:not(:disabled)")?.focus();
     if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [showProjectMenu, showPublish]);
   React.useEffect(() => {
@@ -144,7 +144,7 @@ export function CodeStudioProjectControls(props: Props) {
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
               <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
-              <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><PanelLeft size={13} aria-hidden="true" />Advanced Dev</button>
+              <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={13} aria-hidden="true" />Advanced Dev</button>
               <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
             </div>
           </div>
@@ -252,118 +252,87 @@ export function CodeStudioProjectControls(props: Props) {
       )}
       {showProjectMenu && (
         <section ref={projectPanel} id="runium-project-options" className="rn-project-popover rn-project-options-popover" aria-label="Project options">
-          <div className="rn-project-menu-grid">
-          <button type="button" className="cp-btn" onClick={() => setShowStartScreen(true)}>Templates</button>
-          <button type="button" className="cp-btn" onClick={() => playgroundImportRef.current?.click()}>Import</button>
-          <button type="button" onClick={async () => { const name = (await studioPrompt("New project name:", `Project ${projects.length + 1}`))?.trim(); if (!name) return; const proj = makeProject(name, "vanilla"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); }} className="cp-btn" title="New Project" aria-label="New Project">
-            <Plus size={15} /> New project
-          </button>
-          <button type="button" onClick={async () => { const name = (await studioPrompt("New Python project name:", `Python project ${projects.length + 1}`))?.trim(); if (!name) return; const proj = makeProject(name, "python"); setProjects((p) => [...p, proj]); setActiveProjectId(proj.id); setActiveFileId(proj.files[0].id); openWorkbenchPanel("python", proj.id); }} className="cp-btn" title="New Python project" aria-label="New Python project">
-            <Plus size={15} /> New Python project
-          </button>
-          {!playgroundMode && <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Source ZIP</button>}
-          <button type="button" className="cp-btn" onClick={() => {
-            void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject)
-              .then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) })))
-              .catch(error => { void studioAlert(error instanceof Error ? error.message : "Export failed."); });
-          }}>Export build</button>
-          <button type="button" className="cp-btn" onClick={async () => {
-            if (activeProject.files.some(file => file.name === "sitemap.xml" || file.name === "public/sitemap.xml")) {
-              await studioAlert("This project already has sitemap.xml. It was left unchanged.");
-              return;
-            }
-            const deploymentUrl = await studioPrompt("Enter the confirmed HTTPS deployment URL (include a GitHub Pages project path when needed). This creates entries for the project's HTML pages.", "https://", "Create sitemap.xml");
-            if (!deploymentUrl?.trim()) return;
-            try {
-              const content = createWebsiteSitemap(activeProject, deploymentUrl);
-              updateProject(project => ({ ...project, files: [...project.files, { id: crypto.randomUUID(), name: "public/sitemap.xml", lang: "js", content }] }));
-              setLectureDemoStatus("Created sitemap.xml from the confirmed deployment URL. Check the URLs before publishing.");
-              setShowProjectMenu(false);
-            } catch (error) {
-              await studioAlert(error instanceof Error ? error.message : "Could not create sitemap.xml.");
-            }
-          }}>Create sitemap.xml</button>
-          {!playgroundMode && <button type="button" onClick={() => openWorkbenchPanel("explorer")} className="cp-icon-btn" title="Open Explorer" aria-label="Open Explorer">
-            <PanelLeft size={15} />
-          </button>}
-          <button type="button" onClick={() => openWorkbenchPanel("settings")} className="cp-icon-btn" title="Project Settings" aria-label="Project Settings">
-            <Settings size={15} />
-          </button>
-          {!playgroundMode && <><button type="button" onClick={() => openWorkbenchPanel("problems")} className="cp-icon-btn" title="Problems" aria-label="Open Problems panel"><Bug size={15} /></button>
-          <button type="button" onClick={() => { void publishDemoRef.current?.().catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Could not create a lecture demo.")); }} className="cp-btn" title="Save project versions as a Slideshow-ready interactive code demonstration">Lecture demo</button>
-          <button type="button" onClick={() => setShowCapabilities((visible) => !visible)} className={`cp-btn ${showCapabilities ? "cp-btn-active" : ""}`} title="Show the supported language, runtime, and security manifest">Runtime</button>
-          <button type="button" onClick={() => requestFormat()} className="cp-icon-btn" title={formatStatus || "Format current file (Ctrl/Cmd+Shift+F)"} aria-label="Format current file" disabled={!activeFile || activeFile.content.startsWith("data:")}>
-            <AlignLeft size={15} />
-          </button>
-          </>}
-
-            <label className="cp-autorun">Default view <RuniumSelect className="cp-select" value={defaultSimple ? "simple" : "advanced"} onChange={e => setDefaultSimple(e.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
-            <RuniumSelect aria-label="Load project template" onChange={(event) => {
-              loadProjectTemplate(event.currentTarget.value);
-              // Loading a template closes this popover. Return focus to its trigger so
-              // keyboard users can continue through the toolbar instead of landing on body.
-              requestAnimationFrame(() => projectTrigger.current?.focus());
-            }} defaultValue="" className="cp-select">
-              <option value="" disabled>Load Template...</option>
-              {Object.entries(PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </RuniumSelect>
-            <details className="cp-embed-options"><summary>Embed example</summary>
-              <label>View <RuniumSelect value={embedView} onChange={e => setEmbedView(e.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></RuniumSelect></label>
-              <label><input type="checkbox" checked={embedReadOnly} onChange={e => setEmbedReadOnly(e.target.checked)} /> Read-only</label>
-              <label><input type="checkbox" checked={!embedReadOnly && embedSaveWork} disabled={embedReadOnly} onChange={e => setEmbedSaveWork(e.target.checked)} /> Save learner work on this device</label>
-              <label>Initial file <RuniumSelect value={embedFile} onChange={e => setEmbedFile(e.target.value)}><option value="">Project default</option>{activeProject.files.filter(f => !f.content.startsWith("data:")).map(f => <option key={f.id} value={f.name}>{f.name}</option>)}</RuniumSelect></label>
-              <label>Appearance <RuniumSelect value={embedTheme} onChange={e => setEmbedTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
-              <label><input type="checkbox" checked={embedAutoRun} onChange={e => setEmbedAutoRun(e.target.checked)} /> Run automatically</label>
-              <label>Exercise checks <RuniumSelect value={testFile} onChange={e => setTestFile(e.target.value)}>
-                <option value="">None</option>
-                {activeProject.files.filter(file => /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name))
-                  .map(file => <option key={file.id} value={file.name}>{file.name}</option>)}
-              </RuniumSelect></label>
-              <button type="button" className="cp-btn" onClick={() => {
-                const artifact = createCodeStudioArtifact(activeProject);
-                if (testFile && activeProject.files.some(file => file.name === testFile)) artifact.testFile = testFile;
-                artifact.mode = embedView === "editor" ? "editable" : embedView;
-                artifact.permissions.edit = !embedReadOnly;
-                artifact.persistence = { saveLearnerWork: !embedReadOnly && embedSaveWork };
-                artifact.execution.autoRun = embedAutoRun;
-                let encoded: string;
-                try { encoded = encodeStudioShare(artifact); } catch (error) { setLectureDemoStatus(error instanceof Error ? error.message : "Could not encode embed."); return; }
-                if (encoded.length > 16000) { setLectureDemoStatus("Project is too large for an embed link. Export a build instead."); return; }
-                const url = new URL(browserPathForRoute("/embed/code-studio"), window.location.origin);
-                if (embedFile && activeProject.files.some(f => f.name === embedFile)) url.searchParams.set("file", embedFile);
-                url.searchParams.set("theme", embedTheme);
-                url.searchParams.set("view", embedView); url.searchParams.set("readonly", embedReadOnly ? "1" : "0"); url.hash = `code=${encoded}`;
-                const snippet = `<iframe src="${url.href.replace(/&/g, "&amp;")}" title="Runium example" loading="lazy" width="100%" height="480"></iframe>`;
-                void navigator.clipboard.writeText(snippet).then(() => setLectureDemoStatus("Embed code copied. It includes your project source.")).catch(() => setLectureDemoStatus("Could not copy embed code."));
-              }}>Copy embed code</button>
-            </details>
-            <button type="button" className="cp-btn" onClick={() => { setShowCompiledSource(true); setShowProjectMenu(false); }}>Inspect compiled source</button>
-            <button type="button" className="cp-btn" onClick={onBackupWorkspace}>Back up workspace</button>
-            <button type="button" className="cp-btn" onClick={onImportWorkspace}>Restore workspace</button>
-            <button type="button" className="cp-btn" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save as template</button>
-            <button type="button" className="cp-btn" onClick={saveAsTemplate}>Save named workspace template</button>
-            <button type="button" className="cp-btn" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(p => ({ ...p, name })); }}>Rename</button>
-            <button type="button" className="cp-btn" onClick={() => {
-              void buildPlaygroundExport(activeProject).then(({ html }) => navigator.clipboard.writeText(html)).then(() => setLectureDemoStatus("Browser-ready HTML copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
-            }}>Copy compiled HTML</button>
-            <button type="button" className="cp-btn" onClick={() => {
-              void buildPlaygroundExport(activeProject).then(({ compiled }) => navigator.clipboard.writeText(compiled.files.filter(f => f.lang === "css").map(f => f.content).join("\n"))).then(() => setLectureDemoStatus("Compiled CSS copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
-            }}>Copy compiled CSS</button>
-            <button type="button" className="cp-btn" onClick={() => {
-              void buildPlaygroundExport(activeProject).then(({ compiled }) => navigator.clipboard.writeText(compiled.files.filter(f => f.lang === "js").map(f => f.content).join("\n"))).then(() => setLectureDemoStatus("Compiled JavaScript copied.")).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Copy failed."));
-            }}>Copy compiled JS</button>
-            <label className="cp-autorun"><input type="checkbox" checked={autoSave} onChange={e => setAutoSave(e.target.checked)} /> Autosave</label>
-            <label className="cp-autorun"><input type="checkbox" checked={formatOnSave} onChange={e => setFormatOnSave(e.target.checked)} /> Format on save</label>
-            <label className="cp-autorun"><input type="checkbox" checked={formatOnPaste} onChange={e => setFormatOnPaste(e.target.checked)} /> Format on paste</label>
-            <label className="cp-autorun"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> Auto-run</label>
-            <label>Debounce (ms) <input type="number" min="100" max="5000" step="100" value={debounceMs} onChange={e => setDebounceMs(Math.max(100, Math.min(5000, Number(e.target.value) || 100)))} /></label>
-            <label className="cp-autorun"><input type="checkbox" checked={Boolean(activeProject.tailwind)} onChange={(e) => updateProject((p) => ({ ...p, tailwind: e.target.checked }))} />Tailwind utilities</label>
-            <label>Tailwind mode <RuniumSelect aria-label="Tailwind mode" value={activeProject.tailwindMode ?? "runtime"} onChange={event => updateProject(project => ({ ...project, tailwindMode: event.target.value as "runtime" | "build" }))}><option value="runtime">Runtime Play CDN</option><option value="build">Build-time CSS (v4)</option></RuniumSelect></label>
-            <button type="button" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map((f) => ({ ...f })) }; setProjects((p) => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }} className="cp-btn">Duplicate</button>
-            <button type="button" onClick={() => downloadArchive(activeProject.name, files, activeProject.folders ?? [])} className="cp-btn" disabled={!files.length}>Download Project ZIP</button>
-            <button type="button" onClick={() => setShowHistory((visible) => !visible)} className="cp-btn"><History size={13} />Versions ({snapshots.length})</button>
-            <button type="button" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); }} className="cp-btn">Save Snapshot</button>
-            {projects.length > 1 && <button type="button" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const deletedProjectId = activeProject.id; const next = projects.filter((p) => p.id !== deletedProjectId); setSaveState("saving"); void saveSandboxProjects(next).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(p => p.id !== deletedProjectId)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(() => setSaveState("error")); }} className="cp-btn">Delete</button>}
+          <div className="rn-project-menu-groups">
+            <section className="rn-project-menu-group" aria-label="Creation">
+              <details className="rn-project-submenu"><summary><FilePlus2/>New project<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+                <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("New project name:", `Project ${projects.length + 1}`))?.trim(); if (!name) return; const project = makeProject(name, "vanilla"); setProjects(items => [...items, project]); setActiveProjectId(project.id); setActiveFileId(project.files[0].id); setShowProjectMenu(false); }}>Web project</button>
+                <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("New Python project name:", `Python project ${projects.length + 1}`))?.trim(); if (!name) return; const project = makeProject(name, "python"); setProjects(items => [...items, project]); setActiveProjectId(project.id); setActiveFileId(project.files[0].id); setShowProjectMenu(false); setPlaygroundMode(false); window.setTimeout(() => openWorkbenchPanel("python", project.id), 100); }}>Python project</button>
+              </div></details>
+              <details className="rn-project-submenu"><summary><Archive/>Templates<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+                <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowStartScreen(true); }}>Browse templates</button>
+                <RuniumSelect aria-label="Create from template" onChange={event => { loadProjectTemplate(event.currentTarget.value); requestAnimationFrame(() => projectTrigger.current?.focus()); }} defaultValue=""><option value="" disabled>Create from template…</option>{Object.entries(PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}</RuniumSelect>
+                <button type="button" className="rn-project-menu-item" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save current project as template</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); void saveAsTemplate(); }}>Save named workspace template</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { window.location.assign(browserPathForRoute("/projects")); }}>Manage custom templates</button>
+              </div></details>
+              <button type="button" className="rn-project-menu-item" onClick={() => playgroundImportRef.current?.click()}><FolderOpen/>Import project</button>
+            </section>
+            <section className="rn-project-menu-group" aria-label="Project management">
+              <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(project => ({ ...project, name })); }}><Pencil/>Rename project</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map(file => ({ ...file })) }; setProjects(p => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); setShowProjectMenu(false); }}><Save/>Save snapshot</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowHistory(true); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
+            </section>
+            <section className="rn-project-menu-group" aria-label="Utilities">
+              <details className="rn-project-submenu"><summary><Download/>Export<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+                <button type="button" className="rn-project-menu-item" onClick={() => { downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? []); setShowProjectMenu(false); }}>Source ZIP</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject).then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) }))).catch(error => { void studioAlert(error instanceof Error ? error.message : "Export failed."); }); setShowProjectMenu(false); }}>Compiled build</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { setShowCompiledSource(true); setShowProjectMenu(false); }}>Inspect compiled source</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { void buildPlaygroundExport(activeProject).then(({ html }) => navigator.clipboard.writeText(html)).then(() => setLectureDemoStatus("Browser-ready HTML copied.")); setShowProjectMenu(false); }}><Clipboard/>Copy compiled HTML</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { void buildPlaygroundExport(activeProject).then(({ compiled }) => navigator.clipboard.writeText(compiled.files.filter(file => file.lang === "css").map(file => file.content).join("\n"))).then(() => setLectureDemoStatus("Compiled CSS copied.")); setShowProjectMenu(false); }}>Copy compiled CSS</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { void buildPlaygroundExport(activeProject).then(({ compiled }) => navigator.clipboard.writeText(compiled.files.filter(file => file.lang === "js").map(file => file.content).join("\n"))).then(() => setLectureDemoStatus("Compiled JavaScript copied.")); setShowProjectMenu(false); }}>Copy compiled JavaScript</button>
+              </div></details>
+              <details className="rn-project-submenu"><summary><Archive/>Backup and restore<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+                <button type="button" className="rn-project-menu-item" onClick={() => { onBackupWorkspace(); setShowProjectMenu(false); }}>Back up workspace</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { onImportWorkspace(); setShowProjectMenu(false); }}>Restore workspace</button>
+              </div></details>
+              {!playgroundMode && <details className="rn-project-submenu"><summary><Code/>Website essentials<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+                <button type="button" className="rn-project-menu-item" onClick={async () => {
+                  if (activeProject.files.some(file => file.name === "sitemap.xml" || file.name === "public/sitemap.xml")) {
+                    await studioAlert("This project already has sitemap.xml. It was left unchanged.");
+                    return;
+                  }
+                  const deploymentUrl = await studioPrompt("Enter the confirmed HTTPS deployment URL (include a GitHub Pages project path when needed). This creates entries for the project's HTML pages.", "https://", "Create sitemap.xml");
+                  if (!deploymentUrl?.trim()) return;
+                  try {
+                    const content = createWebsiteSitemap(activeProject, deploymentUrl);
+                    updateProject(project => ({ ...project, files: [...project.files, { id: crypto.randomUUID(), name: "public/sitemap.xml", lang: "js", content }] }));
+                    setLectureDemoStatus("Created sitemap.xml from the confirmed deployment URL. Check the URLs before publishing.");
+                    setShowProjectMenu(false);
+                  } catch (error) {
+                    await studioAlert(error instanceof Error ? error.message : "Could not create sitemap.xml.");
+                  }
+                }}>Create sitemap.xml</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); void publishDemoRef.current?.().catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Could not create a lecture demo.")); }}>Create lecture demo</button>
+                <label>Embed view <RuniumSelect aria-label="Embed view" value={embedView} onChange={event => setEmbedView(event.target.value as typeof embedView)}><option value="split">Editor and results</option><option value="editor">Editor only</option><option value="results">Results only</option></RuniumSelect></label>
+                <label><input type="checkbox" checked={embedReadOnly} onChange={event => setEmbedReadOnly(event.target.checked)} /> Read-only embed</label>
+                <label><input type="checkbox" checked={!embedReadOnly && embedSaveWork} disabled={embedReadOnly} onChange={event => setEmbedSaveWork(event.target.checked)} /> Save learner work on this device</label>
+                <label>Initial file <RuniumSelect aria-label="Embed initial file" value={embedFile} onChange={event => setEmbedFile(event.target.value)}><option value="">Project default</option>{activeProject.files.filter(file => !file.content.startsWith("data:")).map(file => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
+                <label>Appearance <RuniumSelect aria-label="Embed appearance" value={embedTheme} onChange={event => setEmbedTheme(event.target.value)}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
+                <label><input type="checkbox" checked={embedAutoRun} onChange={event => setEmbedAutoRun(event.target.checked)} /> Run automatically</label>
+                <label>Exercise checks <RuniumSelect aria-label="Embed exercise checks" value={testFile} onChange={event => setTestFile(event.target.value)}><option value="">None</option>{activeProject.files.filter(file => /(?:\.test|\.spec)\.[cm]?[jt]sx?$/i.test(file.name)).map(file => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
+                <button type="button" className="rn-project-menu-item" onClick={() => {
+                  try {
+                    const artifact = createCodeStudioArtifact(activeProject);
+                    if (testFile && activeProject.files.some(file => file.name === testFile)) artifact.testFile = testFile;
+                    artifact.mode = embedView === "editor" ? "editable" : embedView;
+                    artifact.permissions.edit = !embedReadOnly;
+                    artifact.persistence = { saveLearnerWork: !embedReadOnly && embedSaveWork };
+                    artifact.execution.autoRun = embedAutoRun;
+                    const encoded = encodeStudioShare(artifact);
+                    if (encoded.length > 16000) throw new Error("Project is too large for an embed link. Export a build instead.");
+                    const url = new URL(browserPathForRoute("/embed/code-studio"), window.location.origin);
+                    if (embedFile && activeProject.files.some(file => file.name === embedFile)) url.searchParams.set("file", embedFile);
+                    url.searchParams.set("theme", embedTheme); url.searchParams.set("view", embedView); url.searchParams.set("readonly", embedReadOnly ? "1" : "0"); url.hash = `code=${encoded}`;
+                    void navigator.clipboard.writeText(`<iframe src="${url.href.replace(/&/g, "&amp;")}" title="Runium example" loading="lazy" width="100%" height="480"></iframe>`).then(() => setLectureDemoStatus("Embed code copied. It includes your project source.")).catch(() => setLectureDemoStatus("Could not copy embed code."));
+                    setShowProjectMenu(false);
+                  } catch (error) { setLectureDemoStatus(error instanceof Error ? error.message : "Could not encode embed."); }
+                }}>Copy embed code</button>
+                <button type="button" className="rn-project-menu-item" onClick={() => { setShowCapabilities(value => !value); setShowProjectMenu(false); }}>Runtime capabilities</button>
+              </div></details>}
+              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setPlaygroundMode(false); window.setTimeout(() => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "settings" })), 100); }}><Settings/>Project settings</button>
+            </section>
+            {projects.length > 1 && <section className="rn-project-menu-group rn-project-menu-danger" aria-label="Destructive actions"><button type="button" className="rn-project-menu-item" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const id = activeProject.id; const next = projects.filter(project => project.id !== id); setSaveState("saving"); void saveSandboxProjects(next).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(project => project.id !== id)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(() => setSaveState("error")); }}><Trash2/>Delete project</button></section>}
           </div>
           {deletedProjects.length > 0 && <section aria-label="Deleted projects" className="cp-snapshot-list">
             <strong>Deleted projects</strong>
@@ -374,18 +343,6 @@ export function CodeStudioProjectControls(props: Props) {
               setDeletedProjects(old => old.filter(item => item.id !== p.id)); setShowProjectMenu(false);
             }}>Restore project</button></div>)}
           </section>}
-          <button type="button" onClick={() => setShowProjectMenu(false)} className="cp-btn">Close</button>
-          {showHistory && <div className="cp-snapshot-list" aria-label="Project versions">
-            {snapshots.length ? snapshots.map((snapshot) => <div key={snapshot.id}>
-              <span>{snapshot.label || snapshot.projectName} · {new Date(snapshot.createdAt).toLocaleString()}{snapshot.description ? ` · ${snapshot.description}` : ""}</span>
-              <button type="button" onClick={() => setCompareSnapshotId((current) => current === snapshot.id ? null : snapshot.id)}>{compareSnapshotId === snapshot.id ? "Hide diff" : "Compare"}</button>
-              <button type="button" onClick={() => restoreSnapshot(snapshot)}>Preview and restore</button>
-            </div>) : <small>No saved versions yet.</small>}
-            {comparisonSnapshot && <section className="cp-snapshot-diff" aria-label="Snapshot differences">
-              <strong>Current project vs {new Date(comparisonSnapshot.createdAt).toLocaleString()}</strong>
-              {snapshotDiff.length ? snapshotDiff.map((change) => <div key={change.name} data-kind={change.kind.toLowerCase()}><span>{change.kind}</span><code>{change.name}</code></div>) : <small>No file changes.</small>}
-            </section>}
-          </div>}
         </section>
       )}
 
