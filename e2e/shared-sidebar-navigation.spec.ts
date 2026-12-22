@@ -11,6 +11,15 @@ const destinations = [
   ["Python", "python"],
 ] as const;
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+});
+
 async function activateAdvancedDev(page: Page) {
   await page.goto("/");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
@@ -115,7 +124,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await rail.getByRole("button", { name: "Search", exact: true }).click();
   expect(Math.abs((await groupBounds(page, "search")).width - initialSidebar.width)).toBeLessThan(2);
   const search = page.getByRole("searchbox", { name: "Search all project files" });
-  await expect(page.locator(".ly-workbench-sidebar-panel .cp-search-panel > header > strong")).toBeHidden();
+  await expect(page.locator(".ly-workbench-sidebar-panel .cp-search-panel > header > strong")).toBeVisible();
   await search.fill("Counter");
   await expect(page.getByRole("listitem").filter({ hasText: "index.html" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/activity-sidebar-search-1440.png" });

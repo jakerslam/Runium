@@ -2,6 +2,15 @@ import { expect, test } from "@playwright/test";
 
 const views = ["Simple Dev", "Advanced Dev", "Vibe Code"] as const;
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+});
+
 test("primary controls remain named and usable across all development views", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });

@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { chooseVibeModel, connectVibe, installVibeProviderMock } from "./helpers/vibe";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const key = "lycium.code-studio.playground.preferences.v1";
+    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...preferences, advancedOnSmallScreens: true }));
+  });
+});
+
 test("each development view has a clear identity and preserves the active project", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await installVibeProviderMock(page);
