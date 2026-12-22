@@ -12,7 +12,7 @@ import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import { Command, Copy, Download, ExternalLink, FileCode2, Folder, FolderDown, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, Command, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -146,6 +146,7 @@ declare global {
 }
 
 import { FileIcon } from "./CodeStudioFileIcon";
+import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
 
 export function CodeStudioWorkspace() {
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
@@ -385,6 +386,8 @@ export function CodeStudioWorkspace() {
   const [newFileName, setNewFileName] = useState("");
   const [newFolderName, setNewFolderName] = useState("");
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
+  const [collapsedExplorerSections, setCollapsedExplorerSections] = useState<Record<string, boolean>>({});
+  const [showHiddenExplorerFiles, setShowHiddenExplorerFiles] = useState(true);
   const [addingPkg, setAddingPkg] = useState(false);
   const [packageResolution, setPackageResolution] = useState("");
   const [resolvingPackages, setResolvingPackages] = useState(false);
@@ -448,7 +451,7 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     if (!showAddMenu) return;
     const menu = addMenuRef.current;
-    const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+    const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)') ?? []);
     items()[0]?.focus();
     const closeOutside = (event: PointerEvent) => {
       if (event.target !== addMenuTriggerRef.current && !menu?.contains(event.target as Node)) setShowAddMenu(false);
@@ -1044,6 +1047,22 @@ export function CodeStudioWorkspace() {
   const selectFile = (fileId: string) => {
     activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
+    const name = files.find(file => file.id === fileId)?.name;
+    if (name) {
+      const parts = name.split("/");
+      if (isHiddenExplorerPath(name)) setShowHiddenExplorerFiles(true);
+      setCollapsedFolders(current => {
+        const next = { ...current };
+        for (let i = 1; i < parts.length; i++) delete next[parts.slice(0, i).join("/")];
+        return next;
+      });
+      setCollapsedExplorerSections(current => {
+        const next = { ...current };
+        delete next.root;
+        delete next[explorerFileSection(parts[0]!)];
+        return next;
+      });
+    }
     try { localStorage.setItem(`lycium.code-studio.active-file.v1:${activeProjectId}`, fileId); } catch { /* optional workspace preference */ }
   };
   const selectEditorFile = useCallback((instanceId: string, fileId: string) => {
@@ -1299,14 +1318,16 @@ export function CodeStudioWorkspace() {
 
   const commitNewFile = () => {
     const trimmed = newFileName.trim();
-    if (!trimmed) return;
+    if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
     try {
-      const name = projectPath(trimmed.includes(".") ? trimmed : trimmed + ".js").slice(1);
+      const name = projectPath(trimmed.split("/").at(-1)?.includes(".") ? trimmed : trimmed + ".js").slice(1);
       if (activeProject.files.some(file => file.name === name)) throw new Error("File already exists.");
       const parent = name.split("/").slice(0, -1).join("/");
       const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
       const next = writeProjectText(prepared, name, "");
       updateProject(() => next);
+      setCollapsedFolders({});
+      setCollapsedExplorerSections({});
       openFile(next.files.find(file => file.name === name)!.id);
       setCreatingFile(false);
       setNewFileName("");
@@ -1314,10 +1335,12 @@ export function CodeStudioWorkspace() {
   };
 
   const commitNewFolder = () => {
-    if (!newFolderName.trim()) return;
+    if (!newFolderName.trim() || newFolderName.trim().endsWith("/")) { setCreatingFolder(false); setNewFolderName(""); return; }
     try {
       const next = createProjectDirectory(activeProject, newFolderName.trim(), true);
       updateProject(() => next);
+      setCollapsedFolders({});
+      setCollapsedExplorerSections({});
       setCreatingFolder(false);
       setNewFolderName("");
     } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid folder path."); }
@@ -1679,14 +1702,21 @@ export function CodeStudioWorkspace() {
     await importFiles(result.files, result.folders, "keep-both");
   };
 
-  const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).sort();
+  const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).filter(path => showHiddenExplorerFiles || !isHiddenExplorerPath(path)).sort();
+  const revealExplorerFile = () => {
+    const ancestors: Record<string, boolean> = {};
+    const parts = activeFile.name.split("/").slice(0, -1);
+    for (let i = 1; i <= parts.length; i++) ancestors[parts.slice(0, i).join("/")] = false;
+    setCollapsedFolders(ancestors);
+    setCollapsedExplorerSections({});
+  };
   const folderChildren = (folder: string) => explorerFolders.filter((candidate) => {
     const parent = candidate.includes("/") ? candidate.slice(0, candidate.lastIndexOf("/")) : "";
     return parent === folder;
   });
   const directFolderFiles = (folder: string) => files.filter((file) => {
     const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
-    return parent === folder;
+    return parent === folder && (showHiddenExplorerFiles || !isHiddenExplorerPath(file.name));
   });
   const fileLeafParts = (file: SandboxProject["files"][number]) => {
     const leaf = file.name.split("/").at(-1) ?? file.name;
@@ -1757,7 +1787,7 @@ export function CodeStudioWorkspace() {
   };
   const toggleFileMenu = (trigger: HTMLButtonElement, id: string) => {
     const rect = trigger.getBoundingClientRect();
-    const width = 160, height = 140, gap = 4;
+    const width = 160, height = id.startsWith("folder:") ? 205 : 140, gap = 4;
     setFileMenuPosition({
       left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
       top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap),
@@ -1801,8 +1831,9 @@ export function CodeStudioWorkspace() {
       <FileIcon name={file.name} />
       {isRenaming
         ? <input className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={() => commitRenameFile(file)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); } if (event.key === "Escape") { event.preventDefault(); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); } }} />
-        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={`${hasDuplicateBasename ? file.name : leaf}${dirtyMark}`} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}{dirtyMark}</button>}
-      <button type="button" disabled={isRenaming} className="cp-file-extension" aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
+        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}</button>}
+      <button type="button" disabled={isRenaming} className={`cp-file-extension${extension ? "" : " no-extension"}`} aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
+      {dirtyMark && <span className="cp-file-dirty-mark" aria-hidden="true" title="Unsaved changes">•</span>}
     </div>;
   };
   const renderFolderActions = (folder: string) => {
@@ -1812,6 +1843,8 @@ export function CodeStudioWorkspace() {
     return <div className="cp-file-overflow" ref={isOpen ? fileActionsRef : null}>
       <button type="button" className="cp-file-actions-trigger" aria-label={`Folder actions for ${folder}`} aria-expanded={isOpen} aria-controls={`cp-folder-actions-${safeId}`} title="Folder actions" onClick={(event) => toggleFileMenu(event.currentTarget, key)}><MoreVertical size={14} /></button>
       {isOpen && createPortal(<div id={`cp-folder-actions-${safeId}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${folder}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); setNewFileName(folder + "/"); setCreatingFile(true); }}><FilePlus size={13} />New file here</button>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); setNewFolderName(folder + "/"); setCreatingFolder(true); }}><FolderPlus size={13} />New folder here</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); renameFolder(folder); }}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFolder(folder); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); const folderFiles = files.filter((file) => file.name.startsWith(`${folder}/`)).map((file) => ({ ...file, name: file.name.slice(folder.length + 1) })); const folderPaths = (activeProject.folders ?? []).filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)); downloadArchive(folder, folderFiles, folderPaths); }}><Download size={13} />Download folder</button>
@@ -1831,19 +1864,19 @@ export function CodeStudioWorkspace() {
     }
     transferInExplorer(folder, nextPath, "move");
   };
-  const renderFolder = (folder: string, depth = 0): React.ReactNode => {
+  const renderFolder = (folder: string): React.ReactNode => {
     const isCollapsed = Boolean(collapsedFolders[folder]);
     return <div key={folder} className="cp-folder-node" role="treeitem" aria-expanded={!isCollapsed}>
-      <div className={`cp-folder-row${dragOverFolder === folder ? " is-drop-target" : ""}`} style={{ paddingLeft: `${depth * 12}px` }}>
+      <div className={`cp-folder-row${dragOverFolder === folder ? " is-drop-target" : ""}`}>
         {selectionMode && <input type="checkbox" aria-label={`Select folder ${folder}`} checked={selectedPaths.includes(folder)} onChange={() => togglePathSelection(folder)} />}
         <button type="button" draggable onDragStart={(event) => { startExplorerDrag(event, folder, selectedPaths); }} onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); setDragOverFolder(folder); }} onDragLeave={() => setDragOverFolder(null)} onDrop={(event) => { event.preventDefault(); event.stopPropagation(); setDragOverFolder(null); dropPaths(readExplorerDrop(event), folder); }} onDoubleClick={() => renameFolder(folder)} onClick={() => setCollapsedFolders((current) => ({ ...current, [folder]: !current[folder] }))} className="cp-file-btn cp-folder-button" aria-expanded={!isCollapsed} title="Drag to move, double-click to rename">
-          <span className="cp-folder-chevron">{isCollapsed ? "▸" : "▾"}</span><Folder aria-hidden="true" size={14} /><span>{folder.split("/").at(-1)}</span>
+          <span className="cp-folder-chevron">{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</span><Folder aria-hidden="true" size={15} /><span>{folder.split("/").at(-1)}</span>
         </button>
         {renderFolderActions(folder)}
       </div>
-      {!isCollapsed && <div role="group">
-        {folderChildren(folder).map((child) => renderFolder(child, depth + 1))}
-        {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested" style={{ paddingLeft: `${(depth + 1) * 12}px` }}>
+      {!isCollapsed && <div role="group" className="cp-folder-children">
+        {folderChildren(folder).map((child) => renderFolder(child))}
+        {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested">
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
           <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
@@ -2001,13 +2034,22 @@ export function CodeStudioWorkspace() {
 
   const renderWorkbenchPanel = ({ type, instanceId, visible, onClose }: { type: string; instanceId: string; visible: boolean; onClose: () => void }): React.ReactNode => {
     if (type === "explorer") return <aside className="cp-explorer cp-dock-panel" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropPaths(readExplorerDrop(event), ""); }}>
+      <div className="cp-explorer-heading"><span>Explorer</span><button type="button" className="cp-icon-btn" onClick={() => setShowSearch(value => !value)} title="Search files" aria-label="Search files"><Search size={15} /></button></div>
       <div className="cp-explorer-toolbar">
-        <span className="cp-explorer-title">{activeProject.name}</span>
-        <button type="button" onClick={() => setShowSearch((value) => !value)} className={`cp-icon-btn ${showSearch ? "is-active" : ""}`} title="Search files" aria-label="Search files"><Search size={13} /></button>
-        <button ref={addMenuTriggerRef} type="button" onClick={() => setShowAddMenu((menu) => !menu)} className="cp-icon-btn" title="New File or Folder" aria-label="New file or folder" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><Plus size={13} /></button>
+        <button type="button" className="cp-explorer-root" aria-expanded={!collapsedExplorerSections.root} onClick={() => setCollapsedExplorerSections(current => ({ ...current, root: !current.root }))}>
+          {collapsedExplorerSections.root ? <ChevronRight size={15} /> : <ChevronDown size={15} />}<span>{activeProject.name}</span>
+        </button>
+        <div className="cp-explorer-root-actions">
+          <button type="button" className="cp-icon-btn" title="New file" aria-label="New file" onClick={() => { setCollapsedExplorerSections({}); setNewFileName(""); setCreatingFile(true); }}><FilePlus size={16} /></button>
+          <button type="button" className="cp-icon-btn" title="New folder" aria-label="New folder" onClick={() => { setCollapsedExplorerSections({}); setNewFolderName(""); setCreatingFolder(true); }}><FolderPlus size={16} /></button>
+          <button type="button" className="cp-icon-btn" title="Refresh Explorer" aria-label="Refresh Explorer" onClick={revealExplorerFile}><RefreshCw size={15} /></button>
+          <button type="button" className="cp-icon-btn" title="Collapse all folders" aria-label="Collapse all folders" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true])))}><ChevronsDownUp size={15} /></button>
+          <button ref={addMenuTriggerRef} type="button" onClick={() => setShowAddMenu((menu) => !menu)} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
+        </div>
         {showAddMenu && <div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-explorer-add-menu" role="menu" aria-label="Create or import files">
-          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCreatingFile(true); setNewFileName(""); }}>New File</button>
-          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFile(true); setNewFileName(""); }}>New File</button>
+          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
+          <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
@@ -2022,14 +2064,6 @@ export function CodeStudioWorkspace() {
         <button type="button" onClick={disconnectLocalFolder}>Disconnect</button>
       </section>}
       {localDirectoryNotice && <p className="cp-explorer-toolbar" role="status">{localDirectoryNotice}</p>}
-      <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => {
-        rememberFileOperation(activeProject);
-        updateProject(updater);
-      }} />
-      <div className="cp-explorer-toolbar">
-        <button type="button" className="cp-btn" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
-        {selectionMode && <><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button></>}
-      </div>
       {showSearch && <section className="cp-project-search" aria-label="Search project files">
         {searchError && <p role="alert">{searchError}</p>}
         <input autoFocus type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search files…" aria-label="Search project files" />
@@ -2044,19 +2078,24 @@ export function CodeStudioWorkspace() {
       {creatingFile && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src/utils.js" value={newFileName} onChange={(event) => setNewFileName(event.target.value)} onBlur={commitNewFile} onKeyDown={(event) => { if (event.key === "Enter") commitNewFile(); if (event.key === "Escape") { setCreatingFile(false); setNewFileName(""); } }} />}
       <div className="cp-explorer-tree" role="tree" aria-label="Project files" onKeyDown={(event) => {
         if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-        const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".cp-folder-button, .cp-file-name-open")];
+        const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".cp-folder-button, .cp-file-name-open, .cp-explorer-section")];
         const current = controls.indexOf(event.target as HTMLButtonElement);
         if (current < 0 || !controls.length) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
           const button = event.target as HTMLButtonElement;
           const node = button.closest<HTMLElement>(".cp-folder-node");
-          if (event.key === "ArrowRight" && node) {
+          const isFolder = button.classList.contains("cp-folder-button");
+          if (button.classList.contains("cp-explorer-section")) {
+            if ((event.key === "ArrowRight" && button.getAttribute("aria-expanded") === "false") || (event.key === "ArrowLeft" && button.getAttribute("aria-expanded") === "true")) button.click();
+            return;
+          }
+          if (event.key === "ArrowRight" && node && isFolder) {
             if (button.getAttribute("aria-expanded") === "false") button.click();
             else node.querySelector<HTMLElement>("[role=group] .cp-file-btn")?.focus();
           } else if (event.key === "ArrowLeft") {
-            if (node && button.getAttribute("aria-expanded") === "true") button.click();
-            else node?.parentElement?.closest<HTMLElement>(".cp-folder-node")?.querySelector<HTMLElement>(":scope > .cp-folder-row .cp-folder-button")?.focus();
+            if (node && isFolder && button.getAttribute("aria-expanded") === "true") button.click();
+            else (isFolder ? node?.parentElement?.closest<HTMLElement>(".cp-folder-node") : node)?.querySelector<HTMLElement>(":scope > .cp-folder-row .cp-folder-button")?.focus();
           }
           return;
         }
@@ -2064,14 +2103,36 @@ export function CodeStudioWorkspace() {
         const next = event.key === "Home" ? 0 : event.key === "End" ? controls.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + controls.length) % controls.length;
         controls[next]?.focus();
       }}>
-        {explorerFolders.filter((folder) => !folder.includes("/")).map((folder) => renderFolder(folder))}
-        {files.filter((file) => !file.name.includes("/")).map((file) => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
-          {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
-          {renderFileActions(file)}
-        </div>)}
+        {!collapsedExplorerSections.root && (["project", "packages", "config"] as const).map(section => {
+          const folders = explorerFolders.filter(folder => !folder.includes("/") && explorerFileSection(folder) === section);
+          const rootFiles = files.filter(file => !file.name.includes("/") && (showHiddenExplorerFiles || !isHiddenExplorerPath(file.name)) && explorerFileSection(file.name) === section).sort((a, b) => a.name.localeCompare(b.name));
+          if (!folders.length && !rootFiles.length) return null;
+          const collapsed = Boolean(collapsedExplorerSections[section]);
+          return <React.Fragment key={section}>
+            {section !== "project" && <button type="button" className="cp-explorer-section" aria-expanded={!collapsed} onClick={() => setCollapsedExplorerSections(current => ({ ...current, [section]: !current[section] }))}>
+              {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}{section === "packages" ? "Package files" : "Config files"}
+            </button>}
+            {!collapsed && <>{folders.map(folder => renderFolder(folder))}
+              {rootFiles.map(file => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
+                {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
+                <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
+                {renderFileActions(file)}
+              </div>)}
+            </>}
+          </React.Fragment>;
+        })}
       </div>
-      <div className="cp-explorer-bottom"><span>{files.length} files · {activeProject.folders?.length ?? 0} folders</span><div><button type="button" onClick={() => setCollapsedFolders({})} title="Expand all folders">Expand all</button><button type="button" onClick={() => setCollapsedFolders(Object.fromEntries((activeProject.folders ?? []).map((folder) => [folder, true])))} title="Collapse all folders">Collapse all</button></div></div>
+      <div className="cp-explorer-utilities">
+      <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => {
+        rememberFileOperation(activeProject);
+        updateProject(updater);
+      }} />
+      <div className="cp-explorer-toolbar">
+        <button type="button" className="cp-btn" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
+        {selectionMode && <><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button></>}
+      </div>
+      </div>
+      <div className="cp-explorer-bottom"><span>{files.length} files · {activeProject.folders?.length ?? 0} folders</span><div><button type="button" onClick={() => setCollapsedFolders({})} title="Expand all folders">Expand all</button><button type="button" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map((folder) => [folder, true])))} title="Collapse all folders">Collapse all</button></div></div>
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup
