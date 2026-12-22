@@ -53,6 +53,14 @@ describe("Code Studio TypeScript language service", () => {
     service.update([{ id: "broken", name: "broken.ts", content: "const value = ;" }]);
     expect(service.diagnostics()).toEqual(expect.arrayContaining([expect.objectContaining({ fileId: "broken", code: 1109 })]));
   });
+  it("checks JavaScript diagnostics only when checkJs is enabled", () => {
+    const service = createCodeStudioTypeScriptService(ts, libraries);
+    const source = { id: "app", name: "app.js", content: "const node = document.querySelector('#target'); node.value.toLowerCase();" };
+    service.update([source]);
+    expect(service.diagnostics().filter(item => item.fileId === "app")).toEqual([]);
+    service.update([source, { id: "config", name: "tsconfig.json", content: '{"compilerOptions":{"checkJs":true}}' }]);
+    expect(service.diagnostics()).toEqual(expect.arrayContaining([expect.objectContaining({ fileId: "app", code: 2339 })]));
+  });
   it("navigates bare imports using baseUrl", () => {
     const service = createCodeStudioTypeScriptService(ts, libraries);
     const app = { id: "app", name: "app.ts", content: 'import { value } from "value"; value.toFixed();' };

@@ -17,6 +17,7 @@ export function downloadArchive(name: string, files: SandboxProject["files"], fo
   anchor.href = url;
   anchor.download = `${name.replace(/[^a-z0-9-_]+/gi, "-") || "sandbox"}.zip`;
   anchor.click();
-  URL.revokeObjectURL(url);
+  // Let the browser begin reading the Blob before releasing its object URL.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

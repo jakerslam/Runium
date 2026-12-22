@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { strFromU8, unzipSync } from "fflate";
 import { createCodeStudioArtifact } from "../src/components/Utilities/codeStudioArtifact";
 import { makeProject } from "../src/components/Utilities/codePlaygroundHelpers";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
@@ -72,6 +73,30 @@ test("workspace backup can be restored as a separate project", async ({ page }) 
   await projectPicker.click();
   await expect(page.getByRole("option")).toHaveCount(2);
   await page.keyboard.press("Escape");
+});
+
+test("project ZIP download completes with readable source files", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Project ZIP", exact: true }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const entries = unzipSync(await readFile(path!));
+  expect(Object.keys(entries)).toContain("index.html");
+  expect(strFromU8(entries["index.html"]!)).toContain("Counter");
+});
+
+test("Project Options dismisses outside the popover before Explorer actions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
 });
 
 test("authored exercise checks run in the embed", async ({ page }) => {

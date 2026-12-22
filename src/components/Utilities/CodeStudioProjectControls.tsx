@@ -82,6 +82,20 @@ export function CodeStudioProjectControls(props: Props) {
     if (showProjectMenu) projectPanel.current?.querySelector<HTMLElement>("button")?.focus();
     if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [showProjectMenu, showPublish]);
+  React.useEffect(() => {
+    if (!showProjectMenu && !showPublish) return;
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (target instanceof Element && target.closest(".runium-select-listbox, .runium-dialog-backdrop")) return;
+      if (projectPanel.current?.contains(target) || projectTrigger.current?.contains(target) ||
+        publishPanel.current?.contains(target) || publishTrigger.current?.contains(target)) return;
+      setShowProjectMenu(false);
+      setShowPublish(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [showProjectMenu, showPublish, setShowProjectMenu]);
   React.useEffect(() => { setPubConfirm(false); setPubResult(null); setPubHistory(loadProjectPublicationHistory(activeProject.id)); }, [activeProject]);
   const shareSnapshot = async () => {
     let encoded: string;

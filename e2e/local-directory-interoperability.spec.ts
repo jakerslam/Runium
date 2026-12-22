@@ -1,6 +1,18 @@
 import { test, expect } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
+test("unsupported local folder access explains the portable import options", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("button", { name: "New file or folder" }).click();
+  await page.getByRole("menuitem", { name: "Connect local folder" }).click();
+  await expect(page.locator(".cp-explorer-toolbar[role='status']")).toContainText("This browser does not support local folder access. Use Upload Folder or ZIP import instead.");
+});
+
 test("connected local folder detects, resolves, and reloads external changes", async ({ page }) => {
   await page.addInitScript(() => {
     const files = new Map<string, string>([["index.html", "<h1>Local directory starter</h1>"]]);

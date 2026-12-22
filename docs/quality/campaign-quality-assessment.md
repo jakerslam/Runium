@@ -13,3 +13,9 @@ The [independent baseline](campaign-independent-baseline.md) reviewed the deploy
 | Accessibility | Keyboard sash values, focus return and automated audits are covered. Screen-reader certification remains open. |
 
 The 9/10 targets have not been established across all dimensions. Scores reflect the reviewed workflows and do not certify hosted-platform parity. See the [remaining queue](../remaining-closure-queue.md).
+
+## Final quality continuation — 2026-12-22
+
+The imported portfolio replay surfaced false TypeScript DOM-property errors in a plain JavaScript project. The language service now follows `checkJs`; the same project rendered in Runium with no Problems. The conflict prompt needed an explicit `replace` choice to import over the blank starter’s default `index.html`, and that UI polish remains in the queue.
+
+The prior scores above are historical assessments. This continuation has not received an independent review of the latest production build, so it does not claim updated independent scores or attainment of the campaign targets. Fresh mainline browser behavior and its evidence will be recorded after deployment.
