@@ -22,7 +22,7 @@ The campaign sets 9/10 as a target, not a preset result. Scores below reflect th
 | View differentiation | 8/10 | Medium-high | The three modes use different layouts and task conventions. Project selection and shared run/save/publish controls remain consistent across views. |
 | Cross-view continuity | 9/10 | High for the tested path | `e2e/product-identity.spec.ts` edits a project in Simple Dev, uses the live preview, visits Advanced Dev and Vibe Source, and verifies the same app and runtime state. Other project types and longer sessions still need coverage. |
 | CodePen browser-native functional parity | 7/10 | Medium-low | Core edit/build/preview/export workflows are present locally. CodePen's broader Blocks/compiler configuration, hosted collaboration, asset CDN, and owned deployment service are not equivalent. See the capability-specific matrix for limits. |
-| Production verification | 2/10 | High | Local production-preview browser coverage is not live Vercel verification. The deployed alias served an older bundle during this review; see the production report for the final post-merge check. |
+| Production verification | 8/10 | High for covered paths | The merged release passed 54 live browser checks on the public alias. Live AI generation and physical device review remain open. See the production report. |
 
 ## View-by-view findings
 
@@ -67,7 +67,7 @@ The Runium evidence is rendered browser coverage and screenshot artifacts at `do
 1. Verify keyboard-accessible and physical-touch resize alternatives on real devices; browser pointer resizing is covered, but screen-reader sash control is not.
 2. Re-run the Vibe provider stream, context, cancellation, retry, usage, stale-proposal, acceptance, and recovery workflow when an authorized server key is configured.
 3. Extend cross-view project-isolation assertions to unsaved settings, dependencies, asset edits, and longer sessions.
-4. Re-run critical product flows on the live production alias after the release deploy; the provider and alias state are recorded in the production report.
+4. Extend live verification to authorized AI generation when a server key is configured. The merged release passed 54 supported checks on the public alias.
 
 ## Reference material
 

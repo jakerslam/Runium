@@ -28,10 +28,10 @@ The campaign's scores are acceptance targets, not a declaration that Runium is a
 - Advanced Dev's activity navigation has consistent targets and shared-panel behavior. The narrow view now fills its Dockview grid after a mobile sizing correction; this was verified in the final browser run but was not part of the reviewer's earlier visual score.
 - Vibe Code's native Model dropdown is visible beside the provider state, while real generation remains gated on server configuration.
 - Terminal's final active width is 520px on desktop, and switching to another activity restores the previous sidebar width. The production preview remains visible but is narrower while Terminal is selected.
-- The production deployment score remains low until the current merged SHA is served by the live Runium alias and critical rendered workflows pass there.
+- After the independent review, the merged SHA was served by the live alias and 54 supported browser checks passed. The independent reviewer did not rescore the deployed app.
 
 ## Acceptance gaps
 
-The current evidence does not meet the campaign's 9/10 workflow, terminal, workbench, differentiation, continuity, control or reliability targets. Performance and accessibility remain below their 8/10 targets. Close these only with additional evidence: production rendered verification, live-provider testing with an authorized credential, actual CodePen workflow comparison, device/touch and screen-reader review, and independent re-review of the updated terminal width.
+The current evidence does not meet the campaign's 9/10 workflow, terminal, workbench, differentiation, continuity, control or reliability targets. Performance and accessibility remain below their 8/10 targets. Close these only with additional evidence: independent review of the deployed app, live-provider testing with an authorized credential, actual CodePen workflow comparison, device/touch and screen-reader review, and independent re-review of the updated terminal width.
 
 See the [remaining closure queue](remaining-closure-queue.md) and [production verification report](production-verification.md) for owners and current status.

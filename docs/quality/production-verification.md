@@ -1,41 +1,32 @@
 # Production verification report
 
-**Reviewed:** 2026-12-21
-**Application:** `https://runium.vercel.app/`
-**Release candidate:** `codex/final-release-consolidation` (final integration fixes and updated evidence committed locally; not pushed)
+**Reviewed:** 2026-12-22
 
-## Status
+**Application:** [Runium](https://runium.vercel.app/)
 
-Production verification is **not complete** at this checkpoint. The Vercel alias returned HTTP 200 but served the older `/assets/index-C5OLEaGD.js` bundle when last checked. The local release candidate was not yet merged to `main`, so that HTTP response is not evidence for this candidate. A production-compatible browser subset now passes against the built local `dist`; this is useful release evidence but does not establish a hosted deployment.
+**Release** [PR #21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee1fd221d70fb990c31fe0ebb0d0b6ea364`.
 
-| Gate | Evidence | Result |
-| --- | --- | --- |
-| Current `main` CI and release | GitHub Actions succeeded for historical main SHA `2bf3cc2537bae4de28f0f22cbc749a5132b0b507` (Version and release; Pages workflow). | Passed for that SHA; does not cover this candidate. |
-| Candidate local build | `npm run build` passed in 28.34s, transforming 4,182 modules. Existing browser `vm`/`fs` externalization, mixed static/dynamic imports, and large chunk warnings remain. | Passed. |
-| Candidate local browser suite | Development E2E: 92 passed, 1 credential-gated GitHub integration test skipped. | Passed for covered development workflows. |
-| Candidate unit and type checks | Vitest: 312 passed across 72 files; TypeScript `tsc --noEmit` passed. | Passed. |
-| Candidate production-preview browser suite | Supported built-app suite: **55 passed** against final `dist` in 1.9 minutes. It covers accessibility, workbench/product identity, formatter and diagnostics, mobile sizing, static deep routes, project recovery/templates, compiler interactions, and window management. | Passed for the selected built-app coverage. Fourteen dev-only source-injection harness cases still need a production-compatible harness before claiming full-suite production parity. |
-| GitHub Pages publication through Runium | Runium rendered the imported smoke project and verified root/nested preview routes plus a binary image. The first live publish attempt stopped because GitHub reported the disposable repository was empty. No `gh-pages` commit was created. | Blocked pending fresh GitHub authorization. |
-| Vercel deployment of candidate SHA | Current alias still served an older asset at last check. GitHub had previously reported the Vercel daily deployment rate limit. | Not deployed or rendered for candidate. |
-| Live Vibe Code provider | Browser E2E verified unavailable-provider messaging and disabled send. No authorized server-side provider key was configured. | Gated; no live generation claimed. |
+## Release evidence
 
-## Rendered production checks required after merge
-
-1. Confirm Vercel's production branch and deployment trigger point to the merged `main` SHA.
-2. Verify the production deployment reports the exact merged SHA and is ready; a `READY` marker or HTTP 200 alone is insufficient.
-3. Fetch the production HTML and confirm its asset manifest differs from the historical bundle above and matches the candidate build.
-4. Open the public Runium site and replay the critical user paths: Simple edit/preview, Advanced sidebar and terminal, Vibe model selector and provider state, left-opening Project Options popup, formatter review/apply/undo, mobile workspace sizing, and project backup/recovery.
-5. Record rendered results and any remaining deployment or provider gate before calling the release production-verified.
-
-The full production-preview suite is not represented as all-pass: its fourteen source-module harness cases depend on Vite's `/src` transform and are not present in the static build. They passed in the full development browser run. The 55-test built-app subset separately exercised the shipped UI and formatter/compiler assets. A hosted run against Vercel remains required after merge.
-
-## Release fields to finalize
-
-| Item | Final value |
+| Gate | Result |
 | --- | --- |
-| Pull request | Pending fresh GitHub authorization |
-| Merge commit | Pending |
-| GitHub release/workflow | Pending candidate merge |
-| Vercel deployment URL and exact SHA | Pending |
-| Rendered production browser result | Pending |
-| GitHub Pages smoke project result | Pending fresh GitHub authorization |
+| Local checks | 312 unit tests across 72 files, TypeScript check and build passed. Development browser suite passed 92 tests with one credential-gated GitHub test skipped. |
+| PR checks | [Release workflow](https://github.com/jakerslam/Runium/actions/runs/50929281950), Vercel preview and GitGuardian passed for the final PR head. |
+| Main release | [Version and release](https://github.com/jakerslam/Runium/actions/runs/50930484032) passed unit tests, browser acceptance, archive build and publication. [v0.1.0-build.201](https://github.com/jakerslam/Runium/releases/tag/v0.1.0-build.201) contains `runium-web.zip` and version metadata. |
+| Repository Pages | [Main Pages workflow](https://github.com/jakerslam/Runium/actions/runs/50930483557) built and deployed the repository site. |
+| Vercel | GitHub reported a successful Vercel deployment for the merged SHA. The [deployment](https://vercel.com/jakerslam-3033/runium/5QyHs7nPVYXuzkHzLzkzfzQ3rhW8) serves the public alias with `index-DK2Mh3iP.js`. |
+| Rendered production | **54/54** supported browser checks passed against the public alias. These cover editing and preview, mobile sizing, project recovery, workbench and terminal, Vibe controls, formatter UI and diagnostics, accessibility and window management. |
+| Local built preview | 55/55 selected checks passed against the local build before the final CI fixes. The live suite excluded the source-module formatter harness, which imports Vite's `/src` transform. It passed in development and CI. |
+| Vibe provider | The live `/api/vibe` endpoint returned `configured: false`. The browser test covers the unavailable-provider UI with a fixture. Deterministic fixtures cover streamed proposals and recovery. Live generation remains unverified without an authorized server key. |
+
+## User-owned GitHub Pages publication
+
+A disposable repository received a Runium publication and a second publication after restoring the original project identity in the local test fixture. The first commit was `042a5b55a6cf116ec98472b924658cdfd4507207`. The second was `fa67bc06c0052ac97cd41df3b09e84a613564f22` and names the first as its parent. GitHub's [second Pages build](https://github.com/jakerslam/runium-final-campaign-smoke-20261221/actions/runs/50935401072) succeeded and its latest build API reported the second commit as built.
+
+The published [root](https://jakerslam.github.io/runium-final-campaign-smoke-20261221/) and nested route returned HTTP 200 and rendered the expected headings and image in Chromium. The binary asset returned 68 bytes with SHA-256 `431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460`, matching the manifest. The branch contained the two HTML pages, image and Runium manifest. The local fixture retained the original project ID and deployment lineage. Ownership rejection and other failure cases remain covered by unit tests.
+
+GitHub denied repository deletion because the CLI grant lacks `delete_repo`. Pages deactivation also returned HTTP 422. The disposable repository was archived successfully. Its public site and repository may remain accessible until an administrator deletes the repository.
+
+## Limits
+
+The production replay used one Chromium worker. It does not establish physical touch or screen reader usability, live AI generation, or authenticated CodePen parity. The built app still has large deferred compiler and WASM assets and build warnings for browser externalization and chunk sizes.
