@@ -200,7 +200,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) {
         existing.api.setActive();
-        if (presetIdRef.current === defaultPresetId && existing.group.element.getBoundingClientRect().height < 240
+        const diagnosticsGroup = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "problems")?.group;
+        if (existing.group.id === diagnosticsGroup?.id && existing.group.element.getBoundingClientRect().height < 180
           && !existing.group.element.classList.contains("ly-workbench-sidebar-group")) {
           existing.group.api.setSize({ height: 280 });
         }
@@ -298,7 +299,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         if (width < 700 || height < 300) return;
         api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
         api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .35) });
-        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.round(height * .23) });
+        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(280, Math.round(height * .23)) });
       };
       requestAnimationFrame(sizeDefault);
     }

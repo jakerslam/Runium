@@ -83,6 +83,27 @@ export function CodeStudioProjectControls(props: Props) {
     if (showPublish) publishPanel.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [showProjectMenu, showPublish]);
   React.useEffect(() => { setPubConfirm(false); setPubResult(null); setPubHistory(loadProjectPublicationHistory(activeProject.id)); }, [activeProject]);
+  const shareSnapshot = async () => {
+    let encoded: string;
+    try {
+      encoded = encodeStudioShare({ version: 1, project: activeProject });
+    } catch (error) {
+      setShowProjectMenu(true);
+      setLectureDemoStatus(error instanceof Error
+        ? `${error.message} Use Project Options → Download Project ZIP for a portable copy.`
+        : "Could not create a snapshot link. Use Download Project ZIP in Project Options.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${encoded}`);
+      setShared(true);
+      setLectureDemoStatus("Snapshot link copied. Later edits will not update this link.");
+      setTimeout(() => setShared(false), 1500);
+    } catch {
+      setShowProjectMenu(true);
+      setLectureDemoStatus("Clipboard unavailable. Use Download Project ZIP in Project Options to share a copy.");
+    }
+  };
   return <div className="rn-project-chrome" onKeyDown={event => {
     if (event.key !== "Escape") return;
     if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
@@ -92,7 +113,10 @@ export function CodeStudioProjectControls(props: Props) {
         <div className="cp-toolbar-group rn-project-identity">
           <input ref={playgroundImportRef} hidden type="file" accept=".html,.htm,.zip" onChange={event => {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
-            if (file) void importPlayground(file).then(openProjectCopy).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
+            if (file) {
+              setShowProjectMenu(false);
+              void importPlayground(file).then(openProjectCopy).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
+            }
           }} />
           <RuniumSelect value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -113,7 +137,7 @@ export function CodeStudioProjectControls(props: Props) {
           <span className="rn-save-state" role="status">{props.saveLabel}</span>
           <button type="button" className="cp-btn" onClick={() => { void saveNow(); }}>Save</button>
           <button ref={publishTrigger} type="button" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className={`cp-btn ${showPublish ? "is-active" : ""}`}>Publish</button>
-          <button type="button" onClick={async () => { try { const enc = encodeStudioShare({ version: 1, project: activeProject }); if (enc.length > 16000) { setLectureDemoStatus("Project is too large for a share link. Export a ZIP instead."); return; } await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${enc}`); setShared(true); setTimeout(() => setShared(false), 1500); } catch { setLectureDemoStatus("Could not copy the share link."); } }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+          <button type="button" title="Copy a portable project snapshot link" onClick={() => { void shareSnapshot(); }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
           <button type="button" className="cp-btn" onClick={stopPreview} disabled={previewStopped}>Stop</button>

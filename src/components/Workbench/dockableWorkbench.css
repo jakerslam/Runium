@@ -92,6 +92,8 @@
   .ly-workbench-canvas .dv-view { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
   .ly-workbench-canvas .dv-groupview:not(.dv-active-group) { display: none !important; }
   .ly-workbench-canvas .dv-groupview.dv-active-group { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+  .ly-workbench-canvas .dv-tab.dv-inactive-tab { display: none; }
+  .ly-workbench-canvas .dv-tab.dv-active-tab { min-width: 0; max-width: 100%; overflow: hidden; }
   .ly-workbench-canvas .dv-sash-container { display: none !important; }
 }
 

@@ -7,6 +7,7 @@ async function openTerminal(page: Page) {
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Terminal", exact: true }).click();
   await expect(page.locator(".cs-terminal")).toBeVisible();
+  await expect.poll(async () => (await page.locator(".cs-terminal-host").first().boundingBox())?.height ?? 0).toBeGreaterThan(80);
   await expect(page.locator(".xterm-helper-textarea").first()).toBeAttached();
   await expect(page.locator(".ly-workbench-sidebar-group .cs-terminal")).toHaveCount(0);
 }

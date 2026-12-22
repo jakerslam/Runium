@@ -188,6 +188,7 @@ test("activity rail keeps keyboard access and touch layouts use the pane selecto
   await expect(mobilePicker).toBeVisible();
   await mobilePicker.selectOption({ label: "Terminal" });
   await expect(page.locator('[data-workbench-panel-type="terminal"]')).toBeVisible();
+  await expect(page.locator(".dv-groupview.dv-active-group .dv-tab.dv-inactive-tab:visible")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: "docs/design/evidence/activity-sidebar-mobile-390.png" });
 });
