@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 test("mobile Advanced Dev switches panes without changing desktop layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -7,6 +8,7 @@ test("mobile Advanced Dev switches panes without changing desktop layout", async
   const mode = header.getByRole("button", { name: "Simple Dev", exact: true });
   await expect(mode).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await allowAdvancedDevOnPhone(page);
   const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const switcher = page.getByRole("navigation", { name: "Workspace panes" });

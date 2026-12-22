@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 import { chooseVibeModel, connectVibe, installVibeProviderMock } from "./helpers/vibe";
 
 test("each development view has a clear identity and preserves the active project", async ({ page }) => {
@@ -74,6 +75,7 @@ test("each development view has a clear identity and preserves the active projec
   await page.screenshot({ path: "docs/design/evidence/product-identity-vibe-1440.png", fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await allowAdvancedDevOnPhone(page);
   await expect(page.getByRole("region", { name: "Vibe Code workspace", exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "docs/design/evidence/product-identity-vibe-390.png", fullPage: true });

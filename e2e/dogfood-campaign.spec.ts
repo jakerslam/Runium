@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, openProjectSubmenu } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
+import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
@@ -115,6 +116,7 @@ else connectSignup();`); metrics.count++;
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-landing-site-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await openProjectSubmenu(page, "Export"); metrics.count++;
@@ -238,6 +240,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Manual edit" })).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-vibe-empty-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await allowAdvancedDevOnPhone(page);
   await page.getByRole("button", { name: "Chat", exact: true }).click();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-chat-390.png", fullPage: true });
   await expect(page.getByLabel("Message Runium")).toBeVisible();

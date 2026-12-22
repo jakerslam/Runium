@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 async function openTerminal(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await allowAdvancedDevOnPhone(page);
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Terminal", exact: true }).click();
@@ -89,15 +91,17 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   expect(Number(await terminalHost.getAttribute("data-terminal-cols"))).toBeGreaterThan(0);
   const expectTerminalToFit = async () => {
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    await expect.poll(() => terminalHost.evaluate(host => {
+    const fit = await terminalHost.evaluate(host => {
       const screen = host.querySelector(".xterm-screen");
-      if (!screen) return false;
+      if (!screen) return { fits: false, available: 0, screenWidth: 0, remaining: 0, cols: host.getAttribute("data-terminal-cols") };
       const style = getComputedStyle(host);
       const available = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const remaining = available - screen.getBoundingClientRect().width;
+      const screenWidth = screen.getBoundingClientRect().width;
+      const remaining = available - screenWidth;
       // FitAddon reserves scrollbar space and rounds down to whole cells.
-      return remaining >= -2 && remaining < 32;
-    })).toBe(true);
+      return { fits: remaining >= -2 && remaining < 32, available, screenWidth, remaining, cols: host.getAttribute("data-terminal-cols") };
+    });
+    expect(fit, `terminal fit at ${await page.evaluate(() => innerWidth)}px: ${JSON.stringify(fit)}`).toMatchObject({ fits: true });
   };
   for (let resize = 0; resize < 20; resize++) {
     await page.setViewportSize({ width: 700, height: 900 });

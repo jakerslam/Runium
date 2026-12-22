@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { allowAdvancedDevOnPhone } from "./helpers/deviceAware";
 
 const destinations = [
   ["Files", "explorer"],
@@ -182,6 +183,7 @@ test("activity rail keeps keyboard access and touch layouts use the pane selecto
   await page.keyboard.press("Home");
   await expect(files).toBeFocused();
 
+  await allowAdvancedDevOnPhone(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(rail).toBeHidden();
   const mobilePicker = page.getByRole("combobox", { name: "Workspace panel" });
