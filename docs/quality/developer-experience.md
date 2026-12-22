@@ -292,3 +292,16 @@ The production-compatible browser set passed **55/55** against the final local `
 ## Hosted release verification — 2026-12-22
 
 PR [#21](https://github.com/jakerslam/Runium/pull/21) merged as `c24d5ee`. The main release workflow published build 201 and the Vercel alias passed 54 supported browser checks. The live sample measured 1,906,191 encoded JavaScript bytes across 13 assets, 42ms visible paste, 27.7ms paste handling and 34.4ms to paint. Heap remained at 56.8MB. The sample is one Chromium run and excludes WASM memory. See [production verification](production-verification.md) for release and Pages evidence.
+
+### Editor workflow comparison
+
+Runium was exercised in the rendered browser with a 12-file project. The reference behaviors below come from the [VS Code interface guide](https://code.visualstudio.com/docs/editing/getting-started/userinterface), [custom layout guide](https://code.visualstudio.com/docs/configure/custom-layout), and [Replit editor guide](https://docs.replit.com/features/editor/editor-and-tools). These are documentation comparisons, without authenticated competitor timing.
+
+| Workflow | Reference behavior | Runium behavior and remaining differences |
+|---|---|---|
+| Open and switch | VS Code opens files in the active group. Replit opens files in a pane. | Explorer opens or selects an existing tab in the active group. |
+| Close | Both offer tab close actions. | Inactive close preserves selection and active close selects a neighbor. |
+| Split | VS Code supports directional groups. Replit panes can contain different tools. | Explicit right/down splits create editor groups; utility panels retain their own docking. |
+| Rearrange | Both support moving tabs between areas. | Drag between groups or use the tab menu. Keyboard reordering is available within a group. |
+| Restore | Layout customization is available in both. | Project tab order and selection survive reload. Closed-tab history is scoped to the mounted group. |
+| Large projects | VS Code exposes Open Editors. Replit provides project search. | Explorer and Quick Open provide navigation. A dedicated Open Editors list remains a difference. |
