@@ -10,6 +10,8 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   const history = page.locator("section[aria-label='Project History']");
   await expect(history).toBeVisible();
 
+  const creation = history.locator(".cp-history-create");
+  if (!(await creation.evaluate(element => element.hasAttribute("open")))) await creation.locator("summary").click();
   await history.getByRole("textbox", { name: "New snapshot name" }).fill("Before edits");
   await history.getByRole("button", { name: "Save snapshot" }).click();
   await expect(history.getByText("Before edits", { exact: true }).first()).toBeVisible();
@@ -24,6 +26,7 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await expect(page.frameLocator("iframe").getByRole("heading", { name: "History acceptance edited" })).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
+  if (!(await creation.evaluate(element => element.hasAttribute("open")))) await creation.locator("summary").click();
   await expect(history.getByRole("textbox", { name: "New snapshot name" })).toBeVisible();
   await history.getByRole("textbox", { name: "New snapshot name" }).fill("After edits");
   await history.getByRole("button", { name: "Save snapshot" }).click();
@@ -34,6 +37,7 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   const reloadedHistory = page.locator("section[aria-label='Project History']");
   const beforeEdits = reloadedHistory.locator("article").filter({ hasText: "Before edits" }).first();
   await expect(beforeEdits).toBeVisible();
+  await beforeEdits.locator(".cp-history-revision-menu > summary").click();
   await beforeEdits.getByRole("button", { name: "Compare" }).click();
   await expect(beforeEdits.locator(".cp-snapshot-diff")).toContainText("Changed: index.html");
   await expect(beforeEdits.getByRole("region", { name: "Revision comparison" }).locator(".cm-mergeView")).toBeVisible();
