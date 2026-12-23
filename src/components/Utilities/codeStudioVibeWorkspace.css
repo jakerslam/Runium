@@ -196,6 +196,7 @@
 .rn-vibe-model-select { display: inline-flex; align-items: center; gap: 5px; color: #9eabb9; font-size: 10px; white-space: nowrap; }
 .rn-vibe-model-select .runium-select { max-width: 148px; }
 .rn-vibe-model-select .runium-select-trigger { height: 28px; min-height: 28px; max-width: 148px; gap: 5px; padding: 3px 6px; color: #d8e1ec; border-color: #303b48; background: #191f27; font-size: 10px; }
+.rn-vibe-composer-tools > .rn-vibe-provider-state { width: auto; max-width: 148px; flex: 0 1 auto; }
 .rn-vibe-provider-state { display: inline-flex; min-width: 0; max-width: 148px; align-items: center; gap: 4px; overflow: hidden; padding: 4px 5px; color: #cf9b85; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }.rn-vibe-provider-state:hover { border-color: #384553; background: #222a34; }.rn-vibe-provider-state > svg { flex: 0 0 auto; }.rn-vibe-provider-state > span { overflow: hidden; text-overflow: ellipsis; }.rn-vibe-provider-state.is-ready { color: #88c49c; }
 .rn-vibe-connection-backdrop { position: fixed; z-index: 2147482500; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(4 7 11 / 68%); backdrop-filter: blur(3px); }
 .rn-vibe-connection-dialog { width: min(440px, 100%); box-sizing: border-box; padding: 18px; color: #dce4ed; border: 1px solid #3b4653; border-radius: 10px; background: #171d25; box-shadow: 0 24px 70px #000b; }
@@ -280,6 +281,8 @@
   .rn-vibe-empty { max-width: 520px; padding: 15px 0 20px; }
   .rn-vibe-activity { margin-inline: 10px; }
   .rn-vibe-composer { margin: 0 8px max(8px, env(safe-area-inset-bottom)); }
+  .rn-vibe-composer-tools { flex-wrap: wrap; }
+  .rn-vibe-composer-tools > .rn-vibe-provider-state { width: auto; max-width: 100%; flex: 0 1 auto; }
   .rn-vibe-context-picker { max-height: min(520px, calc(100dvh - 125px)); }
   .rn-vibe-source { grid-template-columns: minmax(105px,28vw) minmax(0,1fr); }
   .rn-vibe-source > nav { padding: 5px; }
