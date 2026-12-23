@@ -2,7 +2,7 @@
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucide-react";
+import { ChevronDown, GitBranch, Maximize2, Minimize2, RotateCcw, Settings, X } from "lucide-react";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
@@ -119,10 +119,10 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
-      <label>Layout <RuniumSelect aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
+      <label><RuniumSelect aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
-      {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-expanded={settings}><Settings size={14} /> Settings</button>}
-      {!locked && openGit && <button type="button" onClick={openGit}>Git</button>}
+      {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-label="Settings" title="Settings" aria-expanded={settings}><Settings size={16}/></button>}
+      {!locked && openGit && <button type="button" onClick={openGit} aria-label="Git" title="Git"><GitBranch size={16}/></button>}
       <button type="button" onClick={fullscreen} title="Fullscreen preview" aria-label="Fullscreen preview"><Maximize2 size={14} /></button>
     </header>
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
@@ -167,7 +167,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <label>Font size <RuniumSelect value={editorPreferences.fontSize} onChange={e => editorPreferences.setFontSize(Number(e.target.value))}>{[12, 13, 14, 16].map(n => <option key={n} value={n}>{n}px</option>)}</RuniumSelect></label>
         <label>Indent using <RuniumSelect value={editorPreferences.indentStyle} onChange={e => editorPreferences.setIndentStyle(e.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
         <label>Indent width <RuniumSelect value={editorPreferences.indentSize} onChange={e => editorPreferences.setIndentSize(Number(e.target.value))}>{[2, 4, 8].map(n => <option key={n} value={n}>{n}</option>)}</RuniumSelect></label>
-        <label>Theme <RuniumSelect value={editorPreferences.editorTheme} onChange={e => editorPreferences.setEditorTheme(e.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
+        <label>Theme <RuniumSelect aria-label="Editor theme" value={editorPreferences.editorTheme} onChange={e => editorPreferences.setEditorTheme(e.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
       </div></>}
       <h3>CSS processing</h3>
       <div className="cs-playground-fields">

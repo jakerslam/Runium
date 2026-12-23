@@ -1,6 +1,5 @@
-import version from "./version.generated.json";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { FeedbackDialog, installFeedbackErrorContext, setFeedbackView } from "./components/FeedbackDialog";
+import { installFeedbackErrorContext, setFeedbackView } from "./components/FeedbackDialog";
 import "./shell.css";
 import { RuniumDialogHost } from "./components/Utilities/RuniumDialog";
 const Workspace = lazy(() => import("./components/Utilities/CodeStudioWorkspace").then(m => ({ default: m.CodeStudioWorkspace })));
@@ -39,7 +38,6 @@ export default function App() {
   }, [current]);
   useEffect(() => { if (current.home) setFeedbackView("Projects"); }, [current.home]);
   return <main className="runium-shell">
-    {!current.home && <header className="runium-header"><a href="#/home/library">Runium</a><span>Playground · IDE · AI pairing</span><a className="runium-nav" href="#/home/library">Projects</a><a className="runium-nav" href="#/home/overview">Home</a><FeedbackDialog /><small className="runium-build-id" title={"Commit " + version.commit}>v{version.version} · {version.commit.slice(0, 7)}</small></header>}
     <Suspense fallback={<p role="status">Loading Runium…</p>}>{current.home ? <ProjectLibrary /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
     <RuniumDialogHost />
   </main>;

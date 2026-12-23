@@ -21,6 +21,7 @@ import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
+import "./studioShell.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
@@ -2485,7 +2486,7 @@ export function CodeStudioWorkspace() {
   };
 
   return (
-    <div className="cp-ide" data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
+    <div className="cp-ide" data-theme={editorTheme} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} stopped={previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
