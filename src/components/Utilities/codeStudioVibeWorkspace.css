@@ -394,3 +394,4 @@
 .rn-local-ai-panel p { margin:0 }
 .rn-local-ai-panel a { color:#bca5ff }
 .rn-vibe-local-active { font-size:12px; white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis }
+.rn-vibe-sr-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

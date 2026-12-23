@@ -108,6 +108,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const connectionTrigger = useRef<HTMLButtonElement>(null);
   const resizeStart = useRef<{ rootLeft: number } | null>(null);
   const previousMessageCount = useRef(0);
+  const followMessages = useRef(true);
+  const threadSaveTimer = useRef<number | null>(null);
+  const pendingThread = useRef<{ projectId: string; active: VibeThread; archived: VibeThread[] } | null>(null);
   const retryQuestion = useRef("");
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -144,10 +147,21 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setLoadedProjectId(project.id);
   }, [project.id]);
 
+  const flushThread = useCallback(() => {
+    if (threadSaveTimer.current !== null) window.clearTimeout(threadSaveTimer.current);
+    threadSaveTimer.current = null;
+    const pending = pendingThread.current;
+    if (!pending) return;
+    pendingThread.current = null;
+    try { localStorage.setItem(threadKey(pending.projectId), JSON.stringify({ active: pending.active, archived: pending.archived })); } catch { /* Storage may be unavailable. */ }
+  }, []);
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
-    try { localStorage.setItem(threadKey(project.id), JSON.stringify({ active: thread, archived: threadHistory })); } catch { /* Storage may be unavailable. */ }
-  }, [loadedProjectId, project.id, thread, threadHistory]);
+    pendingThread.current = { projectId: project.id, active: thread, archived: threadHistory };
+    if (!busy) flushThread();
+    else if (threadSaveTimer.current === null) threadSaveTimer.current = window.setTimeout(flushThread, 500);
+  }, [loadedProjectId, project.id, thread, threadHistory, busy, flushThread]);
+  useEffect(() => () => flushThread(), [flushThread]);
   useEffect(() => {
     if (loadedProjectId === project.id) {
       try { localStorage.setItem(draftKey(project.id), prompt); } catch { /* Storage may be unavailable. */ }
@@ -162,16 +176,19 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   useEffect(() => {
     const pane = messagesPane.current;
     if (!pane) return;
-    const updateJumpState = () => setShowJumpToLatest(pane.scrollHeight - pane.scrollTop - pane.clientHeight > 100 && thread.messages.length > 0);
+    const updateJumpState = () => {
+      followMessages.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight <= 100;
+      setShowJumpToLatest(!followMessages.current && thread.messages.length > 0);
+    };
     pane.addEventListener("scroll", updateJumpState, { passive: true });
     return () => pane.removeEventListener("scroll", updateJumpState);
   }, [loadedProjectId, thread.messages.length]);
   useEffect(() => {
     const pane = messagesPane.current;
-    const nearBottom = pane ? pane.scrollHeight - pane.scrollTop - pane.clientHeight < 100 : true;
-    setShowJumpToLatest(!nearBottom && thread.messages.length > 0);
     const newTurn = thread.messages.length > previousMessageCount.current;
-    if (nearBottom && (newTurn || busy)) pane?.scrollTo({ top: pane.scrollHeight, behavior: newTurn ? "smooth" : "auto" });
+    if (newTurn && thread.messages.at(-2)?.role === "user") followMessages.current = true;
+    setShowJumpToLatest(!followMessages.current && thread.messages.length > 0);
+    if (followMessages.current && (newTurn || busy)) pane?.scrollTo({ top: pane.scrollHeight, behavior: "auto" });
     previousMessageCount.current = thread.messages.length;
   }, [thread.messages, busy]);
   useEffect(() => {
@@ -228,7 +245,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const jumpToLatest = () => {
     const pane = messagesPane.current;
     if (!pane) return;
-    pane.scrollTo({ top: pane.scrollHeight, behavior: "smooth" });
+    followMessages.current = true;
+    pane.scrollTo({ top: pane.scrollHeight, behavior: "auto" });
     setShowJumpToLatest(false);
   };
 
@@ -476,7 +494,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           {moreOpen && <div className="rn-vibe-more-menu"><button type="button" onClick={() => { setMoreOpen(false); void renameConversation(thread, false); }}>Rename conversation</button><button type="button" disabled={!thread.messages.length} onClick={newConversation}>Start a new conversation</button></div>}
         </header>
 
-        <div className="rn-vibe-messages" ref={messagesPane} aria-live="polite">
+        <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
           {thread.messages.length === 0 ? <div className="rn-vibe-empty">
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><strong>What do you want to build?</strong></div>
             <p>Ask about your project or describe a change.</p>
@@ -495,6 +513,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           })}
           {showJumpToLatest && <button type="button" className="rn-vibe-jump-latest" onClick={jumpToLatest}>Jump to latest</button>}
         </div>
+        <span className="rn-vibe-sr-status" role="status">{busy ? "Generating response" : ""}</span>
         {activity.length > 0 && <details className="rn-vibe-activity"><summary><Clock3 size={13}/><span>Activity</span><small>{activity.length} events</small><ChevronDown size={13}/></summary><ol>{activity.map(item => <li key={item.id} className={"is-" + item.state}><i aria-hidden="true">{item.state === "done" ? "✓" : item.state === "failed" ? "!" : item.state === "cancelled" ? "–" : item.state === "running" ? "…" : item.state === "review" ? "↗" : "·"}</i><div><strong>{item.label}</strong><small>{item.detail}</small></div><time>{new Date(item.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></li>)}</ol></details>}
         {proposals.length > 0 && <button type="button" className="rn-vibe-change-summary" onClick={() => setSurfaceView("changes")}><span>{proposals.length} proposed change{proposals.length === 1 ? "" : "s"}</span><small>Review before applying</small><ChevronDown size={14}/></button>}
         {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}

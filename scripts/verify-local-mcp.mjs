@@ -158,7 +158,11 @@ try {
   assert((await call("list_checkpoints")).length);
   console.log("MCP browser pairing, discovery, read, approval, write, isolation, revocation, build and checkpoint verified.");
 } finally {
-  await client?.close(); await browser?.close(); companion.kill("SIGTERM");
-  await new Promise(resolve => companion.once("exit", resolve));
+  await client?.close(); await browser?.close();
+  if (companion.exitCode === null && companion.signalCode === null) {
+    const exited = new Promise(resolve => companion.once("exit", resolve));
+    companion.kill("SIGTERM");
+    await exited;
+  }
   await rm(home, { recursive: true, force: true });
 }

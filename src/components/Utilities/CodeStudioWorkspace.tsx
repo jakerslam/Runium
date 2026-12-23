@@ -30,9 +30,6 @@ import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
 import { RuniumAiConnections } from "./RuniumAiConnections";
-import { CodeStudioPlayground } from "./CodeStudioPlayground";
-import { CodeStudioVibeWorkspace } from "./CodeStudioVibeWorkspace";
-import { CodeStudioGitPanel } from "./CodeStudioGitPanel";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
 import { lintProjectFiles } from "../../compiler/browserLinter";
 import { isStudioStyleOnlyUpdate } from "./codeStudioStyleUpdate";
@@ -59,12 +56,15 @@ import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygrou
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
+const CodeStudioPlayground = lazy(() => import("./CodeStudioPlayground").then(m => ({ default: m.CodeStudioPlayground })));
+const CodeStudioVibeWorkspace = lazy(() => import("./CodeStudioVibeWorkspace").then(m => ({ default: m.CodeStudioVibeWorkspace })));
+const CodeStudioGitPanel = lazy(() => import("./CodeStudioGitPanel").then(m => ({ default: m.CodeStudioGitPanel })));
+const CodeStudioPythonPanel = lazy(() => import("./CodeStudioPythonPanel").then(m => ({ default: m.CodeStudioPythonPanel })));
 const DockableWorkbench = lazy(() => import("../Workbench/DockableWorkbench").then(m => ({ default: m.DockableWorkbench })));
 import { CODE_STUDIO_PANEL_DEFINITIONS, CODE_STUDIO_WORKBENCH_PRESETS, DEFAULT_CODE_STUDIO_WORKBENCH_PRESET } from "./codeStudioWorkbenchConfig";
 import { inspectStudioDependencies } from "../../runtime/codeStudioDependencies";
 import { runStudioTests } from "./codeStudioTests";
 import { CodeStudioTestsPanel } from "./CodeStudioTestsPanel";
-import { CodeStudioPythonPanel } from "./CodeStudioPythonPanel";
 import { CodeStudioPythonAgentHost, type PythonAgentHandle } from "./CodeStudioPythonAgent";
 import { CodeStudioAssetsPanel } from "./CodeStudioAssetsPanel";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
@@ -2322,15 +2322,15 @@ export function CodeStudioWorkspace() {
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
     }} />;
-    if (type === "git") return <CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
+    if (type === "git") return <Suspense fallback={<div role="status">Loading Git…</div>}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} onCheckout={async next => {
       await saveProjectSnapshot(activeProject);
       updateProject(() => next); setActiveFileId(next.files[0].id); setRunProject(next);
       setPreviewStopped(false); setRunKey(key => key + 1);
-    }} />;
-    if (type === "python") return <CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} />;
+    }} /></Suspense>;
+    if (type === "python") return <Suspense fallback={<div role="status">Loading Python tools…</div>}><CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} /></Suspense>;
     if (type === "dependencies") return <section className="cp-dependencies cp-dock-panel" aria-label="Dependencies"><header><strong>Preview dependencies</strong><span>{activeProject.packages.length}</span></header>
       <details><summary>Resolution report</summary>
         {inspectStudioDependencies(activeProject).packages.map(item => <p key={item.name}>{item.name} · {item.requested} · {item.resolution} · {item.source}</p>)}
@@ -2661,7 +2661,7 @@ export function CodeStudioWorkspace() {
           return adapters.git(operation, args);
         },
       }} />
-      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <Suspense fallback={<div role="status">Loading development view…</div>}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
@@ -2708,7 +2708,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}
-      /></Suspense>}
+      /></Suspense>}</Suspense>
 
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
