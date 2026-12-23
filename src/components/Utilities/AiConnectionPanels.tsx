@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { BookOpen, Check, Clipboard, Code2, Folder, HardDrive, KeyRound, LockKeyhole, Plug, ShieldCheck, Terminal, WandSparkles } from "lucide-react";
+import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, LockKeyhole, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
 import { RuniumSelect } from "./RuniumSelect";
@@ -37,9 +37,11 @@ export function MethodSelector({ value, onChange }: { value: ConnectionKind; onC
 
 export function AgentSelector({ value, onChange }: { value: AgentChoice; onChange(value: AgentChoice): void }) {
   return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
-    {([["Codex", Terminal], ["Claude Code", WandSparkles], ["Other MCP", Plug]] as const).map(([name, Icon]) =>
+    {(["Codex", "Claude Code", "Other MCP"] as const).map(name =>
       <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
-        <Icon size={19} aria-hidden="true"/><span>{name}</span>
+        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> :
+          <span aria-hidden="true" className={"rn-ai-brand-mark " + (name === "Codex" ? "is-codex" : "is-claude")}/>}
+        <span>{name}</span>
       </button>)}
   </div>;
 }
@@ -69,7 +71,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   const [path, setPath] = useState("");
   const [copied, setCopied] = useState("");
   const quote = (value: string) => platform === "windows" ? "'" + value.replace(/'/g, "''") + "'" : "'" + value.replace(/'/g, "'\\''") + "'";
-  const artifact = path.trim() || (platform === "windows" ? "C:\\path\\to\\runium-local-mcp-0.1.0.tgz" : "/absolute/path/to/runium-local-mcp-0.1.0.tgz");
+  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.2.0.tgz" : "./runium-local-mcp-0.2.0.tgz");
   const commands = [
     ["Install local package", "npm install --global " + quote(artifact)],
     ["Verify installation", "runium-mcp doctor"],
@@ -96,8 +98,8 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
         </RuniumSelect>
       </label>
       <h4>1. Install</h4>
-      <p>Use Node 24 or later and the private tarball included in the Runium repository.</p>
-      <label className="rn-ai-label">Absolute path to the tarball
+      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.2.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
+      <label className="rn-ai-label">Package path (optional)
         <input value={path} onChange={event => setPath(event.target.value)} placeholder={artifact}/>
       </label>
       {commands.slice(0, 2).map(block)}
@@ -118,11 +120,17 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
 }
 
 export function ProviderPanel({ connection: c }: { connection: VibeConnections }) {
+  const [showKey, setShowKey] = useState(false);
+  const help: Record<VibeProviderId, string> = {
+    openai: "https://platform.openai.com/api-keys",
+    google: "https://aistudio.google.com/apikey",
+    ollama: "https://ollama.com/settings/keys",
+  };
   const usage = sessionUsageTotals.get(c.provider);
   return <section className="rn-ai-panel-content">
     <div className="rn-ai-status" role="status"><span className={c.connected ? "is-connected" : ""}/>
-      <div><strong>{c.connected ? c.providerName + " connected" : "Provider setup"}</strong>
-        <small>{c.connected ? "Powers Vibe Code conversations" : "Select a provider and verify your key"}</small></div>
+      <div><strong>{c.connected ? c.providerName : "API provider"}</strong>
+        <small>{c.connected ? "Connected · Available in Vibe Code" : "Not connected · Select a provider and verify your key"}</small></div>
     </div>
     <label className="rn-ai-label">Provider
       <RuniumSelect aria-label="Provider" value={c.provider} disabled={c.connectionBusy} onChange={event => c.setProvider(event.target.value as VibeProviderId)}>
@@ -139,15 +147,20 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
       <p>Using this provider shares the conversation with its service. Testing sends a short request and may incur charges.</p>
       <div className="rn-ai-inline">
         <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>{c.connectionBusy ? "Testing…" : c.modelVerified ? "Test again" : "Test model"}</button>
-        <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Remove key</button>
+        <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Change key</button>
+        <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Disconnect</button>
       </div>
     </> : <>
-      <label className="rn-ai-label">{VIBE_PROVIDER_CATALOG[c.provider].keyLabel}
-        <input type="password" autoComplete="new-password" spellCheck={false} value={c.apiKey} disabled={c.connectionBusy}
-          onChange={event => c.setProviderKey(event.target.value)} placeholder={VIBE_PROVIDER_CATALOG[c.provider].keyPlaceholder}/>
-      </label>
-      {c.apiKey && <button type="button" className="rn-ai-secondary" disabled={c.connectionBusy} onClick={c.clearProvider}>Remove key</button>}
-      <p>Your key stays in this tab’s memory. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}.</p>
+      <div className="rn-ai-label">
+        <label htmlFor="rn-ai-api-key">{VIBE_PROVIDER_CATALOG[c.provider].keyLabel}</label>
+        <div className="rn-ai-secret">
+          <input id="rn-ai-api-key" type={showKey ? "text" : "password"} autoComplete="new-password" spellCheck={false} value={c.apiKey} disabled={c.connectionBusy}
+            onChange={event => c.setProviderKey(event.target.value)} placeholder={VIBE_PROVIDER_CATALOG[c.provider].keyPlaceholder}/>
+          <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
+        </div>
+      </div>
+      <p><a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key</a></p>
+      <p>Your key is held in this tab’s memory and is not saved to browser storage. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}. Usage and billing depend on your provider.</p>
     </>}
     {c.connectionError && <p className="rn-ai-error" role="alert">{c.connectionError}</p>}
     {c.connectionNotice && <p className="rn-ai-notice" role="status"><Check size={14}/>{c.connectionNotice}</p>}

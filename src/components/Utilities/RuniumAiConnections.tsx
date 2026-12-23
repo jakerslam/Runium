@@ -6,19 +6,36 @@ import { AgentSelector, MethodSelector, ProviderPanel, SetupGuide, WorkspaceAcce
 import { LocalAiConnections } from "./LocalAiConnections";
 import type { VibeConnections } from "./useVibeConnections";
 import "./aiConnections.css";
-import { modes, type ConnectionMode } from "../../../mcp/registry.mjs";
+import { type ConnectionMode } from "../../../mcp/registry.mjs";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "../../runtime/runiumMcpWorkspace";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 type Pending = ReturnType<RuniumMcpWorkspace["pending"]>;
 type EventItem = { time: number; name: string; outcome: string };
+const methodPreference = "runium:ai-connection-method:v1";
+const agentPreference = "runium:ai-connection-agent:v1";
+function preferredMethod(): ConnectionKind {
+  try {
+    const saved = localStorage.getItem(methodPreference);
+    if (saved === "local" || saved === "model" || saved === "agent") return saved;
+  } catch { /* Preferences are optional. */ }
+  return "agent";
+}
+function preferredAgent(): AgentChoice {
+  try {
+    const saved = localStorage.getItem(agentPreference);
+    if (saved === "Codex" || saved === "Claude Code" || saved === "Other MCP") return saved;
+  } catch { /* Preferences are optional. */ }
+  return "Codex";
+}
 
 export function RuniumAiConnections({ project, host, modelConnection, onAgentStatus }: { project: SandboxProject; host: McpWorkspaceHost; modelConnection: VibeConnections; onAgentStatus(value: string): void }) {
   const hostRef = useRef(host); hostRef.current = host;
   const connection = useRef<{ base: string; token: string; workspace: RuniumMcpWorkspace; alive: boolean; expires: number } | null>(null);
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<ConnectionKind>("agent");
-  const [agent, setAgent] = useState<AgentChoice>("Codex");
+  const [kind, setKind] = useState<ConnectionKind>(preferredMethod);
+  const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
+  const [agent, setAgent] = useState<AgentChoice>(preferredAgent);
   const [port, setPort] = useState("43127");
   const [expiresAt, setExpiresAt] = useState(0);
   const [code, setCode] = useState("");
@@ -57,7 +74,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     setStatus("Disconnected"); setExpiresAt(0); setPending([]); setClientName(""); setConnectedAt(0);
   };
   useEffect(() => {
-    const show = (event: Event) => { trigger.current = document.activeElement as HTMLElement; setKind((event as CustomEvent<ConnectionKind>).detail ?? "agent"); setError(""); setOpen(true); };
+    const show = (event: Event) => { trigger.current = document.activeElement as HTMLElement; setKind((event as CustomEvent<ConnectionKind>).detail ?? preferredMethod()); setError(""); setOpen(true); };
     window.addEventListener("runium-open-ai-connections", show);
     return () => window.removeEventListener("runium-open-ai-connections", show);
   }, []);
@@ -66,7 +83,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     if (!open && dialog.current?.open) dialog.current.close();
   }, [open]);
   useEffect(() => {
-    setStatus("Disconnected"); setExpiresAt(0); setPending([]); setClientName(""); setConnectedAt(0); setCode(""); setError(""); setEvents([]);
+    setStatus("Disconnected"); setExpiresAt(0); setPending([]); setClientName(""); setConnectedAt(0); setCode(""); setError(""); setEvents([]); setMode("read");
     return () => {
       const c = connection.current;
       if (c) { c.alive = false; c.workspace.close(); connection.current = null; void post(c.base, "/disconnect", {}, c.token).catch(() => {}); }
@@ -74,7 +91,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   }, [project.id]);
   useEffect(() => {
     const identity = /codex/i.test(clientName) ? "Codex" : /claude/i.test(clientName) ? "Claude Code" : "External agent";
-    onAgentStatus(status === "Connected" ? clientName ? identity + " · Connected" : "Workspace paired" : "");
+    onAgentStatus(status === "Connected" ? clientName ? "Workspace paired · " + identity : "Workspace paired" : "");
   }, [status, clientName, onAgentStatus]);
   useEffect(() => {
     if (!expiresAt) return;
@@ -156,25 +173,33 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       });
     }}>
       <header className="rn-ai-header"><div className="rn-ai-title-icon"><Cable size={19}/></div>
-        <div><h2 id="rn-ai-title">AI Connections</h2><p>Connect intelligence to your workspace.</p></div>
+        <div><h2 id="rn-ai-title">AI Connections</h2><p>Choose how you connect to AI.</p></div>
         <button type="button" className="rn-ai-close" aria-label="Close AI Connections" onClick={() => setOpen(false)}><X size={18}/></button>
       </header>
-      <MethodSelector value={kind} onChange={value => { setKind(value); setError(""); }}/>
+      <MethodSelector value={kind} onChange={value => {
+        setKind(value); setError("");
+        try { localStorage.setItem(methodPreference, value); } catch { /* Optional preference. */ }
+      }}/>
       <div id="rn-ai-panel" role="tabpanel" aria-labelledby={"rn-ai-tab-" + kind} className="rn-ai-panel">
-        {kind === "local" ? <LocalAiConnections {...modelConnection.local}/> : kind === "model" ? <ProviderPanel connection={modelConnection}/> : <>
+        <div hidden={kind !== "local"}><LocalAiConnections {...modelConnection.local} footerTarget={kind === "local" ? footerTarget : null} onDone={() => setOpen(false)}/></div>
+        {kind === "model" ? <ProviderPanel connection={modelConnection}/> : kind === "agent" ? <>
           {agentConnected ? <>
-            <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>{clientName ? agentIdentity + " connected" : "Workspace paired"}</strong>
+            <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>Workspace paired</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
-            <p>{clientName ? "Use the connected client for conversations. Runium provides workspace tools." : "Waiting for your external client to use a workspace tool."}</p>
+            <p>{clientName ? "Client reported: " + agentIdentity + ". Use your external client for conversations." : "Waiting for your external client to use a workspace tool."}</p>
             {connectedAt > 0 && <p>Connected at {new Date(connectedAt).toLocaleTimeString()}</p>}
             {pending.filter(p => !p.approved).map(p => <div key={p.id} className="rn-ai-proposal"><strong>Approve changes</strong><p>{p.paths.join(", ")}</p>{p.changes.map(change => <details key={change.path}><summary>Proposed content · {change.path}</summary><p>Current</p><pre>{change.before || "(new file)"}</pre><p>Proposed</p><pre>{change.content}</pre></details>)}<button type="button" onClick={() => { connection.current?.workspace.approve(p.id); setPending(connection.current?.workspace.pending() ?? []); addEvent("Proposal", "Approved"); }}>Approve proposal</button></div>)}
             <details><summary>Granted capabilities</summary><WorkspaceAccess projectName={project.name} mode={mode} onChange={setMode} locked/>
               <p>Changing permissions requires a new pairing code and authorization.</p>
-              <button type="button" className="rn-ai-secondary" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect to change permissions</button>
             </details>
+            <button type="button" className="rn-ai-secondary" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button>
             {events.length > 0 && <details><summary>Recent activity</summary><ul>{events.map((e, i) => <li key={i}>{new Date(e.time).toLocaleTimeString()} · {e.name} · {e.outcome}</li>)}</ul></details>}
           </> : <>
-            <AgentSelector value={agent} onChange={setAgent}/>
+            <p>Connect a coding agent to this project. Conversations stay in your external client.</p>
+            <AgentSelector value={agent} onChange={value => {
+              setAgent(value);
+              try { localStorage.setItem(agentPreference, value); } catch { /* Optional preference. */ }
+            }}/>
             <div className="rn-ai-status" role="status"><span className={status === "Connecting" ? "is-connecting" : ""}/><div>
               <strong>{status === "Connecting" ? "Connecting" : status === "Expired" ? "Connection expired" : "Local companion"}</strong>
               <small>{status === "Connecting" ? "Authorizing workspace" : "Disconnected · Set up or pair to continue"}</small></div></div>
@@ -190,17 +215,19 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
             </label><small>Change only if the companion uses a different port.</small></details>
           </>}
           {error && <p className="rn-ai-error" role="alert"><CircleAlert size={15}/>{error}</p>}
-        </>}
+        </> : null}
       </div>
       <footer className="rn-ai-footer">
-        {kind === "local" ? <button type="button" className="rn-ai-primary" onClick={() => setOpen(false)}>Done</button> :
+        <button type="button" className="rn-ai-cancel" onClick={() => setOpen(false)}>Cancel</button>
+        <div ref={setFooterTarget} className="rn-ai-footer-action">
+        {kind === "local" ? null :
           kind === "model" ? <button type="button" className="rn-ai-primary" disabled={modelConnection.connectionBusy || (!modelConnection.connected && !modelConnection.apiKey.trim())}
           onClick={() => { if (modelConnection.connected) { modelConnection.useApi(); setOpen(false); } else void modelConnection.loadProviderModels(); }}>
           {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Use provider</> : "Connect provider"}</button> :
-          agentConnected ? <button type="button" className="rn-ai-primary" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button> :
+          agentConnected ? <button type="button" className="rn-ai-primary" onClick={() => setOpen(false)}>Done</button> :
           <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && (!validCode || !validPort)} onClick={() => status === "Connecting" ? pairAbort.current?.abort() : void pair()}>
             {status === "Connecting" ? "Cancel connection" : <><Plug size={16}/> Authorize workspace</>}</button>}
-        <small>{kind === "agent" ? "Local connection · Project permissions" : kind === "local" ? "Local inference · Separate authorization" : "Provider connection · Key held in this tab"}</small>
+        </div>
       </footer>
     </dialog>
   </>;
