@@ -337,7 +337,9 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
   await chooseVibeModel(page, "qwen3-coder:480b");
   await expect(page.locator(".rn-vibe-context-chips button")).toHaveCount(1);
   await page.getByRole("button", { name: "Attach context" }).click();
-  await expect(page.getByText(/Only checked, safe files/)).toBeVisible();
+  await expect(page.getByText(/Choose which files to share with/)).toBeVisible();
+  await page.getByRole("button", { name: "Clear files" }).click();
+  await page.getByRole("button", { name: /Attach active file/ }).click();
   await page.getByRole("searchbox", { name: "Search project context" }).fill("styles.css");
   const styleContext = page.locator(".rn-vibe-context-row").filter({ hasText: "styles.css" });
   await expect(styleContext).toHaveCount(1);

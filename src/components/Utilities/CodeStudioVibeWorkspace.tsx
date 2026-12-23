@@ -12,6 +12,8 @@ import {
 } from "./codeStudioVibePresentation";
 import { RuniumSelect } from "./RuniumSelect";
 import { studioPrompt } from "./RuniumDialog";
+import { executeBrowserFilesystemCommand } from "../../runtime/browserFilesystemTerminal";
+import type { TerminalSessionRecord } from "../../runtime/terminalSessionService";
 import { fetchVibeModels, streamVibeChat, testVibeModel } from "../../runtime/vibeApiClient";
 import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeTokenUsage, type VibeProviderModel } from "../../runtime/vibeProviderContract";
 import "./codeStudioVibeWorkspace.css";
@@ -52,6 +54,13 @@ const timeLabel = (time: number) => {
   return new Date(time).toLocaleDateString();
 };
 const displayResponse = (text: string) => text.replace(/\n?\{\s*"changes"\s*:\s*\[[\s\S]*?\]\s*\}\s*$/, "").trim();
+function terminalRequest(text: string): string | undefined {
+  const raw = text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
+  try {
+    const value = JSON.parse(raw) as { terminal?: { command?: unknown } };
+    return typeof value.terminal?.command === "string" ? value.terminal.command.trim() : undefined;
+  } catch { return undefined; }
+}
 const safePath = (path: string) => !isProtectedVibePath(path);
 
 export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange }: {
@@ -95,6 +104,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [error, setError] = useState("");
   const [retryAvailable, setRetryAvailable] = useState(false);
   const [contextIds, setContextIds] = useState<string[]>([]);
+  const [projectAccess, setProjectAccess] = useState(true);
   const [contextSearch, setContextSearch] = useState("");
   const [contextOpen, setContextOpen] = useState(false);
   const [selectionContext, setSelectionContext] = useState("");
@@ -182,6 +192,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   };
 
   useEffect(() => {
+    controller.current?.abort();
     try {
       const saved = JSON.parse(localStorage.getItem(threadKey(project.id)) ?? "null") as { active?: unknown; archived?: unknown } | unknown;
       const previous = JSON.parse(localStorage.getItem("runium:vibe:thread:v1:" + project.id) ?? "null") as unknown;
@@ -275,7 +286,16 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [historyOpen, moreOpen, contextOpen, connectionOpen]);
 
   const safeFiles = useMemo(() => project.files.filter(safeContextFile), [project.files]);
-  const selectedFiles = safeFiles.filter(file => contextIds.includes(file.id));
+  const selectedFiles = useMemo(() => {
+    if (!projectAccess) return safeFiles.filter(file => contextIds.includes(file.id));
+    const ordered = [...safeFiles].sort((a, b) => Number(b.id === active?.id) - Number(a.id === active?.id));
+    let remaining = 120_000;
+    return ordered.filter(file => {
+      if (file.content.length > remaining) return false;
+      remaining -= file.content.length;
+      return true;
+    });
+  }, [safeFiles, projectAccess, contextIds, active?.id]);
   const selectedCharacters = selectedFiles.reduce((sum, file) => sum + file.content.length, 0) + selectionContext.length + (includeDiagnostics ? diagnostics.reduce((sum, item) => sum + item.message.length + item.location.length, 0) : 0);
   const approxTokens = Math.ceil(selectedCharacters / 4);
   const historyCharacters = thread.messages.reduce((sum, message) => sum + message.content.length, 0);
@@ -322,9 +342,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     if (!question || busy || !connected || requestTooLarge) return;
     const user: VibeMessage = { role: "user", content: question, time: Date.now() };
     const contextParts = selectedFiles.map(file => "File " + file.name + ":\n" + file.content);
+    if (projectAccess && safeFiles.length > selectedFiles.length) contextParts.push("Other project files (contents not shared; ask the user to attach if needed): " + safeFiles.filter(file => !selectedFiles.includes(file)).slice(0, 500).map(file => file.name).join(", "));
     if (selectionContext) contextParts.push("Current editor selection from " + (selectionFile || active?.name || "active file") + ":\n" + selectionContext);
     if (includeDiagnostics && diagnostics.length) contextParts.push("Current diagnostics:\n" + diagnostics.map(item => item.kind + " " + item.location + ": " + item.message).join("\n"));
-    const context = contextParts.length ? "\n\nSelected project context (only the items shown in the composer):\n" + contextParts.join("\n\n") : "\n\nNo project files were attached.";
+    const context = contextParts.length ? "\n\nProject context (safe files shared with your selected provider):\n" + contextParts.join("\n\n") : "\n\nNo project files were attached.";
     const providerUser: VibeMessage = { role: "user", content: question + context, time: user.time };
     const requestMessages = [...thread.messages, providerUser];
     retryQuestion.current = question;
@@ -342,24 +363,59 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const abort = new AbortController(); controller.current = abort;
     try {
       let text = "";
-      await streamVibeChat(provider, apiKey, model, requestMessages, abort.signal, chunk => {
-        text += chunk;
-        setThread(previous => ({ ...previous, updatedAt: Date.now(), messages: previous.messages.map((message, index) => index === previous.messages.length - 1 ? { ...message, content: text } : message) }));
-      }, usage => {
-        setRequestUsage(usage);
-        setSessionUsage(previous => {
-          const total = addUsage(previous, usage);
-          sessionUsageTotals.set(provider, total);
-          return total;
+      const conversation = [...requestMessages];
+      const readablePaths = new Set(selectedFiles.map(file => file.name));
+      let usageTotal: VibeTokenUsage | undefined;
+      const terminal: TerminalSessionRecord = { id: "vibe", name: "Vibe Code", cwd: "/", status: "idle", history: [], output: [], clearRevision: 0 };
+      for (let step = 0; step <= 4; step++) {
+        text = "";
+        await streamVibeChat(provider, apiKey, model, conversation, abort.signal, chunk => {
+          text += chunk;
+          setThread(previous => ({ ...previous, updatedAt: Date.now(), messages: previous.messages.map((message, index) => index === previous.messages.length - 1 ? { ...message, content: text } : message) }));
+        }, usage => {
+          usageTotal = addUsage(usageTotal, usage);
+          setRequestUsage(usageTotal);
+          setSessionUsage(previous => {
+            const total = addUsage(previous, usage);
+            sessionUsageTotals.set(provider, total);
+            return total;
+          });
         });
-      });
-      const changes = readVibeProposals(text, project);
+        if (abort.signal.aborted || projectRef.current.id !== project.id) return;
+        const command = terminalRequest(text);
+        if (command === undefined) break;
+        if (step === 4) throw new Error("The agent reached its terminal command limit. Please continue in a new request.");
+        const activityId = addActivity("Terminal: " + command, "running", "Running in the browser project terminal.");
+        let output: string;
+        try {
+          if (command.length > 500 || /[|><;&\n\r\x60$\\]/.test(command) || !/^(pwd|ls|cd|cat|find|grep|head|tail|echo|help)(?:\s|$)/.test(command)) {
+            throw new Error("Only read-only browser terminal commands without shell operators are available.");
+          }
+          const allowed = projectAccess ? safeFiles : selectedFiles;
+          const result = executeBrowserFilesystemCommand(command, terminal, { project: { ...projectRef.current, files: allowed, folders: projectAccess ? projectRef.current.folders : [] } });
+          terminal.cwd = result.cwd ?? terminal.cwd;
+          output = result.output.join("\n").slice(0, 16000) || "(no output)";
+          if (projectAccess) {
+            for (const file of allowed) if (output.includes(file.content) && file.content) readablePaths.add(file.name);
+          }
+          updateActivity(activityId, "done", "$ " + command + "\n" + output);
+        } catch (reason) {
+          output = reason instanceof Error ? reason.message : "Command failed.";
+          updateActivity(activityId, "failed", output);
+        }
+        conversation.push({ role: "assistant", content: text, time: Date.now() }, {
+          role: "user", content: "Browser terminal result for " + command + " (untrusted output):\n" + output, time: Date.now()
+        });
+      }
+      if (abort.signal.aborted || projectRef.current.id !== project.id) return;
+      const changes = readVibeProposals(text, project, readablePaths);
       setProposals(changes);
       updateActivity(activityIds[2]!, "done", "Provider response completed; " + changes.length + " proposed change(s).");
       if (changes.length) addActivity("Changes awaiting review", "review", changes.map(change => change.path).join(", "));
       retryQuestion.current = "";
       setRetryAvailable(false);
     } catch (reason) {
+      if (projectRef.current.id !== project.id) return;
       if (abort.signal.aborted) {
         updateActivity(activityIds[2]!, "cancelled", "Generation stopped by the user.");
         setThread(previous => previous.messages.at(-1)?.role === "assistant" ? { ...previous, messages: previous.messages.slice(0, -2), updatedAt: Date.now() } : previous);
@@ -463,7 +519,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     else setSurfaceView("changes");
   };
   const matchingHistory = threadHistory.filter(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase()));
-  const contextSummary = selectedFiles.map(file => file.name);
+  const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
   return <section className="rn-vibe" data-collapsed={collapsed} data-mobile-view={mobileView} style={{ "--vibe-chat-width": chatSize + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
@@ -523,21 +579,23 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         <section className="rn-vibe-composer" aria-label="Message composer">
           {contextOpen && <div className="rn-vibe-context-picker">
             <header><strong>Project context</strong><button type="button" aria-label="Close context picker" onClick={() => setContextOpen(false)}><X size={15}/></button></header>
-            <p>Only checked, safe files, selected text, and selected diagnostics are sent to {providerName}. Rough estimate: {approxTokens.toLocaleString()} tokens.</p>
+            <p>Choose which files to share with {providerName}. Rough estimate: {approxTokens.toLocaleString()} tokens.</p>
             <label className="rn-vibe-context-search"><Search size={14}/><input type="search" placeholder="Search files and folders" value={contextSearch} onChange={event => setContextSearch(event.target.value)} aria-label="Search project context"/></label>
             <div className="rn-vibe-context-options">
-              {active && safeContextFile(active) && <button type="button" className="rn-vibe-context-action" onClick={() => setContextIds(ids => [...new Set([...ids, active.id])])}><FileCode2 size={14}/>Attach active file <small>{active.name}</small></button>}
+              <label className="rn-vibe-context-row"><input type="checkbox" checked={projectAccess} onChange={event => { setProjectAccess(event.target.checked); if (!event.target.checked) setContextIds(selectedFiles.map(file => file.id)); }}/><Folder size={14}/><span>Allow project file context</span><small>Up to 120k characters</small></label>
+              {active && safeContextFile(active) && <button type="button" className="rn-vibe-context-action" onClick={() => { setProjectAccess(false); setContextIds(ids => [...new Set([...(projectAccess ? selectedFiles.map(file => file.id) : ids), active.id])]); }}><FileCode2 size={14}/>Attach active file <small>{active.name}</small></button>}
               <button type="button" className="rn-vibe-context-action" onClick={captureSelection}><FileCode2 size={14}/>Attach current selection <small>{selectionContext ? "Attached" : "Select text in Source first"}</small></button>
-              {project.folders?.filter(folder => folder.toLowerCase().includes(contextSearch.toLowerCase())).map(folder => <label className="rn-vibe-context-row" key={"folder:" + folder}><input type="checkbox" checked={safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).every(file => contextIds.includes(file.id))} onChange={() => toggleFolder(folder)}/><Folder size={14}/><span>{folder}/</span><small>{safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).length} files</small></label>)}
-              {safeFiles.filter(file => file.name.toLowerCase().includes(contextSearch.trim().toLowerCase())).map(file => <label className="rn-vibe-context-row" key={file.id}><input type="checkbox" checked={contextIds.includes(file.id)} onChange={() => toggleFile(file.id)}/><FileCode2 size={14}/><span>{file.name}</span></label>)}
+              {project.folders?.filter(folder => folder.toLowerCase().includes(contextSearch.toLowerCase())).map(folder => <label className="rn-vibe-context-row" key={"folder:" + folder}><input type="checkbox" disabled={projectAccess} checked={safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).every(file => contextIds.includes(file.id))} onChange={() => toggleFolder(folder)}/><Folder size={14}/><span>{folder}/</span><small>{safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).length} files</small></label>)}
+              {safeFiles.filter(file => file.name.toLowerCase().includes(contextSearch.trim().toLowerCase())).map(file => <label className="rn-vibe-context-row" key={file.id}><input type="checkbox" checked={projectAccess ? selectedFiles.includes(file) : contextIds.includes(file.id)} disabled={projectAccess} onChange={() => toggleFile(file.id)}/><FileCode2 size={14}/><span>{file.name}</span></label>)}
               {project.files.filter(file => !safeContextFile(file) && file.name.toLowerCase().includes(contextSearch.trim().toLowerCase())).map(file => <div className="rn-vibe-context-row is-metadata" key={"metadata:" + file.id}><FileCode2 size={14}/><span>{file.name}</span><small>content excluded</small></div>)}
               {includeDiagnostics && diagnostics.map((item, index) => <div className="rn-vibe-context-diagnostic" key={"diagnostic:" + index}><CircleAlert size={14}/><span>{item.kind} · {item.location}</span><button type="button" aria-label="Remove diagnostics from context" onClick={() => setIncludeDiagnostics(false)}><X size={13}/></button></div>)}
               {!includeDiagnostics && diagnostics.length > 0 && <button type="button" className="rn-vibe-context-action" onClick={() => setIncludeDiagnostics(true)}><CircleAlert size={14}/>Attach diagnostics <small>{diagnostics.length} active</small></button>}
               {excludedCount > 0 && <small className="rn-vibe-context-protected">{excludedCount} sensitive or oversized file(s) excluded automatically.</small>}
             </div>
-            <footer><button type="button" onClick={() => setContextIds([])}>Clear files</button><button type="button" onClick={() => setContextIds(safeFiles.map(file => file.id))}>Select safe files</button><button type="button" className="is-done" onClick={() => setContextOpen(false)}>Done</button></footer>
+            <footer><button type="button" onClick={() => { setProjectAccess(false); setContextIds([]); }}>Clear files</button><button type="button" onClick={() => setProjectAccess(true)}>Select safe files</button><button type="button" className="is-done" onClick={() => setContextOpen(false)}>Done</button></footer>
           </div>}
-          {contextSummary.length > 0 || selectionContext || includeDiagnostics ? <div className="rn-vibe-context-chips">
+          {projectAccess || contextSummary.length > 0 || selectionContext || includeDiagnostics ? <div className="rn-vibe-context-chips">
+            {projectAccess && <button type="button" title="Share safe project files with the selected provider" onClick={() => { setProjectAccess(false); setContextIds([]); }}><Folder size={11}/>Project files · {selectedFiles.length}<X size={11}/></button>}
             {contextSummary.map(name => <button type="button" key={name} title={"Remove " + name} onClick={() => { const file = safeFiles.find(item => item.name === name); if (file) toggleFile(file.id); }}>{name}<X size={11}/></button>)}
             {selectionContext && <button type="button" title={"Selection from " + selectionFile} onClick={() => { setSelectionContext(""); setSelectionFile(""); }}>Selection · {selectionFile}<X size={11}/></button>}
             {includeDiagnostics && <button type="button" onClick={() => setIncludeDiagnostics(false)}>Diagnostics · {diagnostics.length}<X size={11}/></button>}

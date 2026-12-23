@@ -32,6 +32,7 @@ export function safeContextFile(file: SandboxProject["files"][number]) {
   if (isProtectedVibePath(file.name) || file.content.length > 100_000) return false;
   if (/^data:/i.test(file.content.trim()) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(file.content)) return false;
   if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|(?:api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]\s*["'][A-Za-z0-9_./+=-]{16,}["']/i.test(file.content)) return false;
+  if (/\b(?:AIza[\w-]{30,}|sk-[\w-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16})\b/.test(file.content)) return false;
   return true;
 }
 
@@ -56,10 +57,29 @@ export function normalizeThread(value: unknown): VibeThread | null {
   };
 }
 
-export function readVibeProposals(text: string, project: SandboxProject): VibeProposal[] {
-  const match = text.match(/\{\s*"changes"\s*:\s*\[[\s\S]*?\]\s*\}/g)?.at(-1);
-  if (!match) return [];
-  const parsed: unknown = JSON.parse(match);
+export function readVibeProposals(text: string, project: SandboxProject, readablePaths?: ReadonlySet<string>): VibeProposal[] {
+  const starts = [...text.matchAll(/\{\s*"changes"\s*:/g)];
+  if (!starts.length) return [];
+  let parsed: unknown;
+  for (const start of starts.reverse()) {
+    const offset = start.index!;
+    let depth = 0, quoted = false, escaped = false;
+    for (let i = offset; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"') quoted = false;
+      } else if (char === '"') quoted = true;
+      else if (char === "{") depth++;
+      else if (char === "}" && --depth === 0) {
+        try { parsed = JSON.parse(text.slice(offset, i + 1)); } catch { /* Try an earlier object. */ }
+        break;
+      }
+    }
+    if (parsed) break;
+  }
+  if (!parsed) throw new Error("The file proposal was incomplete. Ask the assistant to retry the edit.");
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as { changes?: unknown }).changes)) return [];
   return (parsed as { changes: unknown[] }).changes.map(item => {
     if (!item || typeof item !== "object") throw new Error("The response included an invalid file proposal.");
@@ -75,6 +95,8 @@ export function readVibeProposals(text: string, project: SandboxProject): VibePr
     if (change.content !== undefined && typeof change.content !== "string") throw new Error("The proposal contained an invalid file body.");
     if (typeof change.content === "string" && /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|(?:api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]\s*["'][A-Za-z0-9_./+=-]{16,}["']/i.test(change.content)) throw new Error("The proposal included credential-like content and was blocked.");
     const current = project.files.find(file => file.name === change.path);
+    if (current && readablePaths && !readablePaths.has(current.name)) throw new Error("Attach " + current.name + " before changing it.");
+    if (current && !safeContextFile(current)) throw new Error("The proposal refers to a protected file.");
     if (op !== "write" && !current) throw new Error("A delete or rename proposal must refer to an existing file.");
     return { op: op as VibeProposal["op"], path: change.path, to: typeof change.to === "string" ? change.to : undefined, content: typeof change.content === "string" ? change.content : undefined, before: current?.content ?? "", beforeExists: !!current };
   });
