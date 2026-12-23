@@ -46,7 +46,7 @@ test("Advanced Dev panel overflow controls open accessibly inside the viewport",
     await expect(summary).toBeFocused();
     await summary.click();
     await expect(summary).toHaveAttribute("aria-expanded", "true");
-    await page.mouse.click(12, 884);
+    await page.locator(".rn-project-header").click({ position: { x: 320, y: 5 } });
     await expect(summary).toHaveAttribute("aria-expanded", "false");
     await summary.click();
     await expect(summary).toHaveAttribute("aria-expanded", "true");

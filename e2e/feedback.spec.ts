@@ -10,7 +10,8 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("button", { name: "Send feedback" }).click();
   const dialog = page.getByRole("dialog", { name: "Feedback" });
   await dialog.getByRole("radio", { name: "Suggest an improvement" }).check();
   await dialog.getByRole("textbox", { name: "Description" }).fill("Please improve navigation");
@@ -38,7 +39,8 @@ test("feedback is available across development views and projects", async ({ pag
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Feedback", exact: true })).toBeFocused();
   }
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("link", { name: "Open Library" }).click();
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
 });

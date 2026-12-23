@@ -26,9 +26,13 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const header = page.locator(".rn-project-header");
-  for (const name of ["Simple Dev", "Vibe Code", "Publish", "Share", "Run"]) {
+  for (const name of ["Simple Dev", "Vibe Code", "More actions", "Run"]) {
     await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
   }
+  await header.getByRole("button", { name: "More actions" }).click();
+  await expect(header.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Share snapshot" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
   const project = header.getByRole("button", { name: "Project Options" });
   await project.focus();
@@ -86,7 +90,8 @@ test("small screen Advanced Dev override is accessible and persists", async ({ p
 test("project library deep route survives navigation and reload on static hosting", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("link", { name: "Open Library" }).click();
   await expect(page).toHaveURL(/#\/home\/library$/);
   await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
 
@@ -291,7 +296,8 @@ test("local project library manages favorites and metadata", async ({ page }) =>
   await page.goto("/");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved/).last()).toBeVisible();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("link", { name: "Open Library" }).click();
   await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
   await page.getByRole("button", { name: "Add to favorites" }).click();
@@ -324,7 +330,8 @@ test("project library exposes storage status, backup recovery, and per-project e
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("link", { name: "Open Library" }).click();
   await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
   const zipPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export source ZIP" }).click();
@@ -559,7 +566,8 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   const templateSubmenu = page.getByRole("region", { name: "Project options" }).locator(".rn-project-submenu").filter({ hasText: "Templates" });
   await templateSubmenu.locator("summary").click();
   await templateSubmenu.getByRole("button", { name: "Save current project as template", exact: true }).click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("link", { name: "Open Library" }).click();
   await page.getByRole("button", { name: "Templates", exact: true }).click();
   const section = page.getByRole("region", { name: "Custom templates" });
   await expect(section).toBeVisible();

@@ -6,7 +6,10 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Archive, Bug, Code2, ChevronDown, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Monitor, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, SquareCode, Tablet, Trash2 } from "lucide-react";
+import { AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2, Workflow } from "lucide-react";
+import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
+import { FeedbackDialog } from "../FeedbackDialog";
+import version from "../../version.generated.json";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -143,32 +146,44 @@ export function CodeStudioProjectControls(props: Props) {
               })().catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
             }
           }} />
-          <RuniumSelect value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <a className="rn-studio-brand" href="#/home/overview" title="Runium Home">Runium</a>
+          <div className="rn-project-control">
+          <RuniumSelect value={activeProject.id} onChange={e => { setActiveProjectId(e.target.value); const project = projects.find(item => item.id === e.target.value); if (project?.files[0]) setActiveFileId(project.files[0].id); }} aria-label="Select project">
+            {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </RuniumSelect>
           <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="Project Options">
-            Project <ChevronDown size={12} />
+            <MoreHorizontal size={16} />
           </button>
+          </div>
         </div>
 
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-              <button type="button" data-view="simple" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={13} aria-hidden="true" />Simple Dev</button>
-              <button type="button" data-view="advanced" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={13} aria-hidden="true" />Advanced Dev</button>
-              <button type="button" data-view="vibe" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={13} aria-hidden="true" />Vibe Code</button>
+              <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>
+              <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>
+              <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
-          <span className="rn-save-state" role="status">{props.saveLabel}</span>
-          <button type="button" className="cp-btn" onClick={() => { void saveNow(); }}>Save</button>
-          <button ref={publishTrigger} type="button" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className={`cp-btn ${showPublish ? "is-active" : ""}`}>Publish</button>
-          <button type="button" title="Copy a portable project snapshot link" onClick={() => { void shareSnapshot(); }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <Share2 size={13} />{shared ? "Copied!" : "Share"}
-          </button>
-          {!playgroundMode && !vibeMode && <button type="button" className="cp-btn" onClick={props.onWorkflows}>Workflows</button>}
-          <button type="button" className="cp-btn" onClick={stopPreview} disabled={previewStopped}>Stop</button>
-          <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <Play size={13} />Run
+          <ToolbarIconButton label="Save" title={`Save project · ${props.saveLabel}`} onClick={() => { void saveNow(); }} className={`rn-toolbar-icon ${props.saveLabel === "Save failed" ? "is-error" : props.saveLabel === "Unsaved changes" ? "is-unsaved" : ""}`}><Save size={16}/></ToolbarIconButton>
+          <span role="status" className="rn-save-state rn-save-announcement">{props.saveLabel}</span>
+          {props.saveLabel === "Save failed" && <span className="rn-save-error" role="alert">Save failed</span>}
+          <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon rn-desktop-utility"><CloudUpload size={16}/></button>
+          <ToolbarIconButton label="Share" className="rn-toolbar-icon rn-desktop-utility" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
+          {!playgroundMode && !vibeMode && <ToolbarIconButton label="Workflows" className="rn-toolbar-icon rn-desktop-utility" onClick={props.onWorkflows}><Workflow size={16}/></ToolbarIconButton>}
+          <div className="rn-feedback-tool"><FeedbackDialog iconOnly /></div>
+          <ToolbarOverflow>
+            <button type="button" className="rn-mobile-utility" onClick={() => { setShowProjectMenu(false); setShowPublish(true); }}>Publish</button>
+            <button type="button" className="rn-mobile-utility" onClick={() => { void shareSnapshot(); }}>Share snapshot</button>
+            {!playgroundMode && !vibeMode && <button type="button" className="rn-mobile-utility" onClick={props.onWorkflows}>Workflows</button>}
+            <button type="button" onClick={() => window.dispatchEvent(new Event("runium-open-feedback"))}>Send feedback</button>
+            <button type="button" onClick={props.onGuide}>Getting started</button>
+            <button type="button" onClick={() => { void studioAlert(`Runium ${version.version}\nCommit ${version.commit}`); }}><Info size={15}/>About Runium</button>
+            <a href="#/home/library">Project library</a>
+          </ToolbarOverflow>
+          {!previewStopped && <ToolbarIconButton label="Stop" title="Stop preview" onClick={stopPreview}><Square size={14}/></ToolbarIconButton>}
+          <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary rn-run-button" title="Run or refresh preview">
+            <Play size={15} />Run
           </button>
         </div>
       </div>
@@ -264,6 +279,9 @@ export function CodeStudioProjectControls(props: Props) {
       {showProjectMenu && (
         <section ref={projectPanel} id="runium-project-options" className="rn-project-popover rn-project-options-popover" aria-label="Project options">
           <div className="rn-project-menu-groups">
+            <section className="rn-project-menu-group" aria-label="Project library">
+              <a className="rn-project-menu-item" href="#/home/library" onClick={() => setShowProjectMenu(false)}><FolderOpen/>Open Library</a>
+            </section>
             <section className="rn-project-menu-group" aria-label="Creation">
               <details className="rn-project-submenu"><summary><FilePlus2/>New project<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
                 <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("New project name:", `Project ${projects.length + 1}`))?.trim(); if (!name) return; const project = makeProject(name, "vanilla"); setProjects(items => [...items, project]); setActiveProjectId(project.id); setActiveFileId(project.files[0].id); setShowProjectMenu(false); }}>Web project</button>
