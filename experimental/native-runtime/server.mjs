@@ -84,7 +84,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           const files = decodeFiles(d.files);
           const root = await materialize(canonical, files);
           if (session !== authorizedSession) return send(403, { error: "Authorization revoked. Workspace copy retained for review: " + root });
-          const workspace = { root, base: files, changed: false };
+          const workspace = { root, base: files, changed: false, requests: new Map() };
           workspaces.set(projectId, workspace); watchWorkspace(workspace);
           return send(200, { workspace: true, revision: digestMap(files), location: root });
         } finally { busy = false; }
@@ -140,7 +140,12 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         } finally { busy = false; }
       }
       if (req.url === "/start") {
+        if (typeof d.requestId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(d.requestId)) return send(400, { error: "A request identifier is required." });
+        const fingerprint = hash(JSON.stringify([d.kind, d.revision, d.packageRevision]));
+        const previous = project.requests?.get(d.requestId);
+        if (previous) return previous === fingerprint && d.consent === true ? send(200, { id: d.requestId }) : send(409, { error: "Request identifier already used." });
         if (d.consent !== true || busy || !["install","server","dev","test","build"].includes(d.kind)) return send(400, { error: "Explicit operation approval required." });
+        if ((project.requests?.size ?? 0) >= 1000) return send(429, { error: "Operation request limit reached." });
         busy = true;
         try {
         const files = await listFiles(project.root), pkg = files.get("package.json");
@@ -156,7 +161,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         if (d.kind === "dev" && !processes.snapshot().some(p => p.kind === "server" && p.state === "running" && p.port)) {
           // A standalone Vite project is also supported.
         }
-        const id = randomUUID(), env = {}, previewPort = ["server","dev"].includes(d.kind) ? await freePort() : null;
+        const id = d.requestId, env = {}, previewPort = ["server","dev"].includes(d.kind) ? await freePort() : null;
         if (d.kind === "server") { env.PORT = String(previewPort); env.RUNIUM_API_PORT = String(previewPort); }
         if (d.kind === "dev") {
           env.PORT = String(previewPort);
@@ -168,6 +173,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         const item = await processes.start(id, command, args, project.root, path.join(canonical, "runtime-home"), env);
         if (session !== authorizedSession) { await processes.stop(id); return send(403, { error: "Authorization revoked." }); }
         item.kind = d.kind; item.port = previewPort;
+        project.requests.set(id, fingerprint);
         if (d.kind === "dev") item.preview = "http://127.0.0.1:" + previewPort;
         if (d.kind === "install") item.child.once("exit", code => { if (code === 0) { project.installed = true; project.installedRevision = dependencyRevision; } });
         return send(200, { id });

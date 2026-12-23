@@ -39,11 +39,32 @@ describe("private native service", () => {
       await writeFile(path.join(workspace.location, "pnpm-lock.yaml"), "lockfileVersion: '9.0'");
       const inspected = await (await post("/inspect", {})).json();
       await writeFile(path.join(workspace.location, "package.json"), JSON.stringify({ scripts: { test: "changed" } }));
-      expect((await post("/start", { kind: "test", consent: true, revision: inspected.revision, packageRevision: inspected.packageRevision })).status).toBe(409);
+      expect((await post("/start", { kind: "test", requestId: crypto.randomUUID(), consent: true, revision: inspected.revision, packageRevision: inspected.packageRevision })).status).toBe(409);
       expect((await post("/start", { kind: "shell", consent: true })).status).toBe(400);
       expect((await post("/sync-plan", { files: [{ name: "../escape", content: "x" }] })).status).toBe(400);
       expect((await post("/disconnect", {})).status).toBe(200);
       expect((await post("/status", {})).status).toBe(403);
+    } finally { await service.close(); await rm(parent, { recursive: true, force: true }); }
+  });
+  it("deduplicates an accepted operation by request identifier", async () => {
+    const parent = await mkdtemp(path.join(os.tmpdir(), "native-idempotency-"));
+    let code, token, base;
+    const origin = "http://127.0.0.1:5192";
+    const service = await startNativeService({ parent, origin, port: 0, onReady: (c,p) => { code = c; base = "http://127.0.0.1:" + p; } });
+    const post = (route, data) => fetch(base + route, { method: "POST", headers: { origin, "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify({ projectId: "project", ...data }) });
+    try {
+      token = (await (await post("/pair", { code })).json()).token;
+      const pkg = { name: "empty-fixture", version: "1.0.0", private: true };
+      const lock = { name: pkg.name, version: pkg.version, lockfileVersion: 3, packages: { "": { name: pkg.name, version: pkg.version } } };
+      await post("/materialize", { consent: true, files: [{ name: "package.json", content: JSON.stringify(pkg) }, { name: "package-lock.json", content: JSON.stringify(lock) }] });
+      const inspection = await (await post("/inspect", {})).json();
+      const request = { kind: "install", requestId: crypto.randomUUID(), revision: inspection.revision, packageRevision: inspection.packageRevision, consent: true };
+      expect((await (await post("/start", request)).json()).id).toBe(request.requestId);
+      expect((await (await post("/start", request)).json()).id).toBe(request.requestId);
+      expect((await post("/start", { ...request, kind: "test" })).status).toBe(409);
+      const status = await (await post("/status", {})).json();
+      expect(status.operations).toHaveLength(1);
+      await post("/disconnect", {});
     } finally { await service.close(); await rm(parent, { recursive: true, force: true }); }
   });
 });
