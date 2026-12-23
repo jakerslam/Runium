@@ -1,6 +1,6 @@
 import { strFromU8 } from "fflate";
 import { MAX_CODE_ARCHIVE_BYTES, MAX_SOURCE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
-import type { SandboxProject } from "./codePlaygroundHelpers";
+import { inferLang, type SandboxProject } from "./codePlaygroundHelpers";
 import { DEFAULT_PLAYGROUND_CONFIG, safeResourceUrl, type PlaygroundConfig } from "./playgroundPipeline";
 import { parsePlaygroundManifest } from "./playgroundManifest";
 import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
@@ -23,6 +23,17 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
     const archive = await readCodeArchive(file, profile);
     if (profile === "full" && archive["playground.json"]) {
       return parsePlaygroundManifest(JSON.parse(strFromU8(archive["playground.json"])));
+    }
+    // Lockfile projects need their original directory structure for native tooling.
+    // Importing source never installs or executes anything.
+    if (profile === "full" && archive["package.json"] && (archive["pnpm-lock.yaml"] || archive["package-lock.json"])) {
+      for (const [path, bytes] of Object.entries(archive)) {
+        if (path.endsWith("/") || path.split("/").some(part => ["node_modules", ".git", "dist", "coverage", ".vite", ".runium-data"].includes(part.toLowerCase()))) continue;
+        files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path),
+          content: isStudioTextFile(path) && !/\.svg$/i.test(path) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
+      }
+      return { id: crypto.randomUUID(), name, files, packages: [], playground: config,
+        entryFile: files.find(f => /^src\/main\.[cm]?[jt]sx?$/i.test(f.name))?.name };
     }
     const names = Object.keys(archive);
     const hasSrc = profile === "full" && names.some(n => /^src\/.*\.(html?|md|markdown|pug|css|scss|sass|less|styl|[cm]?js|tsx?|jsx|coffee)$/i.test(n));

@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { realpath, lstat, mkdir, unlink } from "node:fs/promises";
+import { watch } from "node:fs";
 import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes } from "./workspace.mjs";
 import { detectTools, operationCommand, OwnedProcesses, freePort } from "./processes.mjs";
 
@@ -22,6 +23,15 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   if (process.platform === "win32") throw new Error("Native execution is currently POSIX experimental only.");
   let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0;
   const workspaces = new Map(), processes = new OwnedProcesses();
+  function watchWorkspace(project) {
+    try {
+      project.watcher = watch(project.root, { recursive: true }, (_event, filename) => {
+        const name = String(filename || "").replaceAll("\\", "/");
+        if (name && !name.split("/").some(p => p.startsWith(".runium-") || ["node_modules", "dist", ".git", ".vite", "coverage"].includes(p))) project.changed = true;
+      });
+      project.watcher.on("error", () => { project.watchUnavailable = true; });
+    } catch { project.watchUnavailable = true; }
+  }
   const rotate = () => { code = secret(); expires = Date.now() + 600000; attempts = 0; onReady(code, server.address()?.port); };
   async function revoke() { session = null; await processes.stopAll(); processes.items.clear(); rotate(); }
   const server = http.createServer(async (req, res) => {
@@ -58,7 +68,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
             item.ready = response.ok;
           } catch { item.ready = false; }
         }
-        return send(200, { workspace: !!project, operations: processes.snapshot() });
+        return send(200, { workspace: !!project, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
       }
       if (req.url === "/tools") return send(200, { tools: await detectTools(canonical) });
       if (req.url === "/materialize") {
@@ -69,7 +79,8 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           const files = decodeFiles(d.files);
           const root = await materialize(canonical, files);
           if (session !== authorizedSession) return send(403, { error: "Authorization revoked. Workspace copy retained for review: " + root });
-          workspaces.set(projectId, { root, base: files });
+          const workspace = { root, base: files, changed: false };
+          workspaces.set(projectId, workspace); watchWorkspace(workspace);
           return send(200, { workspace: true, revision: digestMap(files), location: root });
         } finally { busy = false; }
       }
@@ -115,6 +126,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
             }
           } catch { return send(409, { error: "Synchronization interrupted. Recovery copy: " + recovery }); }
           project.base = result;
+          project.changed = false;
           return send(200, { files: serialize(result), revision: digestMap(result), recovery });
         } finally { busy = false; }
       }
@@ -157,7 +169,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   const timer = setInterval(() => {
     if (session && (Date.now() > session.expires || Date.now() - session.seen > 20000)) void revoke();
   }, 2000); timer.unref();
-  return { server, close: async () => { clearInterval(timer); await processes.stopAll(); await new Promise(resolve => server.close(resolve)); } };
+  return { server, close: async () => { clearInterval(timer); for (const p of workspaces.values()) p.watcher?.close(); await processes.stopAll(); await new Promise(resolve => server.close(resolve)); } };
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2), parent = args[args.indexOf("--root") + 1], origin = args[args.indexOf("--origin") + 1];

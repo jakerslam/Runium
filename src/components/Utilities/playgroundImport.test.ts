@@ -10,6 +10,19 @@ function archive(files: Record<string, string>) {
 }
 
 describe("portable playground imports", () => {
+  it("preserves full-stack lockfile projects without executing or flattening source", async () => {
+    const project = await importPlayground(archive({
+      "index.html": '<div id="root"></div><script type="module" src="/src/main.jsx"></script>',
+      "src/main.jsx": "export const app = 1",
+      "server.mjs": "export const server = 1",
+      "package.json": '{"scripts":{"dev":"vite"}}',
+      "pnpm-lock.yaml": "lockfileVersion: '9.0'",
+      "node_modules/ignored.js": "generated",
+    }));
+    expect(project.files.map(f => f.name)).toEqual(["index.html", "src/main.jsx", "server.mjs", "package.json", "pnpm-lock.yaml"]);
+    expect(project.files[0]?.content).toContain('src="/src/main.jsx"');
+    expect(project.entryFile).toBe("src/main.jsx");
+  });
   it("preserves CodePen-style asset bytes and document references", async () => {
     const project = await importPlayground(archive({
       "index.html": '<html lang="fr"><head><link rel="stylesheet" href="css/style.css"></head><body><img src="assets/icon.png"><script src="js/script.js"></script></body></html>',

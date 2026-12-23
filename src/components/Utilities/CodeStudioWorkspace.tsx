@@ -2,6 +2,9 @@ import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { useVibeConnections } from "./useVibeConnections";
 import { setFeedbackView } from "../FeedbackDialog";
 import { useDetachedPreview } from "./useDetachedPreview";
+import { NativeRuntimeSettings } from "./NativeRuntimeSettings";
+import { NativeProcessOutput } from "./NativeProcessOutput";
+import { useNativeRuntime, type NativeRuntimeController } from "./useNativeRuntime";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
@@ -158,6 +161,7 @@ import { FileIcon } from "./CodeStudioFileIcon";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
 
 export function CodeStudioWorkspace() {
+  const nativeRef = useRef<NativeRuntimeController | null>(null);
   const modelConnection = useVibeConnections();
   const [agentConnection, setAgentConnection] = useState("");
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
@@ -519,8 +523,8 @@ export function CodeStudioWorkspace() {
         window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
         return { queuedForReview: changes.length };
       },
-      runPreview: () => { const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
-      inspectPreview: inspectCurrentPreview,
+      runPreview: () => { if (nativeRef.current?.active) throw new Error("Native execution requires human authorization."); const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
+      inspectPreview: (selector?: string) => nativeRef.current?.active ? Promise.reject(new Error("Native previews are unavailable to agents.")) : inspectCurrentPreview(selector),
       getConsole: () => [...agentRuntimeRef.current.logs],
       getNetworkRequests: () => [...agentRuntimeRef.current.networkEntries],
       createLectureDemo: async (projectId?: string, title?: string) => {
@@ -864,6 +868,8 @@ export function CodeStudioWorkspace() {
   }, []);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
+  const nativeRuntime = useNativeRuntime(activeProject, fn => updateProject(fn), () => saveSnapshot("Before native synchronization", "Native workspace changes"));
+  nativeRef.current = nativeRuntime;
   const openStandalonePreview = useDetachedPreview(
     previewingSnapshotId && runProject?.id === activeProject.id ? runProject : activeProject,
     autoRun, runKey, debounceMs,
@@ -1133,6 +1139,7 @@ export function CodeStudioWorkspace() {
   };
 
   const triggerRun = () => {
+    if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
     if (clearOnRun) setLogs([]);
     const selectedPage = runProject?.id === activeProject.id ? runProject.previewDocument : undefined;
     const selectedId = runProject?.files.find(file => file.name === selectedPage)?.id;
@@ -2046,7 +2053,7 @@ export function CodeStudioWorkspace() {
 
   const openWorkbenchPanel = (type: string, projectId?: string) => {
     if (playgroundMode && type === "settings") {
-      window.dispatchEvent(new Event("lycium-playground-settings"));
+      setShowProjectSettings(true);
       return;
     }
     if (projectId) {
@@ -2220,26 +2227,26 @@ export function CodeStudioWorkspace() {
 
     if (type === "preview") return <PreviewInactivityGuard visible={visible} onSuspend={suspendInactivePreview}><div className="cp-right-pane cp-dock-panel">
       <PanelToolbar label="Preview controls" className="cp-preview-toolbar">
-        <span className={`cp-preview-state${previewStopped ? " is-stopped" : ""}`}><i aria-hidden="true" />{previewStopped ? "Stopped" : "Live"}</span>
+        <span className={`cp-preview-state${(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) ? " is-stopped" : ""}`}><i aria-hidden="true" />{(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) ? "Stopped" : "Live"}</span>
         <form className="cp-preview-path" onSubmit={(event) => { event.preventDefault(); navigatePreview(previewPath); }}><input className="cp-preview-location" aria-label="Preview path" value={previewPath} onChange={(event) => setPreviewPath(event.target.value)} onBlur={(event) => navigatePreview(event.target.value)} /></form>
         <PanelIconButton label="Restart Preview" onClick={triggerRun}><RefreshCw size={14} /></PanelIconButton>
-        <PanelIconButton label="Stop Preview" onClick={() => setPreviewStopped(true)} disabled={previewStopped}><Square size={13} /></PanelIconButton>
+        <PanelIconButton label="Stop Preview" onClick={() => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }} disabled={nativeRuntime.active ? !nativeRuntime.preview : previewStopped}><Square size={13} /></PanelIconButton>
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
         <PanelOverflowMenu label="Preview tools and settings">
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
-          <button type="button" className="cs-panel-overflow-item" onClick={openStandalonePreview}><ExternalLink size={13} />Open in new tab</button>
+          <button type="button" className="cs-panel-overflow-item" onClick={() => { if (nativeRuntime.active) { if (nativeRuntime.preview) window.open(nativeRuntime.preview, "_blank", "noopener,noreferrer"); else setShowProjectSettings(true); } else openStandalonePreview(); }}><ExternalLink size={13} />Open in new tab</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewFullscreen((fullscreen) => !fullscreen)}>{previewFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}{previewFullscreen ? "Exit fullscreen" : "Fullscreen preview"}</button>
         </PanelOverflowMenu>
       </PanelToolbar>
       <div className="cp-preview-wrap" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
-      {previewStopped && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
+      {(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;
 
     if (type === "debug-console") return <CodeStudioDebugConsole entries={logs} clearOnRun={clearOnRun} onClearOnRunChange={setClearOnRun} onClear={() => setLogs([])} onOpenLocation={openConsoleLocation} onCommand={submitDebugCommand} />;
 
-    if (type === "build-output") return <section className="cp-build-workspace" aria-label="Build workspace"><CodeStudioBuildOutput entries={buildOutput} buildState={buildState} onClear={() => setBuildOutput([])} onOpenLocation={(entry) => openConsoleLocation({ ...entry, level: "error" })} />
+    if (type === "build-output") return <section className="cp-build-workspace" aria-label="Build workspace">{nativeRuntime.active && <NativeProcessOutput runtime={nativeRuntime}/>}<CodeStudioBuildOutput entries={buildOutput} buildState={buildState} onClear={() => setBuildOutput([])} onOpenLocation={(entry) => openConsoleLocation({ ...entry, level: "error" })} />
       <details className="cp-history-panel"><summary>Inspect build dependency graph</summary>
         <button type="button" onClick={() => {
           setInspectedBuildGraph(null);
@@ -2422,6 +2429,7 @@ export function CodeStudioWorkspace() {
     </section>;
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
+      <NativeRuntimeSettings runtime={nativeRuntime}/>
       <fieldset><legend>General</legend>
         <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
         <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
@@ -2462,7 +2470,7 @@ export function CodeStudioWorkspace() {
       const file = activeProject.files.find(item => item.name === location.fileName);
       if (file) { setActiveFileId(file.id); openWorkbenchPanel("editor"); }
     }} /></Suspense>;
-    if (type === "terminal") return <CodeStudioTerminal project={activeProject} onProjectChange={(nextProject) => updateProject(() => nextProject)} />;
+    if (type === "terminal") return nativeRuntime.active ? <NativeProcessOutput runtime={nativeRuntime}/> : <CodeStudioTerminal project={activeProject} onProjectChange={(nextProject) => updateProject(() => nextProject)} />;
 
     if (type === "diff-review") return <section className="cp-change-review-panel cp-dock-panel" aria-label="Change Review">
       <header><strong>{pendingReview ? `${pendingReview.title ?? "Review proposed changes"} (${pendingReview.changes.length} file(s))` : "Change Review"}</strong>{pendingReview && <div>
@@ -2496,7 +2504,7 @@ export function CodeStudioWorkspace() {
   return (
     <div className="cp-ide" data-theme={editorTheme} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
-      <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} stopped={previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
+      <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
         <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>
@@ -2567,7 +2575,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} close={() => setShowWorkflows(false)} host={{
@@ -2607,12 +2615,13 @@ export function CodeStudioWorkspace() {
         checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
         preview: () => ({
-          status: previewStopped || runProject?.id !== activeProjectId ? "stopped" : "running",
+          status: nativeRef.current?.active || previewStopped || runProject?.id !== activeProjectId ? "stopped" : "running",
           projectId: activeProjectId,
           route: runProject?.id === activeProjectId ? previewPath.split(/[?#]/)[0]?.slice(0, 200) : null,
           viewport: iframeRef.current ? { width: iframeRef.current.clientWidth, height: iframeRef.current.clientHeight } : null,
         }),
         inspectPreview: async selector => {
+          if (nativeRef.current?.active) throw new Error("Native previews are unavailable to agents.");
           if (previewStopped || runProject?.id !== activeProjectId || !iframeRef.current?.contentWindow) throw new Error("Start the paired project preview first.");
           const result = await inspectCurrentPreview(selector || "body");
           const children = Array.isArray(result.children) ? result.children.slice(0, 30).map((child: { tag?: string } | null) => ({ tag: typeof child?.tag === "string" ? child.tag.slice(0, 40) : "" })) : [];
@@ -2621,6 +2630,7 @@ export function CodeStudioWorkspace() {
           return { tag: typeof result.tag === "string" ? result.tag.slice(0, 40) : "", text: typeof result.text === "string" ? result.text.slice(0, 240) : "", children, rect: bounds, error: typeof result.error === "string" ? result.error.slice(0, 200) : undefined };
         },
         runPreview: stop => {
+          if (nativeRef.current?.active) throw new Error("Native execution requires human authorization.");
           if (stop) setPreviewStopped(true, "agent stopped");
           else { setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
           return { status: stop ? "stopped" : "running" };
