@@ -6,6 +6,7 @@ import { realpath, lstat, mkdir, unlink } from "node:fs/promises";
 import { watch } from "node:fs";
 import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes } from "./workspace.mjs";
 import { detectTools, operationCommand, OwnedProcesses, freePort } from "./processes.mjs";
+import { validatePackageInputs } from "./installPolicy.mjs";
 
 const secret = () => randomBytes(32).toString("hex");
 const equal = (a,b) => typeof a === "string" && typeof b === "string" && /^[a-f0-9]{64}$/.test(a) && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -146,6 +147,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         if (!pkg || pkg.revision !== d.packageRevision || digestMap(files) !== d.revision) return send(409, { error: "Project changed. Inspect and approve again." });
         const parsed = JSON.parse(pkg.bytes.toString()), manager = files.has("pnpm-lock.yaml") && !files.has("package-lock.json") ? "pnpm" : files.has("package-lock.json") && !files.has("pnpm-lock.yaml") ? "npm" : null;
         if (!manager) return send(400, { error: "A single supported lockfile is required." });
+        await validatePackageInputs(project.root, files, manager);
         const dependencyRevision = hash(pkg.revision + files.get(manager === "pnpm" ? "pnpm-lock.yaml" : "package-lock.json").revision);
         if (d.kind !== "install" && project.installedRevision !== dependencyRevision)
           return send(409, { error: "Install the current dependency revision before running scripts." });
