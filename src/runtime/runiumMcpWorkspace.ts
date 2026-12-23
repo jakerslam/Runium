@@ -6,6 +6,9 @@ import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
+import { findCodeStudioDefinition, queryCodeStudioLanguage } from "../components/Utilities/codeStudioTypecheckClient";
+import { studioArchive, studioArchiveBase64 } from "./codeStudioExport";
+import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
 
 type Change = { path: string; content: string; before?: string };
@@ -44,9 +47,18 @@ function safePath(path: string) {
 export class RuniumMcpWorkspace {
   private proposals = new Map<string, Proposal>();
   private lastBuild: unknown = null;
+  private workflows: StudioWorkflows;
   private operations = new Map<string, AbortController>();
-  close() { for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
-  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {}
+  close() { this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
+  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {
+    this.workflows = new StudioWorkflows({
+      diagnostics: () => this.host.diagnostics(),
+      preview: stop => { this.current(); return this.host.runPreview(stop); },
+      previewStatus: () => { this.current(); return this.host.preview(); },
+      python: (...args) => { this.current(); return this.host.python(...args); },
+      checkpoint: () => { this.current(); return this.host.checkpoint(); },
+    });
+  }
   approve(id: string) { const p = this.proposals.get(id); if (p) p.approved = true; }
   pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.operation ? [p.operation.kind + " " + p.operation.path + (p.operation.destination ? " → " + p.operation.destination : "")] : p.changes.map(c => c.path), approved: p.approved })); }
   private current() {
@@ -66,6 +78,8 @@ export class RuniumMcpWorkspace {
     const files = project.files.filter(file => {
       try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }
     });
+    if (["list_workflows", "get_workflow", "run_workflow"].includes(name) &&
+      project.files.some(f => f.name === "runium.workflows.json" && !files.includes(f))) throw new Error("Workflow configuration is protected.");
     const revision = () => studioProjectRevisionId(project);
     const execute = async <T>(task: (signal: AbortSignal) => Promise<T>) => {
       if (this.operations.size >= 4) throw new Error("Too many active executions.");
@@ -91,6 +105,28 @@ export class RuniumMcpWorkspace {
         const file = files.find(f => f.name === safePath(args.path));
         if (!file) throw new Error("Safe source file not found.");
         return { path: file.name, content: file.content, revision: await revision() };
+      }
+      case "query_symbol": {
+        const file = files.find(f => f.name === safePath(args.path) && /\.[cm]?[jt]sx?$/i.test(f.name));
+        if (!file || args.offset > file.content.length) throw new Error("Safe TypeScript source position not found.");
+        const sources = files.filter(f => /\.[cm]?[jt]sx?$|\.json$/i.test(f.name));
+        if (sources.length > 500 || sources.reduce((n, f) => n + f.content.length, 0) > 4_000_000) throw new Error("Language query exceeds project limits.");
+        const libraries = new URL(import.meta.env.BASE_URL + "code-studio/typescript-libs.json", window.location.origin).href;
+        const result = args.kind === "definition"
+          ? await execute(() => findCodeStudioDefinition(sources, file.name, args.offset, libraries))
+          : await execute(() => queryCodeStudioLanguage(sources, file.name, args.offset, args.kind, libraries));
+        return redact(result);
+      }
+      case "export_files": {
+        const paths = args.paths as string[];
+        if (new Set(paths).size !== paths.length) throw new Error("Duplicate export paths.");
+        const selected = paths.map(path => {
+          const file = files.find(f => f.name === safePath(path));
+          if (!file) throw new Error("Safe source file not found.");
+          return file;
+        });
+        if (selected.reduce((size, file) => size + new TextEncoder().encode(file.content).length, 0) > 128 * 1024) throw new Error("Export exceeds the 128 KiB limit.");
+        return { format: "zip", paths, archiveBase64: studioArchiveBase64(studioArchive(selected)) };
       }
       case "search_files": return { matches: files.flatMap(f => f.content.split("\n").flatMap((line, i) => line.includes(args.query) ? [{ path: f.name, line: i + 1 }] : [])).slice(0, 500) };
       case "create_file": {
@@ -149,6 +185,15 @@ export class RuniumMcpWorkspace {
         this.proposals.delete(args.proposalId);
         return { applied: proposal.changes.map(c => c.path), revision: await studioProjectRevisionId(next) };
       }
+      case "list_workflows": return { names: Object.keys(readWorkflows({ ...project, files }).workflows) };
+      case "get_workflow": {
+        const workflows = readWorkflows({ ...project, files }).workflows;
+        if (!Object.hasOwn(workflows, args.name)) throw new Error("Workflow not found.");
+        return workflows[args.name];
+      }
+      case "run_workflow": return this.workflows.start({ ...project, files }, args.name);
+      case "get_workflow_status": return redact(this.workflows.status(args.id));
+      case "cancel_workflow": this.workflows.cancel(args.id); return { cancelled: args.id };
       case "get_build_output": case "get_build_status": return this.lastBuild ?? { status: "not_started" };
       case "build_project": {
         const result = await execute(signal => buildStudioProject({ ...project, files }, undefined, signal));
