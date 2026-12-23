@@ -1,9 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { LOCAL_COMPLETION_AVAILABLE, localCompletion } from "../../runtime/localCompletionService";
 import { LOCAL_COMPLETION_MODELS, type LocalBackend, type LocalModel } from "../../runtime/localCompletionProtocol";
+import { localCompletionMetrics } from "../../runtime/localCompletionMetrics";
 
 export function LocalCompletionSettings() {
   const state = useSyncExternalStore(localCompletion.subscribe, localCompletion.getSnapshot, localCompletion.getSnapshot);
+  const metrics = useSyncExternalStore(localCompletionMetrics.subscribe, localCompletionMetrics.getSnapshot, localCompletionMetrics.getSnapshot);
   useEffect(() => { if (LOCAL_COMPLETION_AVAILABLE) void localCompletion.checkCache(); }, []);
   if (!LOCAL_COMPLETION_AVAILABLE) return <fieldset className="cp-local-completion-settings">
     <legend>Local AI Completion</legend>
@@ -29,6 +31,8 @@ export function LocalCompletionSettings() {
       <button type="button" disabled={loading} onClick={() => { void localCompletion.remove(); }}>Remove downloaded models</button>
     </div>
     <label><input type="checkbox" checked={state.automatic} onChange={event => localCompletion.setAutomatic(event.target.checked)} /> Automatic suggestions</label>
+    <label><input type="checkbox" checked={metrics.enabled} onChange={event => localCompletionMetrics.enable(event.target.checked)} /> Count suggestions for this session</label>
+    {metrics.enabled && <p role="status">Shown {metrics.shown} · Accepted {metrics.accepted} · Dismissed {metrics.dismissed} · Characters {metrics.acceptedCharacters} · Quick undos {metrics.immediateReversions} · Mean latency {metrics.shown ? Math.round(metrics.totalLatencyMs / metrics.shown) : 0} ms. Counts stay in this tab.</p>}
     <p>Use Ctrl+Alt+Space or Cmd+Option+Space for a suggestion. Tab accepts and Escape dismisses.</p>
     <p role="status">{state.message || (state.downloaded ? "Model cached." : "Model not downloaded.")}</p>
   </fieldset>;

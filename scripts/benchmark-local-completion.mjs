@@ -1,15 +1,19 @@
 import { chromium } from "@playwright/test";
-import { cases } from "../benchmarks/local-completion/cases.mjs";
+import { cases as originalCases } from "../benchmarks/local-completion/cases.mjs";
+import { tournamentCases } from "../benchmarks/local-completion/tournament-ii-cases.mjs";
+const cases = process.env.RUNIUM_BENCH_TOURNAMENT_II === "1" ? [...originalCases, ...tournamentCases] : originalCases;
 import { execFileSync, spawnSync } from "node:child_process";
 import ts from "typescript";
 import postcss from "postcss";
 import { mkdir, writeFile } from "node:fs/promises";
-const model = process.argv[2] === "smol" ? "smol" : "starcoder";
+const model = ["smol", "qwen"].includes(process.argv[2]) ? process.argv[2] : "starcoder";
 const backend = process.argv[3] === "webgpu" ? "webgpu" : "wasm";
 const budget = Number(process.argv[4] || 256);
 const maxNewTokens = Number(process.argv[5] || 8);
 const dtype = ["q4", "q8", "fp16", "q4f16"].includes(process.argv[6]) ? process.argv[6] : "q4";
-const selectedCases = process.env.RUNIUM_BENCH_CASE_LIMIT ? cases.slice(0, Number(process.env.RUNIUM_BENCH_CASE_LIMIT)) : cases;
+const sample = Number(process.env.RUNIUM_BENCH_SAMPLE || 0);
+const selectedCases = sample > 0 ? Array.from({ length: Math.min(sample, cases.length) }, (_, i) => cases[Math.floor(i * cases.length / Math.min(sample, cases.length))])
+  : process.env.RUNIUM_BENCH_CASE_LIMIT ? cases.slice(0, Number(process.env.RUNIUM_BENCH_CASE_LIMIT)) : cases;
 const longContext = process.env.RUNIUM_BENCH_LONG_CONTEXT === "1";
 const context = await chromium.launchPersistentContext(process.env.RUNIUM_BENCH_PROFILE || "/tmp/runium-local-completion-benchmark-profile", { headless: true });
 const browser = context.browser();
@@ -92,6 +96,6 @@ try {
     p50Ms: times[Math.ceil(times.length*.5)-1], p95Ms: times[Math.ceil(times.length*.95)-1],
     expectedMatches: rows.filter(row => row.expectedMatch).length, rows };
   await mkdir("benchmarks/local-completion/results", { recursive: true });
-  await writeFile(`benchmarks/local-completion/results/${model}-${backend}-${dtype}-${budget}-${maxNewTokens}${longContext ? "-long" : ""}.json`, JSON.stringify(report, null, 2));
+  await writeFile(`benchmarks/local-completion/results/${model}-${backend}-${dtype}-${budget}-${maxNewTokens}${longContext ? "-long" : ""}${sample ? "-sample" + sample : ""}.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ model, backend, budget, loadMs: report.loadMs, p50Ms: report.p50Ms, p95Ms: report.p95Ms, expectedMatches: report.expectedMatches, peakBrowserRssBytes: peak }));
 } finally { clearInterval(sampler); await context.close(); }

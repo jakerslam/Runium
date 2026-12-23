@@ -1,0 +1,167 @@
+[
+  {
+    "model": "starcoder",
+    "loadMs": 15436,
+    "p50Ms": 306.70000000298023,
+    "p95Ms": 369.5,
+    "peakBrowserRssBytes": 2603565056,
+    "count": 104,
+    "exact": 12,
+    "expectedPrefix": 40,
+    "syntaxValid": 35,
+    "syntaxChecked": 88,
+    "meanCorrectionCharacters": 15.1,
+    "languages": {
+      "javascript": {
+        "count": 27,
+        "exact": 4,
+        "expectedPrefix": 10,
+        "syntaxValid": 12,
+        "syntaxChecked": 26,
+        "meanCorrectionCharacters": 14.3
+      },
+      "typescript": {
+        "count": 31,
+        "exact": 0,
+        "expectedPrefix": 11,
+        "syntaxValid": 6,
+        "syntaxChecked": 30,
+        "meanCorrectionCharacters": 16.6
+      },
+      "html": {
+        "count": 13,
+        "exact": 1,
+        "expectedPrefix": 6,
+        "syntaxValid": 0,
+        "syntaxChecked": 0,
+        "meanCorrectionCharacters": 15.3
+      },
+      "css": {
+        "count": 13,
+        "exact": 0,
+        "expectedPrefix": 0,
+        "syntaxValid": 5,
+        "syntaxChecked": 12,
+        "meanCorrectionCharacters": 22.4
+      },
+      "python": {
+        "count": 20,
+        "exact": 7,
+        "expectedPrefix": 13,
+        "syntaxValid": 12,
+        "syntaxChecked": 20,
+        "meanCorrectionCharacters": 8.9
+      }
+    }
+  },
+  {
+    "model": "smol",
+    "loadMs": 5049.600000008941,
+    "p50Ms": 282,
+    "p95Ms": 332.8999999910593,
+    "peakBrowserRssBytes": 1971175424,
+    "count": 104,
+    "exact": 2,
+    "expectedPrefix": 22,
+    "syntaxValid": 22,
+    "syntaxChecked": 88,
+    "meanCorrectionCharacters": 17.1,
+    "languages": {
+      "javascript": {
+        "count": 27,
+        "exact": 0,
+        "expectedPrefix": 6,
+        "syntaxValid": 8,
+        "syntaxChecked": 26,
+        "meanCorrectionCharacters": 14.7
+      },
+      "typescript": {
+        "count": 31,
+        "exact": 1,
+        "expectedPrefix": 3,
+        "syntaxValid": 3,
+        "syntaxChecked": 30,
+        "meanCorrectionCharacters": 14
+      },
+      "html": {
+        "count": 13,
+        "exact": 1,
+        "expectedPrefix": 12,
+        "syntaxValid": 0,
+        "syntaxChecked": 0,
+        "meanCorrectionCharacters": 14.8
+      },
+      "css": {
+        "count": 13,
+        "exact": 0,
+        "expectedPrefix": 0,
+        "syntaxValid": 5,
+        "syntaxChecked": 12,
+        "meanCorrectionCharacters": 23.9
+      },
+      "python": {
+        "count": 20,
+        "exact": 0,
+        "expectedPrefix": 1,
+        "syntaxValid": 6,
+        "syntaxChecked": 20,
+        "meanCorrectionCharacters": 22.4
+      }
+    }
+  },
+  {
+    "model": "qwen",
+    "loadMs": 26399.5,
+    "p50Ms": 1040.2000000029802,
+    "p95Ms": 1234.7000000029802,
+    "peakBrowserRssBytes": 2935422976,
+    "count": 104,
+    "exact": 0,
+    "expectedPrefix": 16,
+    "syntaxValid": 19,
+    "syntaxChecked": 88,
+    "meanCorrectionCharacters": 17.4,
+    "languages": {
+      "javascript": {
+        "count": 27,
+        "exact": 0,
+        "expectedPrefix": 5,
+        "syntaxValid": 6,
+        "syntaxChecked": 26,
+        "meanCorrectionCharacters": 18
+      },
+      "typescript": {
+        "count": 31,
+        "exact": 0,
+        "expectedPrefix": 2,
+        "syntaxValid": 8,
+        "syntaxChecked": 30,
+        "meanCorrectionCharacters": 18.5
+      },
+      "html": {
+        "count": 13,
+        "exact": 0,
+        "expectedPrefix": 5,
+        "syntaxValid": 0,
+        "syntaxChecked": 0,
+        "meanCorrectionCharacters": 12.5
+      },
+      "css": {
+        "count": 13,
+        "exact": 0,
+        "expectedPrefix": 0,
+        "syntaxValid": 1,
+        "syntaxChecked": 12,
+        "meanCorrectionCharacters": 19.5
+      },
+      "python": {
+        "count": 20,
+        "exact": 0,
+        "expectedPrefix": 4,
+        "syntaxValid": 4,
+        "syntaxChecked": 20,
+        "meanCorrectionCharacters": 16.4
+      }
+    }
+  }
+]
