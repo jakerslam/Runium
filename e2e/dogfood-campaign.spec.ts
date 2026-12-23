@@ -9,6 +9,14 @@ async function checkpoint(page: Page, name: string, interactions: { count: numbe
   return { name, interactions: interactions.count, elapsedMs: Math.round(performance.now() - interactions.started) };
 }
 
+// CodeMirror virtualizes its DOM. Use editor keyboard input to replace the full
+// document, including lines outside the visible viewport.
+async function replaceEditor(page: Page, editor: ReturnType<Page["getByRole"]>, source: string) {
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(source);
+}
+
 async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs = 100) {
   await locator.waitFor({ state: "visible", timeout: 5_000 });
   for (let pressed = 0; pressed < maxTabs; pressed++) {
@@ -44,13 +52,13 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await closeProjectSettings(page);
 
 
-  await html.fill(`<header><a class="brand" href="#home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#176b58"/><path d="M20 8v24M8 20h24" stroke="#f6f4ee" stroke-width="2"/></svg> Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
+  await replaceEditor(page, html, `<header><a class="brand" href="#home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#176b58"/><path d="M20 8v24M8 20h24" stroke="#f6f4ee" stroke-width="2"/></svg> Field Notes</a><nav aria-label="Primary navigation"><a href="#stories">Stories</a><a href="#principles">Principles</a><a href="#updates">Updates</a></nav></header>
 <main id="home"><section class="hero"><p class="eyebrow">A journal for curious people</p><h1>Ideas worth exploring.</h1><p>Small observations can lead to meaningful change. Find a story, follow your curiosity, and bring one good idea into your week.</p><a class="button" href="#stories">Explore the journal</a></section>
 <section id="stories" class="section"><p class="eyebrow">From the journal</p><h2>Start with a question.</h2><div class="cards"><article><h3>Notice more</h3><p>Make space for details that usually pass by.</p></article><article><h3>Make a small thing</h3><p>Try a tiny experiment and learn from the result.</p></article><article><h3>Share the spark</h3><p>Invite someone else to add their perspective.</p></article></div></section>
 <section id="principles" class="section principles"><h2>Make room for wonder.</h2><p>Field Notes is a quiet corner for people who like to learn by making, observing, and sharing.</p></section>
 <section id="updates" class="section updates"><h2>A thoughtful note, now and then.</h2><div id="signup"><label for="email">Your email</label><div class="signup-row"><input id="email" type="email" placeholder="you@example.com"><button type="button" id="signup-button">Get updates</button></div><p id="signup-status" aria-live="polite"></p></div></section></main>
 <footer>Field Notes · Keep looking closer.</footer>`); metrics.count++;
-  await css.fill(`:root { color: #19283b; background: #f6f4ee; font-family: ui-sans-serif, system-ui, sans-serif; }
+  await replaceEditor(page, css, `:root { color: #19283b; background: #f6f4ee; font-family: ui-sans-serif, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 header { max-width: 1120px; margin: auto; padding: 1.25rem clamp(1.25rem, 5vw, 4rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -80,7 +88,7 @@ input { min-width: 0; flex: 1; padding: .8rem; border: 1px solid #b9c1bc; border
 footer { padding: 1.5rem clamp(1.25rem, 5vw, 4rem); background: #19283b; color: white; }
 @media (max-width: 620px) { header { align-items: flex-start; flex-direction: column; } nav { gap: .85rem; } .cards { grid-template-columns: 1fr; } .signup-row { align-items: stretch; flex-direction: column; } .signup-row button { margin-top: .25rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }`); metrics.count++;
-  await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`function connectSignup() {
+  await replaceEditor(page, page.getByRole("textbox", { name: "Code editor script.js" }), `function connectSignup() {
   const button = document.getElementById("signup-button");
   const status = document.getElementById("signup-status");
   if (!button || !status) return;
