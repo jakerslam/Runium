@@ -41,6 +41,11 @@ export function FeedbackDialog() {
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const show = () => { setConfirmation(""); setError(""); setContext(diagnostics()); setOpen(true); };
+    window.addEventListener("runium-open-feedback", show);
+    return () => window.removeEventListener("runium-open-feedback", show);
+  }, []);
+  useEffect(() => {
     if (open && !dialog.current?.open) {
       dialog.current?.showModal();
       descriptionRef.current?.focus();

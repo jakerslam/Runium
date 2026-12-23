@@ -19,6 +19,7 @@ import { importPlayground } from "./playgroundImport";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
+  onGuide: () => void;
   saveLabel: string;
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
@@ -131,7 +132,14 @@ export function CodeStudioProjectControls(props: Props) {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
             if (file) {
               setShowProjectMenu(false);
-              void importPlayground(file).then(openProjectCopy).catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
+              void (async () => {
+                try { openProjectCopy(await importPlayground(file)); }
+                catch (error) {
+                  if (!/\.zip$/i.test(file.name) || !(error instanceof Error) || !/limit/i.test(error.message)) throw error;
+                  const consent = await studioConfirm("Standard import exceeds its limits. Try source-only import? Dependencies, generated files and binary assets will be omitted.", "Import source only");
+                  if (consent) openProjectCopy(await importPlayground(file, "source"));
+                }
+              })().catch(error => setLectureDemoStatus(error instanceof Error ? error.message : "Import failed."));
             }
           }} />
           <RuniumSelect value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
@@ -331,6 +339,7 @@ export function CodeStudioProjectControls(props: Props) {
                 }}>Copy embed code</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowCapabilities(value => !value); setShowProjectMenu(false); }}>Runtime capabilities</button>
               </div></details>}
+              <button type="button" className="rn-project-menu-item" onClick={() => { props.onGuide(); setShowProjectMenu(false); }}>Getting started</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("runium-open-ai-connections")); }}><Sparkles/>AI Connections</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("lycium-project-settings-open")); }}><Settings/>Project settings</button>
             </section>
