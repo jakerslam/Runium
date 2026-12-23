@@ -12,7 +12,7 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await expect(input).toHaveValue(/Explain how this project/);
   await expect(page.locator(".rn-vibe-message")).toHaveCount(0);
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   for (const width of [280, 320, 380, 480, 600, 760]) {
     await page.locator(".rn-vibe").evaluate((el, width) => (el as HTMLElement).style.setProperty("--vibe-chat-width", width + "px"), width);
     const geometry = await page.locator(".rn-vibe-composer").evaluate(el => {

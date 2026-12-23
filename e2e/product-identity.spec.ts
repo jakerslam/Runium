@@ -65,7 +65,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(page.getByRole("region", { name: "Vibe Code workspace", exact: true })).toBeVisible();
   await expect(page.getByLabel("Message Runium")).toBeVisible();
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   const modelSelector = page.getByRole("combobox", { name: "Model" });
   await chooseVibeModel(page, "qwen3.5:397b");
   await expect(modelSelector).toContainText("qwen3.5:397b");

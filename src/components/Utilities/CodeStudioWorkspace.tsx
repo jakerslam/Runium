@@ -1,4 +1,5 @@
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
+import { useVibeConnections } from "./useVibeConnections";
 import { setFeedbackView } from "../FeedbackDialog";
 import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
@@ -155,6 +156,8 @@ import { FileIcon } from "./CodeStudioFileIcon";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
 
 export function CodeStudioWorkspace() {
+  const modelConnection = useVibeConnections();
+  const [agentConnection, setAgentConnection] = useState("");
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const pythonAgent = useRef<PythonAgentHandle>(null);
@@ -2579,7 +2582,7 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
-      <RuniumAiConnections project={activeProject} onModel={() => { setVibeMode(true); window.setTimeout(() => window.dispatchEvent(new Event("runium-open-model-settings")), 0); }} host={{
+      <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
         project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
         activeFile: () => activeFileId,
         replace: async (expected, next, valid) => {
@@ -2627,7 +2630,7 @@ export function CodeStudioWorkspace() {
           return adapters.git(operation, args);
         },
       }} />
-      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
