@@ -20,6 +20,7 @@ import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFi
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
+import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
 import { RuniumAiConnections } from "./RuniumAiConnections";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
 import { CodeStudioVibeWorkspace } from "./CodeStudioVibeWorkspace";
@@ -199,6 +200,7 @@ export function CodeStudioWorkspace() {
     pendingUndoCapture.current = true;
   };
   const [tabConflict, setTabConflict] = useState<{ current: SandboxProject; incoming: SandboxProject | null } | null>(null);
+  const [showWorkflows, setShowWorkflows] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState("");
   const [quickOpenMode, setQuickOpenMode] = useState<"files" | "commands">("files");
@@ -1563,6 +1565,7 @@ export function CodeStudioWorkspace() {
     : [
       { id: "symbols", label: "Workspace Symbols", detail: "Browse project-wide TypeScript symbols", run: () => { void languageAction(activeFile.name, 0, "symbols"); } },
       { id: "organize-imports", label: "Organize Imports", detail: "Remove unused imports and sort the active file (Ctrl/Cmd+Alt+O)", run: organizeActiveImports },
+      { id: "workflows", label: "Development Workflows", detail: "Configure and run project workflows", run: () => setShowWorkflows(true) },
       { id: "run", label: "Run Preview", detail: "Execute the current project", run: triggerRun },
       { id: "format", label: "Format Document", detail: "Format the active file (Ctrl/Cmd+Shift+F)", run: () => requestFormat() },
       { id: "format-selection", label: "Format Selection", detail: "Format the selected code where the language supports ranges", run: () => requestFormat(true) },
@@ -2504,7 +2507,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls onWorkflows={() => setShowWorkflows(true)} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
           const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
@@ -2512,6 +2515,16 @@ export function CodeStudioWorkspace() {
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
+      {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} close={() => setShowWorkflows(false)} host={{
+        diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
+        preview: () => { triggerRun(); return { started: true }; },
+        previewStatus: () => ({ status: previewStopped || runProject?.id !== activeProject.id ? "stopped" : "running" }),
+        python: async (project, path, test, signal) => {
+          if (!pythonAgent.current) throw new Error("Python host unavailable.");
+          return pythonAgent.current.run(project, path, test, signal);
+        },
+        checkpoint: () => saveProjectSnapshot(activeProject, true, { label: "Workflow checkpoint", always: true }),
+      }} />}
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
 
       {languageLocations.length > 0 && <section className="cp-capability-panel" aria-label="Symbol locations">

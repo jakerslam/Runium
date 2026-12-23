@@ -6,6 +6,7 @@ import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
+import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
 
 type Change = { path: string; content: string; before?: string };
@@ -44,9 +45,18 @@ function safePath(path: string) {
 export class RuniumMcpWorkspace {
   private proposals = new Map<string, Proposal>();
   private lastBuild: unknown = null;
+  private workflows: StudioWorkflows;
   private operations = new Map<string, AbortController>();
-  close() { for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
-  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {}
+  close() { this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
+  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {
+    this.workflows = new StudioWorkflows({
+      diagnostics: () => this.host.diagnostics(),
+      preview: stop => { this.current(); return this.host.runPreview(stop); },
+      previewStatus: () => { this.current(); return this.host.preview(); },
+      python: (...args) => { this.current(); return this.host.python(...args); },
+      checkpoint: () => { this.current(); return this.host.checkpoint(); },
+    });
+  }
   approve(id: string) { const p = this.proposals.get(id); if (p) p.approved = true; }
   pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.operation ? [p.operation.kind + " " + p.operation.path + (p.operation.destination ? " → " + p.operation.destination : "")] : p.changes.map(c => c.path), approved: p.approved })); }
   private current() {
@@ -66,6 +76,8 @@ export class RuniumMcpWorkspace {
     const files = project.files.filter(file => {
       try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }
     });
+    if (["list_workflows", "get_workflow", "run_workflow"].includes(name) &&
+      project.files.some(f => f.name === "runium.workflows.json" && !files.includes(f))) throw new Error("Workflow configuration is protected.");
     const revision = () => studioProjectRevisionId(project);
     const execute = async <T>(task: (signal: AbortSignal) => Promise<T>) => {
       if (this.operations.size >= 4) throw new Error("Too many active executions.");
@@ -149,6 +161,15 @@ export class RuniumMcpWorkspace {
         this.proposals.delete(args.proposalId);
         return { applied: proposal.changes.map(c => c.path), revision: await studioProjectRevisionId(next) };
       }
+      case "list_workflows": return { names: Object.keys(readWorkflows({ ...project, files }).workflows) };
+      case "get_workflow": {
+        const workflows = readWorkflows({ ...project, files }).workflows;
+        if (!Object.hasOwn(workflows, args.name)) throw new Error("Workflow not found.");
+        return workflows[args.name];
+      }
+      case "run_workflow": return this.workflows.start({ ...project, files }, args.name);
+      case "get_workflow_status": return redact(this.workflows.status(args.id));
+      case "cancel_workflow": this.workflows.cancel(args.id); return { cancelled: args.id };
       case "get_build_output": case "get_build_status": return this.lastBuild ?? { status: "not_started" };
       case "build_project": {
         const result = await execute(signal => buildStudioProject({ ...project, files }, undefined, signal));

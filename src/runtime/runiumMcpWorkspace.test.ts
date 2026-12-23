@@ -18,6 +18,16 @@ function fixture() {
 }
 
 describe("local MCP workspace", () => {
+  it("gates workflow execution and exposes project definitions", async () => {
+    const f = fixture();
+    const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    expect(await reader.invoke("list_workflows", {})).toMatchObject({ names: ["Run application", "Validate application"] });
+    await expect(reader.invoke("run_workflow", { name: "Run application" })).rejects.toThrow("Permission");
+    const developer = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    await expect(developer.invoke("get_workflow", { name: "Validate application" })).resolves.toMatchObject({ steps: [{ type: "diagnostics" }, { type: "build" }, { type: "test" }] });
+    await expect(developer.invoke("run_workflow", { name: "Missing" })).rejects.toThrow("not found");
+    developer.close();
+  });
   it("creates nested parent directories atomically with a file proposal", async () => {
     const f = fixture();
     const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);
