@@ -13,3 +13,16 @@ Priority reflects observed work in this pilot. Frequency is within the eight ses
 | P3 | No agent screenshots or interaction | Console and preview status | Sandboxed iframe prevents unrestricted control | Use bounded DOM summaries first. Consider consented screenshots only with evidence of need | Medium | 4/8 | Low |
 
 No P0 security failure was observed. These trials do not establish that all projects or concurrency cases are safe.
+
+## Campaign III
+
+| Priority | Workflow and evidence | Root cause and resolution | Remaining constraint |
+| --- | --- | --- | --- |
+| P1 | E imported the full baseline ZIP after standard import rejected its size | Source-only profile retains up to 2,000 selected files with separate compressed, expanded and metadata limits. Browser benchmark imported 529 files. | Binary assets and generated files are omitted. Full Node execution remains unavailable. |
+| P1 | E could not export changes through a dedicated tool | export_files reuses the source ZIP implementation. A bounded 128 KiB export was exercised through MCP and saved by the harness. | Larger exports require the graphical export path. |
+| P2 | E inspected source through repeated reads | query_symbol reuses the TypeScript worker for definitions, references, symbols and hover. A browser MCP protocol test verified symbol discovery. | Queries are limited to safe JS/TS and JSON files and a bounded project size. |
+| P2 | A, B and D needed repeatable build and test steps | Project-local workflow definitions run through the shared engine and MCP. Actual agents invoked run_workflow and inspected results. | Browser runtimes and cancellation retain their existing limits. |
+| P2 | B used browser-compatible Tailwind | Existing package resolution supported the dashboard. The agent reported a development-only runtime warning. | General npm and native addons remain unsupported. |
+| P2 | External agent setup requires a checkout and repeated pairing after refresh | Private local package, copyable commands and doctor verification reduce installation steps. | Refresh, restart and project switching require explicit pairing. Sessions expire after one hour. |
+
+The existing TypeScript service supports project-wide navigation and references. Package status and resolution remain in the Packages panel and build diagnostics. Preview inspection remains bounded to semantic summaries. No unrestricted browser interaction or host shell was added. The tested sessions showed no P0 permission failure, which does not establish complete security coverage.
