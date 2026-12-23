@@ -387,3 +387,10 @@
 .cp-ide[data-theme="light"] .rn-vibe-mobile-nav button { color: #4e5868; }
 .cp-ide[data-theme="light"] .rn-vibe-mobile-nav button[aria-pressed="true"] { color: #593596; background: #eee7fb; border-color: #d9caef; }
 .rn-vibe-history, .rn-vibe-more-menu { max-width: calc(100% - 18px); }
+.rn-vibe-methods,.rn-local-ai-actions { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
+.rn-vibe-methods button,.rn-local-ai-actions button,.rn-vibe-local-active { border:1px solid var(--rn-border,#454b55); border-radius:6px; padding:7px 10px; color:inherit; background:transparent; cursor:pointer }
+.rn-vibe-methods button[aria-pressed=true] { background:#49376b; color:#e6d9ff }
+.rn-local-ai-panel { display:grid; gap:8px; font-size:13px; line-height:1.5 }
+.rn-local-ai-panel p { margin:0 }
+.rn-local-ai-panel a { color:#bca5ff }
+.rn-vibe-local-active { font-size:12px; white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis }

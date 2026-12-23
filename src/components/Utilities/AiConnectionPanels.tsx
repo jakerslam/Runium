@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent } from "react";
-import { BookOpen, Check, Clipboard, Code2, Folder, KeyRound, LockKeyhole, Plug, ShieldCheck, Terminal, WandSparkles } from "lucide-react";
+import { BookOpen, Check, Clipboard, Code2, Folder, HardDrive, KeyRound, LockKeyhole, Plug, ShieldCheck, Terminal, WandSparkles } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
 import { RuniumSelect } from "./RuniumSelect";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 
-export type ConnectionKind = "model" | "agent";
+export type ConnectionKind = "local" | "model" | "agent";
 export type AgentChoice = "Codex" | "Claude Code" | "Other MCP";
 export const permissionLabels: Record<ConnectionMode, string> = {
   read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
@@ -21,12 +21,14 @@ export function MethodSelector({ value, onChange }: { value: ConnectionKind; onC
   function navigate(event: KeyboardEvent<HTMLButtonElement>, current: ConnectionKind) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === "Home" ? "model" : event.key === "End" ? "agent" : current === "model" ? "agent" : "model";
+    const order: ConnectionKind[] = ["local", "model", "agent"];
+    const index = order.indexOf(current);
+    const next = event.key === "Home" ? "local" : event.key === "End" ? "agent" : order[(index + (event.key === "ArrowRight" ? 1 : 2)) % 3]!;
     onChange(next);
     document.getElementById("rn-ai-tab-" + next)?.focus();
   }
   return <div className="rn-ai-methods" role="tablist" aria-label="Connection method">
-    {([["model", "API Key", KeyRound], ["agent", "External Agent", Plug]] as const).map(([id, label, Icon]) =>
+    {([["local", "Local AI", HardDrive], ["model", "API Key", KeyRound], ["agent", "External Agent", Plug]] as const).map(([id, label, Icon]) =>
       <button type="button" key={id} id={"rn-ai-tab-" + id} role="tab" aria-selected={value === id}
         aria-controls="rn-ai-panel" tabIndex={value === id ? 0 : -1} onKeyDown={event => navigate(event, id)}
         onClick={() => onChange(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
@@ -134,7 +136,7 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
         </RuniumSelect>
       </label>
       {usage?.totalTokens !== undefined && <p>Session usage · {usage.totalTokens.toLocaleString()} tokens</p>}
-      <p>Testing sends a short request to your provider and may incur charges.</p>
+      <p>Using this provider shares the conversation with its service. Testing sends a short request and may incur charges.</p>
       <div className="rn-ai-inline">
         <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>{c.connectionBusy ? "Testing…" : c.modelVerified ? "Test again" : "Test model"}</button>
         <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Remove key</button>

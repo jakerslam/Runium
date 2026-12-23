@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Cable, Check, CircleAlert, Plug, X } from "lucide-react";
 import { AgentSelector, MethodSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
+import { LocalAiConnections } from "./LocalAiConnections";
 import type { VibeConnections } from "./useVibeConnections";
 import "./aiConnections.css";
 import { modes, type ConnectionMode } from "../../../mcp/registry.mjs";
@@ -160,7 +161,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       </header>
       <MethodSelector value={kind} onChange={value => { setKind(value); setError(""); }}/>
       <div id="rn-ai-panel" role="tabpanel" aria-labelledby={"rn-ai-tab-" + kind} className="rn-ai-panel">
-        {kind === "model" ? <ProviderPanel connection={modelConnection}/> : <>
+        {kind === "local" ? <LocalAiConnections {...modelConnection.local}/> : kind === "model" ? <ProviderPanel connection={modelConnection}/> : <>
           {agentConnected ? <>
             <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>{clientName ? agentIdentity + " connected" : "Workspace paired"}</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
@@ -192,13 +193,14 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
         </>}
       </div>
       <footer className="rn-ai-footer">
-        {kind === "model" ? <button type="button" className="rn-ai-primary" disabled={modelConnection.connectionBusy || (!modelConnection.connected && !modelConnection.apiKey.trim())}
-          onClick={() => { if (modelConnection.connected) setOpen(false); else void modelConnection.loadProviderModels(); }}>
-          {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Done</> : "Connect provider"}</button> :
+        {kind === "local" ? <button type="button" className="rn-ai-primary" onClick={() => setOpen(false)}>Done</button> :
+          kind === "model" ? <button type="button" className="rn-ai-primary" disabled={modelConnection.connectionBusy || (!modelConnection.connected && !modelConnection.apiKey.trim())}
+          onClick={() => { if (modelConnection.connected) { modelConnection.useApi(); setOpen(false); } else void modelConnection.loadProviderModels(); }}>
+          {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Use provider</> : "Connect provider"}</button> :
           agentConnected ? <button type="button" className="rn-ai-primary" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button> :
           <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && (!validCode || !validPort)} onClick={() => status === "Connecting" ? pairAbort.current?.abort() : void pair()}>
             {status === "Connecting" ? "Cancel connection" : <><Plug size={16}/> Authorize workspace</>}</button>}
-        <small>{kind === "agent" ? "Local connection · Project permissions" : "Provider connection · Key held in this tab"}</small>
+        <small>{kind === "agent" ? "Local connection · Project permissions" : kind === "local" ? "Local inference · Separate authorization" : "Provider connection · Key held in this tab"}</small>
       </footer>
     </dialog>
   </>;
