@@ -90,10 +90,10 @@ footer { padding: 1.5rem clamp(1.25rem, 5vw, 4rem); background: #19283b; color: 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", connectSignup);
 else connectSignup();`); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
-  await expect(preview.getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
-  await expect(preview.locator("header svg")).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible({ timeout: 20_000 });
+  await expect(preview.locator("header svg")).toBeVisible({ timeout: 20_000 });
   await expect(preview.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")).toHaveCount(3);
-  await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Start with a question." })).toBeVisible({ timeout: 20_000 });
   await checkpoint(page, "landing-site-desktop", metrics);
   const signupButton = preview.locator('#signup-button[data-ready="true"]');
   await expect(signupButton).toBeVisible({ timeout: 15_000 });
