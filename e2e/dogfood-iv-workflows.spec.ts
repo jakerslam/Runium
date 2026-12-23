@@ -89,5 +89,5 @@ test("Dogfood IV mocked Vibe proposal review and recovery", async ({ page }) => 
   await page.getByRole("button", { name: "Changes (1)" }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Weather station" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').locator("h1")).toHaveText("Weather station");
 });
