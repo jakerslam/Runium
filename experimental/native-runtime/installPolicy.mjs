@@ -9,9 +9,11 @@ export async function validatePackageInputs(root, files, manager) {
       throw new Error("Unsupported package-manager configuration: " + name);
   }
   const pkg = JSON.parse(files.get("package.json").bytes.toString());
-  for (const key of ["pnpm", "overrides", "resolutions", "workspaces", "bundledDependencies", "bundleDependencies"]) {
+  for (const key of ["pnpm", "overrides", "resolutions", "workspaces", "bundledDependencies", "bundleDependencies", "devEngines"]) {
     if (key in pkg) throw new Error("Unsupported package configuration: " + key);
   }
+  if (pkg.packageManager && !new RegExp("^" + manager + "@\\d+\\.\\d+\\.\\d+(?:[-+][a-zA-Z0-9.-]+)?$").test(pkg.packageManager))
+    throw new Error("The package manager declaration must match the lockfile.");
   for (const group of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
     for (const [name, spec] of Object.entries(pkg[group] ?? {})) {
       if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name) || typeof spec !== "string" ||
