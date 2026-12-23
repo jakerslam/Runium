@@ -97,3 +97,4 @@
 @media (prefers-reduced-motion: reduce) {
   .cp-ide .rn-mode-switch button svg { transition: none; }
 }
+.rn-toolbar-popover { max-height:min(70vh, 420px); overflow:auto; }

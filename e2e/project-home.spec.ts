@@ -102,3 +102,37 @@ test("storage failures surface without opening or deleting a project", async ({ 
   await expect(page.getByRole("alert")).toContainText("Could not save library details");
   await expect(page.getByRole("button", { name: "Open Portfolio" })).toBeVisible();
 });
+
+test("project actions stay reachable on short screens and restore keyboard focus", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await seed(page);
+  await page.goto("/#/home/library");
+  const trigger = page.getByRole("button", { name: "Actions for Portfolio" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const group = page.getByRole("group", { name: "Actions for Portfolio" });
+  await expect(group.getByRole("button", { name: "Open in Studio" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(group.getByRole("button", { name: "Move to Trash" })).toBeFocused();
+  const bounds = await group.boundingBox();
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(480);
+  await page.keyboard.press("Escape");
+  await expect(group).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("empty search can be cleared and trash ignores library filters", async ({ page }) => {
+  await seed(page);
+  await page.goto("/#/home/library");
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("not a project");
+  await expect(page.getByRole("heading", { name: "No matching projects" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByRole("button", { name: "Open Portfolio" })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for Portfolio" }).click();
+  await page.getByRole("button", { name: "Move to Trash" }).click();
+  await page.getByRole("button", { name: "Move to Trash", exact: true }).last().click();
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("not a project");
+  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Actions for Portfolio" })).toBeVisible();
+});
