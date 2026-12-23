@@ -23,12 +23,12 @@ export function operationCommand(kind, manager, scripts) {
   if (!["npm", "pnpm"].includes(manager)) throw new Error("Unsupported package manager.");
   if (kind === "install") return manager === "npm"
     ? ["npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]]
-    : ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts", "--ignore-pnpmfile"]];
+    : ["pnpm", ["install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts", "--ignore-pnpmfile"]];
   if (!["server", "dev", "test", "build"].includes(kind) || typeof scripts?.[kind] !== "string" || !scripts[kind].trim())
     throw new Error("Project script is unavailable.");
   if (kind === "dev" && scripts.dev !== "vite") throw new Error("Preview requires the supported Vite dev script.");
   if (kind === "server" && scripts.server !== "node server.mjs") throw new Error("Backend requires the supported server script.");
-  return [manager, ["run", kind]];
+  return [manager, manager === "pnpm" ? ["--ignore-workspace", "run", kind] : ["run", kind]];
 }
 export async function freePort() {
   const server = net.createServer();
