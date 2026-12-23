@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
-import { nativeExperimentEnabled, excludedNativePath, nativeFiles } from "../../runtime/developmentProvider";
-import type { NativeDevelopmentClient, NativeInspection, NativePlan, NativeProcess, ToolInfo } from "../../runtime/nativeDevelopmentClient";
+import { nativeExperimentEnabled, excludedNativePath, nativeFiles, acceptObservation } from "../../runtime/developmentProvider";
+import type { AuthorizedDevelopmentProvider, DevelopmentSession, WorkspaceInspection as NativeInspection, WorkspacePlan as NativePlan, DevelopmentProcess as NativeProcess, RuntimeTool as ToolInfo } from "../../runtime/developmentProvider";
 import type { NativeOperation, WorkspaceFile } from "../../runtime/developmentProvider";
 
 export function useNativeRuntime(project: SandboxProject, update: (fn: (p: SandboxProject) => SandboxProject) => void, checkpoint: () => Promise<unknown>) {
   const enabled = nativeExperimentEnabled();
   const current = useRef(project); current.current = project;
-  const client = useRef<NativeDevelopmentClient | null>(null);
+  const client = useRef<AuthorizedDevelopmentProvider | null>(null);
   const [active, setActive] = useState(false);
   const [paired, setPaired] = useState(false);
   const [workspace, setWorkspace] = useState(false);
@@ -24,8 +24,25 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   const [nativeChanged, setNativeChanged] = useState(false);
   const [watchUnavailable, setWatchUnavailable] = useState(false);
   const checkpointRef = useRef(checkpoint); checkpointRef.current = checkpoint;
+  const sequence = useRef(0);
+  const observation = useRef<{ sequence: number; value: DevelopmentSession } | undefined>(undefined);
+  const readStatus = async (c: AuthorizedDevelopmentProvider) => {
+    const order = ++sequence.current;
+    try {
+      const value = await c.sessionStatus();
+      if (client.current !== c) return;
+      const next = acceptObservation(observation.current, { sequence: order, value });
+      if (next === observation.current) return;
+      observation.current = next;
+      setWorkspace(value.workspace); setLocation(value.location ?? ""); setOperations(value.operations);
+      setNativeChanged(value.nativeChanged); setWatchUnavailable(value.watchUnavailable);
+      return value;
+    } catch (error) {
+      if (client.current === c && order === sequence.current) throw error;
+    }
+  };
   const preview = operations.find(p => p.kind === "dev" && p.state === "running")?.preview;
-  const clear = () => { client.current = null; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); };
+  const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); };
   const run = async (fn: () => Promise<void>) => {
     setWorking(true); setError("");
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Native operation failed."); }
@@ -33,8 +50,8 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   };
   const refresh = async () => {
     const c = client.current; if (!c) return;
-    const status = await c.sessionStatus(); setWorkspace(status.workspace); setLocation(status.location ?? ""); setOperations(status.operations); setNativeChanged(status.nativeChanged); setWatchUnavailable(status.watchUnavailable);
-    if (status.workspace) setInspection(await c.inspect());
+    const status = await readStatus(c);
+    if (status?.workspace) { const inspected = await c.inspect(); if (client.current === c) setInspection(inspected); }
   };
   useEffect(() => {
     setActive(false);
@@ -44,7 +61,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     if (!paired) return;
     const tick = () => {
       const c = client.current;
-      if (c) void c.sessionStatus().then(s => { if (client.current === c) { setWorkspace(s.workspace); setOperations(s.operations); setNativeChanged(s.nativeChanged); setWatchUnavailable(s.watchUnavailable); } })
+      if (c) void readStatus(c)
         .catch(() => { if (client.current === c) { clear(); setError("Native session disconnected. Pair again to recover."); } });
     };
     const timer = window.setInterval(tick, 4000);
