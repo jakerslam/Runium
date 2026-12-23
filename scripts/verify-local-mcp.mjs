@@ -88,6 +88,19 @@ try {
   assert(tests.some(t => t.path === "mcp-check.test.js"));
   const results = await call("run_tests", { path: "mcp-check.test.js" });
   assert(Array.isArray(results) && results.length > 0 && results.every(r => r.passed));
+  const exported = await call("export_files", { paths: ["mcp-check.js"] });
+  assert.equal(exported.format, "zip");
+  const symbols = await call("query_symbol", { path: "mcp-check.js", offset: 13, kind: "symbols" });
+  assert(symbols.locations?.some(item => item.name === "check"));
+  const revision = (await call("get_workspace_info")).revision;
+  const workflow = await call("propose_file_changes", { revision, changes: [{ path: "runium.workflows.json",
+    content: JSON.stringify({ version: 1, workflows: { Validate: { steps: [{ type: "build" }, { type: "test", path: "mcp-check.test.js" }] } } }) }] });
+  await call("apply_file_changes", { proposalId: workflow.proposalId });
+  const run = await call("run_workflow", { name: "Validate" });
+  let state = run;
+  for (let i = 0; i < 60 && state.status === "running"; i++) { await sleep(1000); state = await call("get_workflow_status", { id: run.id }); }
+  assert.equal(state.status, "passed");
+  assert.equal(state.steps.length, 2);
   await call("run_preview");
   await call("get_preview_status");
   await call("stop_preview");

@@ -6,6 +6,7 @@ import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
+import { findCodeStudioDefinition, queryCodeStudioLanguage } from "../components/Utilities/codeStudioTypecheckClient";
 import { studioArchive, studioArchiveBase64 } from "./codeStudioExport";
 import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
@@ -104,6 +105,17 @@ export class RuniumMcpWorkspace {
         const file = files.find(f => f.name === safePath(args.path));
         if (!file) throw new Error("Safe source file not found.");
         return { path: file.name, content: file.content, revision: await revision() };
+      }
+      case "query_symbol": {
+        const file = files.find(f => f.name === safePath(args.path) && /\.[cm]?[jt]sx?$/i.test(f.name));
+        if (!file || args.offset > file.content.length) throw new Error("Safe TypeScript source position not found.");
+        const sources = files.filter(f => /\.[cm]?[jt]sx?$|\.json$/i.test(f.name));
+        if (sources.length > 500 || sources.reduce((n, f) => n + f.content.length, 0) > 4_000_000) throw new Error("Language query exceeds project limits.");
+        const libraries = new URL(import.meta.env.BASE_URL + "code-studio/typescript-libs.json", window.location.origin).href;
+        const result = args.kind === "definition"
+          ? await execute(() => findCodeStudioDefinition(sources, file.name, args.offset, libraries))
+          : await execute(() => queryCodeStudioLanguage(sources, file.name, args.offset, args.kind, libraries));
+        return redact(result);
       }
       case "export_files": {
         const paths = args.paths as string[];
