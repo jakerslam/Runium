@@ -137,7 +137,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("region", { name: "Vibe Code workspace" })).toBeVisible();
   await expect(page.getByLabel("Conversation history")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
+  await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByLabel("Message Runium").fill("Explain the active project and suggest one small improvement."); interactions.count++;
   let responseNumber = 0;
@@ -162,7 +162,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
     return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("I prepared a reviewable change. " + proposed) });
   });
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Attach context" }).click();
   await page.getByRole("checkbox", { name: /Allow project file context/ }).check();
   await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -302,7 +302,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Attach context" }).click();
   await page.getByRole("checkbox", { name: /Allow project file context/ }).check();
   await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -338,7 +338,7 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await chooseVibeModel(page, "qwen3.5:397b");
   await chooseVibeModel(page, "qwen3-coder:480b");
   await expect(page.locator(".rn-vibe-context-chips button")).toHaveCount(1);
@@ -407,12 +407,12 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
 test("Vibe Code explains an unavailable provider and keeps send disabled", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
+  await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");
   await page.getByLabel("Message Runium").fill("Explain this project.");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await page.getByRole("button", { name: "Provider settings", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await expect(page.getByLabel("Ollama API key")).toBeVisible();
-  await expect(page.getByText(/this browser tab's memory/)).toBeVisible();
+  await expect(page.getByText(/this tab’s memory/)).toBeVisible();
 });
 
 test("Vibe provider settings accept a session key without saving it in browser storage", async ({ page }) => {
@@ -429,18 +429,18 @@ test("Vibe provider settings accept a session key without saving it in browser s
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const testKey = await connectVibe(page, "e2e-session-only-key");
   await page.getByRole("button", { name: "Test model", exact: true }).click();
-  await expect(page.locator(".rn-vibe-connection-message[role='status']")).toContainText("answered a short model test");
+  await expect(page.locator(".rn-ai-notice[role='status']")).toContainText("answered a short model test");
   expect(seenKeys.length).toBeGreaterThanOrEqual(2);
   expect(seenKeys.every(key => key === testKey)).toBe(true);
   const persisted = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
   expect(persisted).not.toContain(testKey);
   await page.screenshot({ path: "docs/design/evidence/vibe-provider-settings-1280.png", fullPage: true });
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await page.getByRole("button", { name: "Provider settings", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await expect(page.getByLabel("Ollama API key")).toHaveValue("");
-  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
+  await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");
 });
 
 test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
@@ -449,7 +449,7 @@ test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByLabel("Message Runium").fill("Show a short TypeScript example.");
   await page.getByRole("button", { name: "Send message" }).click();
   const copy = page.getByRole("button", { name: "Copy code" });
