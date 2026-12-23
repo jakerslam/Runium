@@ -25,6 +25,11 @@ function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>) {
     const types = group.panels.map((panel) => (panel.params as WorkbenchPanelParams).type);
     group.element.dataset.workbenchPanelTypes = types.join(" ");
     group.element.classList.toggle("ly-workbench-sidebar-group", group.id === sidebar?.group.id);
+    // A restored or moved group can retain a vertical header. Keep the
+    // activity sidebar header above its content so it cannot leave a gutter.
+    if (group.id === sidebar?.group.id && group.api.getHeaderPosition() !== "top") {
+      group.api.setHeaderPosition("top");
+    }
   }
   for (const panel of api.panels) {
     const wrapper = document.querySelector<HTMLElement>(`.ly-workbench-panel-content[data-workbench-instance="${CSS.escape(panel.id)}"]`);
