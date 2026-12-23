@@ -1,15 +1,17 @@
 import { LOCAL_COMPLETION_CACHE, LOCAL_COMPLETION_MODELS, type LocalBackend, type LocalContext, type LocalModel, type LocalWorkerReply } from "./localCompletionProtocol";
 
+import type { ContextStrategy } from "./studioCompletionContext";
+
 export const LOCAL_COMPLETION_AVAILABLE = import.meta.env.VITE_LOCAL_COMPLETION_EXPERIMENT === "true";
 
-type Settings = { enabled: boolean; automatic: boolean; model: LocalModel; backend: LocalBackend };
+type Settings = { strategy: ContextStrategy; enabled: boolean; automatic: boolean; model: LocalModel; backend: LocalBackend };
 type Snapshot = Settings & { status: "idle" | "loading" | "ready" | "error"; downloaded: boolean; progress: number; message: string };
 const STORAGE = "runium.local-completion.preferences.v1";
 function readSettings(): Settings {
-  const defaults: Settings = { enabled: false, automatic: false, model: "starcoder", backend: "wasm" };
+  const defaults: Settings = { strategy: "nearby", enabled: false, automatic: false, model: "starcoder", backend: "wasm" };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "{}") as Partial<Settings>;
-    return { enabled: LOCAL_COMPLETION_AVAILABLE && saved.enabled === true, automatic: saved.automatic === true,
+    return { strategy: saved.strategy === "expression" || saved.strategy === "declarations" ? saved.strategy : "nearby", enabled: LOCAL_COMPLETION_AVAILABLE && saved.enabled === true, automatic: saved.automatic === true,
       model: saved.model === "smol" || saved.model === "qwen" ? saved.model : "starcoder", backend: saved.backend === "webgpu" ? "webgpu" : "wasm" };
   } catch { return defaults; }
 }
@@ -26,8 +28,8 @@ const pending = new Map<number, { resolve: (text: string) => void; reject: (erro
 
 function update(changes: Partial<Snapshot>) {
   snapshot = { ...snapshot, ...changes };
-  const { enabled, automatic, model, backend } = snapshot;
-  try { localStorage.setItem(STORAGE, JSON.stringify({ enabled, automatic, model, backend })); } catch { /* optional preferences */ }
+  const { enabled, automatic, model, backend, strategy } = snapshot;
+  try { localStorage.setItem(STORAGE, JSON.stringify({ enabled, automatic, model, backend, strategy })); } catch { /* optional preferences */ }
   listeners.forEach(listener => listener());
 }
 function stopWorker() {
@@ -55,6 +57,7 @@ function scheduleIdle() {
 export const localCompletion = {
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   getSnapshot: () => snapshot,
+  setStrategy(strategy: ContextStrategy) { update({ strategy }); },
   setAutomatic(automatic: boolean) { update({ automatic }); },
   configure(model: LocalModel, backend: LocalBackend) {
     operation++;

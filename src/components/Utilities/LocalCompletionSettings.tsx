@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { LOCAL_COMPLETION_AVAILABLE, localCompletion } from "../../runtime/localCompletionService";
 import { LOCAL_COMPLETION_MODELS, type LocalBackend, type LocalModel } from "../../runtime/localCompletionProtocol";
+import type { ContextStrategy } from "../../runtime/studioCompletionContext";
 import { localCompletionMetrics } from "../../runtime/localCompletionMetrics";
 
 export function LocalCompletionSettings() {
@@ -21,6 +22,9 @@ export function LocalCompletionSettings() {
     </select></label>
     <label>Runtime <select value={state.backend} disabled={loading} onChange={event => localCompletion.configure(state.model, event.target.value as LocalBackend)}>
       <option value="wasm">CPU (WASM)</option><option value="webgpu" disabled={typeof navigator !== "undefined" && !("gpu" in navigator)}>WebGPU</option>
+    </select></label>
+    <label>Context selection <select value={state.strategy} onChange={event => localCompletion.setStrategy(event.target.value as ContextStrategy)}>
+      <option value="nearby">Nearby text</option><option value="expression">Current expression</option><option value="declarations">Relevant declarations</option>
     </select></label>
     <p>Model files are approximately {Math.round(model.bytes / 1_000_000)} MB, plus the local runtime. <a href={model.license} target="_blank" rel="noreferrer">Model license</a></p>
     {loading && <progress value={state.progress} max={100} aria-label="Model download progress" />}
