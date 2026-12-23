@@ -137,7 +137,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("region", { name: "Vibe Code workspace" })).toBeVisible();
   await expect(page.getByLabel("Conversation history")).toBeVisible();
-  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
+  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByLabel("Message Runium").fill("Explain the active project and suggest one small improvement."); interactions.count++;
   let responseNumber = 0;
@@ -163,6 +163,9 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   });
   await connectVibe(page);
   await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Attach context" }).click();
+  await page.getByRole("checkbox", { name: /Allow project file context/ }).check();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("alert")).toContainText("temporary provider failure");
   await page.getByRole("button", { name: "Retry", exact: true }).click(); interactions.count++;
@@ -300,6 +303,9 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close provider settings" }).click();
+  await page.getByRole("button", { name: "Attach context" }).click();
+  await page.getByRole("checkbox", { name: /Allow project file context/ }).check();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByLabel("Message Runium").fill("Build a MarketDemand utility to explore how price and reachable buyers affect monthly orders.");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("button", { name: "Changes (3)" })).toBeVisible();
@@ -401,10 +407,10 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
 test("Vibe Code explains an unavailable provider and keeps send disabled", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
+  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
   await page.getByLabel("Message Runium").fill("Explain this project.");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await page.getByRole("button", { name: "Provider settings" }).click();
+  await page.getByRole("button", { name: "Provider settings", exact: true }).click();
   await expect(page.getByLabel("Ollama API key")).toBeVisible();
   await expect(page.getByText(/this browser tab's memory/)).toBeVisible();
 });
@@ -432,9 +438,9 @@ test("Vibe provider settings accept a session key without saving it in browser s
   await page.getByRole("button", { name: "Close provider settings" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await page.getByRole("button", { name: "Provider settings" }).click();
+  await page.getByRole("button", { name: "Provider settings", exact: true }).click();
   await expect(page.getByLabel("Ollama API key")).toHaveValue("");
-  await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
+  await expect(page.getByRole("button", { name: "Provider settings", exact: true })).toContainText("Connect a model");
 });
 
 test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
