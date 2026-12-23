@@ -1,0 +1,17 @@
+{
+  "model": "qwen2.5:0.5b",
+  "checks": {
+    "pair": true,
+    "discovery": true,
+    "streaming": true,
+    "cancellation": true,
+    "disconnect": true,
+    "reconnect": true
+  },
+  "timingsMs": {
+    "firstChunk": 67,
+    "chat": 486,
+    "total": 3604
+  },
+  "method": "Real local Ollama through the private bridge; no model installation or deletion."
+}

@@ -147,7 +147,7 @@ try {
     const output = await new Promise((resolve, reject) => {
       const proc = spawn("claude", ["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
         "--mcp-config", config, "--tools", "", "--permission-mode", "dontAsk", "--allowedTools", "mcp__runium__*",
-        "--", "Use the Runium MCP tools to inspect workspace info and read a source file. Report the file name."],
+        "--", "Use only Runium MCP tools to inspect the workspace, read a source file, create and apply a new dogfood.js exporting a sum function, build, run mcp-check.test.js, and create a checkpoint. Report outcomes. Do not use shell tools."],
         { cwd: home, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
       let out = "", err = "";
       const timer = setTimeout(() => { proc.kill("SIGTERM"); reject(new Error("Claude check timed out.")); }, 180000);
@@ -157,7 +157,9 @@ try {
     });
     const events = output.split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return {}; } });
     const calls = events.flatMap(e => e.message?.content ?? []).filter(c => c.type === "tool_use" && c.name?.startsWith("mcp__runium__"));
-    assert(calls.some(c => c.name === "mcp__runium__read_file"), "Claude did not read a file via MCP");
+    for (const tool of ["read_file", "apply_file_changes", "build_project", "run_tests", "create_checkpoint"]) {
+      assert(calls.some(c => c.name === "mcp__runium__" + tool), "Claude did not invoke " + tool + " via MCP");
+    }
     console.log("Claude MCP calls:", calls.map(c => c.name).join(", "));
   }
   await call("create_checkpoint");

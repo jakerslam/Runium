@@ -1,0 +1,26 @@
+{
+  "method": "Fresh Chromium context per scenario, local development server, automated UI replay",
+  "entries": [
+    {
+      "scenario": "fresh workspace replay: Reading list",
+      "status": "passed",
+      "durationMs": 2366,
+      "firstPreviewMs": 1704,
+      "totalMs": 2186
+    },
+    {
+      "scenario": "fresh workspace replay: Weather board",
+      "status": "passed",
+      "durationMs": 2835,
+      "firstPreviewMs": 2150,
+      "totalMs": 2760
+    },
+    {
+      "scenario": "fresh workspace replay: Task tracker",
+      "status": "passed",
+      "durationMs": 2130,
+      "firstPreviewMs": 1653,
+      "totalMs": 2059
+    }
+  ]
+}
