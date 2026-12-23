@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLocalSuggestion, completionPrompt, localContext } from "./localCompletionProtocol";
+import { cleanLocalSuggestion, completionPrompt, localContext, validateLocalSuggestion } from "./localCompletionProtocol";
 
 describe("local completion context", () => {
   it("bounds context around the cursor and preserves the suffix", () => {
@@ -13,11 +13,19 @@ describe("local completion context", () => {
     const context = localContext("beforeafter", 6, "js");
     expect(completionPrompt(context, true)).toBe("<fim_prefix>before<fim_suffix>after<fim_middle>");
     expect(completionPrompt(context, false)).toBe("before");
+    expect(completionPrompt(context, true, "qwen")).toBe("<|fim_prefix|>before<|fim_suffix|>after<|fim_middle|>");
+    expect(localContext("abc", 2, "js", 64).tokens).toBe(64);
   });
   it("removes model markers, control characters and repeated suffixes", () => {
     expect(cleanLocalSuggestion("value + 1);<fim_middle>ignored", ");")).toBe("value + 1);");
     expect(cleanLocalSuggestion("abc suffix", " suffix")).toBe("abc");
     expect(cleanLocalSuggestion("\u202eevil\u0000", "")).toBe("evil");
     expect(cleanLocalSuggestion("  ", "")).toBe("");
+  });
+  it("suppresses chat wrappers and repeated source lines", () => {
+    expect(validateLocalSuggestion("```js", "const value = ")).toBe("");
+    expect(validateLocalSuggestion("const value = 1", "const value = ")).toBe("");
+    expect(validateLocalSuggestion("1\nother", "const value = ")).toBe("1");
+    expect(cleanLocalSuggestion("value<|fim_middle|>extra", "")).toBe("value");
   });
 });

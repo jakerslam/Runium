@@ -1,0 +1,220 @@
+{
+  "model": "qwen",
+  "backend": "wasm",
+  "dtype": "q8",
+  "budget": 512,
+  "maxNewTokens": 8,
+  "longContext": false,
+  "browser": "161.0.8219.4",
+  "platform": "darwin",
+  "baselineBrowserRssBytes": 251396096,
+  "peakBrowserRssBytes": 3645390848,
+  "offlineVerified": true,
+  "loadMs": 1119.7999999970198,
+  "initializationMs": 1097.2999999970198,
+  "p50Ms": 990,
+  "p95Ms": 1172.9000000059605,
+  "expectedMatches": 1,
+  "rows": [
+    {
+      "id": "js-total",
+      "language": "javascript",
+      "prefix": "function total(items) {\n  return items.reduce((sum, item) => ",
+      "suffix": " , 0);\n}",
+      "expected": "sum + item.price",
+      "suggestion": " => sum + item, 0);\n",
+      "milliseconds": 1073,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "sum",
+        "item"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ts-map",
+      "language": "typescript",
+      "prefix": "type User = { id: string };\nconst ids = users.map(user => ",
+      "suffix": ");",
+      "expected": "user.id",
+      "suggestion": " id => user.id;\n\nconst",
+      "milliseconds": 990,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "id",
+        "user",
+        "const"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "py-condition",
+      "language": "python",
+      "prefix": "def label(count):\n    if count == 0:\n        ",
+      "suffix": "\n    return 'Items'",
+      "expected": "return 'Empty'",
+      "suggestion": "",
+      "milliseconds": 936.2000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-0-2",
+      "language": "javascript",
+      "prefix": "function total2(items) {\n  return items.reduce((sum, item) => ",
+      "suffix": ", 0);\n}",
+      "expected": "sum + item.amount",
+      "suggestion": " => sum + item",
+      "milliseconds": 1090.699999988079,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "sum",
+        "item"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-2-0",
+      "language": "javascript",
+      "prefix": "button0.addEventListener('click', event => {\n  ",
+      "suffix": "\n});",
+      "expected": "event.preventDefault();",
+      "suggestion": "\nfunction button0() {\n   var",
+      "milliseconds": 886.0999999940395,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "button0"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-3-4",
+      "language": "javascript",
+      "prefix": "function clamp4(value, max) {\n  return Math.min(",
+      "suffix": ", max);\n}",
+      "expected": "value",
+      "suggestion": "\n  value;\n}\n\nfunction clamp3",
+      "milliseconds": 985.6000000089407,
+      "matchingPrefixCharacters": 5,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "value",
+        "function"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "ii-5-3",
+      "language": "typescript",
+      "prefix": "function first3<T>(items: T[]): T | undefined {\n  return ",
+      "suffix": ";\n}",
+      "expected": "items[0]",
+      "suggestion": "\nfunction second<T>(items: T",
+      "milliseconds": 1009.7999999970198,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "function",
+        "T",
+        "items"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-7-1",
+      "language": "typescript",
+      "prefix": "export function Badge1({ label }: { label: string }) {\n  return <span>{",
+      "suffix": "}</span>;\n}",
+      "expected": "label",
+      "suggestion": "\n  return <span>{ label }</",
+      "milliseconds": 1090.4000000059605,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "return",
+        "span",
+        "label"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-9-0",
+      "language": "html",
+      "prefix": "<form id=\"form-0\">\n  <label for=\"email\">Email</label>\n  <input ",
+      "suffix": ">\n</form>",
+      "expected": "type=\"email\"",
+      "suggestion": "id=\"email\" type=\"email\"",
+      "milliseconds": 1172.9000000059605,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [
+        "id",
+        "email"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-10-4",
+      "language": "html",
+      "prefix": "<section id=\"section-4\">\n  <h2>Summary</h2>\n  ",
+      "suffix": "\n</section>",
+      "expected": "<p>",
+      "suggestion": "\n<section id=\"section-5\">\n",
+      "milliseconds": 1089.2999999970198,
+      "matchingPrefixCharacters": 1,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [
+        "section",
+        "id"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "ii-12-2",
+      "language": "css",
+      "prefix": ".card-2:hover {\n  background-color: ",
+      "suffix": ";\n}",
+      "expected": "#fff",
+      "suggestion": "\n  background-color: #00",
+      "milliseconds": 887.3999999910593,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "background",
+        "color"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "ii-14-1",
+      "language": "python",
+      "prefix": "def names_1(users):\n    result = []\n    for user in users:\n        result.append(",
+      "suffix": ")\n    return result",
+      "expected": "user.name",
+      "suggestion": "",
+      "milliseconds": 695.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    }
+  ]
+}

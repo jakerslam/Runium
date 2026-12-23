@@ -61,7 +61,7 @@ self.onmessage = async (event: MessageEvent<LocalWorkerRequest>) => {
     const suffixTokens = tokenizer.encode(context.suffix, { add_special_tokens: false });
     const prefix = prefixTokens.length ? tokenizer.decode(prefixTokens.slice(-Math.floor(context.tokens * .75)), { skip_special_tokens: false }) : "";
     const suffix = suffixTokens.length ? tokenizer.decode(suffixTokens.slice(0, Math.floor(context.tokens * .25)), { skip_special_tokens: false }) : "";
-    const prompt = completionPrompt({ ...context, prefix, suffix }, spec.fim && Boolean(suffix));
+    const prompt = completionPrompt({ ...context, prefix, suffix }, spec.fim && Boolean(suffix), selected === "qwen" ? "qwen" : undefined);
     const output = await generator(prompt, { max_new_tokens: Math.max(1, Math.min(24, context.maxNewTokens ?? 8)), do_sample: false, return_full_text: false });
     const first = output[0];
     const text = first && "generated_text" in first && typeof first.generated_text === "string" ? first.generated_text : "";

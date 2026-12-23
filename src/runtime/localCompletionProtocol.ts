@@ -1,4 +1,14 @@
 export const LOCAL_COMPLETION_MODELS = {
+  qwen: {
+    id: "onnx-community/Qwen2.5-Coder-0.5B-ONNX",
+    revision: "c0bbc5c5a8c86c9aa4e2e6e3cbd23219042b2351",
+    label: "Qwen2.5 Coder 0.5B",
+    bytes: 507_000_000,
+    license: "https://www.apache.org/licenses/LICENSE-2.0",
+    dtype: "q8" as const,
+    fim: true,
+    fimStyle: "qwen" as const,
+  },
   starcoder: {
     id: "onnx-community/tiny_starcoder_py-ONNX",
     revision: "9ae1629f0d52e8e9a54b89a748cab0b749e3c54c",
@@ -42,7 +52,7 @@ export const LOCAL_COMPLETION_CACHE = "runium-local-completion-v1";
 
 // Limit data sent to the worker even for a very large single line.
 export function localContext(source: string, cursor: number, language: string, tokens = 256): LocalContext {
-  const budget = Math.max(128, Math.min(1024, tokens));
+  const budget = Math.max(64, Math.min(1024, tokens));
   const chars = budget * 4;
   return {
     language: language.slice(0, 32),
@@ -52,14 +62,16 @@ export function localContext(source: string, cursor: number, language: string, t
   };
 }
 
-export function completionPrompt(context: LocalContext, fim: boolean): string {
+export function completionPrompt(context: LocalContext, fim: boolean, style?: "qwen"): string {
   return fim
-    ? `<fim_prefix>${context.prefix}<fim_suffix>${context.suffix}<fim_middle>`
+    ? style === "qwen"
+      ? `<|fim_prefix|>${context.prefix}<|fim_suffix|>${context.suffix}<|fim_middle|>`
+      : `<fim_prefix>${context.prefix}<fim_suffix>${context.suffix}<fim_middle>`
     : context.prefix;
 }
 
 export function cleanLocalSuggestion(text: string, suffix: string): string {
-  let result = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "").split(/<\|endoftext\|>|<fim_(?:prefix|suffix|middle|pad)>|<\|endoftext\|>/)[0] ?? "";
+  let result = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "").split(/<\|(?:endoftext|fim_(?:prefix|suffix|middle|pad))\|>|<fim_(?:prefix|suffix|middle|pad)>/)[0] ?? "";
   result = result.slice(0, 240);
   if (!result.trim() || result.includes("\0")) return "";
   // Do not repeat text already present after the cursor.
@@ -70,4 +82,14 @@ export function cleanLocalSuggestion(text: string, suffix: string): string {
     }
   }
   return result;
+}
+
+// Suppress obvious repetitions and chat wrappers before displaying inline text.
+export function validateLocalSuggestion(text: string, prefix: string): string {
+  if (/^\s*(?:```|<\|(?:im_start|im_end)\|>)/.test(text)) return "";
+  const line = text.split(/\r?\n/)[0] ?? "";
+  if (!line.trim()) return "";
+  const lastLine = prefix.split(/\r?\n/).at(-1)?.trim();
+  if (lastLine && lastLine.length >= 8 && line.trim().startsWith(lastLine)) return "";
+  return line.slice(0, 160);
 }

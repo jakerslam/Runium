@@ -10,7 +10,7 @@ function readSettings(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "{}") as Partial<Settings>;
     return { enabled: LOCAL_COMPLETION_AVAILABLE && saved.enabled === true, automatic: saved.automatic === true,
-      model: saved.model === "smol" ? "smol" : "starcoder", backend: saved.backend === "webgpu" ? "webgpu" : "wasm" };
+      model: saved.model === "smol" || saved.model === "qwen" ? saved.model : "starcoder", backend: saved.backend === "webgpu" ? "webgpu" : "wasm" };
   } catch { return defaults; }
 }
 let snapshot: Snapshot = { ...readSettings(), status: "idle", downloaded: false, progress: 0, message: "" };

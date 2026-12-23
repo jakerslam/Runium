@@ -1,0 +1,2007 @@
+{
+  "method": "CodeMirror language completion labels, exact first-token lookup. Not semantic correctness or human acceptance.",
+  "count": 104,
+  "tokenFound": 66,
+  "rows": [
+    {
+      "id": "js-total",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 72.09999999403954
+    },
+    {
+      "id": "js-loop",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 65.70000000298023
+    },
+    {
+      "id": "js-handler",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 67
+    },
+    {
+      "id": "js-condition",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "count",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "return",
+      "tokenFound": true,
+      "milliseconds": 67.29999999701977
+    },
+    {
+      "id": "js-pattern",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "colors",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 67.29999999701977
+    },
+    {
+      "id": "js-import",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 63.20000000298023
+    },
+    {
+      "id": "ts-interface",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "name",
+      "tokenFound": false,
+      "milliseconds": 64.5
+    },
+    {
+      "id": "ts-function",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 63.599999994039536
+    },
+    {
+      "id": "ts-map",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 64.5
+    },
+    {
+      "id": "react-component",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "count",
+        "Counter",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum"
+      ],
+      "expectedToken": "count",
+      "tokenFound": true,
+      "milliseconds": 64.29999999701977
+    },
+    {
+      "id": "react-handler",
+      "labels": [
+        "count",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 66.40000000596046
+    },
+    {
+      "id": "html-list",
+      "labels": [
+        "<li",
+        "<ol",
+        "<script",
+        "<template",
+        "<ul"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 67.90000000596046
+    },
+    {
+      "id": "html-form",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 67.09999999403954
+    },
+    {
+      "id": "css-grid",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 66.09999999403954
+    },
+    {
+      "id": "css-hover",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65.79999999701977
+    },
+    {
+      "id": "py-sum",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 65.5
+    },
+    {
+      "id": "py-loop",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 65
+    },
+    {
+      "id": "py-condition",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "return",
+      "tokenFound": false,
+      "milliseconds": 62.5
+    },
+    {
+      "id": "py-import",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 68.29999999701977
+    },
+    {
+      "id": "py-function",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": false,
+      "milliseconds": 63.099999994039536
+    },
+    {
+      "id": "js-prefix",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "double",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 63.80000001192093
+    },
+    {
+      "id": "ts-prefix",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "y",
+      "tokenFound": false,
+      "milliseconds": 64.3999999910593
+    },
+    {
+      "id": "css-prefix",
+      "labels": [],
+      "expectedToken": "border-radius",
+      "tokenFound": false,
+      "milliseconds": 436.79999999701977
+    },
+    {
+      "id": "html-prefix",
+      "labels": [
+        "</main>",
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65.90000000596046
+    },
+    {
+      "id": "ii-0-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 65.19999998807907
+    },
+    {
+      "id": "ii-0-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 67.70000000298023
+    },
+    {
+      "id": "ii-0-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 64.5
+    },
+    {
+      "id": "ii-0-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 66.5
+    },
+    {
+      "id": "ii-0-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "sum",
+      "tokenFound": true,
+      "milliseconds": 66
+    },
+    {
+      "id": "ii-1-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 68.09999999403954
+    },
+    {
+      "id": "ii-1-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 65.6000000089407
+    },
+    {
+      "id": "ii-1-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 64.90000000596046
+    },
+    {
+      "id": "ii-1-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 61.70000000298023
+    },
+    {
+      "id": "ii-1-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false",
+        "finally"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 64.09999999403954
+    },
+    {
+      "id": "ii-2-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 64.80000001192093
+    },
+    {
+      "id": "ii-2-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 67.30000001192093
+    },
+    {
+      "id": "ii-2-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 66.29999999701977
+    },
+    {
+      "id": "ii-2-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 63
+    },
+    {
+      "id": "ii-2-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "event",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "event",
+      "tokenFound": true,
+      "milliseconds": 67.6000000089407
+    },
+    {
+      "id": "ii-3-0",
+      "labels": [
+        "break",
+        "case",
+        "clamp0",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 65.29999999701977
+    },
+    {
+      "id": "ii-3-1",
+      "labels": [
+        "break",
+        "case",
+        "clamp1",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 63.900000005960464
+    },
+    {
+      "id": "ii-3-2",
+      "labels": [
+        "break",
+        "case",
+        "clamp2",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 64.20000000298023
+    },
+    {
+      "id": "ii-3-3",
+      "labels": [
+        "break",
+        "case",
+        "clamp3",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 62.79999999701977
+    },
+    {
+      "id": "ii-3-4",
+      "labels": [
+        "break",
+        "case",
+        "clamp4",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "delete",
+        "do",
+        "export",
+        "extends",
+        "false"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 67.5
+    },
+    {
+      "id": "ii-4-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "total",
+      "tokenFound": false,
+      "milliseconds": 65.29999999701977
+    },
+    {
+      "id": "ii-4-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "total",
+      "tokenFound": false,
+      "milliseconds": 63.900000005960464
+    },
+    {
+      "id": "ii-4-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "total",
+      "tokenFound": false,
+      "milliseconds": 65.79999999701977
+    },
+    {
+      "id": "ii-4-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "total",
+      "tokenFound": false,
+      "milliseconds": 64.5
+    },
+    {
+      "id": "ii-4-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "total",
+      "tokenFound": false,
+      "milliseconds": 66.6000000089407
+    },
+    {
+      "id": "ii-5-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 63.3999999910593
+    },
+    {
+      "id": "ii-5-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 65.20000000298023
+    },
+    {
+      "id": "ii-5-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 64.70000000298023
+    },
+    {
+      "id": "ii-5-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 65
+    },
+    {
+      "id": "ii-5-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "items",
+      "tokenFound": true,
+      "milliseconds": 63.29999999701977
+    },
+    {
+      "id": "ii-6-0",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "result",
+      "tokenFound": true,
+      "milliseconds": 66
+    },
+    {
+      "id": "ii-6-1",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "result",
+      "tokenFound": true,
+      "milliseconds": 64.40000000596046
+    },
+    {
+      "id": "ii-6-2",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "result",
+      "tokenFound": true,
+      "milliseconds": 65.29999999701977
+    },
+    {
+      "id": "ii-6-3",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "result",
+      "tokenFound": true,
+      "milliseconds": 65.70000000298023
+    },
+    {
+      "id": "ii-6-4",
+      "labels": [
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export",
+        "extends"
+      ],
+      "expectedToken": "result",
+      "tokenFound": true,
+      "milliseconds": 68.20000000298023
+    },
+    {
+      "id": "ii-7-0",
+      "labels": [
+        "Badge0",
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export"
+      ],
+      "expectedToken": "label",
+      "tokenFound": true,
+      "milliseconds": 63.599999994039536
+    },
+    {
+      "id": "ii-7-1",
+      "labels": [
+        "Badge1",
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export"
+      ],
+      "expectedToken": "label",
+      "tokenFound": true,
+      "milliseconds": 63.79999999701977
+    },
+    {
+      "id": "ii-7-2",
+      "labels": [
+        "Badge2",
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export"
+      ],
+      "expectedToken": "label",
+      "tokenFound": true,
+      "milliseconds": 64.79999999701977
+    },
+    {
+      "id": "ii-7-3",
+      "labels": [
+        "Badge3",
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export"
+      ],
+      "expectedToken": "label",
+      "tokenFound": true,
+      "milliseconds": 66.30000001192093
+    },
+    {
+      "id": "ii-7-4",
+      "labels": [
+        "Badge4",
+        "break",
+        "case",
+        "class",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "delete",
+        "do",
+        "enum",
+        "export"
+      ],
+      "expectedToken": "label",
+      "tokenFound": true,
+      "milliseconds": 64.90000000596046
+    },
+    {
+      "id": "ii-8-0",
+      "labels": [
+        "count0",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 67.09999999403954
+    },
+    {
+      "id": "ii-8-1",
+      "labels": [
+        "count1",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 66.40000000596046
+    },
+    {
+      "id": "ii-8-2",
+      "labels": [
+        "count2",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 66.5
+    },
+    {
+      "id": "ii-8-3",
+      "labels": [
+        "count3",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 67.29999999701977
+    },
+    {
+      "id": "ii-8-4",
+      "labels": [
+        "count4",
+        "setCount"
+      ],
+      "expectedToken": "setCount",
+      "tokenFound": true,
+      "milliseconds": 67.59999999403954
+    },
+    {
+      "id": "ii-9-0",
+      "labels": [
+        "accept",
+        "accesskey",
+        "alt",
+        "aria-activedescendant",
+        "aria-atomic",
+        "aria-autocomplete",
+        "aria-busy",
+        "aria-checked",
+        "aria-controls",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-dropeffect"
+      ],
+      "expectedToken": "type",
+      "tokenFound": true,
+      "milliseconds": 65.29999999701977
+    },
+    {
+      "id": "ii-9-1",
+      "labels": [
+        "accept",
+        "accesskey",
+        "alt",
+        "aria-activedescendant",
+        "aria-atomic",
+        "aria-autocomplete",
+        "aria-busy",
+        "aria-checked",
+        "aria-controls",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-dropeffect"
+      ],
+      "expectedToken": "type",
+      "tokenFound": true,
+      "milliseconds": 65
+    },
+    {
+      "id": "ii-9-2",
+      "labels": [
+        "accept",
+        "accesskey",
+        "alt",
+        "aria-activedescendant",
+        "aria-atomic",
+        "aria-autocomplete",
+        "aria-busy",
+        "aria-checked",
+        "aria-controls",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-dropeffect"
+      ],
+      "expectedToken": "type",
+      "tokenFound": true,
+      "milliseconds": 64.29999999701977
+    },
+    {
+      "id": "ii-9-3",
+      "labels": [
+        "accept",
+        "accesskey",
+        "alt",
+        "aria-activedescendant",
+        "aria-atomic",
+        "aria-autocomplete",
+        "aria-busy",
+        "aria-checked",
+        "aria-controls",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-dropeffect"
+      ],
+      "expectedToken": "type",
+      "tokenFound": true,
+      "milliseconds": 65.29999999701977
+    },
+    {
+      "id": "ii-9-4",
+      "labels": [
+        "accept",
+        "accesskey",
+        "alt",
+        "aria-activedescendant",
+        "aria-atomic",
+        "aria-autocomplete",
+        "aria-busy",
+        "aria-checked",
+        "aria-controls",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-dropeffect"
+      ],
+      "expectedToken": "type",
+      "tokenFound": true,
+      "milliseconds": 66.5
+    },
+    {
+      "id": "ii-10-0",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65.59999999403954
+    },
+    {
+      "id": "ii-10-1",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 64.6000000089407
+    },
+    {
+      "id": "ii-10-2",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 66.09999999403954
+    },
+    {
+      "id": "ii-10-3",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 64.79999999701977
+    },
+    {
+      "id": "ii-10-4",
+      "labels": [
+        "<a",
+        "<abbr",
+        "<address",
+        "<area",
+        "<article",
+        "<aside",
+        "<audio",
+        "<b",
+        "<base",
+        "<bdi",
+        "<bdo",
+        "<blockquote"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65.70000000298023
+    },
+    {
+      "id": "ii-11-0",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 62.79999999701977
+    },
+    {
+      "id": "ii-11-1",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 66.20000000298023
+    },
+    {
+      "id": "ii-11-2",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 65.90000000596046
+    },
+    {
+      "id": "ii-11-3",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 64.79999999701977
+    },
+    {
+      "id": "ii-11-4",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "repeat",
+      "tokenFound": false,
+      "milliseconds": 65.5
+    },
+    {
+      "id": "ii-12-0",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65
+    },
+    {
+      "id": "ii-12-1",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 67.1000000089407
+    },
+    {
+      "id": "ii-12-2",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 66.20000000298023
+    },
+    {
+      "id": "ii-12-3",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 67.29999999701977
+    },
+    {
+      "id": "ii-12-4",
+      "labels": [
+        "accent-color",
+        "additive-symbols",
+        "align-content",
+        "align-items",
+        "align-self",
+        "alignment-baseline",
+        "all",
+        "anchor-name",
+        "anchor-scope",
+        "animation",
+        "animation-composition",
+        "animation-delay"
+      ],
+      "expectedToken": "",
+      "tokenFound": false,
+      "milliseconds": 65.70000000298023
+    },
+    {
+      "id": "ii-13-0",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 63.5
+    },
+    {
+      "id": "ii-13-1",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 62.599999994039536
+    },
+    {
+      "id": "ii-13-2",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 67.79999999701977
+    },
+    {
+      "id": "ii-13-3",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 65.09999999403954
+    },
+    {
+      "id": "ii-13-4",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "value",
+      "tokenFound": true,
+      "milliseconds": 65
+    },
+    {
+      "id": "ii-14-0",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 65.09999999403954
+    },
+    {
+      "id": "ii-14-1",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 63.8999999910593
+    },
+    {
+      "id": "ii-14-2",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 62.6000000089407
+    },
+    {
+      "id": "ii-14-3",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 65.30000001192093
+    },
+    {
+      "id": "ii-14-4",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "user",
+      "tokenFound": true,
+      "milliseconds": 64.40000000596046
+    },
+    {
+      "id": "ii-15-0",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 63.5
+    },
+    {
+      "id": "ii-15-1",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 67.1000000089407
+    },
+    {
+      "id": "ii-15-2",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 65.79999999701977
+    },
+    {
+      "id": "ii-15-3",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 65.6000000089407
+    },
+    {
+      "id": "ii-15-4",
+      "labels": [
+        "__annotations__",
+        "__builtins__",
+        "__debug__",
+        "__doc__",
+        "__import__",
+        "__loader__",
+        "__name__",
+        "__package__",
+        "__spec__",
+        "abs",
+        "aiter",
+        "all"
+      ],
+      "expectedToken": "Path",
+      "tokenFound": false,
+      "milliseconds": 67
+    }
+  ]
+}

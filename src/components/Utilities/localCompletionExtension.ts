@@ -2,7 +2,8 @@ import { completionStatus, hasNextSnippetField, hasPrevSnippetField } from "@cod
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { localCompletion } from "../../runtime/localCompletionService";
-import { localContext } from "../../runtime/localCompletionProtocol";
+import { localContext, validateLocalSuggestion } from "../../runtime/localCompletionProtocol";
+import { localCompletionMetrics } from "../../runtime/localCompletionMetrics";
 
 class GhostText extends WidgetType {
   constructor(readonly text: string) { super(); }
@@ -35,6 +36,7 @@ class LocalSuggestions {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private abort: AbortController | null = null;
   private destroyed = false;
+  private acceptedAt = 0;
   private unsubscribe: () => void;
   constructor(readonly view: EditorView) {
     this.unsubscribe = localCompletion.subscribe(() => {
@@ -53,6 +55,10 @@ class LocalSuggestions {
     if (this.view.state.field(ghostField, false)) this.view.dispatch({ effects: setGhost.of(null) });
   }
   update(update: ViewUpdate) {
+    if (this.acceptedAt && update.docChanged) {
+      if (Date.now() - this.acceptedAt < 5000 && update.transactions.some(tr => tr.isUserEvent("undo"))) localCompletionMetrics.record("reverted");
+      this.acceptedAt = 0;
+    }
     if (update.docChanged || update.selectionSet || update.focusChanged) {
       this.cancel();
       if (!update.view.hasFocus) {
@@ -85,21 +91,27 @@ class LocalSuggestions {
       this.view.state.selection.main.head !== position || !this.view.hasFocus || completionStatus(this.view.state) !== null ||
       (!manual && performance.now() - started > 1500)) return;
     // Inline widgets remain on the current line. Ignore output that starts with a line break.
-    const text = suggestion.split(/\r?\n/)[0]?.slice(0, 160) ?? "";
-    if (text.trim()) this.view.dispatch({ effects: setGhost.of({ position, text, doc: state.doc }) });
+    const text = validateLocalSuggestion(suggestion, context.prefix);
+    if (text.trim()) {
+      this.view.dispatch({ effects: setGhost.of({ position, text, doc: state.doc }) });
+      localCompletionMetrics.record("shown", performance.now() - started);
+    }
   }
   accept() {
     const state = this.view.state;
     const ghost = state.field(ghostField, false);
     if (!ghost || state.readOnly || ghost.doc !== state.doc || ghost.position !== state.selection.main.head ||
       !state.selection.main.empty || completionStatus(state) !== null || hasNextSnippetField(state) || hasPrevSnippetField(state)) return false;
+    localCompletionMetrics.record("accepted", ghost.text.length);
     this.view.dispatch({ changes: { from: ghost.position, insert: ghost.text }, selection: { anchor: ghost.position + ghost.text.length }, userEvent: "input.complete" });
+    this.acceptedAt = Date.now();
     return true;
   }
   dismiss() {
     this.cancel();
     if (!this.view.state.field(ghostField, false)) return false;
     this.clear();
+    localCompletionMetrics.record("dismissed");
     return true;
   }
   destroy() {
