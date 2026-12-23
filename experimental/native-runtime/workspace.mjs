@@ -9,7 +9,7 @@ export const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 export function safePath(name) {
   if (typeof name !== "string" || !name || name.length > 240 || /[\\\0:]/.test(name) || path.isAbsolute(name)) throw new Error("Invalid workspace path.");
   if (name.split("/").some(p => !p || p === "." || p === ".." || /^\.env(?:\.|$)/i.test(p) ||
-    [".git", "node_modules", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()))) throw new Error("Protected workspace path.");
+    [".git", "node_modules", "dist", "coverage", ".vite", ".runium-data", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()))) throw new Error("Protected workspace path.");
   return name;
 }
 export function decodeFiles(files) {
@@ -70,6 +70,7 @@ export async function writeAtomic(root, name, bytes, expected) {
 }
 export async function listFiles(root) {
   const files = new Map();
+  let total = 0;
   async function walk(dir, prefix) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const name = prefix + entry.name;
@@ -80,6 +81,8 @@ export async function listFiles(root) {
       else if (entry.isFile()) {
         if (files.size >= 500) throw new Error("Workspace file limit exceeded.");
         const bytes = await readBytes(root, name);
+        total += bytes.length;
+        if (total > MAX_TOTAL) throw new Error("Workspace exceeds the size limit.");
         files.set(name, { bytes, revision: hash(bytes) });
       }
     }
