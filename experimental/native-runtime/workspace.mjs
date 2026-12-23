@@ -8,7 +8,7 @@ export const MAX_TOTAL = 24 * 1024 * 1024;
 export const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 export function safePath(name) {
   if (typeof name !== "string" || !name || name.length > 240 || /[\\\0:]/.test(name) || path.isAbsolute(name)) throw new Error("Invalid workspace path.");
-  if (name.split("/").some(p => !p || p === "." || p === ".." || /^\.env(?:\.|$)/i.test(p) ||
+  if (name.split("/").some(p => !p || p === "." || p === ".." || /^\.env(?:\.|$)/i.test(p) || p.startsWith(".runium-") ||
     [".git", "node_modules", "dist", "coverage", ".vite", ".runium-data", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()))) throw new Error("Protected workspace path.");
   return name;
 }
@@ -50,8 +50,14 @@ export async function readBytes(root, name) {
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size > MAX_FILE) throw new Error("File exceeds workspace limit.");
     const buf = Buffer.alloc(stat.size);
-    const { bytesRead } = await handle.read(buf, 0, buf.length, 0);
-    return buf.subarray(0, bytesRead);
+    let offset = 0;
+    while (offset < buf.length) {
+      const { bytesRead } = await handle.read(buf, offset, buf.length - offset, offset);
+      if (!bytesRead) throw new Error("Workspace file changed while reading.");
+      offset += bytesRead;
+    }
+    if ((await handle.stat()).size !== stat.size) throw new Error("Workspace file changed while reading.");
+    return buf;
   } finally { await handle.close(); }
 }
 export async function writeAtomic(root, name, bytes, expected) {

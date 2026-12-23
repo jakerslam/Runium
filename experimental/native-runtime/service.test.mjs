@@ -67,4 +67,38 @@ describe("private native service", () => {
       await post("/disconnect", {});
     } finally { await service.close(); await rm(parent, { recursive: true, force: true }); }
   });
+  it("reopens a workspace after interruption and rolls back only reviewed revisions", async () => {
+    const parent = await mkdtemp(path.join(os.tmpdir(), "native-recovery-"));
+    const origin = "http://127.0.0.1:5192";
+    let service, code, token, base;
+    async function open(interruptAfterWrites = Infinity) {
+      service = await startNativeService({ parent, origin, port: 0, interruptAfterWrites, onReady: (c,p) => { code = c; base = "http://127.0.0.1:" + p; } });
+      token = undefined;
+    }
+    const post = (route, data) => fetch(base + route, { method: "POST", headers: { origin, "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify({ projectId: "project", ...data }) });
+    async function pair() { token = (await (await post("/pair", { code })).json()).token; }
+    try {
+      await open(1); await pair();
+      const files = [{ name: "a.txt", content: "original a" }, { name: "b.txt", content: "original b" }];
+      const workspace = await (await post("/materialize", { files, consent: true })).json();
+      const edited = files.map(f => ({ ...f, content: "changed " + f.name }));
+      const plan = await (await post("/sync-plan", { files: edited })).json();
+      expect((await post("/sync", { files: edited, revision: plan.revision, consent: true })).status).toBe(409);
+      expect(await readFile(path.join(workspace.location, "a.txt"), "utf8")).toBe("changed a.txt");
+      await service.close(); service = null;
+      await open(); await pair();
+      const status = await (await post("/status", {})).json();
+      expect(status.workspace).toBe(true); expect(status.recoveries).toHaveLength(1); expect(status.operations).toEqual([]);
+      const id = status.recoveries[0];
+      const recovery = await (await post("/recovery-plan", { id })).json();
+      expect(recovery.conflicts).toEqual([]);
+      await writeFile(path.join(workspace.location, "a.txt"), "external");
+      expect((await post("/recover", { id, revision: recovery.revision, consent: true })).status).toBe(409);
+      await writeFile(path.join(workspace.location, "a.txt"), "changed a.txt");
+      expect((await post("/recover", { id, revision: recovery.revision, consent: true })).status).toBe(200);
+      expect(await readFile(path.join(workspace.location, "a.txt"), "utf8")).toBe("original a");
+      expect(await readFile(path.join(workspace.location, "b.txt"), "utf8")).toBe("original b");
+      expect((await (await post("/status", {})).json()).recoveries).toEqual([]);
+    } finally { await service?.close(); await rm(parent, { recursive: true, force: true }); }
+  });
 });

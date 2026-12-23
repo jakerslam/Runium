@@ -119,7 +119,7 @@ export function ProjectLibrary() {
         return replacement && original.get(p.id)?.name !== replacement.name ? { ...p, name: replacement.name } : p;
       });
       for (const p of next) if (!byId.has(p.id)) merged.push(p);
-      await saveSandboxProjects(merged);
+      await saveSandboxProjects(merged, canonical);
       setProjects(next.map(p => ({ ...p, files: p.files.map(f => ({ ...f, content: "" })) })));
       return true;
     }

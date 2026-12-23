@@ -27,6 +27,14 @@ export function NativeRuntimeSettings({ runtime: r }: { runtime: NativeRuntimeCo
         {!r.workspace && <button type="button" onClick={() => setApproval("workspace")}>Authorize project workspace</button>}
         {r.location && <p>Workspace · <code>{r.location}</code></p>}
         {r.workspace && <>
+          {r.recoveries.map(id => <button key={id} type="button" disabled={r.working} onClick={() => void r.reviewRecovery(id)}>Review interrupted sync · {id}</button>)}
+          {r.recovery && <div className="rn-native-confirm" role="group" aria-label="Review recovery">
+            <p>Restore the source from before this interrupted sync? Stop native processes first.</p>
+            <p>Files · {r.recovery.plan.files.join(", ") || "None"}</p>
+            {r.recovery.plan.conflicts.length > 0 && <p role="alert">External changes prevent rollback · {r.recovery.plan.conflicts.join(", ")}. Preserve these files before resolving manually.</p>}
+            <button type="button" onClick={r.cancelRecovery}>Cancel recovery</button>
+            <button type="button" disabled={r.working || !!r.recovery.plan.conflicts.length} onClick={() => void r.applyRecovery()}>Confirm rollback</button>
+          </div>}
           <label><input type="checkbox" checked={r.autoSync} onChange={e => r.setAutoSync(e.target.checked)}/> Automatically sync browser edits after a short delay</label>
           <small>Conflicts, external changes and deletions require review.</small>
           {r.nativeChanged && <p role="status">Native files may have changed. Review synchronization.</p>}

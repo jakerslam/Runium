@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { nativeExperimentEnabled, excludedNativePath, nativeFiles, acceptObservation } from "../../runtime/developmentProvider";
-import type { AuthorizedDevelopmentProvider, DevelopmentSession, WorkspaceInspection as NativeInspection, WorkspacePlan as NativePlan, DevelopmentProcess as NativeProcess, RuntimeTool as ToolInfo } from "../../runtime/developmentProvider";
+import type { AuthorizedDevelopmentProvider, DevelopmentSession, RecoveryPlan, WorkspaceInspection as NativeInspection, WorkspacePlan as NativePlan, DevelopmentProcess as NativeProcess, RuntimeTool as ToolInfo } from "../../runtime/developmentProvider";
 import type { NativeOperation, WorkspaceFile } from "../../runtime/developmentProvider";
 
 export function useNativeRuntime(project: SandboxProject, update: (fn: (p: SandboxProject) => SandboxProject) => void, checkpoint: () => Promise<unknown>) {
@@ -23,6 +23,8 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   const [autoSync, setAutoSync] = useState(false);
   const [nativeChanged, setNativeChanged] = useState(false);
   const [watchUnavailable, setWatchUnavailable] = useState(false);
+  const [recoveries, setRecoveries] = useState<string[]>([]);
+  const [recovery, setRecovery] = useState<{ id: string; plan: RecoveryPlan } | null>(null);
   const checkpointRef = useRef(checkpoint); checkpointRef.current = checkpoint;
   const sequence = useRef(0);
   const observation = useRef<{ sequence: number; value: DevelopmentSession } | undefined>(undefined);
@@ -36,13 +38,14 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
       observation.current = next;
       setWorkspace(value.workspace); setLocation(value.location ?? ""); setOperations(value.operations);
       setNativeChanged(value.nativeChanged); setWatchUnavailable(value.watchUnavailable);
+      setRecoveries(value.recoveries);
       return value;
     } catch (error) {
       if (client.current === c && order === sequence.current) throw error;
     }
   };
   const preview = operations.find(p => p.kind === "dev" && p.state === "running")?.preview;
-  const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); };
+  const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); setRecoveries([]); setRecovery(null); };
   const run = async (fn: () => Promise<void>) => {
     setWorking(true); setError("");
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Native operation failed."); }
@@ -98,6 +101,14 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     const r = await client.current!.materialize(nativeFiles(current.current)); setLocation(r.location); setWorkspace(true); await refresh();
   });
   const inspect = () => run(refresh);
+  const reviewRecovery = (id: string) => run(async () => {
+    if (client.current) setRecovery({ id, plan: await client.current.recoveryPlan(id) });
+  });
+  const applyRecovery = () => run(async () => {
+    if (!client.current || !recovery || recovery.plan.conflicts.length) return;
+    await client.current.recover(recovery.id, recovery.plan.revision);
+    setRecovery(null); await refresh();
+  });
   const start = (kind: NativeOperation) => run(async () => {
     if (!inspection || !client.current) return;
     await client.current.start(kind, inspection); await refresh();
@@ -147,7 +158,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   });
   const disconnect = () => run(async () => { try { await client.current?.disconnect(); } finally { clear(); setActive(false); } });
   const browser = () => { void disconnect(); };
-  return { enabled, active, paired, workspace, location, tools, operations, inspection, plan, choices, error, working, autoSync, setAutoSync, nativeChanged, watchUnavailable,
+  return { enabled, active, paired, workspace, location, tools, operations, inspection, plan, choices, error, working, autoSync, setAutoSync, nativeChanged, watchUnavailable, recoveries, recovery, reviewRecovery, applyRecovery, cancelRecovery: () => setRecovery(null),
     preview: preview && /^http:\/\/127\.0\.0\.1:\d+$/.test(preview) ? preview : undefined,
     pair, materialize, inspect, start, startFullStack, stop, stopAll, reviewSync, applySync, disconnect, browser,
     choose: (name: string, choice: string) => setChoices(old => ({ ...old, [name]: choice })), cancelPlan: () => setPlan(null) };

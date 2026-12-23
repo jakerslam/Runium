@@ -7,6 +7,7 @@ import { watch } from "node:fs";
 import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes } from "./workspace.mjs";
 import { detectTools, operationCommand, OwnedProcesses, freePort } from "./processes.mjs";
 import { validatePackageInputs } from "./installPolicy.mjs";
+import { loadRegistry, saveRegistry, pendingJournals, writeRecord, encodeBase, decodeBase } from "./registry.mjs";
 
 const secret = () => randomBytes(32).toString("hex");
 const equal = (a,b) => typeof a === "string" && typeof b === "string" && /^[a-f0-9]{64}$/.test(a) && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -17,13 +18,13 @@ export function localOrigin(value) {
 const digestMap = map => hash(JSON.stringify([...map].map(([n,v]) => [n,v.revision]).sort(([a],[b]) => a.localeCompare(b))));
 const serialize = map => [...map].map(([name, f]) => ({ name, content: f.dataUrl ? f.dataUrl + "," + f.bytes.toString("base64") :
   (f.bytes.includes(0) || !Buffer.from(f.bytes.toString("utf8")).equals(f.bytes) ? "data:application/octet-stream;base64," + f.bytes.toString("base64") : f.bytes.toString("utf8")) }));
-export async function startNativeService({ parent, origin, port = 43129, onReady = () => {} }) {
+export async function startNativeService({ parent, origin, port = 43129, onReady = () => {}, interruptAfterWrites = Infinity }) {
   if (!localOrigin(origin)) throw new Error("Only an exact local development origin is supported.");
   const canonical = await realpath(parent), stat = await lstat(canonical);
   if (!stat.isDirectory() || (process.getuid && stat.uid !== process.getuid()) || (stat.mode & 0o077)) throw new Error("Choose a private, user-owned workspace parent.");
   if (process.platform === "win32") throw new Error("Native execution is currently POSIX experimental only.");
   let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0;
-  const workspaces = new Map(), processes = new OwnedProcesses();
+  const workspaces = await loadRegistry(canonical), processes = new OwnedProcesses();
   function watchWorkspace(project) {
     try {
       project.watcher = watch(project.root, { recursive: true }, (_event, filename) => {
@@ -33,6 +34,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
       project.watcher.on("error", () => { project.watchUnavailable = true; });
     } catch { project.watchUnavailable = true; }
   }
+  for (const workspace of workspaces.values()) watchWorkspace(workspace);
   const rotate = () => { code = secret(); expires = Date.now() + 600000; attempts = 0; onReady(code, server.address()?.port); };
   async function revoke() { session = null; await processes.stopAll(); processes.items.clear(); rotate(); }
   const server = http.createServer(async (req, res) => {
@@ -73,7 +75,8 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
             item.ready = response.ok;
           } catch { item.ready = false; }
         }
-        return send(200, { workspace: !!project, location: project?.root, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
+        const recoveries = project ? (await pendingJournals(canonical, session.projectId, project.root)).map(j => j.id) : [];
+        return send(200, { workspace: !!project, location: project?.root, recoveries, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
       }
       if (req.url === "/tools") return send(200, { tools: await detectTools(canonical) });
       if (req.url === "/materialize") {
@@ -85,11 +88,49 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           const root = await materialize(canonical, files);
           if (session !== authorizedSession) return send(403, { error: "Authorization revoked. Workspace copy retained for review: " + root });
           const workspace = { root, base: files, changed: false, requests: new Map() };
-          workspaces.set(projectId, workspace); watchWorkspace(workspace);
+          workspaces.set(projectId, workspace);
+          try { await saveRegistry(canonical, workspaces); } catch (error) { workspaces.delete(projectId); throw error; }
+          watchWorkspace(workspace);
           return send(200, { workspace: true, revision: digestMap(files), location: root });
         } finally { busy = false; }
       }
       if (!project) return send(409, { error: "Authorize a native workspace first." });
+      if (req.url === "/recovery-plan" || req.url === "/recover") {
+        if (busy) return send(409, { error: "Workspace operation in progress." });
+        busy = true;
+        try {
+          const entry = (await pendingJournals(canonical, session.projectId, project.root)).find(j => j.id === d.id);
+          if (!entry) return send(404, { error: "Recovery journal not found." });
+          const disk = await listFiles(project.root), journal = entry.journal;
+          const conflicts = journal.changes.filter(c => {
+            const current = disk.get(c.name)?.revision ?? null;
+            return current !== c.before && current !== c.after;
+          }).map(c => c.name);
+          const revision = digestMap(disk);
+          if (req.url === "/recovery-plan") return send(200, { revision, conflicts, files: journal.changes.map(c => c.name) });
+          if (d.consent !== true || d.revision !== revision || conflicts.length) return send(409, { error: "Recovery requires a fresh review without conflicting changes." });
+          if ([...processes.items.values()].some(p => p.state === "running")) return send(409, { error: "Stop owned processes before recovery." });
+          for (const change of journal.changes) {
+            if (session !== authorizedSession) throw new Error("Recovery authorization revoked.");
+            const current = disk.get(change.name)?.revision ?? null;
+            if (current === change.before) continue;
+            if (change.before) {
+              const bytes = await readBytes(entry.dir, change.name);
+              if (hash(bytes) !== change.before) throw new Error("Recovery backup failed verification.");
+              await writeAtomic(project.root, change.name, bytes, current);
+            } else {
+              const bytes = await readBytes(project.root, change.name);
+              if (hash(bytes) !== current) throw new Error("Recovery revision conflict.");
+              const { checkedPath } = await import("./workspace.mjs");
+              await unlink(await checkedPath(project.root, change.name));
+            }
+          }
+          project.base = decodeBase(journal.base);
+          await saveRegistry(canonical, workspaces);
+          await writeRecord(path.join(entry.dir, ".runium-journal.json"), { ...journal, state: "rolled-back" });
+          return send(200, { ok: true });
+        } finally { busy = false; }
+      }
       if (req.url === "/inspect") {
         const files = await listFiles(project.root);
         const pkg = files.get("package.json");
@@ -103,6 +144,8 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         busy = true;
         try {
           const browser = decodeFiles(d.files), disk = await listFiles(project.root);
+          if (req.url === "/sync" && (await pendingJournals(canonical, session.projectId, project.root)).length)
+            return send(409, { error: "Resolve the pending recovery journal before synchronizing." });
           for (const [name, file] of disk) {
             const source = browser.get(name)?.revision === file.revision ? browser.get(name) : project.base.get(name);
             if (source?.revision === file.revision && source.dataUrl) file.dataUrl = source.dataUrl;
@@ -120,9 +163,15 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           const recovery = path.join(canonical, "recovery-" + randomUUID());
           if (session !== authorizedSession) return send(403, { error: "Authorization revoked." });
           await mkdir(recovery, { mode: 0o700 });
+          const changes = [...new Set([...disk.keys(), ...result.keys()])].filter(name => disk.get(name)?.revision !== result.get(name)?.revision)
+            .map(name => ({ name, before: disk.get(name)?.revision ?? null, after: result.get(name)?.revision ?? null }));
+          const journal = { version: 1, state: "pending", projectId: session.projectId, directory: path.basename(project.root), base: encodeBase(project.base), changes };
           try {
-            for (const [name, f] of disk) await writeAtomic(recovery, name, f.bytes, null);
+            for (const change of changes) if (change.before) await writeAtomic(recovery, change.name, disk.get(change.name).bytes, null);
+            await writeRecord(path.join(recovery, ".runium-journal.json"), journal);
+            let written = 0;
             for (const name of new Set([...disk.keys(), ...result.keys()])) {
+              if (session !== authorizedSession) throw new Error("Synchronization authorization revoked.");
               const before = disk.get(name)?.revision ?? null, after = result.get(name);
               if (before === (after?.revision ?? null)) continue;
               if (after) await writeAtomic(project.root, name, after.bytes, before);
@@ -132,14 +181,18 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
                 const { checkedPath } = await import("./workspace.mjs");
                 await unlink(await checkedPath(project.root, name));
               }
+              if (++written >= interruptAfterWrites) throw new Error("Injected interruption.");
             }
-          } catch { return send(409, { error: "Synchronization interrupted. Recovery copy: " + recovery }); }
-          project.base = result;
+            project.base = result;
+            await saveRegistry(canonical, workspaces);
+            await writeRecord(path.join(recovery, ".runium-journal.json"), { ...journal, state: "complete" });
+          } catch { return send(409, { error: "Synchronization interrupted. Review recovery " + path.basename(recovery) }); }
           project.changed = false;
           return send(200, { files: serialize(result), revision: digestMap(result), recovery });
         } finally { busy = false; }
       }
       if (req.url === "/start") {
+        if ((await pendingJournals(canonical, session.projectId, project.root)).length) return send(409, { error: "Resolve pending recovery before starting operations." });
         if (typeof d.requestId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(d.requestId)) return send(400, { error: "A request identifier is required." });
         const fingerprint = hash(JSON.stringify([d.kind, d.revision, d.packageRevision]));
         const previous = project.requests?.get(d.requestId);
