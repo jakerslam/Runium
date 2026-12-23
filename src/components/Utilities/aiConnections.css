@@ -100,3 +100,11 @@
 .rn-ai-connections .runium-select-listbox { background: var(--ai-bg); color: var(--ai-text); border-color: var(--ai-border); }
 .rn-ai-connections .runium-select-option.is-active { background: var(--ai-selected); color: var(--ai-text); }
 .rn-ai-connections .runium-select-option.is-selected { color: var(--ai-accent); }
+
+.rn-ai-panel .rn-local-ai-panel { display: grid; gap: 10px; font-size: 13px; line-height: 1.5; }
+.rn-ai-panel .rn-local-ai-panel p { margin: 0; }
+.rn-ai-panel .rn-local-ai-panel .rn-vibe-connection-field { display: grid; gap: 6px; }
+.rn-ai-panel .rn-local-ai-panel input { min-width: 0; }
+.rn-ai-panel .rn-local-ai-panel button { cursor: pointer; }
+.rn-ai-panel .rn-local-ai-panel details > div { margin-top: 8px; }
+.rn-ai-panel .rn-local-ai-panel a { color: var(--rn-ai-accent, #a98af2); }

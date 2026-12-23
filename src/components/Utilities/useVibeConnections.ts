@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readLocalSelection, saveLocalSelection, type LocalDiscovery } from "../../runtime/nativeLocalAi";
 import { fetchVibeModels, testVibeModel } from "../../runtime/vibeApiClient";
 import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeTokenUsage, type VibeProviderModel } from "../../runtime/vibeProviderContract";
 
@@ -17,6 +18,17 @@ function readModelPreferences(): { provider: VibeProviderId; models: Partial<Rec
 }
 
 export function useVibeConnections() {
+  const [localActive, setLocalActive] = useState(() => readLocalSelection().active);
+  const [discovery, setDiscovery] = useState<LocalDiscovery | null>(() => readLocalSelection().discovery);
+  const [localModel, setLocalModel] = useState(() => readLocalSelection().model);
+  const [context, setContext] = useState(() => readLocalSelection().context);
+  const [limit, setLimit] = useState(() => readLocalSelection().limit);
+  const [localBusy, setLocalBusy] = useState(false);
+  useEffect(() => {
+    saveLocalSelection({ active: localActive, model: localModel, discovery, context, limit });
+  }, [localActive, localModel, discovery, context, limit]);
+  const local = { active: localActive, activate: setLocalActive, discovery, setDiscovery, model: localModel,
+    setModel: setLocalModel, context, setContext, limit, setLimit, busy: localBusy, setBusy: setLocalBusy };
   const [modelPreferences, setModelPreferences] = useState(readModelPreferences);
   const provider = modelPreferences.provider;
   const model = modelPreferences.models[provider] ?? "";
@@ -35,11 +47,13 @@ export function useVibeConnections() {
   const providerName = VIBE_PROVIDER_CATALOG[provider].name;
   const status = modelVerified ? providerName + " · Model tested" : connected ? providerName + " · Key verified" : apiKey ? providerName + " · Load models" : providerName + " · Add key";
   const setProvider = (next: VibeProviderId) => {
+    setLocalActive(false);
     setModelPreferences(current => ({ ...current, provider: next }));
     setConnectionError(""); setConnectionNotice("");
   };
   const setModel = (next: string) => setModelPreferences(current => ({ ...current, models: { ...current.models, [provider]: next } }));
   const setProviderKey = (next: string) => {
+    setLocalActive(false);
     if (!next) sessionProviderConnections.delete(provider);
     else sessionProviderConnections.set(provider, { apiKey: next, models: [] });
     setApiKeys(current => ({ ...current, [provider]: next }));
@@ -55,6 +69,7 @@ export function useVibeConnections() {
     try {
       const models = await fetchVibeModels(provider, apiKey, abort.signal);
       if (!models.length) throw new Error("The provider returned no text-chat models for this key.");
+      setLocalActive(false);
       sessionProviderConnections.set(provider, { apiKey, models });
       setModelsByProvider(current => ({ ...current, [provider]: models }));
       setVerifiedKeys(current => ({ ...current, [provider]: apiKey }));
@@ -86,9 +101,9 @@ export function useVibeConnections() {
     try { localStorage.setItem(modelPreferenceKey, JSON.stringify(modelPreferences)); } catch { /* Optional preferences. */ }
   }, [modelPreferences]);
   const clearProvider = () => setProviderKey("");
-  return { provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
+  return { local, useApi: () => setLocalActive(false), provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
     setProvider, setModel: (next: string) => {
-      setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
+      setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,
     connectionBusy, connectionError, connectionNotice };
 }
