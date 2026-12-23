@@ -6,6 +6,7 @@ import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
+import { studioArchive, studioArchiveBase64 } from "./codeStudioExport";
 import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
 
@@ -103,6 +104,17 @@ export class RuniumMcpWorkspace {
         const file = files.find(f => f.name === safePath(args.path));
         if (!file) throw new Error("Safe source file not found.");
         return { path: file.name, content: file.content, revision: await revision() };
+      }
+      case "export_files": {
+        const paths = args.paths as string[];
+        if (new Set(paths).size !== paths.length) throw new Error("Duplicate export paths.");
+        const selected = paths.map(path => {
+          const file = files.find(f => f.name === safePath(path));
+          if (!file) throw new Error("Safe source file not found.");
+          return file;
+        });
+        if (selected.reduce((size, file) => size + new TextEncoder().encode(file.content).length, 0) > 128 * 1024) throw new Error("Export exceeds the 128 KiB limit.");
+        return { format: "zip", paths, archiveBase64: studioArchiveBase64(studioArchive(selected)) };
       }
       case "search_files": return { matches: files.flatMap(f => f.content.split("\n").flatMap((line, i) => line.includes(args.query) ? [{ path: f.name, line: i + 1 }] : [])).slice(0, 500) };
       case "create_file": {

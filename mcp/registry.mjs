@@ -22,6 +22,7 @@ export const registry = {
   delete_file: { description: "Propose deleting a source file. User approval is always required.", modes: editing, schema: z.object({ revision, path }).strict() },
   propose_file_changes: { description: "Prepare a revision-bound multi-file proposal for review.", modes: editing, schema: z.object({ revision, changes }).strict() },
   apply_file_changes: { description: "Apply a proposal after approval in review mode.", modes: editing, schema: z.object({ proposalId: z.string().uuid() }).strict() },
+  export_files: { description: "Export up to 20 safe source files as a bounded ZIP encoded in base64.", modes: all, schema: z.object({ paths: z.array(path).min(1).max(20) }).strict() },
   list_workflows: { description: "List portable project workflows.", modes: all, schema: z.object({}).strict() },
   get_workflow: { description: "Read a named project workflow.", modes: all, schema: z.object({ name: z.string().min(1).max(64) }).strict() },
   run_workflow: { description: "Start a named workflow in the paired project.", modes: development, schema: z.object({ name: z.string().min(1).max(64) }).strict() },
