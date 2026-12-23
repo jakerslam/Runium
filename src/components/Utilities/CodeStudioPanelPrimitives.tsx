@@ -80,6 +80,19 @@ export function PanelOverflowMenu({ label, children, className = "" }: { label: 
         triggerRef.current?.focus();
         return;
       }
+      if (event.key === "Tab") {
+        const items = [...(popoverRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']") ?? [])];
+        if ((event.shiftKey && document.activeElement === items[0]) || (!event.shiftKey && document.activeElement === items.at(-1))) {
+          event.preventDefault();
+          setOpen(false);
+          const trigger = triggerRef.current;
+          const focusable = [...document.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']")]
+            .filter(element => element.getClientRects().length && !popoverRef.current?.contains(element));
+          const index = trigger ? focusable.indexOf(trigger) : -1;
+          (event.shiftKey ? trigger : focusable[index + 1] ?? trigger)?.focus();
+          return;
+        }
+      }
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const items = [...(popoverRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']") ?? [])];
       if (!items.length) return;

@@ -26,7 +26,7 @@ function diagnostics() {
     errors: [...observedErrors],
   };
 }
-export function FeedbackDialog() {
+export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
@@ -85,11 +85,15 @@ export function FeedbackDialog() {
   return <>
     <button ref={trigger} type="button" className="runium-feedback-trigger" onClick={() => {
       setConfirmation(""); setError(""); setContext(diagnostics()); setOpen(true);
-    }}><MessageSquarePlus size={15} aria-hidden="true" /> Feedback</button>
+    }} aria-label={iconOnly ? "Feedback" : undefined} title={iconOnly ? "Feedback" : undefined}><MessageSquarePlus size={15} aria-hidden="true" />{!iconOnly && " Feedback"}</button>
     <span role="status" className="runium-feedback-status">{confirmation}</span>
     <dialog ref={dialog} className="runium-feedback-dialog" aria-labelledby="feedback-title"
       onCancel={event => { if (busy) event.preventDefault(); else setOpen(false); }}
-      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+      onClose={() => {
+        setOpen(false);
+        if (trigger.current?.getClientRects().length) trigger.current.focus();
+        else document.querySelector<HTMLButtonElement>('[aria-label="More actions"]')?.focus();
+      }}>
       <form onSubmit={submit}>
         <div className="feedback-heading"><h2 id="feedback-title"><MessageSquarePlus size={19} aria-hidden="true" /> Feedback</h2>
           <button type="button" aria-label="Close feedback" disabled={busy} onClick={() => setOpen(false)}><X size={18} /></button></div>

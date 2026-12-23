@@ -1,0 +1,93 @@
+[
+  {
+    "name": "Simple Dev",
+    "baseline": true,
+    "header": 95,
+    "toolbar": 43,
+    "controls": 11,
+    "textButtons": 11
+  },
+  {
+    "name": "Advanced Dev",
+    "baseline": true,
+    "header": 95,
+    "toolbar": 45,
+    "controls": 12,
+    "textButtons": 12
+  },
+  {
+    "name": "Vibe Code",
+    "baseline": true,
+    "header": 95,
+    "toolbar": 46,
+    "controls": 11,
+    "textButtons": 11
+  },
+  {
+    "name": "Simple Dev",
+    "width": 1440,
+    "header": 46,
+    "toolbar": 40,
+    "controls": 13,
+    "textButtons": 5,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "Advanced Dev",
+    "width": 1440,
+    "header": 46,
+    "toolbar": 40,
+    "controls": 14,
+    "textButtons": 5,
+    "horizontalOverflow": false
+  },
+  {
+    "name": "Vibe Code",
+    "width": 1440,
+    "header": 46,
+    "toolbar": 46,
+    "controls": 13,
+    "textButtons": 5,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 320,
+    "header": 80,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 390,
+    "header": 80,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 480,
+    "header": 80,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 768,
+    "header": 46,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 1024,
+    "header": 46,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 1280,
+    "header": 46,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 1920,
+    "header": 46,
+    "horizontalOverflow": false
+  },
+  {
+    "width": 2560,
+    "header": 46,
+    "horizontalOverflow": false
+  }
+]

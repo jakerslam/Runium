@@ -52,6 +52,7 @@ type Props = {
 const editorStates = new Map<string, EditorState>();
 // Cached CodeMirror states retain their completion sources across remounts.
 const snippetFiles = new Map<string, string>();
+const editorCompartments = new Map<string, { wrap: Compartment; indent: Compartment; theme: Compartment }>();
 const scrollPositions = new Map<string, { top: number; left: number }>();
 const setSignatureTip = StateEffect.define<Tooltip | null>();
 const signatureTip = StateField.define<Tooltip | null>({
@@ -134,9 +135,16 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   const viewRef = useRef<EditorView | null>(null);
   const [tabFocus, setTabFocus] = useState(false);
   const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles });
-  const wrapCompartment = useMemo(() => new Compartment(), []);
-  const indentCompartment = useMemo(() => new Compartment(), []);
-  const themeCompartment = useMemo(() => new Compartment(), []);
+  const compartments = useMemo(() => {
+    const key = `${fileId}:${(syntaxName ?? name).split(".").at(-1)?.toLowerCase()}`;
+    let value = editorCompartments.get(key);
+    if (!value) {
+      value = { wrap: new Compartment(), indent: new Compartment(), theme: new Compartment() };
+      editorCompartments.set(key, value);
+    }
+    return value;
+  }, [fileId, syntaxName, name]);
+  const { wrap: wrapCompartment, indent: indentCompartment, theme: themeCompartment } = compartments;
   callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles };
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {

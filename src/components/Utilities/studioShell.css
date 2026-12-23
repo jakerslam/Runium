@@ -1,0 +1,99 @@
+.cp-ide { --studio-bar-bg: #161b22; --studio-line: #303640; --studio-text: #e1e7ef; --studio-muted: #a0acba; --studio-hover: #252d38; }
+.cp-ide[data-theme="light"] { --studio-bar-bg: #f5f7fa; --studio-line: #d4dae3; --studio-text: #263244; --studio-muted: #536276; --studio-hover: #e3e9f1; }
+.cp-ide .cp-toolbar.rn-project-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 8px; min-height: 46px; height: 46px; box-sizing: border-box;
+  padding: 0 12px; background: var(--studio-bar-bg); border-bottom: 1px solid var(--studio-line); color: var(--studio-text);
+}
+.cp-ide .rn-project-identity { grid-column: 1; grid-row: 1; display: flex; align-items: center; min-width: 0; gap: 10px; }
+.rn-studio-brand { color: var(--studio-text); text-decoration: none; font-size: 15px; font-weight: 750; letter-spacing: -.045em; flex: none; }
+.rn-studio-brand:hover { color: var(--rn-accent); }
+.cp-ide .rn-project-identity > button { min-width: 0; max-width: 200px; background: transparent; border: 0; color: var(--studio-text); padding: 0 6px; }
+.rn-project-control { display: flex; align-items: center; min-width: 0; max-width: 220px; }
+.rn-project-control .runium-select { min-width: 0; }
+.cp-ide .rn-project-control .runium-select-trigger { min-height: 30px; min-width: 0; max-width: 175px; border: 0; padding: 0 5px; background: transparent; color: var(--studio-text); font-weight: 600; }
+.rn-project-control .runium-select-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-ide .rn-project-control > button { min-height: 30px; padding: 0 4px; border: 0; background: transparent; color: var(--studio-muted); }
+.cp-ide .rn-project-control :is(button, .runium-select-trigger):hover { background: var(--studio-hover); }
+.cp-ide .rn-save-announcement { display: block; position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rn-current-project, .rn-project-switch > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rn-current-project { font-weight: 600; font-size: 13px; }
+.cp-ide .rn-project-navigation { grid-column: 2; grid-row: 1; overflow: visible; }
+.cp-ide .rn-mode-switch { display: flex; align-items: center; gap: 2px; padding: 2px; border: 0; background: var(--studio-hover); border-radius: 8px; }
+.cp-ide .rn-mode-switch button { border: 0; border-radius: 5px; min-height: 30px; padding: 0 8px; color: var(--studio-muted); background: transparent; font-size: 12px; }
+.cp-ide .rn-mode-switch button:hover { background: var(--studio-bar-bg); }
+.cp-ide .rn-mode-switch button[aria-pressed="true"] { color: var(--studio-text); }
+.cp-ide .rn-mode-switch button[data-view="simple"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-simple) 18%, var(--studio-bar-bg)); }
+.cp-ide .rn-mode-switch button[data-view="advanced"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-advanced) 18%, var(--studio-bar-bg)); }
+.cp-ide .rn-mode-switch button[data-view="vibe"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-vibe) 18%, var(--studio-bar-bg)); }
+.cp-ide[data-theme="light"] .cs-playground-editor header { background: var(--studio-bar-bg); color: var(--studio-text); border-color: var(--studio-line); }
+.rn-toolbar-icon, .cp-ide .rn-toolbar-icon, .cp-ide .rn-feedback-tool .runium-feedback-trigger {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
+  padding: 0; border: 0; border-radius: 6px; color: var(--studio-muted); background: transparent; cursor: pointer;
+}
+.cp-ide .rn-toolbar-icon:hover, .cp-ide .rn-feedback-tool .runium-feedback-trigger:hover,
+.cp-ide .rn-project-identity > button:hover { background: var(--studio-hover); color: var(--studio-text); }
+.cp-ide .rn-toolbar-icon.is-error { color: #f87171; background: #7f1d1d55; }
+.cp-ide .rn-toolbar-icon.is-unsaved { position: relative; color: #d99b35; }
+.cp-ide .rn-toolbar-icon.is-unsaved::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.rn-save-error { color: #f87171; font-size: 11px; white-space: nowrap; }
+.cp-ide .rn-project-actions { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 2px; }
+.cp-ide .rn-run-button { min-height: 32px; padding: 0 11px; margin-left: 4px; gap: 5px; }
+.rn-toolbar-overflow { position: relative; display: flex; }
+.rn-toolbar-popover { position: absolute; right: 0; top: calc(100% + 6px); min-width: 175px; padding: 5px; border: 1px solid var(--studio-line); border-radius: 8px; background: var(--studio-bar-bg); box-shadow: 0 8px 24px #0005; z-index: 50; }
+.rn-toolbar-popover :is(button, a) { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 6px 9px; border: 0; border-radius: 5px; background: transparent; color: var(--studio-text); text-decoration: none; text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+.rn-toolbar-popover :is(button, a):hover { background: var(--studio-hover); }
+.rn-mobile-utility { display: none !important; }
+.rn-menu-heading { padding: 5px 9px; color: var(--studio-muted); font-size: 11px; font-weight: 600; }
+.rn-project-switch[aria-current="true"] { background: var(--studio-hover); }
+.cp-ide .rn-project-popover { top: calc(100% + 4px); }
+.cp-ide .rn-project-options-popover { left: 12px; }
+.cp-ide .rn-publish-popover { right: 12px; left: auto; }
+.cp-ide .rn-toolbar-icon:focus-visible, .cp-ide .rn-mode-switch button:focus-visible,
+.rn-studio-brand:focus-visible, .rn-toolbar-popover :focus-visible { outline: 2px solid var(--rn-accent, #75a8f8); outline-offset: 1px; }
+.cp-ide .cs-playground-bar, .cp-ide .ly-workbench-toolbar {
+  box-sizing: border-box; height: 40px; min-height: 40px; padding: 0 12px;
+  align-items: center; gap: 6px; background: var(--studio-bar-bg); border-bottom: 1px solid var(--studio-line);
+}
+.cp-ide .cs-playground-bar :is(button, .runium-select-trigger),
+.cp-ide .ly-workbench-toolbar :is(.ly-workbench-toolbar-button, .runium-select-trigger, .cp-btn) {
+  min-height: 30px; border: 0; border-radius: 5px; background: transparent; color: var(--studio-muted);
+}
+.cp-ide .cs-playground-bar :is(button, .runium-select-trigger):hover,
+.cp-ide .ly-workbench-toolbar :is(.ly-workbench-toolbar-button, .runium-select-trigger, .cp-btn):hover {
+  background: var(--studio-hover); color: var(--studio-text);
+}
+.cp-ide .rn-advanced-actions .cp-btn { width: 32px; padding: 0; border: 0; background: transparent; }
+.cp-ide .rn-advanced-actions .cp-btn span { display: none; }
+.cp-ide .ly-workbench-toolbar .ly-workbench-add { color: var(--studio-text); }
+.cp-ide .ly-workbench-status { position: absolute; top: 90px; right: 12px; z-index: 20; padding: 7px 10px; background: var(--studio-bar-bg); border: 1px solid var(--studio-line); border-radius: 6px; }
+@media (min-width: 701px) and (max-width: 1150px) {
+  .cp-ide .rn-mode-switch button { width: 32px; justify-content: center; padding: 0; }
+  .cp-ide .rn-mode-switch button span { display: none; }
+  .cp-ide .rn-mode-switch button[aria-pressed="true"] { width: 112px; gap: 5px; }
+  .cp-ide .rn-mode-switch button[aria-pressed="true"] span { display: inline; }
+}
+@media (max-width: 1000px) {
+  .cp-ide .rn-desktop-utility { display: none; }
+  .cp-ide .rn-feedback-tool .runium-feedback-trigger { display: none; }
+  .rn-toolbar-popover .rn-mobile-utility { display: flex !important; }
+}
+@media (max-width: 700px) {
+  .cp-ide .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 40px 40px; height: 80px; min-height: 80px; padding: 0 8px; gap: 0 4px; }
+  .cp-ide .rn-project-identity { grid-column: 1; grid-row: 1; gap: 4px; }
+  .cp-ide .rn-project-navigation { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .cp-ide .rn-project-actions { grid-column: 2; grid-row: 1; }
+  .cp-ide .rn-project-header .rn-project-actions svg { display: block; }
+  .cp-ide .rn-mode-switch button { padding: 0 7px; font-size: 11px; }
+  .cp-ide .rn-toolbar-icon { width: 30px; height: 32px; }
+  .cp-ide .rn-run-button { padding: 0 7px; margin-left: 1px; }
+  .rn-studio-brand { font-size: 13px; }
+  .rn-current-project { font-size: 12px; }
+  .cp-ide .rn-project-options-popover { left: 8px; }
+}
+@media (pointer: coarse) {
+  .cp-ide .rn-toolbar-icon, .cp-ide .rn-feedback-tool .runium-feedback-trigger { min-width: 40px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-ide .rn-mode-switch button svg { transition: none; }
+}

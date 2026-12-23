@@ -131,6 +131,11 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const [mobilePanelId, setMobilePanelId] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [layoutMessage, setLayoutMessage] = useState("");
+  useEffect(() => {
+    if (!layoutMessage || /could not|blocked|unavailable|failed/i.test(layoutMessage)) return;
+    const timer = window.setTimeout(() => setLayoutMessage(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [layoutMessage]);
   const [savedLayouts, setSavedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
   const activityButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const workbenchRootRef = useRef<HTMLElement | null>(null);
@@ -261,7 +266,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     catalogTargetGroup.current = null;
   }, [activityItems, defaultPresetId, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel]);
 
-  const applyPreset = useCallback((nextPresetId: string, reset = false) => {
+  const applyPreset = useCallback((nextPresetId: string, reset = false, silent = false) => {
     const api = apiRef.current;
     const preset = presetById.get(nextPresetId);
     if (!api || !preset) return;
@@ -306,7 +311,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (preset.id === "default-development") api.panels.find(panel => panel.id === "cs-problems")?.api.setActive();
     api.panels.find((panel) => panel.id === preset.placements[0]?.id)?.api.setActive();
     setPresetId(preset.id);
-    setLayoutMessage(`${preset.label} layout loaded`);
+    if (!silent) setLayoutMessage(`${preset.label} layout loaded`);
     requestAnimationFrame(() => { applyingLayout.current = false; savePresetLayout(); });
     function savePresetLayout() {
       try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: layoutVersion, layout: api!.toJSON(), selectedLayoutId: nextPresetId })); }
@@ -348,14 +353,12 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
-            setLayoutMessage("Updated default workspace loaded");
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
           } else {
             api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
             const selected = stored.selectedLayoutId;
             if (selected === defaultPresetId) ensureExplorerEdgeGroup(api);
             setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
-            setLayoutMessage("Workspace restored");
             if (stored.version < layoutVersion) localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
             restored = true;
           }
@@ -364,7 +367,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         }
       }
     } catch { setLayoutMessage("Saved workspace could not be restored; the default layout was loaded."); }
-    if (!restored) applyPreset(defaultPresetId);
+    if (!restored) applyPreset(defaultPresetId, false, true);
     onLayoutRestored?.();
   }, [applyPreset, defaultPresetId, ensureExplorerEdgeGroup, layoutStorageKey, layoutVersion, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
 
@@ -561,7 +564,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     >
       <header className="ly-workbench-toolbar">
         <div className="ly-workbench-toolbar-start">
-          <label className="ly-workbench-layout-label">View
+          <label className="ly-workbench-layout-label">
             <RuniumSelect aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
               {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
               {savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.label}</option>)}
