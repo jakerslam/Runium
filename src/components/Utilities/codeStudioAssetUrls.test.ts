@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { buildSandboxedSrcDoc, type SandboxProject } from "./codePlaygroundHelpers";
 
 describe("preview asset URLs", () => {
+  it("resolves editable SVG files as local images", () => {
+    const project: SandboxProject = { id: "svg", name: "SVG", packages: [], files: [
+      { id: "html", name: "index.html", lang: "html", content: '<img src="portrait.svg" alt="Portrait">' },
+      { id: "svg", name: "portrait.svg", lang: "js", content: '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#abc"/></svg>' },
+    ] };
+    const { srcDoc } = buildSandboxedSrcDoc(project, "test");
+    expect(srcDoc).toContain('src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(project.files[1]!.content) + '"');
+  });
   it("resolves nested references without replacing ordinary text or external URLs", () => {
     const project: SandboxProject = { id: "assets", name: "Assets", packages: [], files: [
       { id: "html", name: "pages/index.html", lang: "html", content: '<p>assets/logo.png</p><img src="../assets/logo.png" srcset="../assets/logo.png 1x, https://example.com/logo.png 2x"><a href="https://example.com/assets/logo.png">link</a>' },

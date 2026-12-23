@@ -1,7 +1,14 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 export function createStudioAssetResolver(project: SandboxProject) {
-  const assets = new Map(project.files.filter(file => file.content.startsWith("data:")).map(file => [file.name.replace(/^\/+/, ""), file.content]));
+  // SVG uploads remain editable text. Resolve them alongside binary data URLs
+  // so local image references work in the sandboxed preview.
+  const assets = new Map(project.files.flatMap(file => {
+    const url = file.content.startsWith("data:") ? file.content
+      : /\.svg$/i.test(file.name) && /<svg[\s>]/i.test(file.content)
+        ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(file.content) : null;
+    return url ? [[file.name.replace(/^\/+/, ""), url] as const] : [];
+  }));
   const resolveAssets = (content: string, source: string) => {
     const resolve = (reference: string) => {
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(reference)) return reference;
