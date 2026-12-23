@@ -484,6 +484,13 @@ export function CodeStudioWorkspace() {
     };
   }, [showAddMenu]);
 
+  const inspectCurrentPreview = (selector?: string) => new Promise<Record<string, unknown>>((resolve, reject) => {
+        const requestId = crypto.randomUUID();
+        const timeout = window.setTimeout(() => { inspectionRequestsRef.current.delete(requestId); reject(new Error("Preview inspection timed out.")); }, 5000);
+        inspectionRequestsRef.current.set(requestId, (result) => { window.clearTimeout(timeout); inspectionRequestsRef.current.delete(requestId); resolve(result); });
+        iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-inspect", token: sessionToken, requestId, selector }, "*");
+      });
+
   useEffect(() => {
     const api = {
       getCapabilities: () => CODE_STUDIO_CAPABILITIES,
@@ -503,12 +510,7 @@ export function CodeStudioWorkspace() {
         return { queuedForReview: changes.length };
       },
       runPreview: () => { const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
-      inspectPreview: (selector?: string) => new Promise<Record<string, unknown>>((resolve, reject) => {
-        const requestId = crypto.randomUUID();
-        const timeout = window.setTimeout(() => { inspectionRequestsRef.current.delete(requestId); reject(new Error("Preview inspection timed out.")); }, 5000);
-        inspectionRequestsRef.current.set(requestId, (result) => { window.clearTimeout(timeout); resolve(result); });
-        iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-inspect", token: sessionToken, requestId, selector }, "*");
-      }),
+      inspectPreview: inspectCurrentPreview,
       getConsole: () => [...agentRuntimeRef.current.logs],
       getNetworkRequests: () => [...agentRuntimeRef.current.networkEntries],
       createLectureDemo: async (projectId?: string, title?: string) => {
@@ -2536,7 +2538,20 @@ export function CodeStudioWorkspace() {
         checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
         checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
-        preview: () => ({ status: previewStopped ? "stopped" : "running", projectId: activeProjectId }),
+        preview: () => ({
+          status: previewStopped || runProject?.id !== activeProjectId ? "stopped" : "running",
+          projectId: activeProjectId,
+          route: runProject?.id === activeProjectId ? previewPath.split(/[?#]/)[0]?.slice(0, 200) : null,
+          viewport: iframeRef.current ? { width: iframeRef.current.clientWidth, height: iframeRef.current.clientHeight } : null,
+        }),
+        inspectPreview: async selector => {
+          if (previewStopped || runProject?.id !== activeProjectId || !iframeRef.current?.contentWindow) throw new Error("Start the paired project preview first.");
+          const result = await inspectCurrentPreview(selector || "body");
+          const children = Array.isArray(result.children) ? result.children.slice(0, 30).map((child: { tag?: string } | null) => ({ tag: typeof child?.tag === "string" ? child.tag.slice(0, 40) : "" })) : [];
+          const rect = result.rect && typeof result.rect === "object" ? result.rect as Record<string, unknown> : {};
+          const bounds = Object.fromEntries(["x", "y", "width", "height"].flatMap(key => typeof rect[key] === "number" && Number.isFinite(rect[key]) ? [[key, rect[key]]] : []));
+          return { tag: typeof result.tag === "string" ? result.tag.slice(0, 40) : "", text: typeof result.text === "string" ? result.text.slice(0, 240) : "", children, rect: bounds, error: typeof result.error === "string" ? result.error.slice(0, 200) : undefined };
+        },
         runPreview: stop => {
           if (stop) setPreviewStopped(true, "agent stopped");
           else { setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
