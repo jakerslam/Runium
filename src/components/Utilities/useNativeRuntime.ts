@@ -33,7 +33,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   };
   const refresh = async () => {
     const c = client.current; if (!c) return;
-    const status = await c.status(); setWorkspace(status.workspace); setOperations(status.operations); setNativeChanged(status.nativeChanged); setWatchUnavailable(status.watchUnavailable);
+    const status = await c.sessionStatus(); setWorkspace(status.workspace); setLocation(status.location ?? ""); setOperations(status.operations); setNativeChanged(status.nativeChanged); setWatchUnavailable(status.watchUnavailable);
     if (status.workspace) setInspection(await c.inspect());
   };
   useEffect(() => {
@@ -44,7 +44,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     if (!paired) return;
     const tick = () => {
       const c = client.current;
-      if (c) void c.status().then(s => { if (client.current === c) { setWorkspace(s.workspace); setOperations(s.operations); setNativeChanged(s.nativeChanged); setWatchUnavailable(s.watchUnavailable); } })
+      if (c) void c.sessionStatus().then(s => { if (client.current === c) { setWorkspace(s.workspace); setOperations(s.operations); setNativeChanged(s.nativeChanged); setWatchUnavailable(s.watchUnavailable); } })
         .catch(() => { if (client.current === c) { clear(); setError("Native session disconnected. Pair again to recover."); } });
     };
     const timer = window.setInterval(tick, 4000);
@@ -94,7 +94,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
       const deadline = Date.now() + 30000;
       let ready = false;
       while (Date.now() < deadline) {
-        const status = await c.status(), process = status.operations.find(p => p.id === server.id);
+        const status = await c.sessionStatus(), process = status.operations.find(p => p.id === server.id);
         if (!process || process.state !== "running") throw new Error("Backend failed. Review native process output.");
         if (process.ready) { ready = true; break; }
         await new Promise(resolve => window.setTimeout(resolve, 500));

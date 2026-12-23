@@ -1,11 +1,11 @@
-import type { NativeOperation, WorkspaceFile } from "./developmentProvider";
+import type { DevelopmentProvider, DevelopmentStatus, NativeOperation, WorkspaceFile } from "./developmentProvider";
 
 export type NativeProcess = { id: string; kind: NativeOperation; state: "running" | "exited" | "failed" | "stopped"; output: string; stdout: string; stderr: string; started: number; exitCode?: number; preview?: string; ready?: boolean };
 export type NativeInspection = { scripts: Partial<Record<NativeOperation, string>>; manager: "npm" | "pnpm" | null; revision: string; packageRevision?: string; installed: boolean };
 export type NativePlan = { conflicts: string[]; writes: string[]; deletes: string[]; incoming: string[]; revision: string; incomingFiles: WorkspaceFile[] };
 export type ToolInfo = { name: string; available: boolean; version: string | null };
 
-export class NativeDevelopmentClient {
+export class NativeDevelopmentClient implements DevelopmentProvider {
   private token = "";
   constructor(readonly projectId: string) {}
   private async request<T>(route: string, data: object = {}): Promise<T> {
@@ -20,7 +20,15 @@ export class NativeDevelopmentClient {
     return result;
   }
   async pair(code: string) { const r = await this.request<{ token: string; existing: boolean }>("/pair", { code }); this.token = r.token; return r; }
-  status() { return this.request<{ workspace: boolean; nativeChanged: boolean; watchUnavailable: boolean; operations: NativeProcess[] }>("/status"); }
+  capabilities() { return { workspace: true, dependencyInstall: true, processes: true, preview: true, cancellation: true }; }
+  async status(): Promise<DevelopmentStatus> {
+    if (!this.token) return "setup";
+    const session = await this.sessionStatus();
+    if (!session.workspace) return "authorized";
+    if (session.operations.some(p => p.state === "running")) return "running";
+    return session.operations.at(-1)?.state === "failed" ? "failed" : "ready";
+  }
+  sessionStatus() { return this.request<{ workspace: boolean; location?: string; nativeChanged: boolean; watchUnavailable: boolean; operations: NativeProcess[] }>("/status"); }
   tools() { return this.request<{ tools: ToolInfo[] }>("/tools"); }
   materialize(files: WorkspaceFile[]) { return this.request<{ location: string }>("/materialize", { files, consent: true }); }
   inspect() { return this.request<NativeInspection>("/inspect"); }
