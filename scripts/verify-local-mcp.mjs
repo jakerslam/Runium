@@ -7,17 +7,18 @@ import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 
+const port = process.env.RUNIUM_MCP_PORT || "43128";
 const home = await mkdtemp(path.join(os.tmpdir(), "runium-mcp-check-"));
-const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: "43128" };
+const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: port };
 const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: ["ignore", "ignore", "pipe"] });
 let browser, client;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const code = async () => JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code;
 try {
   for (let i = 0; i < 50; i++) { try { await code(); break; } catch { await sleep(100); } }
-  const deniedOrigin = await fetch("http://127.0.0.1:43128/pair", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
+  const deniedOrigin = await fetch(`http://127.0.0.1:${port}/pair`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
   assert.equal(deniedOrigin.status, 403);
-  const deniedAgent = await fetch("http://127.0.0.1:43128/agent", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  const deniedAgent = await fetch(`http://127.0.0.1:${port}/agent`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   assert.equal(deniedAgent.status, 403);
   browser = await chromium.launch({ headless: true });
   const target = process.env.RUNIUM_TEST_URL || "http://localhost:5173/";
@@ -29,17 +30,21 @@ try {
   await page.goto(target);
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
-  await page.getByLabel("Loopback port").fill("43128");
-  await page.getByLabel("Pairing code").fill(await code());
-  await page.getByLabel("Project permissions").selectOption("review");
-  await page.getByRole("button", { name: "Authorize project connection" }).click();
-  await page.getByText("Connected", { exact: true }).waitFor();
+  await page.getByText("Advanced settings", { exact: true }).click();
+  await page.getByLabel("Loopback port").fill(port);
+  await page.getByLabel("Pairing code", { exact: true }).fill(await code());
+  await page.getByRole("combobox", { name: "Project permissions" }).click();
+  await page.getByRole("option", { name: /Review/ }).click();
+  await page.getByRole("button", { name: "Authorize workspace" }).click();
+  await page.getByText("Workspace paired", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   for (const name of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name, exact: true }).click();
-    await page.getByRole("button", { name: "AI agent connected" }).waitFor();
+    await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
   }
-  await page.getByRole("button", { name: "AI agent connected" }).click();
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "AI Connections" }).click();
+  await page.getByText("Workspace paired", { exact: true }).waitFor();
   client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
   const tools = await client.listTools();
@@ -65,10 +70,11 @@ try {
   await assert.rejects(() => call("build_project"), /Permission/);
   await page.getByRole("button", { name: "Disconnect" }).click();
   await assert.rejects(() => call("get_workspace_info"), /paired/);
-  await page.getByLabel("Pairing code").fill(await code());
-  await page.getByLabel("Project permissions").selectOption("development");
-  await page.getByRole("button", { name: "Authorize project connection" }).click();
-  await page.getByText("Connected", { exact: true }).waitFor();
+  await page.getByLabel("Pairing code", { exact: true }).fill(await code());
+  await page.getByRole("combobox", { name: "Project permissions" }).click();
+  await page.getByRole("option", { name: /Development/ }).click();
+  await page.getByRole("button", { name: "Authorize workspace" }).click();
+  await page.getByText("Workspace paired", { exact: true }).waitFor();
   const build = await call("build_project");
   assert.equal(build.status, "complete");
   await call("run_preview");
@@ -118,7 +124,7 @@ try {
       const proc = spawn("codex", ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--json",
         "-c", 'mcp_servers.runium.command="node"', "-c", config,
         "-c", 'mcp_servers.runium.default_tools_approval_mode="approve"',
-        "-c", 'mcp_servers.runium.env.RUNIUM_MCP_PORT="43128"',
+        "-c", `mcp_servers.runium.env.RUNIUM_MCP_PORT="${port}"`,
         "-c", 'mcp_servers.runium.env.HOME=' + JSON.stringify(home),
         "Use only the Runium MCP tools to inspect the workspace, read a source file, propose and apply a new dogfood.js file exporting a sum function, build the project, run mcp-check.test.js, and create a checkpoint. Report the outcomes. Do not use shell tools."],
         { cwd: home, env: { ...process.env, CODEX_HOME: process.env.CODEX_HOME || path.join(os.homedir(), ".codex") }, stdio: ["ignore", "pipe", "pipe"] });
@@ -137,7 +143,7 @@ try {
   }
   if (process.env.RUNIUM_CLAUDE_CHECK === "1") {
     const config = JSON.stringify({ mcpServers: { runium: { command: process.execPath,
-      args: [path.resolve("mcp/companion.mjs"), "stdio"], env: { HOME: home, RUNIUM_MCP_PORT: "43128" } } } });
+      args: [path.resolve("mcp/companion.mjs"), "stdio"], env: { HOME: home, RUNIUM_MCP_PORT: port } } } });
     const output = await new Promise((resolve, reject) => {
       const proc = spawn("claude", ["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
         "--mcp-config", config, "--tools", "", "--permission-mode", "dontAsk", "--allowedTools", "mcp__runium__*",
