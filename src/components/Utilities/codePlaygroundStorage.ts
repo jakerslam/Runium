@@ -6,6 +6,43 @@ const STORE_NAME = "projects";
 const SNAPSHOT_STORE = "snapshots";
 const RECORD_STORE = "project-records";
 const PROJECTS_KEY = "lycium_code_sandbox_projects_v1";
+const LIBRARY_INDEX_KEY = "runium:project-library:index:v1";
+
+function projectSummary(project: SandboxProject): SandboxProject {
+  return { id: project.id, name: project.name, packages: [...project.packages],
+    files: project.files.map(({ id, name, lang }) => ({ id, name, lang, content: "" })),
+    ...(project.github ? { github: project.github } : {}) };
+}
+function cacheLibraryIndex(projects: SandboxProject[]) {
+  try { localStorage.setItem(LIBRARY_INDEX_KEY, JSON.stringify(projects.map(projectSummary))); }
+  catch { try { localStorage.removeItem(LIBRARY_INDEX_KEY); } catch { /* unavailable */ } }
+}
+
+/** Derived, disposable index. Project source remains in the canonical database. */
+export async function loadLibraryProjects(): Promise<SandboxProject[]> {
+  try {
+    const cached = localStorage.getItem(LIBRARY_INDEX_KEY);
+    if (cached) {
+      const parsed: unknown = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.every(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.files) && Array.isArray(p.packages))) return parsed as SandboxProject[];
+    }
+  } catch { /* Rebuild the index from the canonical store. */ }
+  const projects = await loadSandboxProjects() ?? [];
+  cacheLibraryIndex(projects);
+  return projects.map(projectSummary);
+}
+export async function loadLibraryProject(id: string): Promise<SandboxProject> {
+  const database = await openProjectDatabase();
+  try {
+    const project = await new Promise<SandboxProject | undefined>((resolve, reject) => {
+      const request = database.transaction(RECORD_STORE, "readonly").objectStore(RECORD_STORE).get(id);
+      request.onsuccess = () => resolve(request.result as SandboxProject | undefined);
+      request.onerror = () => reject(request.error);
+    });
+    if (!project) throw new Error("Project could not be found in local storage.");
+    return project;
+  } finally { database.close(); }
+}
 const SNAPSHOT_RETENTION_KEY = "runium.project-history-retention.v1";
 const DEFAULT_SNAPSHOT_RETENTION = 10;
 export const SNAPSHOT_RETENTION_OPTIONS = [10, 25, 50] as const;
@@ -95,6 +132,7 @@ async function writeSandboxProjects(projects: SandboxProject[]): Promise<void> {
     transaction.onabort = () => reject(transaction.error);
   });
   database.close();
+  cacheLibraryIndex(projects);
   for (const project of changed) await saveProjectSnapshot(project, false);
 }
 
