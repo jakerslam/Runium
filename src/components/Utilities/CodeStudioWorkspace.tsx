@@ -1,3 +1,4 @@
+import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { setFeedbackView } from "../FeedbackDialog";
 import { useDetachedPreview } from "./useDetachedPreview";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
@@ -666,7 +667,40 @@ export function CodeStudioWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (projectsLoaded) localStorage.setItem("lycium.code-studio.active-project.v1", activeProjectId);
+    const leave = (event: Event) => {
+      const detail = (event as CustomEvent<{ resolve: (allowed: boolean) => void; handled: () => void }>).detail;
+      detail.handled();
+      void (async () => {
+        if (!projectsLoaded) { detail.resolve(true); return; }
+        const pending = projectsRef.current;
+        const changed = pending.filter(p => JSON.stringify(knownProjectsRef.current.get(p.id)) !== JSON.stringify(p));
+        if (!changed.length) { detail.resolve(true); return; }
+        if (!autoSave && !await studioConfirm("Save your project changes before returning Home?", "Save and continue")) {
+          detail.resolve(false); return;
+        }
+        try {
+          await saveSandboxProjects(pending);
+          for (const project of changed) {
+            knownProjectsRef.current.set(project.id, structuredClone(project));
+            recordLibraryActivity(project.id, "modified");
+          }
+          detail.resolve(true);
+        } catch {
+          setSaveState("error");
+          await studioAlert("Could not save your changes. Stay in Studio and export a backup before leaving.");
+          detail.resolve(false);
+        }
+      })();
+    };
+    window.addEventListener("runium:leave-studio", leave);
+    return () => window.removeEventListener("runium:leave-studio", leave);
+  }, [projectsLoaded, autoSave]);
+
+  useEffect(() => {
+    if (!projectsLoaded) return;
+    try { localStorage.setItem("lycium.code-studio.active-project.v1", activeProjectId); } catch { /* optional selection */ }
+    recordLibraryActivity(activeProjectId, "opened");
+    if (location.hash.startsWith("#/studio/")) history.replaceState(null, "", "#/studio/" + encodeURIComponent(activeProjectId));
   }, [projectsLoaded, activeProjectId]);
 
   useEffect(() => {
@@ -735,7 +769,10 @@ export function CodeStudioWorkspace() {
             if (formatted.errors.length) setFormatStatus(`Some files were skipped: ${formatted.errors.slice(0, 3).join(" · ")}`);
           }
         }
+        const previous = knownProjectsRef.current.get(activeProjectId);
+        const changed = saveProjects.find(p => p.id === activeProjectId);
         await saveSandboxProjects(saveProjects);
+        if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
         if (!receivedRemoteUpdate) {
           const projectIds = new Set(saveProjects.map((project) => project.id));
           for (const id of knownProjectsRef.current.keys()) if (!projectIds.has(id)) knownProjectsRef.current.set(id, null);
@@ -839,7 +876,10 @@ export function CodeStudioWorkspace() {
     }
     setSaveState("saving");
     try {
+      const previous = knownProjectsRef.current.get(activeProjectId);
+      const changed = next.find(p => p.id === activeProjectId);
       await saveSandboxProjects(next);
+      if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
       for (const p of next) knownProjectsRef.current.set(p.id, structuredClone(p));
       setSaveState("saved");
     } catch { setSaveState("error"); }

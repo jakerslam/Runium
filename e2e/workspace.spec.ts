@@ -87,12 +87,12 @@ test("project library deep route survives navigation and reload on static hostin
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.getByRole("link", { name: "Projects", exact: true }).click();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
+  await expect(page).toHaveURL(/#\/home\/library$/);
+  await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
 
   await page.screenshot({ path: "test-results/projects-route-after.png", fullPage: true });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Workspace", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
@@ -292,20 +292,25 @@ test("local project library manages favorites and metadata", async ({ page }) =>
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved/).last()).toBeVisible();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
-  await page.getByRole("button", { name: "Favorite", exact: true }).click();
-  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "Favorites");
-  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
+  await page.getByRole("button", { name: "Add to favorites" }).click();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
+  await page.getByRole("button", { name: "Project details" }).click();
   await page.getByRole("textbox", { name: "Description" }).fill("Counter example");
   await page.getByRole("textbox", { name: "Collection" }).fill("Examples");
   await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByText("Counter example")).toBeVisible();
-  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("Counter example");
+  await expect(page.getByRole("button", { name: "Open My Sandbox" })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
+  await page.getByRole("button", { name: "Move to Trash" }).click();
   await acceptRuniumDialog(page);
-  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "Trash");
+  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Filter projects" }), "All projects");
-  await expect(page.getByRole("button", { name: "My Sandbox" })).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open My Sandbox" })).toBeVisible();
 });
 
 test("project library exposes storage status, backup recovery, and per-project export", async ({ page }) => {
@@ -320,28 +325,27 @@ test("project library exposes storage status, backup recovery, and per-project e
   await page.goto("/");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
+  const zipPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export source ZIP" }).click();
+  expect((await zipPromise).suggestedFilename()).toBe("My-Sandbox.zip");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   const ownership = page.getByRole("region", { name: "Local storage and backups" });
   await expect(ownership).toContainText("512 B used of 2.0 KB available");
   await ownership.getByRole("button", { name: "Request persistent storage" }).click();
   await expect(page.getByRole("status")).toContainText("Persistent storage is enabled");
-
-  const zipPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export ZIP" }).click();
-  expect((await zipPromise).suggestedFilename()).toBe("My-Sandbox.zip");
-
   const backupPromise = page.waitForEvent("download");
   await ownership.getByRole("button", { name: "Back up workspace" }).click();
-  const backupDownload = await backupPromise;
-  const backupPath = await backupDownload.path();
+  const backupPath = await (await backupPromise).path();
   expect(backupPath).toBeTruthy();
   const downloadedBackup = JSON.parse(await readFile(backupPath!, "utf8"));
   expect(downloadedBackup.format).toBe("runium-workspace");
   expect(downloadedBackup.projects).toHaveLength(1);
-
-  await ownership.locator('input[type="file"]').setInputFiles(backupPath!);
+  await page.getByRole("button", { name: "Restore backup" }).click();
+  await page.locator('input[type="file"]').last().setInputFiles(backupPath!);
   await acceptRuniumDialog(page);
-  await expect(page.getByRole("button", { name: "My Sandbox" })).toHaveCount(2);
-  await expect(page.getByRole("status")).toContainText("Restored 1 project as new copies");
+  await expect(page.getByRole("button", { name: "Open My Sandbox" })).toHaveCount(2);
+  await expect(page.getByRole("status")).toContainText("Projects imported");
 });
 
 test("legacy project collection migrates without losing projects", async ({ page }) => {
@@ -359,7 +363,7 @@ test("legacy project collection migrates without losing projects", async ({ page
     request.onsuccess = () => request.result.close();
   });
   await page.goto("/projects");
-  await expect(page.getByRole("button", { name: "Legacy project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Legacy project" })).toBeVisible();
   const stored = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("lycium-code-studio", 3);
@@ -556,6 +560,7 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await templateSubmenu.locator("summary").click();
   await templateSubmenu.getByRole("button", { name: "Save current project as template", exact: true }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Templates", exact: true }).click();
   const section = page.getByRole("region", { name: "Custom templates" });
   await expect(section).toBeVisible();
   await expect(section.locator("article")).toHaveCount(1);
@@ -564,27 +569,19 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await section.getByRole("button", { name: "Edit description" }).click();
   await acceptRuniumDialog(page, "Reusable counter starter");
   await expect(section.getByText("Reusable counter starter", { exact: true })).toBeVisible();
-  await section.getByRole("button", { name: "Use template" }).click();
-  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("My Sandbox Project");
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
-  await expect(section.locator("article")).toHaveCount(1);
-  await chooseRuniumOption(page, section.getByRole("combobox", { name: /Source project for/ }), "My Sandbox Project");
-
+  await section.getByRole("button", { name: "Duplicate" }).click();
+  await expect(section.locator("article")).toHaveCount(2);
   await page.reload();
+  await expect(section.locator("article")).toHaveCount(2);
+  const exportPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export templates" }).click();
+  expect((await exportPromise).suggestedFilename()).toBe("runium-templates.json");
+  await section.getByRole("button", { name: "Delete", exact: true }).last().click();
+  await acceptRuniumDialog(page);
   await expect(section.locator("article")).toHaveCount(1);
-  const templateExportPromise = page.waitForEvent("download");
-  await section.getByRole("button", { name: "Export templates" }).click();
-  const templateExport = await templateExportPromise;
-  const exportedTemplatePath = await templateExport.path();
-  const templateChooserPromise = page.waitForEvent("filechooser");
-  await section.getByRole("button", { name: "Import templates" }).click();
-  const templateChooser = await templateChooserPromise;
-  await templateChooser.setFiles({ name: templateExport.suggestedFilename(), mimeType: "application/json", buffer: await (await import("node:fs/promises")).readFile(exportedTemplatePath!) });
-  await expect(section.locator("article")).toHaveCount(2);
-  await section.locator("article").first().getByRole("button", { name: "Duplicate" }).click();
-  await expect(section.locator("article")).toHaveCount(3);
-  await section.getByRole("button", { name: "Delete" }).first().click();
-  await expect(section.locator("article")).toHaveCount(2);
+  await section.getByRole("button", { name: "Use template" }).click();
+  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeVisible();
+
 });
 
 test("custom JSX pragma (h) and interactive state render in preview", async ({ page }) => {

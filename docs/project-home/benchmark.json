@@ -1,0 +1,94 @@
+{
+  "method": "Chromium local development server, 1440×900, wall-clock including Playwright overhead; one run per size. No thumbnails.",
+  "results": [
+    {
+      "count": 0,
+      "renderMs": 854,
+      "searchMs": 47,
+      "sortMs": 13,
+      "listMs": 47,
+      "scrollMs": 4,
+      "indexBytes": 4,
+      "quota": 10737491968,
+      "usage": 73728,
+      "usageDetails": {
+        "indexedDB": 73728
+      }
+    },
+    {
+      "count": 1,
+      "renderMs": 846,
+      "searchMs": 30,
+      "sortMs": 10,
+      "listMs": 42,
+      "scrollMs": 47,
+      "openMs": 832,
+      "indexBytes": 252,
+      "quota": 10737491968,
+      "usage": 73728,
+      "usageDetails": {
+        "indexedDB": 73728
+      }
+    },
+    {
+      "count": 10,
+      "renderMs": 859,
+      "searchMs": 37,
+      "sortMs": 12,
+      "listMs": 36,
+      "scrollMs": 149,
+      "openMs": 899,
+      "indexBytes": 2502,
+      "quota": 10737491968,
+      "usage": 73728,
+      "usageDetails": {
+        "indexedDB": 73728
+      }
+    },
+    {
+      "count": 50,
+      "renderMs": 514,
+      "searchMs": 36,
+      "sortMs": 11,
+      "listMs": 100,
+      "scrollMs": 5,
+      "openMs": 867,
+      "indexBytes": 12662,
+      "quota": 10737504256,
+      "usage": 86016,
+      "usageDetails": {
+        "indexedDB": 86016
+      }
+    },
+    {
+      "count": 100,
+      "renderMs": 859,
+      "searchMs": 40,
+      "sortMs": 12,
+      "listMs": 89,
+      "scrollMs": 4,
+      "openMs": 855,
+      "indexBytes": 25362,
+      "quota": 10737512448,
+      "usage": 94208,
+      "usageDetails": {
+        "indexedDB": 94208
+      }
+    },
+    {
+      "count": 500,
+      "renderMs": 873,
+      "searchMs": 37,
+      "sortMs": 7,
+      "listMs": 198,
+      "scrollMs": 7,
+      "openMs": 561,
+      "indexBytes": 128562,
+      "quota": 10737598464,
+      "usage": 180224,
+      "usageDetails": {
+        "indexedDB": 180224
+      }
+    }
+  ]
+}
