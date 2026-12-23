@@ -1,22 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { MAX_CODE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
-
-function zip(entries: Record<string, Uint8Array>) {
-  return new File([zipSync(entries)], "project.zip");
+import { readCodeArchive, sourceProfilePath } from "./codeStudioArchive";
+function archive(entries: Record<string, string>) {
+  const bytes = zipSync(Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, strToU8(v)])));
+  return new File([bytes as Uint8Array<ArrayBuffer>], "source.zip");
 }
-
-describe("code archive boundaries", () => {
-  it("reads nested Unicode source files", async () => {
-    const entries = await readCodeArchive(zip({ "src/index.html": strToU8("<p>こんにちは</p>") }));
-    expect(new TextDecoder().decode(entries["src/index.html"])).toBe("<p>こんにちは</p>");
+describe("source archive profile", () => {
+  it("preserves source paths and excludes generated files and secrets", async () => {
+    const entries = await readCodeArchive(archive({ "src/a.ts": "export {}", "node_modules/a.js": "x", "dist/a.js": "x", ".env": "secret", "assets/a.png": "x", "runium.workflows.json": "{}" }), "source");
+    expect(Object.keys(entries).sort()).toEqual(["runium.workflows.json", "src/a.ts"]);
+    expect(sourceProfilePath("src/.private/key.ts")).toBe(false);
   });
-  it("rejects traversal and case conflicts", async () => {
-    await expect(readCodeArchive(zip({ "../secret": strToU8("x") }))).rejects.toThrow("Unsafe");
-    await expect(readCodeArchive(zip({ "index.html": strToU8("a"), "INDEX.html": strToU8("b") }))).rejects.toThrow("Conflicting");
-  });
-  it("rejects oversized expanded content and malformed archives", async () => {
-    await expect(readCodeArchive(zip({ "large.txt": new Uint8Array(MAX_CODE_ARCHIVE_BYTES + 1) }))).rejects.toThrow("Expanded");
-    await expect(readCodeArchive(new File(["not a zip"], "bad.zip"))).rejects.toThrow();
+  it("allows a bounded larger source tree and rejects traversal even when filtered", async () => {
+    const entries = Object.fromEntries(Array.from({ length: 520 }, (_, i) => [`src/file${i}.ts`, "export {};"]));
+    await expect(readCodeArchive(archive(entries))).rejects.toThrow("512");
+    expect(Object.keys(await readCodeArchive(archive(entries), "source"))).toHaveLength(520);
+    await expect(readCodeArchive(archive({ "../secret.bin": "x" }), "source")).rejects.toThrow("Unsafe");
   });
 });

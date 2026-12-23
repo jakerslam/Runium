@@ -1,5 +1,5 @@
 import { strFromU8 } from "fflate";
-import { MAX_CODE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
+import { MAX_CODE_ARCHIVE_BYTES, MAX_SOURCE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { DEFAULT_PLAYGROUND_CONFIG, safeResourceUrl, type PlaygroundConfig } from "./playgroundPipeline";
 import { parsePlaygroundManifest } from "./playgroundManifest";
@@ -12,20 +12,20 @@ function language(name: string): "html" | "css" | "js" {
 }
 
 /** Import local files only. No remote source is fetched during import. */
-export async function importPlayground(file: File): Promise<SandboxProject> {
-  if (file.size > MAX_CODE_ARCHIVE_BYTES) throw new Error("Import exceeds the 10 MiB limit.");
+export async function importPlayground(file: File, profile: "full" | "source" = "full"): Promise<SandboxProject> {
+  if (file.size > (profile === "source" ? MAX_SOURCE_ARCHIVE_BYTES : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Import exceeds the 10 MiB limit.");
   const files: SandboxProject["files"] = [];
   let name = file.name.replace(/\.(zip|html?)$/i, "") || "Imported playground";
   let config: PlaygroundConfig = structuredClone(DEFAULT_PLAYGROUND_CONFIG);
   let packages: string[] = [];
   let entryFile: string | undefined;
   if (/\.zip$/i.test(file.name)) {
-    const archive = await readCodeArchive(file);
-    if (archive["playground.json"]) {
+    const archive = await readCodeArchive(file, profile);
+    if (profile === "full" && archive["playground.json"]) {
       return parsePlaygroundManifest(JSON.parse(strFromU8(archive["playground.json"])));
     }
     const names = Object.keys(archive);
-    const hasSrc = names.some(n => /^src\/.*\.(html?|md|markdown|pug|css|scss|sass|less|styl|[cm]?js|tsx?|jsx|coffee)$/i.test(n));
+    const hasSrc = profile === "full" && names.some(n => /^src\/.*\.(html?|md|markdown|pug|css|scss|sass|less|styl|[cm]?js|tsx?|jsx|coffee)$/i.test(n));
     const importedPaths = new Set<string>();
     for (const [raw, bytes] of Object.entries(archive)) {
       if (raw.endsWith("/") || raw.startsWith("/") || raw.split(/[\\/]/).some(part => part === "..")) continue;

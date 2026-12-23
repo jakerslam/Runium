@@ -20,6 +20,7 @@ import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFi
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
+import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
 import { RuniumAiConnections } from "./RuniumAiConnections";
 import { CodeStudioPlayground } from "./CodeStudioPlayground";
@@ -200,6 +201,7 @@ export function CodeStudioWorkspace() {
     pendingUndoCapture.current = true;
   };
   const [tabConflict, setTabConflict] = useState<{ current: SandboxProject; incoming: SandboxProject | null } | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
   const [showWorkflows, setShowWorkflows] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState("");
@@ -2473,7 +2475,7 @@ export function CodeStudioWorkspace() {
           <div>{userTemplates.map((template, index) => <button type="button" key={`user-${index}`} onClick={() => openProjectCopy(template)}><FileCode2 size={18} /><strong>{template.name}</strong><small>Personal template</small></button>)}
             {Object.entries(PRESETS).map(([key, preset]) => <button type="button" key={key} onClick={() => createStarterProject(key)}><FileCode2 size={18} /><strong>{preset.label}</strong><small>{preset.description ?? "HTML · CSS · JavaScript"}</small></button>)}
             <button type="button" onClick={() => createStarterProject("vanilla")}><Plus size={18} /><strong>Vanilla HTML project</strong><small>Start with the HTML template linked to style.css and script.js</small></button>
-          </div><button type="button" className="cp-btn" onClick={() => setShowStartScreen(false)}>Continue with sample</button>
+          </div><button type="button" className="cp-btn" onClick={() => setShowGuide(true)}>Getting started</button><button type="button" className="cp-btn" onClick={() => setShowStartScreen(false)}>Continue with sample</button>
         </section>
       </div>}
 
@@ -2507,7 +2509,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls onWorkflows={() => setShowWorkflows(true)} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows(true)} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
           const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
@@ -2515,6 +2517,7 @@ export function CodeStudioWorkspace() {
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => setPreviewStopped(true), previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
+      {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} close={() => setShowWorkflows(false)} host={{
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
         preview: () => { triggerRun(); return { started: true }; },

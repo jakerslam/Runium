@@ -1,0 +1,8 @@
+{
+  "standard": "Import exceeds the 10 MiB limit.",
+  "files": 529,
+  "milliseconds": 274,
+  "heapBytesAfter": 212000000,
+  "sourcePresent": true,
+  "archiveBytes": 11930190
+}

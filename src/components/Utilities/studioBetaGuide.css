@@ -1,0 +1,11 @@
+
+.runium-beta-guide { width: min(560px, calc(100vw - 24px)); max-height: min(80vh, 700px); overflow: auto; border: 1px solid var(--border, #555); border-radius: 12px; padding: 20px; color: var(--text, #eee); background: #20242c; }
+.runium-beta-guide::backdrop { background: #0008; }
+.runium-beta-guide header, .runium-beta-guide .cp-toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.runium-beta-guide header { justify-content: space-between; }
+.runium-beta-guide h2 { font-size: 1.15rem; margin: 0; }
+.runium-beta-guide label { display: grid; gap: 6px; margin: 12px 0; }
+.runium-beta-guide textarea, .runium-beta-guide select { color: inherit; background: #151922; border: 1px solid #626976; border-radius: 6px; padding: 8px; }
+.runium-beta-guide textarea, .runium-beta-guide pre { font-family: monospace; }
+.runium-beta-guide pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.runium-beta-guide { box-sizing: border-box; max-width: calc(100vw - 24px); }

@@ -21,3 +21,7 @@ Before wider outreach verify first preview, source ZIP export, backup restoratio
 ## Measurement
 
 Start with voluntary feedback and a count of five consistent external users. If the owner elects to add analytics, collect aggregate page visits, project creation, first successful preview, returning sessions and feedback counts with short retention and clear disclosure. Do not collect source, prompts, credentials or project names. Define returning sessions using a consented, short-lived identifier and avoid fingerprinting.
+
+## Campaign III verification
+
+The Getting started guide is available from Project Options and the project starter screen. It explains browser storage, source ownership, exports, provider billing, MCP pairing and runtime limits. A genuine mobile production feedback submission returned HTTP 503. No private issue or notification could be verified. The owner must configure the scoped server-side token in Vercel and redeploy before an invite-only beta is considered ready. Follow the private feedback setup guide and verify a marked issue and notification. No DNS changes or outreach were performed.
