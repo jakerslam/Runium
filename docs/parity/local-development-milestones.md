@@ -1,6 +1,6 @@
 # Local development parity and native feasibility
 
-Baseline `a5d7518` on main. PR #64 for native local AI was open during this review and is outside this change. This assessment supersedes the older claim that no named workflows exist. It does not claim full CodePen or Replit parity.
+Initial baseline `a5d7518` on main. The branch was subsequently reconciled with main at `8ba4cf2`, including PR #64 native local AI and PR #65 Studio navigation. Native AI remains separate from native development execution. This assessment supersedes the older claim that no named workflows exist. It does not claim full CodePen or Replit parity.
 
 ## References and method
 
