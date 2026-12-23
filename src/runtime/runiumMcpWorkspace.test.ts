@@ -12,12 +12,28 @@ function fixture() {
     replace: async (expected, next, valid) => { if (!valid() || project !== expected) throw new Error("Conflict"); project = next; },
     checkpoint: async () => ({}), checkpoints: async () => [...snapshots.keys()].map(id => ({ id, createdAt: 0 })),
     checkpointProject: async id => snapshots.get(id),
-    runPreview: () => ({}), consoleOutput: () => [], python: async () => ({}), git: async () => ({}), diagnostics: () => [], preview: () => ({ status: "running" }),
+    runPreview: () => ({}), inspectPreview: async selector => ({ selector }), consoleOutput: () => [], python: async () => ({}), git: async () => ({}), diagnostics: () => [], preview: () => ({ status: "running" }),
   };
   return { host, current: () => project, valid: () => active, revoke: () => { active = false; }, snapshots };
 }
 
 describe("local MCP workspace", () => {
+  it("creates nested parent directories atomically with a file proposal", async () => {
+    const f = fixture();
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);
+    const revision = await studioProjectRevisionId(f.current());
+    const proposal = await workspace.invoke("create_file", { revision, path: "src/components/Card.tsx", content: "export const Card = 1;" }) as { proposalId: string };
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    expect(f.current().files.some(file => file.name === "src/components/Card.tsx")).toBe(true);
+  });
+  it("limits preview inspection to development sessions", async () => {
+    const f = fixture();
+    const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    await expect(reader.invoke("inspect_preview", { selector: "main" })).rejects.toThrow("Permission");
+    const developer = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    await expect(developer.invoke("inspect_preview", { selector: "main" })).resolves.toEqual({ selector: "main" });
+    await expect(developer.invoke("inspect_preview", { selector: "x".repeat(129) })).rejects.toThrow();
+  });
   it("enforces read permissions and rejects protected paths", async () => {
     const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
     await expect(workspace.invoke("read_file", { path: "../outside" })).rejects.toThrow();

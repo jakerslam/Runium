@@ -34,6 +34,12 @@ try {
   await page.getByLabel("Project permissions").selectOption("review");
   await page.getByRole("button", { name: "Authorize project connection" }).click();
   await page.getByText("Connected", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  for (const name of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: "AI agent connected" }).waitFor();
+  }
+  await page.getByRole("button", { name: "AI agent connected" }).click();
   client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
   const tools = await client.listTools();
@@ -65,6 +71,13 @@ try {
   await page.getByText("Connected", { exact: true }).waitFor();
   const build = await call("build_project");
   assert.equal(build.status, "complete");
+  await call("run_preview");
+  let inspected;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try { inspected = await call("inspect_preview", { selector: "body" }); if (inspected.tag === "body") break; } catch {}
+    await sleep(1000);
+  }
+  assert.equal(inspected?.tag, "body");
   await call("discover_tests");
   const latest = await call("get_workspace_info");
   const testProposal = await call("propose_file_changes", { revision: latest.revision, changes: [

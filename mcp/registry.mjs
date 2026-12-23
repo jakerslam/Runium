@@ -30,6 +30,7 @@ export const registry = {
   run_tests: { description: "Run a supported browser test file.", modes: development, schema: z.object({ path }).strict() },
   get_diagnostics: { description: "Inspect project diagnostics.", modes: all, schema: z.object({}).strict() },
   get_preview_status: { description: "Inspect preview status.", modes: all, schema: z.object({}).strict() },
+  inspect_preview: { description: "Inspect a bounded element summary in the running paired preview.", modes: development, schema: z.object({ selector: z.string().min(1).max(128).optional() }).strict() },
   run_preview: { description: "Start the paired project preview.", modes: development, schema: z.object({}).strict() },
   stop_preview: { description: "Stop the paired project preview.", modes: development, schema: z.object({}).strict() },
   get_console_output: { description: "Inspect recent preview console messages.", modes: development, schema: z.object({}).strict() },

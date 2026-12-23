@@ -61,3 +61,7 @@ Official references include [MCP transports](https://modelcontextprotocol.io/spe
 Development sessions also expose preview start/stop, recent console output, and Python execution. Active execution IDs appear in workspace status and can be passed to `cancel_execution`. Cancellation is cooperative and compiler work may take time to settle. Git inspection is local and read-only. Git writes and remote operations are intentionally unavailable.
 
 Some clients need a longer tool timeout for Python startup and builds. Configure their MCP timeout to at least 150 seconds when using these tools.
+
+Development sessions can use `inspect_preview` with an optional CSS selector to read a bounded summary of an element in the paired project's running sandbox. The response includes tag, short text, child tags and numeric bounds. It omits attributes and input values. Preview status includes the viewport and a route without query or fragment. This does not grant browser interaction or screenshots. The preview may need time to start before inspection succeeds.
+
+File proposals can include new nested paths. Applying the proposal creates missing parent directories in the same workspace update. Existing file conflicts and protected paths remain rejected.

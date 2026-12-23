@@ -88,6 +88,7 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
         replace: (...args) => hostRef.current.replace(...args), checkpoint: () => hostRef.current.checkpoint(),
         checkpoints: () => hostRef.current.checkpoints(), checkpointProject: id => hostRef.current.checkpointProject(id),
         runPreview: stop => hostRef.current.runPreview(stop), consoleOutput: () => hostRef.current.consoleOutput(),
+        inspectPreview: selector => hostRef.current.inspectPreview(selector),
         python: (...args) => hostRef.current.python(...args), git: (...args) => hostRef.current.git(...args), diagnostics: () => hostRef.current.diagnostics(), preview: () => hostRef.current.preview(),
       }, projectId, mode, () => c.alive && connection.current === c && Date.now() < c.expires);
       connection.current = c; setCode(""); setStatus("Connected"); addEvent("Workspace authorized", "Connected");

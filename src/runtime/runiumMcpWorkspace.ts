@@ -1,7 +1,7 @@
 import { registry, type ConnectionMode } from "../../mcp/registry.mjs";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
-import { projectPath, writeProjectText, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
+import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
 import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests } from "./codeStudioTestDiscovery";
@@ -20,6 +20,7 @@ export type McpWorkspaceHost = {
   checkpointProject(id: string): Promise<SandboxProject | undefined>;
   diagnostics(): Promise<unknown> | unknown;
   preview(): unknown;
+  inspectPreview(selector?: string): Promise<unknown>;
   runPreview(stop: boolean): unknown;
   consoleOutput(): unknown;
   python(project: SandboxProject, path: string, test: boolean, signal: AbortSignal): Promise<unknown>;
@@ -139,7 +140,11 @@ export class RuniumMcpWorkspace {
           if (!snapshot || this.current() !== project) throw new Error("Checkpoint unavailable or workspace changed.");
           next = { ...snapshot, id: project.id, name: project.name };
         } else if (proposal.operation) next = this.applyFileOperation(project, proposal.operation);
-        else for (const change of proposal.changes) next = writeProjectText(next, change.path, change.content);
+        else for (const change of proposal.changes) {
+          const parent = change.path.split("/").slice(0, -1).join("/");
+          if (parent) next = createProjectDirectory(next, parent, true);
+          next = writeProjectText(next, change.path, change.content);
+        }
         await this.host.replace(project, next, () => this.valid() && this.host.project() === project);
         this.proposals.delete(args.proposalId);
         return { applied: proposal.changes.map(c => c.path), revision: await studioProjectRevisionId(next) };
@@ -157,7 +162,8 @@ export class RuniumMcpWorkspace {
         return redact(await execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)]))));
       }
       case "get_diagnostics": return redact(await this.host.diagnostics());
-      case "get_preview_status": return this.host.preview();
+      case "get_preview_status": return redact(this.host.preview());
+      case "inspect_preview": return redact(await this.host.inspectPreview(args.selector));
       case "run_preview": return this.host.runPreview(false);
       case "stop_preview": return this.host.runPreview(true);
       case "get_console_output": return redact(this.host.consoleOutput());
