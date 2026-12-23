@@ -1,0 +1,417 @@
+{
+  "model": "qwen",
+  "backend": "wasm",
+  "dtype": "q8",
+  "budget": 128,
+  "maxNewTokens": 8,
+  "longContext": false,
+  "strategy": "nearby",
+  "holdout": true,
+  "browser": "161.0.8219.4",
+  "platform": "darwin",
+  "baselineBrowserRssBytes": 251658240,
+  "peakBrowserRssBytes": 2521497600,
+  "offlineVerified": true,
+  "loadMs": 14753.70000000298,
+  "initializationMs": 14717,
+  "p50Ms": 1288.5,
+  "p95Ms": 1569.5999999940395,
+  "expectedMatches": 4,
+  "rows": [
+    {
+      "id": "holdout-0",
+      "language": "javascript",
+      "prefix": "const prices = [2, 4];\nconst total = prices.",
+      "expected": "reduce((a, b) => a + b, 0)",
+      "suffix": ";",
+      "suggestion": "\nconst total = prices + 2",
+      "milliseconds": 1492.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "const",
+        "total",
+        "prices"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-1",
+      "language": "javascript",
+      "prefix": "function greet(name) {\n  return ",
+      "expected": "`Hello, ${name}!`",
+      "suffix": ";\n}",
+      "suggestion": " \"Hello, \" + name;\n}\n\n",
+      "milliseconds": 1340.7999999970198,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "name"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "holdout-2",
+      "language": "javascript",
+      "prefix": "const items = [];\nitems.",
+      "expected": "push",
+      "suffix": "(value);",
+      "suggestion": "\n// const items = [value];\n",
+      "milliseconds": 1288.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "const",
+        "items"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "holdout-3",
+      "language": "javascript",
+      "prefix": "async function load() {\n  const response = await ",
+      "expected": "fetch(url)",
+      "suffix": ";\n}",
+      "suggestion": "new Promise((resolve) => {\n   ",
+      "milliseconds": 1466.2000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-4",
+      "language": "typescript",
+      "prefix": "type Point = { x: number };\nconst p: Point = { ",
+      "expected": "x: 1",
+      "suffix": " };",
+      "suggestion": "x: 100, y",
+      "milliseconds": 1569.5999999940395,
+      "matchingPrefixCharacters": 4,
+      "expectedMatch": true,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "x"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-5",
+      "language": "typescript",
+      "prefix": "function size(s: string): number {\n  return s.",
+      "expected": "length",
+      "suffix": ";\n}",
+      "suggestion": "\nfunction size(s: string): number",
+      "milliseconds": 1444.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "function",
+        "size",
+        "s",
+        "string",
+        "number"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-6",
+      "language": "typescript",
+      "prefix": "interface User { id: string }\nconst key: keyof User = ",
+      "expected": "\"id\"",
+      "suffix": ";",
+      "suggestion": "string\nconst value: User[key]",
+      "milliseconds": 1488.4000000059605,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "string",
+        "const",
+        "User",
+        "key"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-7",
+      "language": "typescript",
+      "prefix": "const count: number = 3;\nconst next = ",
+      "expected": "count + 1",
+      "suffix": ";",
+      "suggestion": " 4;\nconst total = count +",
+      "milliseconds": 1422.4000000059605,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "const",
+        "count"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-8",
+      "language": "html",
+      "prefix": "<section>\n  <",
+      "expected": "h2",
+      "suffix": ">News</h2>\n</section>",
+      "suggestion": "h2>Home</h2>\n",
+      "milliseconds": 1443.7000000029802,
+      "matchingPrefixCharacters": 2,
+      "expectedMatch": true,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-9",
+      "language": "html",
+      "prefix": "<img src=\"logo.svg\" ",
+      "expected": "alt=\"Logo\"",
+      "suffix": ">",
+      "suggestion": "",
+      "milliseconds": 475.1000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-10",
+      "language": "html",
+      "prefix": "<label for=\"email\">Email</label>\n<input ",
+      "expected": "id=\"email\"",
+      "suffix": " type=\"email\">",
+      "suggestion": ">",
+      "milliseconds": 1398.2999999970198,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-11",
+      "language": "html",
+      "prefix": "<ul>\n  <li>One</li>\n  <",
+      "expected": "li",
+      "suffix": ">Two</li>\n</ul>",
+      "suggestion": "",
+      "milliseconds": 781.7000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": null,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-12",
+      "language": "css",
+      "prefix": ".card {\n  display: ",
+      "expected": "grid",
+      "suffix": ";\n}",
+      "suggestion": "\n  display: inline-block;\n ",
+      "milliseconds": 1159.7999999970198,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "display"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-13",
+      "language": "css",
+      "prefix": ".row {\n  align-items: ",
+      "expected": "center",
+      "suffix": ";\n}",
+      "suggestion": "\n  align-items: center;\n ",
+      "milliseconds": 1199.699999988079,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "align",
+        "items"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-14",
+      "language": "css",
+      "prefix": ":root {\n  --accent: ",
+      "expected": "#2563eb",
+      "suffix": ";\n}",
+      "suggestion": "\n\n@import \"accent\";\n",
+      "milliseconds": 1360.1000000089407,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "accent"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "holdout-15",
+      "language": "css",
+      "prefix": ".panel {\n  border-radius: ",
+      "expected": "8px",
+      "suffix": ";\n}",
+      "suggestion": "\n  padding: 0;\n ",
+      "milliseconds": 1192.800000011921,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-16",
+      "language": "python",
+      "prefix": "def square(n):\n    return ",
+      "expected": "n * n",
+      "suffix": "\n",
+      "suggestion": " n*n\n\ndef square(n):\n",
+      "milliseconds": 1184.2000000029802,
+      "matchingPrefixCharacters": 1,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "n",
+        "def",
+        "square"
+      ],
+      "repeatedLines": true
+    },
+    {
+      "id": "holdout-17",
+      "language": "python",
+      "prefix": "values = [1, 2]\nvalues.",
+      "expected": "append",
+      "suffix": "(3)\n",
+      "suggestion": " (4)\nvalues.",
+      "milliseconds": 1176.199999988079,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "values"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-18",
+      "language": "python",
+      "prefix": "def first(items):\n    return items[",
+      "expected": "0",
+      "suffix": "]\n",
+      "suggestion": "\n    return items[0]\n   ",
+      "milliseconds": 1262.5,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "return",
+        "items"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-19",
+      "language": "python",
+      "prefix": "from pathlib import Path\npath = ",
+      "expected": "Path(\"notes.txt\")",
+      "suffix": "\n",
+      "suggestion": "Path(__file__).parent.parent\nimport",
+      "milliseconds": 1209.6000000089407,
+      "matchingPrefixCharacters": 5,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "Path",
+        "import"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-20",
+      "language": "javascript",
+      "prefix": "const user = { name: 'Ada' };\nconsole.log(user.",
+      "expected": "name",
+      "suffix": ");",
+      "suggestion": " name = 'Ada';\nconsole.log(user",
+      "milliseconds": 1842.8999999910593,
+      "matchingPrefixCharacters": 4,
+      "expectedMatch": true,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "name",
+        "Ada",
+        "console",
+        "log",
+        "user"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-21",
+      "language": "typescript",
+      "prefix": "const names: string[] = [];\nnames.",
+      "expected": "push",
+      "suffix": "(\"Ada\");",
+      "suggestion": "\nnames.push(\"Ada\");\nnames",
+      "milliseconds": 1424.2000000029802,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "names"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-22",
+      "language": "css",
+      "prefix": ".layout {\n  gap: ",
+      "expected": "1rem",
+      "suffix": ";\n}",
+      "suggestion": "\n  .layout {\n    gap:",
+      "milliseconds": 1256,
+      "matchingPrefixCharacters": 0,
+      "expectedMatch": false,
+      "syntaxValid": false,
+      "usedIdentifiers": [
+        "layout",
+        "gap"
+      ],
+      "repeatedLines": false
+    },
+    {
+      "id": "holdout-23",
+      "language": "python",
+      "prefix": "def positive(n):\n    return n > ",
+      "expected": "0",
+      "suffix": "\n",
+      "suggestion": "0\n\ndef negative(n):\n    return",
+      "milliseconds": 1270.5,
+      "matchingPrefixCharacters": 1,
+      "expectedMatch": true,
+      "syntaxValid": true,
+      "usedIdentifiers": [
+        "def",
+        "n",
+        "return"
+      ],
+      "repeatedLines": false
+    }
+  ]
+}

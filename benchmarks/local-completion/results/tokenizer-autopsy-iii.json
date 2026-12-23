@@ -1,0 +1,93 @@
+{
+  "samples": [
+    "const user = { name: 'Ada' };\nuser.",
+    "def square(x):\n    return x * x",
+    "<|fim_prefix|>a.<|fim_suffix|>();<|fim_middle|>",
+    "<fim_prefix>value.<fim_suffix>;<fim_middle>",
+    "café 🐍\n  return "
+  ],
+  "result": {
+    "starcoder": {
+      "referenceMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "onnxTokenizerMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "decodeMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "specialTokens": [
+        "<fim_prefix>",
+        "<fim_middle>",
+        "<fim_suffix>",
+        "<fim_pad>"
+      ]
+    },
+    "qwen": {
+      "referenceMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "onnxTokenizerMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "decodeMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "specialTokens": [
+        "<|fim_prefix|>",
+        "<|fim_middle|>",
+        "<|fim_suffix|>",
+        "<|fim_pad|>"
+      ]
+    },
+    "smol": {
+      "referenceMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "onnxTokenizerMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "decodeMatches": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "specialTokens": []
+    }
+  }
+}
