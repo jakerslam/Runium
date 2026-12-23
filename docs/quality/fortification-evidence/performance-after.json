@@ -1,0 +1,53 @@
+{
+  "url": "http://127.0.0.1:5194",
+  "hardware": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "memoryBytes": 19327352832
+  },
+  "browser": "161.0.8219.4",
+  "viewport": "1440x900",
+  "method": "Local production preview, fresh Chromium context, one run. Resource sizes use browser Performance entries; encodedBodyBytes excludes headers. Heap is an approximate Chromium snapshot.",
+  "samples": [
+    {
+      "phase": "cold",
+      "editorReadyMs": 921,
+      "requests": 20,
+      "encodedBodyBytes": 2006310,
+      "transferBytes": 2012310,
+      "heapBytes": 39600000
+    },
+    {
+      "phase": "warm",
+      "editorReadyMs": 839,
+      "requests": 20,
+      "encodedBodyBytes": 2006310,
+      "transferBytes": 6000,
+      "heapBytes": 39600000
+    },
+    {
+      "phase": "Vibe Code",
+      "readyMs": 396,
+      "additionalEncodedBytes": 17855
+    },
+    {
+      "phase": "Advanced Dev",
+      "readyMs": 368,
+      "additionalEncodedBytes": 123343
+    },
+    {
+      "phase": "Simple Dev",
+      "readyMs": 71,
+      "additionalEncodedBytes": 0
+    },
+    {
+      "phase": "30 mode switches",
+      "elapsedMs": 1575,
+      "requests": 25,
+      "encodedBodyBytes": 2147508,
+      "transferBytes": 148698,
+      "heapBytes": 39600000
+    }
+  ]
+}
