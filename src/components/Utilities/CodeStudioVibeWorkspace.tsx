@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, History, KeyRound, MoreHorizontal,
-  PanelLeftClose, PanelLeftOpen, Paperclip, Plus, Search, Settings2, Square, X,
+  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import {
@@ -104,7 +104,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [error, setError] = useState("");
   const [retryAvailable, setRetryAvailable] = useState(false);
   const [contextIds, setContextIds] = useState<string[]>([]);
-  const [projectAccess, setProjectAccess] = useState(true);
+  const [projectAccess, setProjectAccess] = useState(false);
   const [contextSearch, setContextSearch] = useState("");
   const [contextOpen, setContextOpen] = useState(false);
   const [selectionContext, setSelectionContext] = useState("");
@@ -211,6 +211,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       setCollapsed(Boolean(layout.collapsed));
     } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
     setProposals([]); setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
+    setProjectAccess(false);
     setContextIds(active && safeContextFile(active) ? [active.id] : []);
     setLoadedProjectId(project.id);
   }, [project.id]);
@@ -508,6 +509,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     else setThread(value => ({ ...value, title, updatedAt: Date.now() }));
   };
 
+  const suggestPrompt = (text: string) => {
+    setPrompt(text);
+    textarea.current?.focus();
+  };
+
   const captureSelection = () => {
     const selected = window.getSelection()?.toString().trim();
     if (selected && selected.length <= 20_000) { setSelectionContext(selected); setSelectionFile(active?.name ?? "active file"); }
@@ -527,13 +533,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
       <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={mobileView === "workspace" && surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? " " + proposals.length : ""}</button>
-      <span>{busy ? "Generating" : status}</span>
+      {busy && <span>Generating</span>}
     </nav>
 
     <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
       {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : <>
         <header className="rn-vibe-chat-head">
-          <div className="rn-vibe-thread-title"><strong title={thread.title}>{thread.title}</strong><small>{thread.messages.length ? thread.messages.length + " messages" : "New conversation"}</small></div>
+          <div className="rn-vibe-thread-title"><strong title={thread.title}>{thread.title}</strong></div>
           <div className="rn-vibe-conversation-actions">
             <button type="button" aria-label="Conversation history" title="Conversation history" aria-expanded={historyOpen} onClick={() => { setHistoryOpen(value => !value); setMoreOpen(false); }}><History size={15}/></button>
             <button type="button" aria-label="New conversation" title="New conversation" disabled={busy} onClick={newConversation}><Plus size={16}/></button>
@@ -555,13 +561,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
 
         <div className="rn-vibe-messages" ref={messagesPane} aria-live="polite">
           {thread.messages.length === 0 ? <div className="rn-vibe-empty">
-            <div className="rn-vibe-empty-heading"><FileCode2 size={17}/><strong>What would you like to work on?</strong></div>
-            <p>Review the attached context before sending. Proposed edits stay in Changes until you accept them.</p>
+            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><strong>What do you want to build?</strong></div>
+            <p>Ask about your project or describe a change.</p>
             <div className="rn-vibe-suggestions">
-              <button type="button" onClick={() => setPrompt("Improve the visual hierarchy and responsive layout of this project. Describe the changes you recommend before editing.")}>Improve this design <span>Refine the current UI</span></button>
-              <button type="button" onClick={() => setPrompt("Explain how this project is structured and where its main behavior lives.")}>Explain this project <span>Map the active files</span></button>
-              <button type="button" onClick={() => setPrompt("Add a useful feature to this project. First inspect the attached context and propose a small, complete implementation.")}>Add a feature <span>Build on the current code</span></button>
-              {diagnostics.length > 0 && <button type="button" onClick={() => { setIncludeDiagnostics(true); setPrompt("Fix the current diagnostics in this project. Explain each proposed edit and keep the preview working."); }}>Fix current diagnostics <span>{diagnostics.length} active issue(s)</span></button>}
+              <button type="button" onClick={() => suggestPrompt("Improve the visual hierarchy and responsive layout of this project. Describe the changes you recommend before editing.")}><WandSparkles size={15}/><span>Improve this design</span></button>
+              <button type="button" onClick={() => suggestPrompt("Explain how this project is structured and where its main behavior lives.")}><BookOpen size={15}/><span>Explain this project</span></button>
+              <button type="button" onClick={() => suggestPrompt("Add a useful feature to this project. First inspect the attached context and propose a small, complete implementation.")}><Plus size={15}/><span>Add a feature</span></button>
+              <button type="button" onClick={() => { setIncludeDiagnostics(diagnostics.length > 0); suggestPrompt("Find and fix a bug in this project. Explain the proposed fix before applying it."); }}><Bug size={15}/><span>Find and fix a bug</span></button>
             </div>
           </div> : thread.messages.map((message, index) => {
             const shown = displayResponse(message.content);
@@ -594,29 +600,36 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             </div>
             <footer><button type="button" onClick={() => { setProjectAccess(false); setContextIds([]); }}>Clear files</button><button type="button" onClick={() => setProjectAccess(true)}>Select safe files</button><button type="button" className="is-done" onClick={() => setContextOpen(false)}>Done</button></footer>
           </div>}
-          {projectAccess || contextSummary.length > 0 || selectionContext || includeDiagnostics ? <div className="rn-vibe-context-chips">
-            {projectAccess && <button type="button" title="Share safe project files with the selected provider" onClick={() => { setProjectAccess(false); setContextIds([]); }}><Folder size={11}/>Project files · {selectedFiles.length}<X size={11}/></button>}
-            {contextSummary.map(name => <button type="button" key={name} title={"Remove " + name} onClick={() => { const file = safeFiles.find(item => item.name === name); if (file) toggleFile(file.id); }}>{name}<X size={11}/></button>)}
-            {selectionContext && <button type="button" title={"Selection from " + selectionFile} onClick={() => { setSelectionContext(""); setSelectionFile(""); }}>Selection · {selectionFile}<X size={11}/></button>}
-            {includeDiagnostics && <button type="button" onClick={() => setIncludeDiagnostics(false)}>Diagnostics · {diagnostics.length}<X size={11}/></button>}
-          </div> : <div className="rn-vibe-context-empty">No project files attached</div>}
-          <textarea ref={textarea} aria-label="Message Runium" placeholder="Ask about this project…" rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
+          {(projectAccess || contextSummary.length > 2) && <div className="rn-vibe-context-chips">
+            <button type="button" className="rn-vibe-context-group" aria-label="Inspect attached project files" onClick={() => setContextOpen(value => !value)}><Folder size={12}/>Project files · {selectedFiles.length}</button>
+            <button type="button" aria-label="Remove all project files" onClick={() => { setProjectAccess(false); setContextIds([]); }}><X size={12}/></button>
+          </div>}
+          {!projectAccess && contextSummary.length <= 2 && contextSummary.length > 0 && <div className="rn-vibe-context-chips">
+            {contextSummary.map(name => <span className="rn-vibe-chip" key={name}><FileCode2 size={12}/><span title={name}>{name}</span><button type="button" aria-label={"Remove " + name} onClick={() => { const file = safeFiles.find(item => item.name === name); if (file) toggleFile(file.id); }}><X size={11}/></button></span>)}
+          </div>}
+          {(selectionContext || includeDiagnostics) && <div className="rn-vibe-context-chips">
+            {selectionContext && <span className="rn-vibe-chip"><FileCode2 size={12}/><span title={selectionFile}>Selection</span><button type="button" aria-label="Remove selection" onClick={() => { setSelectionContext(""); setSelectionFile(""); }}><X size={11}/></button></span>}
+            {includeDiagnostics && <span className="rn-vibe-chip">Diagnostics · {diagnostics.length}<button type="button" aria-label="Remove diagnostics" onClick={() => setIncludeDiagnostics(false)}><X size={11}/></button></span>}
+          </div>}
+          <textarea ref={textarea} aria-label="Message Runium" placeholder="Describe what you want to build…" rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }}/>
           <footer>
             <div className="rn-vibe-composer-tools">
-              <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Paperclip size={15}/></button>
-              <label className="rn-vibe-model-select"><span>Model</span><RuniumSelect aria-label="Model" value={model} disabled={!providerModels.length || busy} onChange={event => { setModel(event.target.value); setVerifiedModels(current => ({ ...current, [provider]: undefined })); }}>
-                {providerModels.length ? providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>) : <option value="">Load models in provider settings</option>}
-              </RuniumSelect></label>
-              <button ref={connectionTrigger} type="button" className={"rn-vibe-provider-state " + (modelVerified ? "is-ready" : "")} aria-label="Provider settings" title={status + ". Open provider settings."} onClick={() => { setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); }}><Settings2 size={13}/><span>{status}</span></button>
+              <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Plus size={17}/></button>
+              {connected ? <>
+                <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={model} disabled={busy} onChange={event => { setModel(event.target.value); setVerifiedModels(current => ({ ...current, [provider]: undefined })); }}>
+                  {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </RuniumSelect></label>
+                <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="Provider settings" title={status + ". Open provider settings."} onClick={() => { setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); }}><Settings2 size={15}/></button>
+              </> : <button ref={connectionTrigger} type="button" className="rn-vibe-connect-action" aria-label="Provider settings" title="Connect a model or external agent" onClick={() => { setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); }}><Settings2 size={14}/>Connect a model</button>}
             </div>
             <div className="rn-vibe-composer-submit">
-              <small title={requestUsage ? "Provider-reported token counts" : undefined}>{busy ? "You can prepare a follow-up" : requestTooLarge ? "Context is too large or this conversation is full" : requestUsage ? usageLabel(requestUsage, sessionUsage) : "Enter to send · Shift+Enter for a new line"}</small>
               {busy ? <button type="button" className="is-stop" aria-label="Stop generation" title="Stop generation" onClick={stop}><Square size={13}/></button> :
-                <button type="button" className="is-send" aria-label="Send message" title={!connected ? "Add a provider key and load models in Provider settings" : requestTooLarge ? "Reduce the context size or start a new conversation" : "Send message"} disabled={!prompt.trim() || !connected || requestTooLarge} onClick={() => void send()}><ArrowUp size={17}/></button>}
+                <button type="button" className="is-send" aria-label="Send message" title={requestTooLarge ? "Reduce context or start a new conversation" : !connected ? "Connect a model to send" : "Send message (Enter). Shift+Enter adds a line."} disabled={!prompt.trim() || !connected || requestTooLarge} onClick={() => void send()}><ArrowUp size={17}/></button>}
             </div>
           </footer>
+          {(requestTooLarge || requestUsage) && <small className="rn-vibe-composer-status">{requestTooLarge ? "Context is too large or this conversation is full" : usageLabel(requestUsage ?? undefined, sessionUsage)}</small>}
         </section>
       </>}
     </aside>
@@ -635,7 +648,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           <button type="button" aria-pressed={surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
           <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? <small>{proposals.length}</small> : null}</button>
         </div>
-        <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : status}</span>
+        <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
       </nav>
       {surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
       {surface === "source" && <div className="rn-vibe-source"><nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav><section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
