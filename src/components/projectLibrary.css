@@ -122,3 +122,5 @@
 .home-card-list .home-card-select { top:9px }
 .home-card-list:has(.home-card-select) .home-card-info { padding-left:35px }
 @media (hover:none) { .home-card-select { opacity:1 } }
+.home-preset-hint { margin:0; font-size:13px; color:var(--home-muted); line-height:1.5 }
+.home-dialog { max-height:calc(100dvh - 28px); overflow:auto; }

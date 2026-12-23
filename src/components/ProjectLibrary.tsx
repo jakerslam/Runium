@@ -9,6 +9,7 @@ import { createWorkspaceBackup, readWorkspaceBackup } from "../runtime/workspace
 import { createTemplateFromProject, instantiateProjectFromTemplate, loadCustomTemplates, deleteCustomTemplate, duplicateCustomTemplate, updateCustomTemplate, updateCustomTemplateProject, importCustomTemplates, serializeCustomTemplates } from "../runtime/codeStudioTemplates";
 import { emptyMetadata, readLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
 import { FeedbackDialog } from "./FeedbackDialog";
+import { ActionMenu } from "./Utilities/ActionMenu";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "import", "templates", "trash", "settings"] as const;
@@ -63,11 +64,9 @@ export function ProjectLibrary() {
   const [newDialog, setNewDialog] = useState(false);
   const [details, setDetails] = useState<SandboxProject | null>(null);
   const detailsRef = useRef<HTMLDialogElement>(null);
-  const [selectedPreset, setSelectedPreset] = useState("blank");
+  const [selectedPreset, setSelectedPreset] = useState("vanilla");
   const [newName, setNewName] = useState("Untitled Project");
-  const [menu, setMenu] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const [gitUrl, setGitUrl] = useState("");
   const thumbnailInput = useRef<HTMLInputElement>(null);
   const thumbnailProject = useRef("");
@@ -80,18 +79,11 @@ export function ProjectLibrary() {
   const importKind = useRef<"zip" | "folder" | "files" | "backup" | "templates">("zip");
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const change = () => { setPage(pageFromHash()); setMobileNav(false); setMenu(null); setSelected([]); };
+    const change = () => { setPage(pageFromHash()); setMobileNav(false); setSelected([]); };
     window.addEventListener("hashchange", change);
     void loadLibraryProjects().then(setProjects).catch(() => setError("Could not open local project storage.")).finally(() => setLoaded(true));
     return () => window.removeEventListener("hashchange", change);
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: MouseEvent) => { if (!(e.target as Element).closest(".home-menu-wrap")) setMenu(null); };
-    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
-    document.addEventListener("click", close); document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", escape); };
-  }, [menu]);
   useEffect(() => { if (newDialog && !dialogRef.current?.open) dialogRef.current?.showModal(); }, [newDialog]);
   useEffect(() => { if (details && !detailsRef.current?.open) detailsRef.current?.showModal(); }, [details]);
   useEffect(() => {
@@ -100,7 +92,7 @@ export function ProjectLibrary() {
       void navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
     }
   }, [page]);
-  function navigate(p: Page) { location.hash = "/home/" + p; setSelected([]); setPage(p); setMobileNav(false); setMenu(null); setError(""); setNotice(""); }
+  function navigate(p: Page) { location.hash = "/home/" + p; setSelected([]); setPage(p); setMobileNav(false); setError(""); setNotice(""); }
   function updateState(next: LibraryState) {
     try { writeLibraryState(localStorage, next); setState(next); return true; }
     catch { setError("Could not save library details. Check browser storage."); return false; }
@@ -139,7 +131,7 @@ export function ProjectLibrary() {
   async function addProject(p: SandboxProject) {
     if (await save([...projects, p])) { setNewDialog(false); openProject(p.id, true); }
   }
-  function newProject(preset = "blank") { setSelectedPreset(preset); setNewName("Untitled Project"); setNewDialog(true); }
+  function newProject(preset = "vanilla") { setSelectedPreset(preset); setNewName("Untitled Project"); setNewDialog(true); }
   async function createCollection() {
     const name = (await studioPrompt("New folder name", ""))?.trim();
     if (!name) return;
@@ -157,7 +149,7 @@ export function ProjectLibrary() {
     if (updateState({ projects: records, collections: state.collections.filter(c => c !== collection).concat(name ? [name] : []).sort() })) setCollection(name ?? "");
   }
   async function action(p: SandboxProject, action: string) {
-    setMenu(null); setError("");
+    setError("");
     const m = state.projects[p.id] ?? emptyMetadata();
     if (action === "open") { openProject(p.id); return; }
     if (action === "favorite") { patch(p.id, { favorite: !m.favorite }); return; }
@@ -227,7 +219,11 @@ export function ProjectLibrary() {
     } catch (e) { setError(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
-  const visible = useMemo(() => selectLibraryProjects(projects, state, { query, tab: page === "trash" ? "trash" : tab, technology, git, collection, sort }), [projects, state, query, tab, page, technology, git, collection, sort]);
+  const visible = useMemo(() => selectLibraryProjects(projects, state, page === "trash"
+    ? { query: "", tab: "trash", technology: "", git: "", collection: "", sort }
+    : { query, tab, technology, git, collection, sort }), [projects, state, query, tab, page, technology, git, collection, sort]);
+  const hasFilters = !!(query || technology || git || collection || tab !== "all");
+  function clearFilters() { setQuery(""); setTechnology(""); setGit(""); setCollection(""); setTab("all"); }
   const recent = useMemo(() => selectLibraryProjects(projects, state, { query: "", tab: "all", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6), [projects, state]);
   const technologies = [...new Set(projects.map(projectTechnology))].sort();
   const presets = ["blank", "vanilla", "reactTypescript", "typescript", "python", "website", ...Object.keys(PRESETS).filter(k => !["blank", "vanilla", "reactTypescript", "typescript", "python", "website"].includes(k))].filter(k => PRESETS[k]);
@@ -266,8 +262,9 @@ export function ProjectLibrary() {
         <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>Edited {dateLabel(m.modified)}{layout === "list" && m.opened ? " · Opened " + dateLabel(m.opened) : ""}</small></span>
       </button>
       <div className="home-menu-wrap">
-        <button className="home-icon-button" aria-label={"Actions for " + p.name} aria-expanded={menu === p.id} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenuPosition({ top: Math.max(8, Math.min(r.bottom, window.innerHeight - (m.deleted ? 86 : 366))), left: Math.max(8, Math.min(r.right - 180, window.innerWidth - 188)) }); setMenu(menu === p.id ? null : p.id); }}><MoreHorizontal size={19} /></button>
-        {menu === p.id && <div className="home-context" style={{ position: "fixed", top: menuPosition.top, left: menuPosition.left, right: "auto" }}>{actions.map(([id, label]) => <button key={id} onClick={() => void action(p, id!)}>{label}</button>)}</div>}
+        <ActionMenu label={"Actions for " + p.name} icon={<MoreHorizontal size={19} />} items={actions.map(([id, label]) => ({
+          id: id!, label: label!, destructive: id === "delete" || id === "trash"
+        }))} onAction={id => void action(p, id)} />
       </div>
       {m.favorite && <Star className="home-favorite" size={15} fill="currentColor" />}
     </article>;
@@ -305,7 +302,7 @@ export function ProjectLibrary() {
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
             <button onClick={() => bulk("restore")}>Restore selected</button><button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
-          {loaded && (visible.length ? grid(visible) : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : "No projects found"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : "Create a project or adjust your filters."}</p>{page === "library" && <button className="home-new" onClick={() => newProject()}>New project</button>}</div>)}
+          {loaded && (visible.length ? grid(visible) : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>Clear filters</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
         {page === "overview" && <><h1>Overview</h1><p className="home-subtitle">Your local development workspace.</p><div className="home-overview-actions"><button onClick={() => newProject()}><Plus size={18} /> Create project</button><button onClick={() => navigate("import")}><ArrowDownToLine size={18} /> Import project</button><button onClick={() => navigate("templates")}><Files size={18} /> Browse templates</button></div>
           <h2>Continue working</h2>{recent.length ? grid(recent.slice(0, 3)) : <p>No projects yet. Create one to get started.</p>}
@@ -366,7 +363,7 @@ export function ProjectLibrary() {
         <input hidden type="file" ref={fileRef} onChange={e => void importFiles(Array.from(e.target.files ?? []))} />
       </div>
     </div>
-    {details && <dialog ref={detailsRef} className="home-dialog" onCancel={() => setDetails(null)}>
+    {details && <dialog ref={detailsRef} aria-labelledby="home-details-title" className="home-dialog" onCancel={() => setDetails(null)}>
       <form onSubmit={async e => {
         e.preventDefault(); const data = new FormData(e.currentTarget);
         const name = String(data.get("name")).trim(); if (!name) return;
@@ -378,7 +375,7 @@ export function ProjectLibrary() {
           setDetails(null);
         }
       }}>
-        <div className="home-dialog-heading"><h2>Project details</h2><button type="button" aria-label="Close" onClick={() => setDetails(null)}><X size={18} /></button></div>
+        <div className="home-dialog-heading"><h2 id="home-details-title">Project details</h2><button type="button" aria-label="Close" onClick={() => setDetails(null)}><X size={18} /></button></div>
         <label>Name<input name="name" defaultValue={details.name} required /></label>
         <label>Description<input name="description" defaultValue={state.projects[details.id]?.description ?? ""} /></label>
         <label>Tags<input name="tags" defaultValue={state.projects[details.id]?.tags.join(", ") ?? ""} /></label>
@@ -386,11 +383,12 @@ export function ProjectLibrary() {
         <button className="home-new" type="submit">Save details</button>
       </form>
     </dialog>}
-    {newDialog && <dialog ref={dialogRef} className="home-dialog" onCancel={() => setNewDialog(false)} onClose={() => setNewDialog(false)}>
+    {newDialog && <dialog ref={dialogRef} aria-labelledby="home-new-title" className="home-dialog" onCancel={() => setNewDialog(false)} onClose={() => setNewDialog(false)}>
       <form onSubmit={e => { e.preventDefault(); if (newName.trim()) void addProject(makeProject(newName.trim(), selectedPreset)); }}>
-        <div className="home-dialog-heading"><h2>New project</h2><button type="button" className="home-icon-button" aria-label="Close" onClick={() => setNewDialog(false)}><X size={18} /></button></div>
+        <div className="home-dialog-heading"><h2 id="home-new-title">New project</h2><button type="button" className="home-icon-button" aria-label="Close" onClick={() => setNewDialog(false)}><X size={18} /></button></div>
         <label>Project name<input autoFocus value={newName} onChange={e => setNewName(e.target.value)} required /></label>
         <label>Starting template<select value={selectedPreset} onChange={e => setSelectedPreset(e.target.value)}>{presets.map(k => <option key={k} value={k}>{PRESETS[k]!.label}</option>)}</select></label>
+        <p className="home-preset-hint">{PRESETS[selectedPreset]?.description || (selectedPreset === "vanilla" ? "A working HTML, CSS and JavaScript starter. No setup required." : selectedPreset === "blank" ? "Start with empty web files." : "Create a local project using this starter.")}</p>
         <button className="home-new" type="submit">Create project</button>
       </form>
     </dialog>}

@@ -1,0 +1,12 @@
+.action-menu-trigger { display:grid; place-items:center; padding:8px; border:0; border-radius:6px; color:inherit; background:transparent; cursor:pointer }
+.action-menu-trigger:hover,.action-menu-trigger[aria-expanded=true] { background:var(--home-hover,#292e37) }
+.runium-action-menu { z-index:1000; overflow:auto; padding:5px; box-sizing:border-box; border:1px solid #3b424e; border-radius:9px; background:#20242b; color:#eef0f4; box-shadow:0 8px 24px #0005; font:13px Inter,ui-sans-serif,system-ui,sans-serif }
+.runium-action-menu button { display:block; width:100%; min-height:32px; padding:6px 9px; text-align:left; border:0; border-radius:5px; background:transparent; color:inherit; font:inherit; cursor:pointer }
+.runium-action-menu button:hover,.runium-action-menu button:focus-visible { background:#303640 }
+.runium-action-menu button:focus-visible,.action-menu-trigger:focus-visible { outline:2px solid #bba4ff; outline-offset:1px }
+.runium-action-menu button.is-destructive { color:#ffa9a3 }
+@media (prefers-color-scheme:light) {
+  .runium-action-menu { background:#fff; color:#20242d; border-color:#d5d9e0 }
+  .runium-action-menu button:hover,.runium-action-menu button:focus-visible { background:#e9ecf2 }
+  .runium-action-menu button.is-destructive { color:#a52620 }
+}
