@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseProjectTemplate } from "./helpers/projectMenu";
 
-test.skip(process.env.RUNIUM_PREVIEW === "1", "The release build disables the local completion experiment.");
+test.skip(process.env.RUNIUM_PREVIEW === "1" || process.env.VITE_LOCAL_COMPLETION_EXPERIMENT !== "true",
+  "Local completion tests require the explicitly enabled development experiment.");
 
 const shortcut = process.platform === "darwin" ? "Meta+Alt+Space" : "Control+Alt+Space";
 

@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { readLocalSelection, saveLocalSelection, type LocalDiscovery } from "../../runtime/nativeLocalAi";
+import { fetchVibeModels, testVibeModel } from "../../runtime/vibeApiClient";
+import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeTokenUsage, type VibeProviderModel } from "../../runtime/vibeProviderContract";
+
+const modelPreferenceKey = "runium:vibe:model-preferences:v1";
+const sessionProviderConnections = new Map<VibeProviderId, { apiKey: string; models: VibeProviderModel[] }>();
+export const sessionUsageTotals = new Map<VibeProviderId, VibeTokenUsage>();
+function readModelPreferences(): { provider: VibeProviderId; models: Partial<Record<VibeProviderId, string>> } {
+  try {
+    const value = JSON.parse(localStorage.getItem(modelPreferenceKey) ?? "null") as { provider?: unknown; models?: unknown } | null;
+    const models = value?.models && typeof value.models === "object" ? value.models as Record<string, unknown> : {};
+    return {
+      provider: isVibeProviderId(value?.provider) ? value.provider : "ollama",
+      models: Object.fromEntries(Object.entries(models).filter(([provider, model]) => isVibeProviderId(provider) && typeof model === "string")) as Partial<Record<VibeProviderId, string>>,
+    };
+  } catch { return { provider: "ollama", models: {} }; }
+}
+
+export function useVibeConnections() {
+  const [localActive, setLocalActive] = useState(() => readLocalSelection().active);
+  const [discovery, setDiscovery] = useState<LocalDiscovery | null>(() => readLocalSelection().discovery);
+  const [localModel, setLocalModel] = useState(() => readLocalSelection().model);
+  const [context, setContext] = useState(() => readLocalSelection().context);
+  const [limit, setLimit] = useState(() => readLocalSelection().limit);
+  const [localBusy, setLocalBusy] = useState(false);
+  useEffect(() => {
+    saveLocalSelection({ active: localActive, model: localModel, discovery, context, limit });
+  }, [localActive, localModel, discovery, context, limit]);
+  const local = { active: localActive, activate: setLocalActive, discovery, setDiscovery, model: localModel,
+    setModel: setLocalModel, context, setContext, limit, setLimit, busy: localBusy, setBusy: setLocalBusy };
+  const [modelPreferences, setModelPreferences] = useState(readModelPreferences);
+  const provider = modelPreferences.provider;
+  const model = modelPreferences.models[provider] ?? "";
+  const [apiKeys, setApiKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
+  const [modelsByProvider, setModelsByProvider] = useState<Partial<Record<VibeProviderId, VibeProviderModel[]>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.models])) as Partial<Record<VibeProviderId, VibeProviderModel[]>>);
+  const [verifiedKeys, setVerifiedKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
+  const [verifiedModels, setVerifiedModels] = useState<Partial<Record<VibeProviderId, string>>>({});
+  const [connectionBusy, setConnectionBusy] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
+  const [connectionNotice, setConnectionNotice] = useState("");
+  const apiKey = apiKeys[provider] ?? "";
+  const providerModels = modelsByProvider[provider] ?? [];
+  const keyVerified = !!apiKey && verifiedKeys[provider] === apiKey;
+  const modelVerified = keyVerified && verifiedModels[provider] === model;
+  const connected = keyVerified && !!model && providerModels.some(item => item.id === model);
+  const providerName = VIBE_PROVIDER_CATALOG[provider].name;
+  const status = modelVerified ? providerName + " · Model tested" : connected ? providerName + " · Key verified" : apiKey ? providerName + " · Load models" : providerName + " · Add key";
+  const setProvider = (next: VibeProviderId) => {
+    setLocalActive(false);
+    setModelPreferences(current => ({ ...current, provider: next }));
+    setConnectionError(""); setConnectionNotice("");
+  };
+  const setModel = (next: string) => setModelPreferences(current => ({ ...current, models: { ...current.models, [provider]: next } }));
+  const setProviderKey = (next: string) => {
+    setLocalActive(false);
+    if (!next) sessionProviderConnections.delete(provider);
+    else sessionProviderConnections.set(provider, { apiKey: next, models: [] });
+    setApiKeys(current => ({ ...current, [provider]: next }));
+    setModelsByProvider(current => ({ ...current, [provider]: [] }));
+    setVerifiedKeys(current => ({ ...current, [provider]: undefined }));
+    setVerifiedModels(current => ({ ...current, [provider]: undefined }));
+    setConnectionError(""); setConnectionNotice("");
+  };
+  const loadProviderModels = async () => {
+    if (!apiKey.trim() || connectionBusy) return;
+    setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
+    const abort = new AbortController();
+    try {
+      const models = await fetchVibeModels(provider, apiKey, abort.signal);
+      if (!models.length) throw new Error("The provider returned no text-chat models for this key.");
+      setLocalActive(false);
+      sessionProviderConnections.set(provider, { apiKey, models });
+      setModelsByProvider(current => ({ ...current, [provider]: models }));
+      setVerifiedKeys(current => ({ ...current, [provider]: apiKey }));
+      const preferred = model && models.some(item => item.id === model) ? model : models[0]!.id;
+      setModel(preferred);
+      setVerifiedModels(current => ({ ...current, [provider]: undefined }));
+      setConnectionNotice(`${models.length} model IDs loaded from ${providerName}. Model-specific features are not inferred from the catalog.`);
+    } catch (reason) {
+      setConnectionError(reason instanceof Error ? reason.message : "Could not load models from the provider.");
+    } finally { setConnectionBusy(false); }
+  };
+  const testSelectedModel = async () => {
+    if (!connected || connectionBusy) return;
+    setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
+    const abort = new AbortController();
+    try {
+      const result = await testVibeModel(provider, apiKey, model, abort.signal);
+      if (!result.tested) throw new Error("The provider did not confirm its test response.");
+      setVerifiedModels(current => ({ ...current, [provider]: model }));
+      setConnectionNotice(`${providerName} answered a short model test. Your provider may bill this request.`);
+    } catch (reason) {
+      setVerifiedModels(current => ({ ...current, [provider]: undefined }));
+      setConnectionError(reason instanceof Error ? reason.message : "Could not test the selected model.");
+    } finally { setConnectionBusy(false); }
+  };
+
+
+  useEffect(() => {
+    try { localStorage.setItem(modelPreferenceKey, JSON.stringify(modelPreferences)); } catch { /* Optional preferences. */ }
+  }, [modelPreferences]);
+  const clearProvider = () => setProviderKey("");
+  return { local, useApi: () => setLocalActive(false), provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
+    setProvider, setModel: (next: string) => {
+      setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
+    }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,
+    connectionBusy, connectionError, connectionNotice };
+}
+export type VibeConnections = ReturnType<typeof useVibeConnections>;

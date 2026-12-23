@@ -1,0 +1,155 @@
+import { useState, type KeyboardEvent } from "react";
+import { BookOpen, Check, Clipboard, Code2, Folder, HardDrive, KeyRound, LockKeyhole, Plug, ShieldCheck, Terminal, WandSparkles } from "lucide-react";
+import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
+import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
+import { RuniumSelect } from "./RuniumSelect";
+import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
+
+export type ConnectionKind = "local" | "model" | "agent";
+export type AgentChoice = "Codex" | "Claude Code" | "Other MCP";
+export const permissionLabels: Record<ConnectionMode, string> = {
+  read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
+};
+export const permissionDescriptions: Record<ConnectionMode, string> = {
+  read: "Inspect safe files, diagnostics and project status.",
+  review: "Propose edits for approval in Runium.",
+  edit: "Apply revision checked edits. Destructive actions still need approval.",
+  development: "Edit and run supported browser builds and tests. Restoration still needs approval.",
+};
+
+export function MethodSelector({ value, onChange }: { value: ConnectionKind; onChange(value: ConnectionKind): void }) {
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, current: ConnectionKind) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const order: ConnectionKind[] = ["local", "model", "agent"];
+    const index = order.indexOf(current);
+    const next = event.key === "Home" ? "local" : event.key === "End" ? "agent" : order[(index + (event.key === "ArrowRight" ? 1 : 2)) % 3]!;
+    onChange(next);
+    document.getElementById("rn-ai-tab-" + next)?.focus();
+  }
+  return <div className="rn-ai-methods" role="tablist" aria-label="Connection method">
+    {([["local", "Local AI", HardDrive], ["model", "API Key", KeyRound], ["agent", "External Agent", Plug]] as const).map(([id, label, Icon]) =>
+      <button type="button" key={id} id={"rn-ai-tab-" + id} role="tab" aria-selected={value === id}
+        aria-controls="rn-ai-panel" tabIndex={value === id ? 0 : -1} onKeyDown={event => navigate(event, id)}
+        onClick={() => onChange(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
+  </div>;
+}
+
+export function AgentSelector({ value, onChange }: { value: AgentChoice; onChange(value: AgentChoice): void }) {
+  return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
+    {([["Codex", Terminal], ["Claude Code", WandSparkles], ["Other MCP", Plug]] as const).map(([name, Icon]) =>
+      <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
+        <Icon size={19} aria-hidden="true"/><span>{name}</span>
+      </button>)}
+  </div>;
+}
+
+export function WorkspaceAccess({ projectName, mode, onChange, locked }: {
+  projectName: string; mode: ConnectionMode; onChange(mode: ConnectionMode): void; locked: boolean;
+}) {
+  const tools = Object.entries(registry).filter(([, tool]) => tool.modes.includes(mode));
+  return <section className="rn-ai-access">
+    <h3>Workspace access</h3>
+    <div className="rn-ai-project"><Folder size={17} aria-hidden="true"/><strong>{projectName}</strong><LockKeyhole size={14} aria-label="Project scoped"/></div>
+    <label className="rn-ai-label">Permission level
+      <RuniumSelect aria-label="Project permissions" value={mode} disabled={locked} onChange={event => onChange(event.target.value as ConnectionMode)}>
+        {modes.map(item => <option key={item} value={item}>{permissionLabels[item]}</option>)}
+      </RuniumSelect>
+    </label>
+    <p>{permissionDescriptions[mode]}</p>
+    <details><summary>View capabilities</summary>
+      <p>Access is limited to this project. It does not grant host filesystem or shell access. Destructive actions and checkpoint restoration require approval.</p>
+      <ul>{tools.map(([name, tool]) => <li key={name}><strong>{name}</strong> · {tool.description}</li>)}</ul>
+    </details>
+  </section>;
+}
+
+export function SetupGuide({ agent }: { agent: AgentChoice }) {
+  const [platform, setPlatform] = useState<"unix" | "windows">(() => /Win/i.test(navigator.platform) ? "windows" : "unix");
+  const [path, setPath] = useState("");
+  const [copied, setCopied] = useState("");
+  const quote = (value: string) => platform === "windows" ? "'" + value.replace(/'/g, "''") + "'" : "'" + value.replace(/'/g, "'\\''") + "'";
+  const artifact = path.trim() || (platform === "windows" ? "C:\\path\\to\\runium-local-mcp-0.1.0.tgz" : "/absolute/path/to/runium-local-mcp-0.1.0.tgz");
+  const commands = [
+    ["Install local package", "npm install --global " + quote(artifact)],
+    ["Verify installation", "runium-mcp doctor"],
+    ["Start companion", "runium-mcp serve"],
+    ["Generate pairing code in a second terminal", "runium-mcp pair"],
+  ];
+  const agentCommand = agent === "Codex" ? "codex mcp add runium -- runium-mcp stdio"
+    : agent === "Claude Code" ? "claude mcp add --transport stdio runium -- runium-mcp stdio"
+    : JSON.stringify({ command: "runium-mcp", args: ["stdio"] }, null, 2);
+  const copy = async (command: string) => {
+    try { await navigator.clipboard.writeText(command); setCopied("Command copied."); }
+    catch { setCopied("Select the command text and copy it manually."); }
+  };
+  const block = ([label, command]: string[]) => <div className="rn-ai-command" key={label}>
+    <div><span>{label}</span><button type="button" aria-label={"Copy " + label} onClick={() => void copy(command)}><Clipboard size={14}/> Copy</button></div>
+    <pre tabIndex={0}>{command}</pre>
+  </div>;
+  return <details className="rn-ai-guide">
+    <summary><BookOpen size={15}/> Set up the companion</summary>
+    <div className="rn-ai-guide-body">
+      <label className="rn-ai-label">Terminal platform
+        <RuniumSelect value={platform} onChange={event => setPlatform(event.target.value as "unix" | "windows")}>
+          <option value="unix">macOS or Linux</option><option value="windows">Windows PowerShell</option>
+        </RuniumSelect>
+      </label>
+      <h4>1. Install</h4>
+      <p>Use Node 24 or later and the private tarball included in the Runium repository.</p>
+      <label className="rn-ai-label">Absolute path to the tarball
+        <input value={path} onChange={event => setPath(event.target.value)} placeholder={artifact}/>
+      </label>
+      {commands.slice(0, 2).map(block)}
+      <h4>2. Configure {agent}</h4>
+      <p>{agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
+      {block([agent === "Other MCP" ? "Stdio server settings" : "Configure " + agent, agentCommand])}
+      <h4>3. Start and pair</h4>
+      <p>Keep the first terminal running. Paste the code from the second terminal below.</p>
+      {commands.slice(2).map(block)}
+      <details><summary>Troubleshooting and removal</summary>
+        <p>Check Node and the package path with the verification command. If pairing expires, generate a new code. Allow local network access if your browser asks.</p>
+        {block(["Remove local package", "npm uninstall --global runium-local-mcp"])}
+        {agent !== "Other MCP" && block(["Remove client entry", agent === "Codex" ? "codex mcp remove runium" : "claude mcp remove runium"])}
+      </details>
+      <p role="status">{copied}</p>
+    </div>
+  </details>;
+}
+
+export function ProviderPanel({ connection: c }: { connection: VibeConnections }) {
+  const usage = sessionUsageTotals.get(c.provider);
+  return <section className="rn-ai-panel-content">
+    <div className="rn-ai-status" role="status"><span className={c.connected ? "is-connected" : ""}/>
+      <div><strong>{c.connected ? c.providerName + " connected" : "Provider setup"}</strong>
+        <small>{c.connected ? "Powers Vibe Code conversations" : "Select a provider and verify your key"}</small></div>
+    </div>
+    <label className="rn-ai-label">Provider
+      <RuniumSelect aria-label="Provider" value={c.provider} disabled={c.connectionBusy} onChange={event => c.setProvider(event.target.value as VibeProviderId)}>
+        {Object.values(VIBE_PROVIDER_CATALOG).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </RuniumSelect>
+    </label>
+    {c.connected ? <>
+      <label className="rn-ai-label">Model
+        <RuniumSelect aria-label="Model to test" value={c.model} disabled={c.connectionBusy} onChange={event => c.setModel(event.target.value)}>
+          {c.providerModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
+        </RuniumSelect>
+      </label>
+      {usage?.totalTokens !== undefined && <p>Session usage · {usage.totalTokens.toLocaleString()} tokens</p>}
+      <p>Using this provider shares the conversation with its service. Testing sends a short request and may incur charges.</p>
+      <div className="rn-ai-inline">
+        <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>{c.connectionBusy ? "Testing…" : c.modelVerified ? "Test again" : "Test model"}</button>
+        <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Remove key</button>
+      </div>
+    </> : <>
+      <label className="rn-ai-label">{VIBE_PROVIDER_CATALOG[c.provider].keyLabel}
+        <input type="password" autoComplete="new-password" spellCheck={false} value={c.apiKey} disabled={c.connectionBusy}
+          onChange={event => c.setProviderKey(event.target.value)} placeholder={VIBE_PROVIDER_CATALOG[c.provider].keyPlaceholder}/>
+      </label>
+      {c.apiKey && <button type="button" className="rn-ai-secondary" disabled={c.connectionBusy} onClick={c.clearProvider}>Remove key</button>}
+      <p>Your key stays in this tab’s memory. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}.</p>
+    </>}
+    {c.connectionError && <p className="rn-ai-error" role="alert">{c.connectionError}</p>}
+    {c.connectionNotice && <p className="rn-ai-notice" role="status"><Check size={14}/>{c.connectionNotice}</p>}
+  </section>;
+}

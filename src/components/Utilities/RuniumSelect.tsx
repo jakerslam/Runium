@@ -175,7 +175,7 @@ export function RuniumSelect({ value, defaultValue, onChange, children, classNam
       onPointerDown={(event) => event.preventDefault()}
       onClick={() => choose(option)}
     >{option.label}</div>)}
-  </div>, document.body) : null;
+  </div>, triggerRef.current?.closest("dialog[open]") ?? document.body) : null;
 
   return <>
     <span className="runium-select" data-runium-select>

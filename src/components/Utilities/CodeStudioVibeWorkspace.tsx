@@ -10,14 +10,14 @@ import {
   applyVibeProposalBatch, isProtectedVibePath, normalizeThread, proposalDiffRows, proposalLineDelta, readVibeProposals, safeContextFile,
   type VibeMessage, type VibeProposal, type VibeThread, VibeMarkdown,
 } from "./codeStudioVibePresentation";
+import { ollamaLocalProvider } from "../../runtime/nativeLocalAi";
 import { RuniumSelect } from "./RuniumSelect";
-import { LocalAiConnections } from "./LocalAiConnections";
-import { ollamaLocalProvider, readLocalSelection, saveLocalSelection, type LocalDiscovery } from "../../runtime/nativeLocalAi";
 import { studioPrompt } from "./RuniumDialog";
 import { executeBrowserFilesystemCommand } from "../../runtime/browserFilesystemTerminal";
 import type { TerminalSessionRecord } from "../../runtime/terminalSessionService";
-import { fetchVibeModels, streamVibeChat, testVibeModel } from "../../runtime/vibeApiClient";
-import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeTokenUsage, type VibeProviderModel } from "../../runtime/vibeProviderContract";
+import { streamVibeChat } from "../../runtime/vibeApiClient";
+import { type VibeTokenUsage } from "../../runtime/vibeProviderContract";
+import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 import "./codeStudioVibeWorkspace.css";
 
 type Activity = { id: string; label: string; state: "pending" | "running" | "done" | "failed" | "cancelled" | "review"; detail: string; time: number };
@@ -25,9 +25,6 @@ type DiagnosticContext = { kind: string; location: string; message: string };
 const threadKey = (id: string) => "runium:vibe:thread:v2:" + id;
 const draftKey = (id: string) => "runium:vibe:draft:v1:" + id;
 const layoutKey = (id: string) => "runium:vibe:layout:v1:" + id;
-const modelPreferenceKey = "runium:vibe:model-preferences:v1";
-const sessionProviderConnections = new Map<VibeProviderId, { apiKey: string; models: VibeProviderModel[] }>();
-const sessionUsageTotals = new Map<VibeProviderId, VibeTokenUsage>();
 const shortTitle = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 58) || "New conversation";
 const threadPreview = (thread: VibeThread) => shortTitle(thread.messages.find(message => message.role === "user")?.content ?? thread.title);
 const addUsage = (before: VibeTokenUsage | undefined, after: VibeTokenUsage): VibeTokenUsage => ({
@@ -38,16 +35,6 @@ const addUsage = (before: VibeTokenUsage | undefined, after: VibeTokenUsage): Vi
 const usageLabel = (usage: VibeTokenUsage | undefined, session: VibeTokenUsage | undefined) => usage?.inputTokens === undefined || usage.outputTokens === undefined
   ? "Usage unavailable"
   : `${usage.inputTokens.toLocaleString()} in · ${usage.outputTokens.toLocaleString()} out · Session ${session?.totalTokens?.toLocaleString() ?? "unknown"} tokens`;
-function readModelPreferences(): { provider: VibeProviderId; models: Partial<Record<VibeProviderId, string>> } {
-  try {
-    const value = JSON.parse(localStorage.getItem(modelPreferenceKey) ?? "null") as { provider?: unknown; models?: unknown } | null;
-    const models = value?.models && typeof value.models === "object" ? value.models as Record<string, unknown> : {};
-    return {
-      provider: isVibeProviderId(value?.provider) ? value.provider : "ollama",
-      models: Object.fromEntries(Object.entries(models).filter(([provider, model]) => isVibeProviderId(provider) && typeof model === "string")) as Partial<Record<VibeProviderId, string>>,
-    };
-  } catch { return { provider: "ollama", models: {} }; }
-}
 const timeLabel = (time: number) => {
   const elapsed = Math.max(0, Date.now() - time);
   if (elapsed < 60_000) return "just now";
@@ -65,7 +52,10 @@ function terminalRequest(text: string): string | undefined {
 }
 const safePath = (path: string) => !isProtectedVibePath(path);
 
-export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange }: {
+export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
+  connection: VibeConnections;
+  agentStatus: string;
+  onConnections: (kind: "local" | "model" | "agent") => void;
   project: SandboxProject;
   update: (fn: (p: SandboxProject) => SandboxProject) => void;
   renderEditor: (file: SandboxProject["files"][number], id: string, active: boolean) => React.ReactNode;
@@ -83,39 +73,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
   const [prompt, setPrompt] = useState("");
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
-  const [modelPreferences, setModelPreferences] = useState(readModelPreferences);
-  const provider = modelPreferences.provider;
-  const model = modelPreferences.models[provider] ?? "";
-  const [apiKeys, setApiKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
-  const [modelsByProvider, setModelsByProvider] = useState<Partial<Record<VibeProviderId, VibeProviderModel[]>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.models])) as Partial<Record<VibeProviderId, VibeProviderModel[]>>);
-  const [verifiedKeys, setVerifiedKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
-  const [verifiedModels, setVerifiedModels] = useState<Partial<Record<VibeProviderId, string>>>({});
-  const [connectionOpen, setConnectionOpen] = useState(false);
-  const [connectionMethod, setConnectionMethod] = useState<"local" | "api">("api");
-  const [localMode, setLocalMode] = useState(() => readLocalSelection().active);
-  const [localDiscovery, setLocalDiscovery] = useState<LocalDiscovery | null>(() => readLocalSelection().discovery);
-  const [localModel, setLocalModel] = useState(() => readLocalSelection().model);
-  const [localContext, setLocalContext] = useState(() => readLocalSelection().context);
-  const [localLimit, setLocalLimit] = useState(() => readLocalSelection().limit);
-  useEffect(() => {
-    saveLocalSelection({ active: localMode, model: localModel, discovery: localDiscovery, context: localContext, limit: localLimit });
-  }, [localMode, localModel, localDiscovery, localContext, localLimit]);
-  useEffect(() => {
-    const open = () => { setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); };
-    window.addEventListener("runium-open-model-settings", open);
-    return () => window.removeEventListener("runium-open-model-settings", open);
-  }, []);
-  const [connectionBusy, setConnectionBusy] = useState(false);
-  const [connectionError, setConnectionError] = useState("");
-  const [connectionNotice, setConnectionNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [requestUsage, setRequestUsage] = useState<VibeTokenUsage | null>(null);
-  const [sessionUsage, setSessionUsage] = useState<VibeTokenUsage | undefined>(() => sessionUsageTotals.get(modelPreferences.provider));
+  const [sessionUsage, setSessionUsage] = useState<VibeTokenUsage | undefined>(() => sessionUsageTotals.get(connection.provider));
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [error, setError] = useState("");
   const [retryAvailable, setRetryAvailable] = useState(false);
   const [contextIds, setContextIds] = useState<string[]>([]);
-  const contextExplicit = useRef(false);
   const [projectAccess, setProjectAccess] = useState(false);
   const [contextSearch, setContextSearch] = useState("");
   const [contextOpen, setContextOpen] = useState(false);
@@ -141,72 +105,20 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   projectRef.current = project;
   const messagesPane = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const connectionKeyInput = useRef<HTMLInputElement>(null);
   const connectionTrigger = useRef<HTMLButtonElement>(null);
-  const previousConnectionFocus = useRef<HTMLElement | null>(null);
   const resizeStart = useRef<{ rootLeft: number } | null>(null);
   const previousMessageCount = useRef(0);
   const retryQuestion = useRef("");
   useEffect(() => () => controller.current?.abort(), []);
 
-  const apiKey = apiKeys[provider] ?? "";
-  const providerModels = modelsByProvider[provider] ?? [];
-  const keyVerified = !!apiKey && verifiedKeys[provider] === apiKey;
-  const modelVerified = keyVerified && verifiedModels[provider] === model;
-  const apiConnected = keyVerified && !!model && providerModels.some(item => item.id === model);
-  const connected = localMode ? !!localDiscovery?.models.some(item => item.id === localModel) : apiConnected;
-  const providerName = localMode ? "Ollama Local" : VIBE_PROVIDER_CATALOG[provider].name;
-  const status = localMode ? (connected ? "Local · " + localModel : "Local AI · Disconnected") : modelVerified ? providerName + " · Model tested" : connected ? providerName + " · Key verified" : apiKey ? providerName + " · Load models" : providerName + " · Add key";
-  const setProvider = (next: VibeProviderId) => {
-    setLocalMode(false);
-    setModelPreferences(current => ({ ...current, provider: next }));
-    setConnectionError(""); setConnectionNotice("");
-  };
-  const setModel = (next: string) => setModelPreferences(current => ({ ...current, models: { ...current.models, [provider]: next } }));
-  const setProviderKey = (next: string) => {
-    setLocalMode(false);
-    if (!next) sessionProviderConnections.delete(provider);
-    else sessionProviderConnections.set(provider, { apiKey: next, models: [] });
-    setApiKeys(current => ({ ...current, [provider]: next }));
-    setModelsByProvider(current => ({ ...current, [provider]: [] }));
-    setVerifiedKeys(current => ({ ...current, [provider]: undefined }));
-    setVerifiedModels(current => ({ ...current, [provider]: undefined }));
-    setConnectionError(""); setConnectionNotice("");
-  };
-  const loadProviderModels = async () => {
-    if (!apiKey.trim() || connectionBusy) return;
-    setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
-    const abort = new AbortController();
-    try {
-      const models = await fetchVibeModels(provider, apiKey, abort.signal);
-      if (!models.length) throw new Error("The provider returned no text-chat models for this key.");
-      setLocalMode(false);
-      sessionProviderConnections.set(provider, { apiKey, models });
-      setModelsByProvider(current => ({ ...current, [provider]: models }));
-      setVerifiedKeys(current => ({ ...current, [provider]: apiKey }));
-      const preferred = model && models.some(item => item.id === model) ? model : models[0]!.id;
-      setModel(preferred);
-      setVerifiedModels(current => ({ ...current, [provider]: undefined }));
-      setConnectionNotice(`${models.length} model IDs loaded from ${VIBE_PROVIDER_CATALOG[provider].name}. Model-specific features are not inferred from the catalog.`);
-    } catch (reason) {
-      setConnectionError(reason instanceof Error ? reason.message : "Could not load models from the provider.");
-    } finally { setConnectionBusy(false); }
-  };
-  const testSelectedModel = async () => {
-    if (!apiConnected || connectionBusy) return;
-    setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
-    const abort = new AbortController();
-    try {
-      const result = await testVibeModel(provider, apiKey, model, abort.signal);
-      if (!result.tested) throw new Error("The provider did not confirm its test response.");
-      setVerifiedModels(current => ({ ...current, [provider]: model }));
-      setConnectionNotice(`${providerName} answered a short model test. Your provider may bill this request.`);
-    } catch (reason) {
-      setVerifiedModels(current => ({ ...current, [provider]: undefined }));
-      setConnectionError(reason instanceof Error ? reason.message : "Could not test the selected model.");
-    } finally { setConnectionBusy(false); }
-  };
-
+  const { provider, model, apiKey, providerModels, connected: apiConnected, modelVerified, local, setModel } = connection;
+  const connected = local.active ? !!local.discovery?.models.some(item => item.id === local.model) : apiConnected;
+  const providerName = local.active ? "Ollama Local" : connection.providerName;
+  const status = local.active ? connected ? "Local · " + local.model : "Local AI · Disconnected" : connection.status;
+  useEffect(() => {
+    if (local.active) { setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false); }
+  }, [local.active]);
+  useEffect(() => { local.setBusy(busy); return () => local.setBusy(false); }, [busy, local.setBusy]);
   useEffect(() => {
     controller.current?.abort();
     try {
@@ -228,8 +140,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
     setProposals([]); setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
     setProjectAccess(false);
-    contextExplicit.current = false;
-    setContextIds(!localMode && active && safeContextFile(active) ? [active.id] : []);
+    setContextIds(!local.active && active && safeContextFile(active) ? [active.id] : []);
     setLoadedProjectId(project.id);
   }, [project.id]);
 
@@ -247,9 +158,6 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     if (loadedProjectId !== project.id) return;
     try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ width: chatSize, collapsed })); } catch { /* Storage may be unavailable. */ }
   }, [loadedProjectId, project.id, chatSize, collapsed]);
-  useEffect(() => {
-    try { localStorage.setItem(modelPreferenceKey, JSON.stringify(modelPreferences)); } catch { /* Model preference storage may be unavailable. */ }
-  }, [modelPreferences]);
   useEffect(() => { setSessionUsage(sessionUsageTotals.get(provider)); }, [provider]);
   useEffect(() => {
     const pane = messagesPane.current;
@@ -267,16 +175,6 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     previousMessageCount.current = thread.messages.length;
   }, [thread.messages, busy]);
   useEffect(() => {
-    if (!connectionOpen) return;
-    previousConnectionFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    requestAnimationFrame(() => connectionKeyInput.current?.focus());
-    return () => {
-      const previous = previousConnectionFocus.current;
-      previousConnectionFocus.current = null;
-      if (previous?.isConnected) requestAnimationFrame(() => previous.focus());
-    };
-  }, [connectionOpen]);
-  useEffect(() => {
     const changed = proposals.reduce((total, proposal) => {
       const delta = proposalLineDelta(proposal);
       return { added: total.added + delta.added, removed: total.removed + delta.removed };
@@ -286,10 +184,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [surface, proposals, active?.lang, project.name, previewStopped, previewError, onStatusChange]);
 
   useEffect(() => {
-    if (!historyOpen && !moreOpen && !contextOpen && !connectionOpen) return;
+    if (!historyOpen && !moreOpen && !contextOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (connectionOpen) { setConnectionOpen(false); return; }
       setHistoryOpen(false); setMoreOpen(false); setContextOpen(false);
     };
     const onPointer = (event: PointerEvent) => {
@@ -301,7 +198,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
-  }, [historyOpen, moreOpen, contextOpen, connectionOpen]);
+  }, [historyOpen, moreOpen, contextOpen]);
 
   const safeFiles = useMemo(() => project.files.filter(safeContextFile), [project.files]);
   const selectedFiles = useMemo(() => {
@@ -317,7 +214,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const selectedCharacters = selectedFiles.reduce((sum, file) => sum + file.content.length, 0) + selectionContext.length + (includeDiagnostics ? diagnostics.reduce((sum, item) => sum + item.message.length + item.location.length, 0) : 0);
   const approxTokens = Math.ceil(selectedCharacters / 4);
   const historyCharacters = thread.messages.reduce((sum, message) => sum + message.content.length, 0);
-  const requestTooLarge = selectedCharacters + historyCharacters + prompt.length > 235_000 || thread.messages.length >= 32 || (localMode && selectedCharacters + historyCharacters + prompt.length > (localContext - localLimit - 256) * 4);
+  const requestTooLarge = selectedCharacters + historyCharacters + prompt.length > 235_000 || thread.messages.length >= 32 || (local.active && selectedCharacters + historyCharacters + prompt.length > (local.context - local.limit - 256) * 4);
   const excludedCount = project.files.length - safeFiles.length;
 
   const addActivity = useCallback((label: string, state: Activity["state"], detail: string) => {
@@ -376,7 +273,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const activityIds = [
       addActivity("Request submitted", "done", "Sent " + question.length + " prompt characters."),
       addActivity("Project context attached", "done", selectedFiles.length + " file(s), " + (includeDiagnostics ? diagnostics.length + " diagnostic(s)" : "no diagnostics") + ", about " + approxTokens + " tokens."),
-      addActivity(providerName + " response", "running", (localMode ? localModel : model) + " is generating a streaming response."),
+      addActivity(providerName + " response", "running", (local.active ? local.model : model) + " is generating a streaming response."),
     ];
     const abort = new AbortController(); controller.current = abort;
     try {
@@ -396,14 +293,14 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           setRequestUsage(usageTotal);
           setSessionUsage(previous => {
             const total = addUsage(previous, usage);
-            sessionUsageTotals.set(provider, total);
+            if (!local.active) sessionUsageTotals.set(provider, total);
             return total;
           });
         };
-        if (localMode) await ollamaLocalProvider.streamChat(localModel, conversation, abort.signal, onText, onUsage, localContext, localLimit);
+        if (local.active) await ollamaLocalProvider.streamChat(local.model, conversation, abort.signal, onText, onUsage, local.context, local.limit);
         else await streamVibeChat(provider, apiKey, model, conversation, abort.signal, onText, onUsage);
         if (abort.signal.aborted || projectRef.current.id !== project.id) return;
-        const command = localMode ? undefined : terminalRequest(text);
+        const command = local.active ? undefined : terminalRequest(text);
         if (command === undefined) break;
         if (step === 4) throw new Error("The agent reached its terminal command limit. Please continue in a new request.");
         const activityId = addActivity("Terminal: " + command, "running", "Running in the browser project terminal.");
@@ -429,7 +326,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         });
       }
       if (abort.signal.aborted || projectRef.current.id !== project.id) return;
-      const changes = localMode ? [] : readVibeProposals(text, project, readablePaths);
+      const changes = local.active ? [] : readVibeProposals(text, project, readablePaths);
       setProposals(changes);
       updateActivity(activityIds[2]!, "done", "Provider response completed; " + changes.length + " proposed change(s).");
       if (changes.length) addActivity("Changes awaiting review", "review", changes.map(change => change.path).join(", "));
@@ -621,7 +518,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             <footer><button type="button" onClick={() => { setProjectAccess(false); setContextIds([]); }}>Clear files</button><button type="button" onClick={() => setProjectAccess(true)}>Select safe files</button><button type="button" className="is-done" onClick={() => setContextOpen(false)}>Done</button></footer>
           </div>}
           {(projectAccess || contextSummary.length > 2) && <div className="rn-vibe-context-chips">
-            <button type="button" className="rn-vibe-context-group" aria-label="Inspect attached project files" onClick={() => { contextExplicit.current = true; setContextOpen(value => !value); }}><Folder size={12}/>Project files · {selectedFiles.length}</button>
+            <button type="button" className="rn-vibe-context-group" aria-label="Inspect attached project files" onClick={() => setContextOpen(value => !value)}><Folder size={12}/>Project files · {selectedFiles.length}</button>
             <button type="button" aria-label="Remove all project files" onClick={() => { setProjectAccess(false); setContextIds([]); }}><X size={12}/></button>
           </div>}
           {!projectAccess && contextSummary.length <= 2 && contextSummary.length > 0 && <div className="rn-vibe-context-chips">
@@ -631,19 +528,19 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             {selectionContext && <span className="rn-vibe-chip"><FileCode2 size={12}/><span title={selectionFile}>Selection</span><button type="button" aria-label="Remove selection" onClick={() => { setSelectionContext(""); setSelectionFile(""); }}><X size={11}/></button></span>}
             {includeDiagnostics && <span className="rn-vibe-chip">Diagnostics · {diagnostics.length}<button type="button" aria-label="Remove diagnostics" onClick={() => setIncludeDiagnostics(false)}><X size={11}/></button></span>}
           </div>}
-          <textarea ref={textarea} aria-label="Message Runium" placeholder="Describe what you want to build…" rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
+          <textarea ref={textarea} aria-label="Message Runium" placeholder={agentStatus && !connected ? "Use your external client to interact with the agent." : "Describe what you want to build…"} rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }}/>
           <footer>
             <div className="rn-vibe-composer-tools">
-              <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => { contextExplicit.current = true; setContextOpen(value => !value); }}><Plus size={17}/></button>
+              <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Plus size={17}/></button>
               {connected ? <>
-                {localMode ? <button type="button" className="rn-vibe-local-active" onClick={() => { setConnectionMethod("local"); setConnectionOpen(true); }} title="Local Ollama connection">{connected ? "Local · " + localModel : "Connect Local AI"}</button> :
-                <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={model} disabled={busy} onChange={event => { setModel(event.target.value); setVerifiedModels(current => ({ ...current, [provider]: undefined })); }}>
+                {local.active ? <button type="button" className="rn-vibe-local-active" onClick={() => onConnections("local")}>Local · {local.model}</button> :
+                <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={model} disabled={busy} onChange={event => { setModel(event.target.value); }}>
                   {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </RuniumSelect></label>}
-                <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="Provider settings" title={status + ". Open provider settings."} onClick={() => { setConnectionMethod(localMode ? "local" : "api"); setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); }}><Settings2 size={15}/></button>
-              </> : <button ref={connectionTrigger} type="button" className="rn-vibe-connect-action" aria-label="Provider settings" title="Connect a model or external agent" onClick={() => { setConnectionMethod(localMode ? "local" : "api"); setConnectionOpen(true); setConnectionError(""); setConnectionNotice(""); }}><Settings2 size={14}/>Connect a model</button>}
+                <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
+              </> : <button ref={connectionTrigger} type="button" className="rn-vibe-connect-action" aria-label="AI Connections" title={agentStatus || "Connect a model or external agent"} onClick={() => { onConnections(local.active ? "local" : agentStatus ? "agent" : "model"); }}><Settings2 size={14}/>{agentStatus || "Connect AI"}</button>}
             </div>
             <div className="rn-vibe-composer-submit">
               {busy ? <button type="button" className="is-stop" aria-label="Stop generation" title="Stop generation" onClick={stop}><Square size={13}/></button> :
@@ -686,42 +583,6 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         }) : <div className="rn-vibe-no-changes"><Check size={18}/><strong>No pending changes</strong><p>Ask for a code change. Review it here before applying.</p></div>}
       </section>}
     </main>
-    {connectionOpen && <div className="rn-vibe-connection-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setConnectionOpen(false); }}>
-      <section className="rn-vibe-connection-dialog" role="dialog" aria-modal="true" aria-labelledby="rn-vibe-connection-title" aria-describedby="rn-vibe-connection-description" onKeyDown={event => {
-        if (event.key !== "Tab") return;
-        const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled])')];
-        const first = focusable[0]; const last = focusable.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }}>
-        <header><div><span><KeyRound size={16}/></span><div><h2 id="rn-vibe-connection-title">AI Connections</h2><p id="rn-vibe-connection-description">Connect a model provider for Vibe Code conversations.</p></div></div><button type="button" aria-label="Close provider settings" onClick={() => setConnectionOpen(false)}><X size={16}/></button></header>
-        <div className="rn-vibe-methods" aria-label="Connection method">
-          <button type="button" aria-pressed={connectionMethod === "local"} disabled={busy} onClick={() => setConnectionMethod("local")}>Local AI</button>
-          <button type="button" aria-pressed={connectionMethod === "api"} disabled={busy} onClick={() => setConnectionMethod("api")}>API Key</button>
-          <button type="button" onClick={() => { setConnectionOpen(false); window.dispatchEvent(new Event("runium-open-ai-connections")); }}>External Agent</button>
-        </div>
-        {connectionMethod === "local" ? <LocalAiConnections discovery={localDiscovery} setDiscovery={setLocalDiscovery}
-          model={localModel} setModel={setLocalModel} activate={enabled => {
-            if (enabled && !contextExplicit.current) { setContextIds([]); setProjectAccess(false); }
-            setLocalMode(enabled);
-          }} busy={busy} context={localContext} setContext={setLocalContext} limit={localLimit} setLimit={setLocalLimit}/> : <>
-        <label className="rn-vibe-connection-field"><span>Provider</span><RuniumSelect aria-label="Provider" value={provider} disabled={busy || connectionBusy} onChange={event => setProvider(event.target.value as VibeProviderId)}>
-          {Object.values(VIBE_PROVIDER_CATALOG).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </RuniumSelect></label>
-        <label className="rn-vibe-connection-field"><span>{VIBE_PROVIDER_CATALOG[provider].keyLabel}</span><input ref={connectionKeyInput} type="password" autoComplete="new-password" spellCheck={false} value={apiKey} onChange={event => setProviderKey(event.target.value)} placeholder={VIBE_PROVIDER_CATALOG[provider].keyPlaceholder} aria-label={VIBE_PROVIDER_CATALOG[provider].keyLabel}/></label>
-        <p className="rn-vibe-connection-privacy">Runium keeps this key in this browser tab's memory and clears it when the page reloads. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[provider].endpointLabel}; Runium does not save the key. Sending a message shares the current conversation with the selected provider.</p>
-        {connectionError && <p className="rn-vibe-connection-message is-error" role="alert"><CircleAlert size={14}/>{connectionError}</p>}
-        {connectionNotice && <p className="rn-vibe-connection-message" role="status"><Check size={14}/>{connectionNotice}</p>}
-        {apiConnected && <label className="rn-vibe-connection-field"><span>Model to test</span><RuniumSelect aria-label="Model to test" value={model} disabled={connectionBusy} onChange={event => { setLocalMode(false); setModel(event.target.value); }}>
-          {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </RuniumSelect></label>}
-        <footer>
-          <button type="button" className="rn-vibe-connection-secondary" onClick={() => setConnectionOpen(false)}>Close</button>
-          {apiConnected && <button type="button" className="rn-vibe-connection-secondary" onClick={() => void testSelectedModel()} disabled={connectionBusy}>{connectionBusy ? "Testing…" : modelVerified ? "Test again" : "Test model"}</button>}
-          <button type="button" className="rn-vibe-connection-primary" onClick={() => void loadProviderModels()} disabled={!apiKey.trim() || connectionBusy}>{connectionBusy ? "Connecting…" : "Load models"}</button>
-        </footer>
-        </>}
-      </section>
-    </div>}
+
   </section>;
 }

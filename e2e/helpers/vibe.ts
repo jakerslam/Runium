@@ -21,10 +21,10 @@ export async function installVibeProviderMock(page: Page, chat?: (route: Route, 
 }
 
 export async function connectVibe(page: Page, key = "test-session-key-123") {
-  await page.getByRole("button", { name: "Provider settings" }).click();
+  await page.getByRole("button", { name: "AI Connections" }).click();
   const input = page.getByLabel("Ollama API key");
   await input.fill(key);
-  await page.getByRole("button", { name: "Load models", exact: true }).click();
+  await page.getByRole("button", { name: "Connect provider", exact: true }).click();
   await expect(page.getByRole("button", { name: "Test model", exact: true })).toBeVisible();
   return key;
 }
