@@ -26,7 +26,7 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(response.statusCode).toBe(200);
     const payload = JSON.parse(response.body) as { providers: { id: string; credentialMode: string }[]; keyPersistence: string };
     expect(payload.keyPersistence).toBe("none");
-    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama"]);
+    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google"]);
     expect(payload.providers.every(provider => provider.credentialMode === "bring-your-own-key")).toBe(true);
     expect(response.body).not.toContain("OPENAI_API_KEY");
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -40,7 +40,7 @@ describe("Vibe bring-your-own-key gateway", () => {
   });
 
   it("loads model IDs from the selected fixed provider origin using the ephemeral key", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ data: [
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ models: [
       { id: "qwen3-coder:480b" }, { id: "embedding-model" }, { id: "qwen3-coder:480b" }, { name: "fallback-name" }, null,
     ] }), { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
@@ -59,6 +59,47 @@ describe("Vibe bring-your-own-key gateway", () => {
       { id: "fallback-name", name: "fallback-name" },
     ]);
     expect(response.body).not.toContain("test-session-key-123");
+  });
+
+  it("loads Gemini text generation models through Google's native model catalogue", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ models: [
+      { name: "models/gemini-2.5-flash", displayName: "Gemini 2.5 Flash", supportedGenerationMethods: ["generateContent"] },
+      { name: "models/gemini-embedding-001", displayName: "Gemini Embedding", supportedGenerationMethods: ["embedContent"] },
+      { name: "models/gemini-2.5-pro", displayName: "Gemini 2.5 Pro", supportedGenerationMethods: ["generateContent"] },
+      { name: "models/gemini-2.5-image", displayName: "Gemini Image", supportedGenerationMethods: ["generateContent"] },
+      { name: "models/other-model", displayName: "Other", supportedGenerationMethods: ["generateContent"] },
+    ] }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "google-session-key-123" },
+      body: { action: "models", provider: "google" },
+    }), response);
+    expect(response.statusCode).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, options] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models");
+    expect((options?.headers as Record<string, string>)["x-goog-api-key"]).toBe("google-session-key-123");
+    expect(JSON.parse(response.body).models).toEqual([
+      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash (gemini-2.5-flash)" },
+      { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro (gemini-2.5-pro)" },
+    ]);
+    expect(response.body).not.toContain("google-session-key-123");
+  });
+
+  it("explains Google model-list key failures without returning provider payload details", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ error: {
+      code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT",
+    } }), { status: 400, headers: { "content-type": "application/json" } })));
+    const response = createResponse();
+    await handler(createRequest({
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "google-session-key-123" },
+      body: { action: "models", provider: "google" },
+    }), response);
+    expect(response.statusCode).toBe(400);
+    expect(response.body).toContain("Use a Gemini API key from Google AI Studio");
+    expect(response.body).not.toContain("google-session-key-123");
+    expect(response.body).not.toContain("API key not valid");
   });
 
   it("rejects an oversized provider model catalogue before parsing it", async () => {

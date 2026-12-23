@@ -17,6 +17,15 @@ export const VIBE_PROVIDER_CATALOG = {
     supportsStreaming: true,
     contextModality: "text-only",
   },
+  google: {
+    id: "google",
+    name: "Google Gemini",
+    keyLabel: "Google AI Studio API key",
+    keyPlaceholder: "Paste your Gemini API key",
+    endpointLabel: "Google AI Studio",
+    supportsStreaming: true,
+    contextModality: "text-only",
+  },
 } as const;
 
 export type VibeProviderId = keyof typeof VIBE_PROVIDER_CATALOG;
