@@ -1120,3 +1120,11 @@
 .cp-local-completion-settings label { display: flex; align-items: center; gap: 6px; }
 .cp-local-completion-settings select { max-width: 100%; }
 .cp-local-completion-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.rn-native-settings .rn-native-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rn-native-options button { display: grid; justify-items: center; gap: 6px; padding: 14px; color: inherit; border: 1px solid #505760; border-radius: 9px; background: transparent; }
+.rn-native-options button[aria-pressed=true] { border-color: #79aaff; background: #243447; }
+.rn-native-settings .rn-native-tools { padding: 0; list-style: none; }
+.rn-native-tools li,.rn-native-operation { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rn-native-settings pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rn-native-confirm { padding: 10px; border: 1px solid #7895ba; border-radius: 8px; }

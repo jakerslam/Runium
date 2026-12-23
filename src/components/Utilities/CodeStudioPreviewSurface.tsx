@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
 /** The frame stays in one DOM location while workbench panels move or remount. */
-export function CodeStudioPreviewSurface({ frameRef, srcDoc, stopped, width, height, onLoad }: {
-  frameRef: RefObject<HTMLIFrameElement | null>; srcDoc: string; stopped: boolean;
+export function CodeStudioPreviewSurface({ frameRef, srcDoc, nativeUrl, stopped, width, height, onLoad }: {
+  frameRef: RefObject<HTMLIFrameElement | null>; srcDoc: string; nativeUrl?: string; stopped: boolean;
   width: string; height: string; onLoad: () => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function CodeStudioPreviewSurface({ frameRef, srcDoc, stopped, width, hei
       window.removeEventListener("resize", schedule); window.removeEventListener("scroll", schedule, true); };
   }, [stopped]);
   return <div ref={surface} className="runium-preview-surface" aria-hidden={stopped}>
-    {!stopped && <iframe ref={frameRef} title="Runium Preview" sandbox="allow-scripts" srcDoc={srcDoc}
+    {!stopped && <iframe ref={frameRef} title="Runium Preview" sandbox={nativeUrl ? "allow-scripts allow-same-origin allow-forms" : "allow-scripts"} src={nativeUrl} srcDoc={nativeUrl ? undefined : srcDoc}
       className="cp-iframe" style={{ width, height }} onLoad={onLoad} />}
   </div>;
 }

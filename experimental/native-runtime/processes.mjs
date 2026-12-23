@@ -45,10 +45,11 @@ export class OwnedProcesses {
     if (this.items.size >= 8) throw new Error("Process limit reached.");
     await mkdir(home, { recursive: true, mode: 0o700 });
     const child = spawn(command, args, { cwd, env: cleanEnv(home, env), detached: true, stdio: ["ignore", "pipe", "pipe"] });
-    const item = { id, child, state: "running", output: "", started: Date.now(), exitCode: null };
+    const item = { id, child, state: "running", output: "", stdout: "", stderr: "", started: Date.now(), exitCode: null };
     this.items.set(id, item);
     const append = chunk => { item.output = (item.output + chunk.toString()).slice(-64000); };
-    child.stdout.on("data", append); child.stderr.on("data", append);
+    child.stdout.on("data", chunk => { item.stdout = (item.stdout + chunk.toString()).slice(-64000); append(chunk); });
+    child.stderr.on("data", chunk => { item.stderr = (item.stderr + chunk.toString()).slice(-64000); append(chunk); });
     child.on("error", e => { append(String(e.message)); item.state = "failed"; });
     child.on("exit", (code, signal) => {
       item.exitCode = code; item.state = item.stopping ? "stopped" : code === 0 ? "exited" : "failed";
@@ -70,5 +71,11 @@ export class OwnedProcesses {
     }
   }
   async stopAll() { await Promise.all([...this.items.keys()].map(id => this.stop(id))); }
-  snapshot() { return [...this.items.values()].map(({ id, state, output, started, exitCode, preview, kind, ready }) => ({ id, state, output: output.replace(/(token|password|authorization|api[_-]?key)\s*[:=]\s*[^\s]+/gi, "$1=[redacted]"), started, exitCode, preview: ready && state === "running" ? preview : undefined, kind, ready })); }
+  snapshot() {
+    const redact = text => text.replace(/(token|password|authorization|api[_-]?key)\s*[:=]\s*[^\s]+/gi, "$1=[redacted]");
+    return [...this.items.values()].map(({ id, state, output, stdout, stderr, started, exitCode, preview, kind, ready }) => ({
+      id, state, output: redact(output), stdout: redact(stdout), stderr: redact(stderr), started, exitCode,
+      preview: ready && state === "running" ? preview : undefined, kind, ready
+    }));
+  }
 }
