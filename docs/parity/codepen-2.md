@@ -1,5 +1,7 @@
 # CodePen 2.0 Browser-Native Parity Matrix
 
+See [Local development milestones](local-development-milestones.md) for the updated browser and native assessment.
+
 **Reviewed:** 2026-12-22 against `main` at `917d5a8`, current public CodePen documentation, and the Website Starter candidate in this audit. The candidate SHA and its live deployment result will be recorded in [production verification](../quality/production-verification.md) after release.
 
 This is the authoritative current-state matrix. Earlier campaign notes and point-in-time snapshots were removed from this page because they became contradictory as functionality changed. Product-specific identity findings live in [Product identity assessment](../product-identity-assessment.md); terminal, interaction, window-management, performance, and publication evidence belongs in their focused reports when those reviews are complete.

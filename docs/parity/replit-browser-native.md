@@ -1,5 +1,7 @@
 # Replit browser-native parity assessment
 
+For the current milestone assessment and native security gate, see [Local development milestones](local-development-milestones.md).
+
 Reviewed 22 December 2026 against the [Project Editor](https://docs.replit.com/learn/projects-and-artifacts/project-editor), [Editor & Tools](https://docs.replit.com/features/editor/editor-and-tools), [Workflows](https://docs.replit.com/features/workspace-tools/workflows), [Shell](https://docs.repl.it/features/workspace-tools/shell), [Preview](https://docs.replit.com/features/editor/preview), [Git](https://docs.replit.com/features/workspace-tools/git-interface), and [Publishing](https://docs.replit.com/learn/projects-and-artifacts/replit-deployments). This is a documentation comparison and Runium browser dogfood assessment. Authenticated Replit hands-on testing was unavailable.
 
 | Area | Runium assessment | Boundary |
@@ -9,7 +11,7 @@ Reviewed 22 December 2026 against the [Project Editor](https://docs.replit.com/l
 | Developer intelligence | Partial | Language services, diagnostics, deterministic formatting; no full project language server |
 | Packages | Partial | Browser ESM resolution and manifests, no general npm install lifecycle |
 | Runtime | Partial | Browser compilers and Python kernel; no general Node process or native addons |
-| Configurable tasks | Missing but practical locally | Named browser-safe tasks could reuse existing builds and tests |
+| Configurable tasks | Partial | Named browser-safe workflows already reuse builds and tests; native shell commands remain unavailable |
 | Testing | Partial | Supported browser test runner and Python tests, limited Node compatibility |
 | Debugging | Partial | Console, diagnostics, preview inspection and bounded debugging |
 | Git | Partial | Browser-local Git and GitHub workflows; no unrestricted shell |
