@@ -2,17 +2,22 @@ import { createRequire } from "node:module";
 import { readFile, readdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const execute=promisify(execFile);
 const cwd=process.cwd(), require=createRequire(cwd+"/package.json");
 const { chromium }=require("@playwright/test"), { zipSync }=require("fflate");
 const { startNativeService }=await import(cwd+"/experimental/native-runtime/server.mjs");
 const parent=await mkdtemp(path.join(tmpdir(),"runium-native-dogfood-"));
 let code, service, browser;
-const started=Date.now(), evidence={platform:process.platform,node:process.version,checks:{},timingsMs:{},output:{}};
+const started=Date.now(), evidence={platform:process.platform,node:process.version,checks:{},timingsMs:{},measurements:{},output:{}};
 const mark=name=>{evidence.checks[name]=true;evidence.timingsMs[name]=Date.now()-started;};
 const clean=s=>s.replace(/\x1b\[[0-9;]*m/g,"").replaceAll(parent.replace(/^\/var/,"/private/var"),"<private-workspace>").replaceAll(parent,"<private-workspace>");
 const check=(v,msg)=>{if(!v)throw new Error(msg);};
 try {
+ const serviceStart=Date.now();
  service=await startNativeService({parent,origin:"http://127.0.0.1:5192",onReady:c=>code=c});
+ evidence.measurements.companionStartupMs=Date.now()-serviceStart;
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1920,height:1080}});
  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));
@@ -26,18 +31,24 @@ try {
  await page.waitForTimeout(800);
  await page.getByRole("button",{name:"Advanced Dev"}).click();
  await page.waitForTimeout(500);
- 
+
  await page.getByRole("button",{name:"Project Options"}).click();
  await page.getByRole("button",{name:"Project settings"}).click();
  await page.getByRole("button",{name:/Native Local development/}).click();
  await page.getByLabel("Native pairing code").fill(code);
  await page.getByRole("button",{name:"Pair companion"}).click();
  await page.getByRole("button",{name:"Authorize project workspace"}).click();
+ const materializeStart=Date.now();
  await page.getByRole("button",{name:"Confirm workspace"}).click();
+ await page.getByRole("button",{name:"Review install"}).waitFor();
+ evidence.measurements.materializeMs=Date.now()-materializeStart;
  await page.getByRole("button",{name:"Review install"}).click();
+ const installStart=Date.now();
  await page.getByRole("button",{name:"Confirm install"}).click();
  await page.locator(".rn-native-settings summary").filter({hasText:/install · (exited|failed)/}).waitFor({timeout:180000});
  const install=await page.locator(".rn-native-settings details").first().textContent(); check(install.includes("exit 0"),"Install failed"); evidence.output.install=clean(install); mark("install");
+ evidence.measurements.installObservedMs=Date.now()-installStart;
+ const startServers=Date.now();
  await page.getByRole("button",{name:"Review server"}).click();
  await page.getByRole("button",{name:"Confirm server"}).click();
  await page.waitForTimeout(1800);
@@ -45,6 +56,23 @@ try {
  await page.getByRole("button",{name:"Confirm dev"}).click();
  await page.getByText("Open native preview").waitFor({timeout:30000});
  mark("previewReady");
+ evidence.measurements.serverAndPreviewObservedMs=Date.now()-startServers;
+ const cdp=await page.context().newCDPSession(page);
+ const heap=await cdp.send("Runtime.getHeapUsage");
+ evidence.measurements.studioMainFrameJsHeapBytes=heap.usedSize;
+ await cdp.detach();
+ const previewPort=new URL(await page.getByText("Open native preview").getAttribute("href")).port;
+ const serverDetails=await page.locator(".rn-native-settings details").allTextContents();
+ const apiPort=serverDetails.find(t=>t.startsWith("server · running"))?.match(/Task API listening on (\d+)/)?.[1];
+ if (apiPort) {
+   try {
+     const pids=await Promise.all([apiPort,previewPort].map(port=>execute("lsof",["-nP","-iTCP:"+port,"-sTCP:LISTEN","-t"])));
+     const ids=pids.map(p=>p.stdout.trim().split("\n")[0]).filter(Boolean);
+     const stats=await execute("ps",["-o","rss=,time=","-p",ids.join(",")]);
+     evidence.measurements.nativeListenerRssKiB=stats.stdout.trim().split("\n").reduce((sum,line)=>sum+Number(line.trim().split(/\s+/)[0]),0);
+     evidence.measurements.nativeListenerCpuTime=stats.stdout.trim().split("\n").map(line=>line.trim().split(/\s+/)[1]);
+   } catch { evidence.measurements.nativeListenerRssKiB=null; }
+ }
  await page.keyboard.press("Escape");
  const frame=page.frameLocator('iframe[title="Runium Preview"]');
  await frame.getByRole("heading",{name:"Task workspace"}).waitFor({timeout:30000});
@@ -61,6 +89,7 @@ try {
  await page.getByRole("button",{name:"main.jsx",exact:true}).click();
  const editor=page.locator(".cm-content[contenteditable=true]").first();
  const source=await readFile(root+"/src/main.jsx","utf8");
+ const editStart=Date.now();
  await editor.click(); await editor.press("ControlOrMeta+a"); await page.keyboard.insertText(source.replace("Task workspace","Verified task workspace"));
  await page.waitForTimeout(700);
  await page.getByRole("button",{name:"Project Options"}).click();
@@ -71,6 +100,7 @@ try {
  await page.getByRole("button",{name:"Confirm synchronization"}).click();
  await frame.getByRole("heading",{name:"Verified task workspace"}).waitFor({timeout:30000});
  mark("hotReload");
+ evidence.measurements.manualEditToPreviewMs=Date.now()-editStart;
  await page.keyboard.press("Escape");
  await page.screenshot({path:cwd+"/docs/native-runtime/evidence/native-preview.png"});
  await page.getByRole("button",{name:"Project Options"}).click();
@@ -127,6 +157,7 @@ try {
  mark("restartPersistence");
  await page.getByRole("button",{name:"Project Options"}).click();
  await page.getByRole("button",{name:"Project settings"}).click();
+ const cleanupStart=Date.now();
  await page.getByRole("button",{name:"Disconnect"}).click();
  for (const url of [previewUrl, serverPort && "http://127.0.0.1:"+serverPort+"/health"]) {
    check(url,"Missing owned endpoint");
@@ -134,6 +165,7 @@ try {
    check(!reachable,"Owned endpoint still reachable after disconnect");
  }
  mark("ownedEndpointsClosed");
+ evidence.measurements.endpointClosureCheckMs=Date.now()-cleanupStart;
  mark("disconnect");
  await page.getByRole("button",{name:"Close settings"}).click();
  await page.getByRole("button",{name:"Save",exact:true}).click();

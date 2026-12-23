@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+import { OwnedProcesses } from "./processes.mjs";
+
+const execute = promisify(execFile);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+describe.skipIf(process.platform === "win32")("owned process groups", () => {
+  it("reports a port conflict without stopping the unrelated listener", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "runium-port-test-"));
+    const listener = net.createServer();
+    await new Promise(resolve => listener.listen(0, "127.0.0.1", resolve));
+    const port = listener.address().port, owned = new OwnedProcesses();
+    try {
+      const program = 'require("node:net").createServer().listen(' + port + ',"127.0.0.1")';
+      const item = await owned.start("conflict", process.execPath, ["-e", program], home, home);
+      for (let i = 0; i < 100 && item.state === "running"; i++) await delay(30);
+      expect(item.state).toBe("failed");
+      expect(item.stderr).toContain("EADDRINUSE");
+      await owned.stopAll();
+      expect(listener.listening).toBe(true);
+    } finally { await owned.stopAll(); await new Promise(resolve => listener.close(resolve)); await rm(home, { recursive: true, force: true }); }
+  });
+  it("captures streams and stops its own descendants", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "runium-process-test-"));
+    const owned = new OwnedProcesses();
+    try {
+      const program = 'const {spawn}=require("node:child_process"); const child=spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{stdio:"ignore"}); console.log("child="+child.pid); console.error("token=private"); setInterval(()=>{},1000);';
+      const item = await owned.start("fixture", process.execPath, ["-e", program], home, home);
+      for (let i = 0; i < 100 && !item.stdout.includes("child="); i++) await delay(30);
+      const pid = Number(item.stdout.match(/child=(\d+)/)?.[1]);
+      expect(pid).toBeGreaterThan(0);
+      expect(owned.snapshot()[0].stderr).toContain("[redacted]");
+      await owned.stop("fixture");
+      for (let i = 0; i < 50 && item.state === "running"; i++) await delay(30);
+      expect(item.state).toBe("stopped");
+      const alive = async () => {
+        try { const { stdout } = await execute("ps", ["-o", "stat=", "-p", String(pid)]); return !!stdout.trim() && !stdout.trim().startsWith("Z"); }
+        catch { return false; }
+      };
+      for (let i = 0; i < 50 && await alive(); i++) await delay(30);
+      expect(await alive()).toBe(false);
+    } finally { await owned.stopAll(); await rm(home, { recursive: true, force: true }); }
+  });
+});

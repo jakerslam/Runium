@@ -6,6 +6,7 @@ import { realpath, lstat, mkdir, unlink } from "node:fs/promises";
 import { watch } from "node:fs";
 import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes } from "./workspace.mjs";
 import { detectTools, operationCommand, OwnedProcesses, freePort } from "./processes.mjs";
+import { validatePackageInputs } from "./installPolicy.mjs";
 
 const secret = () => randomBytes(32).toString("hex");
 const equal = (a,b) => typeof a === "string" && typeof b === "string" && /^[a-f0-9]{64}$/.test(a) && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -61,6 +62,10 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
       const project = workspaces.get(session.projectId);
       if (req.url === "/disconnect") { await revoke(); return send(200, { ok: true }); }
       if (req.url === "/status") {
+        if (project?.changed && !busy) {
+          try { project.changed = digestMap(await listFiles(project.root)) !== digestMap(project.base); }
+          catch { project.changed = true; }
+        }
         for (const item of processes.items.values()) {
           if (item.state !== "running" || !item.port) continue;
           try {
@@ -68,7 +73,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
             item.ready = response.ok;
           } catch { item.ready = false; }
         }
-        return send(200, { workspace: !!project, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
+        return send(200, { workspace: !!project, location: project?.root, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
       }
       if (req.url === "/tools") return send(200, { tools: await detectTools(canonical) });
       if (req.url === "/materialize") {
@@ -98,6 +103,10 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         busy = true;
         try {
           const browser = decodeFiles(d.files), disk = await listFiles(project.root);
+          for (const [name, file] of disk) {
+            const source = browser.get(name)?.revision === file.revision ? browser.get(name) : project.base.get(name);
+            if (source?.revision === file.revision && source.dataUrl) file.dataUrl = source.dataUrl;
+          }
           const plan = compare(project.base, browser, disk);
           const revision = hash(digestMap(browser) + digestMap(disk) + digestMap(project.base));
           if (req.url === "/sync-plan") return send(200, { ...plan, revision, incomingFiles: serialize(disk) });
@@ -132,10 +141,13 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
       }
       if (req.url === "/start") {
         if (d.consent !== true || busy || !["install","server","dev","test","build"].includes(d.kind)) return send(400, { error: "Explicit operation approval required." });
+        busy = true;
+        try {
         const files = await listFiles(project.root), pkg = files.get("package.json");
         if (!pkg || pkg.revision !== d.packageRevision || digestMap(files) !== d.revision) return send(409, { error: "Project changed. Inspect and approve again." });
         const parsed = JSON.parse(pkg.bytes.toString()), manager = files.has("pnpm-lock.yaml") && !files.has("package-lock.json") ? "pnpm" : files.has("package-lock.json") && !files.has("pnpm-lock.yaml") ? "npm" : null;
         if (!manager) return send(400, { error: "A single supported lockfile is required." });
+        await validatePackageInputs(project.root, files, manager);
         const dependencyRevision = hash(pkg.revision + files.get(manager === "pnpm" ? "pnpm-lock.yaml" : "package-lock.json").revision);
         if (d.kind !== "install" && project.installedRevision !== dependencyRevision)
           return send(409, { error: "Install the current dependency revision before running scripts." });
@@ -159,6 +171,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         if (d.kind === "dev") item.preview = "http://127.0.0.1:" + previewPort;
         if (d.kind === "install") item.child.once("exit", code => { if (code === 0) { project.installed = true; project.installedRevision = dependencyRevision; } });
         return send(200, { id });
+        } finally { busy = false; }
       }
       if (req.url === "/stop") { await processes.stop(d.id); return send(200, { ok: true }); }
       return send(404, { error: "Unknown native capability." });

@@ -22,17 +22,26 @@ describe("private native service", () => {
       expect((await post("/pair", { code }, "https://runium.vercel.app")).status).toBe(403);
       token = (await (await post("/pair", { code })).json()).token;
       expect((await post("/materialize", { files: [] })).status).toBe(409);
-      const files = [{ name: "a.txt", content: "first" }];
+      const asset = { name: "image.svg", content: "data:image/svg+xml;base64,PHN2Zy8+" };
+      const files = [{ name: "a.txt", content: "first" }, asset];
       const workspace = await (await post("/materialize", { consent: true, files })).json();
       expect(await readFile(path.join(workspace.location, "a.txt"), "utf8")).toBe("first");
       expect((await post("/status", { projectId: "other" })).status).toBe(403);
       await writeFile(path.join(workspace.location, "a.txt"), "native");
-      const edited = [{ name: "a.txt", content: "browser" }];
+      const edited = [{ name: "a.txt", content: "browser" }, asset];
       const plan = await (await post("/sync-plan", { files: edited })).json();
       expect(plan.conflicts).toEqual(["a.txt"]);
       expect((await post("/sync", { files: edited, revision: plan.revision, consent: true })).status).toBe(409);
       const synced = await (await post("/sync", { files: edited, revision: plan.revision, consent: true, choices: { "a.txt": "native" } })).json();
       expect(synced.files[0].content).toBe("native");
+      expect(synced.files.find(f => f.name === asset.name)?.content).toBe(asset.content);
+      await writeFile(path.join(workspace.location, "package.json"), JSON.stringify({ scripts: { test: "vitest run" } }));
+      await writeFile(path.join(workspace.location, "pnpm-lock.yaml"), "lockfileVersion: '9.0'");
+      const inspected = await (await post("/inspect", {})).json();
+      await writeFile(path.join(workspace.location, "package.json"), JSON.stringify({ scripts: { test: "changed" } }));
+      expect((await post("/start", { kind: "test", consent: true, revision: inspected.revision, packageRevision: inspected.packageRevision })).status).toBe(409);
+      expect((await post("/start", { kind: "shell", consent: true })).status).toBe(400);
+      expect((await post("/sync-plan", { files: [{ name: "../escape", content: "x" }] })).status).toBe(400);
       expect((await post("/disconnect", {})).status).toBe(200);
       expect((await post("/status", {})).status).toBe(403);
     } finally { await service.close(); await rm(parent, { recursive: true, force: true }); }
