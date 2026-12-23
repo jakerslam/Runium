@@ -23,7 +23,7 @@ export const nativeExperimentEnabled = () => import.meta.env.DEV &&
 export const projectWorkspaceFiles = (project: SandboxProject): WorkspaceFile[] =>
   project.files.map(({ name, content }) => ({ name, content }));
 export const excludedNativePath = (name: string) => !name || name.length > 240 || /[\\\0:]/.test(name) ||
-  name.split("/").some(p => !p || p === "." || p === ".." || /^\.env(?:\.|$)/i.test(p) ||
+  name.split("/").some(p => !p || p === "." || p === ".." || p.startsWith(".runium-") || /^\.env(?:\.|$)/i.test(p) ||
     [".git", "node_modules", "dist", "coverage", ".vite", ".runium-data", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()));
 export const nativeFiles = (p: SandboxProject): WorkspaceFile[] => p.files.filter(f => !excludedNativePath(f.name)).map(({ name, content }) => ({ name, content }));
 
@@ -39,12 +39,15 @@ export type DevelopmentProcess = {
 export type WorkspaceInspection = { scripts: Partial<Record<NativeOperation, string>>; manager: "npm" | "pnpm" | null; revision: string; packageRevision?: string; installed: boolean };
 export type WorkspacePlan = { conflicts: string[]; writes: string[]; deletes: string[]; incoming: string[]; revision: string; incomingFiles: WorkspaceFile[] };
 export type RuntimeTool = { name: string; available: boolean; version: string | null };
-export type DevelopmentSession = { workspace: boolean; location?: string; nativeChanged: boolean; watchUnavailable: boolean; operations: DevelopmentProcess[] };
+export type DevelopmentSession = { workspace: boolean; location?: string; nativeChanged: boolean; watchUnavailable: boolean; recoveries: string[]; operations: DevelopmentProcess[] };
+export type RecoveryPlan = { revision: string; conflicts: string[]; files: string[] };
 export interface WorkspaceOperations {
   materialize(files: WorkspaceFile[]): Promise<{ location: string }>;
   inspect(): Promise<WorkspaceInspection>;
   plan(files: WorkspaceFile[]): Promise<WorkspacePlan>;
   sync(files: WorkspaceFile[], revision: string, choices: Record<string, string>): Promise<{ files: WorkspaceFile[]; recovery: string }>;
+  recoveryPlan(id: string): Promise<RecoveryPlan>;
+  recover(id: string, revision: string): Promise<unknown>;
 }
 export interface ProcessOperations {
   start(kind: NativeOperation, inspection: WorkspaceInspection, requestId?: string): Promise<{ id: string }>;

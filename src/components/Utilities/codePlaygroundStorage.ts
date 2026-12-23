@@ -47,6 +47,8 @@ const SNAPSHOT_RETENTION_KEY = "runium.project-history-retention.v1";
 const DEFAULT_SNAPSHOT_RETENTION = 10;
 export const SNAPSHOT_RETENTION_OPTIONS = [10, 25, 50] as const;
 let pendingProjectWrite: Promise<void> = Promise.resolve();
+const localTransitions = new Map<string, { before?: string; after?: SandboxProject }[]>();
+const projectJson = (p: SandboxProject | undefined) => p ? JSON.stringify(p) : undefined;
 
 export interface SandboxSnapshot {
   id: string;
@@ -112,34 +114,74 @@ export async function loadSandboxProjects(): Promise<SandboxProject[] | null> {
   return legacyProjects as SandboxProject[];
 }
 
-async function writeSandboxProjects(projects: SandboxProject[]): Promise<void> {
+export function reconcileProjectWrites(existing: SandboxProject[], desired: SandboxProject[], baseline?: SandboxProject[]) {
+  if (!baseline) return desired;
+  const stored = new Map(existing.map(p => [p.id, p]));
+  const before = new Map(baseline.map(p => [p.id, p]));
+  const after = new Map(desired.map(p => [p.id, p]));
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    const old = before.get(id), next = after.get(id), current = stored.get(id);
+    const encode = (p: SandboxProject | undefined) => p ? JSON.stringify(p) : undefined;
+    if (encode(old) === encode(next) || encode(current) === encode(next)) continue;
+    if (encode(current) !== encode(old)) throw new Error("Project changed in another tab. Export your changes or resolve the conflict before saving.");
+    if (next) stored.set(id, next); else stored.delete(id);
+  }
+  return [...stored.values()];
+}
+
+async function writeSandboxProjects(projects: SandboxProject[], baseline?: SandboxProject[]): Promise<SandboxProject[]> {
   const database = await openProjectDatabase();
   let changed: SandboxProject[] = [];
-  await new Promise<void>((resolve, reject) => {
+  let committed: SandboxProject[] = [];
+  let conflict: Error | undefined;
+  try { await new Promise<void>((resolve, reject) => {
     const transaction = database.transaction(RECORD_STORE, "readwrite");
     const store = transaction.objectStore(RECORD_STORE);
     const previous = store.getAll();
     previous.onsuccess = () => {
       const old = previous.result as SandboxProject[];
       const existing = new Map(old.map(project => [project.id, JSON.stringify(project)]));
-      const ids = new Set(projects.map(project => project.id));
+      try { committed = reconcileProjectWrites(old, projects, baseline); }
+      catch (error) { conflict = error as Error; transaction.abort(); return; }
+      const ids = new Set(committed.map(project => project.id));
       for (const project of old) if (!ids.has(project.id)) store.delete(project.id);
-      changed = projects.filter(project => existing.get(project.id) !== JSON.stringify(project));
+      changed = committed.filter(project => existing.get(project.id) !== JSON.stringify(project));
       for (const project of changed) store.put(project);
     };
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-  database.close();
-  cacheLibraryIndex(projects);
+    transaction.onabort = () => reject(conflict ?? transaction.error ?? new Error("Project save aborted."));
+  }); } finally { database.close(); }
+  cacheLibraryIndex(committed);
   for (const project of changed) await saveProjectSnapshot(project, false);
+  return committed;
 }
 
-export function saveSandboxProjects(projects: SandboxProject[]): Promise<void> {
+export function saveSandboxProjects(projects: SandboxProject[], baseline?: SandboxProject[]): Promise<SandboxProject[]> {
   const snapshot = structuredClone(projects);
-  const write = pendingProjectWrite.then(() => writeSandboxProjects(snapshot));
-  pendingProjectWrite = write.catch(() => undefined);
+  const base = baseline && structuredClone(baseline);
+  const write = pendingProjectWrite.then(async () => {
+    // Rebase queued writes over this tab's own earlier commits only.
+    const adjusted = base && new Map(base.map(p => [p.id, p]));
+    if (adjusted) for (const [id, transitions] of localTransitions) {
+      for (const transition of transitions) {
+        if (projectJson(adjusted.get(id)) !== transition.before) continue;
+        if (transition.after) adjusted.set(id, transition.after); else adjusted.delete(id);
+      }
+    }
+    const effective = adjusted && [...adjusted.values()];
+    const committed = await writeSandboxProjects(snapshot, effective);
+    if (effective) {
+      const before = new Map(effective.map(p => [p.id, p]));
+      const after = new Map(snapshot.map(p => [p.id, p]));
+      for (const id of new Set([...before.keys(), ...after.keys()])) {
+        if (projectJson(before.get(id)) !== projectJson(after.get(id)))
+          localTransitions.set(id, [...(localTransitions.get(id) ?? []), { before: projectJson(before.get(id)), after: after.get(id) }].slice(-20));
+      }
+    }
+    return committed;
+  });
+  pendingProjectWrite = write.then(() => undefined, () => undefined);
   return write;
 }
 

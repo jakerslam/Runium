@@ -17,7 +17,9 @@ class SimulatedProvider implements AuthorizedDevelopmentProvider {
     if (!this.connected) throw new DevelopmentError("disconnected", "Connection interrupted");
     if (!this.authorized) throw new DevelopmentError("unauthorized", "Session expired");
   }
-  async sessionStatus() { await this.wait(); return { workspace: true, nativeChanged: false, watchUnavailable: false, operations: [...this.operations.values()] }; }
+  async sessionStatus() { await this.wait(); return { workspace: true, nativeChanged: false, watchUnavailable: false, recoveries: [], operations: [...this.operations.values()] }; }
+  async recoveryPlan(): Promise<never> { throw new DevelopmentError("unsupported", "No recovery journal"); }
+  async recover() { throw new DevelopmentError("unsupported", "No recovery journal"); }
   async tools() { await this.wait(); return { tools: [] }; }
   async materialize(files: WorkspaceFile[]) { await this.wait(); this.files = structuredClone(files); return { location: "simulated" }; }
   async inspect(): Promise<WorkspaceInspection> { await this.wait(); return { scripts: { test: "test" }, manager: null, revision: String(this.revision), installed: false }; }

@@ -166,6 +166,7 @@ export function CodeStudioWorkspace() {
   const [agentConnection, setAgentConnection] = useState("");
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
   const pythonAgent = useRef<PythonAgentHandle>(null);
   const [deletedProjects, setDeletedProjects] = useState<SandboxProject[]>([]);
   const [trashLoaded, setTrashLoaded] = useState(false);
@@ -418,6 +419,8 @@ export function CodeStudioWorkspace() {
   const projectsRef = useRef(projects);
   const remoteProjectsRef = useRef<string | null>(null);
   const knownProjectsRef = useRef(new Map<string, SandboxProject | null>());
+  const saveGeneration = useRef(0);
+  const saveBaseline = () => [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const fileUploadRef = useRef<HTMLInputElement>(null);
   const folderUploadRef = useRef<HTMLInputElement>(null);
@@ -642,6 +645,7 @@ export function CodeStudioWorkspace() {
           setRunProject(restored);
         }
       } catch {
+        setStorageUnavailable(true);
         setSaveState("error");
       }
       const hash = window.location.hash;
@@ -681,6 +685,7 @@ export function CodeStudioWorkspace() {
       detail.handled();
       void (async () => {
         if (!projectsLoaded) { detail.resolve(true); return; }
+        if (storageUnavailable) { await studioAlert("Local storage could not be opened. Export your project before leaving."); detail.resolve(false); return; }
         const pending = projectsRef.current;
         const changed = pending.filter(p => JSON.stringify(knownProjectsRef.current.get(p.id)) !== JSON.stringify(p));
         if (!changed.length) { detail.resolve(true); return; }
@@ -688,7 +693,7 @@ export function CodeStudioWorkspace() {
           detail.resolve(false); return;
         }
         try {
-          await saveSandboxProjects(pending);
+          await saveSandboxProjects(pending, saveBaseline());
           for (const project of changed) {
             knownProjectsRef.current.set(project.id, structuredClone(project));
             recordLibraryActivity(project.id, "modified");
@@ -703,7 +708,7 @@ export function CodeStudioWorkspace() {
     };
     window.addEventListener("runium:leave-studio", leave);
     return () => window.removeEventListener("runium:leave-studio", leave);
-  }, [projectsLoaded, autoSave]);
+  }, [projectsLoaded, autoSave, storageUnavailable]);
 
   useEffect(() => {
     if (!projectsLoaded) return;
@@ -757,7 +762,8 @@ export function CodeStudioWorkspace() {
   }, [projectsLoaded]);
 
   useEffect(() => {
-    if (!projectsLoaded || showStartScreen || !autoSave) return;
+    if (!projectsLoaded || storageUnavailable || showStartScreen || !autoSave) return;
+    const generation = ++saveGeneration.current;
     setSaveState("saving");
     const timeout = window.setTimeout(() => {
       const projectsJson = JSON.stringify(projects);
@@ -780,19 +786,19 @@ export function CodeStudioWorkspace() {
         }
         const previous = knownProjectsRef.current.get(activeProjectId);
         const changed = saveProjects.find(p => p.id === activeProjectId);
-        await saveSandboxProjects(saveProjects);
+        const committed = await saveSandboxProjects(saveProjects, saveBaseline());
         if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
         if (!receivedRemoteUpdate) {
           const projectIds = new Set(saveProjects.map((project) => project.id));
           for (const id of knownProjectsRef.current.keys()) if (!projectIds.has(id)) knownProjectsRef.current.set(id, null);
           for (const project of saveProjects) knownProjectsRef.current.set(project.id, structuredClone(project));
-          broadcastChannelRef.current?.postMessage(saveProjects);
+          broadcastChannelRef.current?.postMessage(committed);
         }
-        setSaveState("saved");
-      })().catch(() => setSaveState("error"));
+        if (generation === saveGeneration.current) setSaveState("saved");
+      })().catch(() => { if (generation === saveGeneration.current) setSaveState("error"); });
     }, 250);
     return () => window.clearTimeout(timeout);
-  }, [projects, projectsLoaded, showStartScreen, autoSave, formatOnSave, activeProjectId]);
+  }, [projects, projectsLoaded, storageUnavailable, showStartScreen, autoSave, formatOnSave, activeProjectId]);
 
   useEffect(() => {
     void loadProjectSnapshots(activeProjectId).then(setSnapshots).catch(() => setSaveState("error"));
@@ -877,6 +883,7 @@ export function CodeStudioWorkspace() {
   const files = activeProject.files;
   useEffect(() => { agent.current.observeProject(activeProject); }, [activeProject]);
   const saveNow = useCallback(async () => {
+    if (storageUnavailable) { setSaveState("error"); return; }
     let next = projects;
     if (formatOnSave) {
       const formatted = await formatFileContents(activeProject.files, activeProject.files, activeProject);
@@ -889,12 +896,12 @@ export function CodeStudioWorkspace() {
     try {
       const previous = knownProjectsRef.current.get(activeProjectId);
       const changed = next.find(p => p.id === activeProjectId);
-      await saveSandboxProjects(next);
+      await saveSandboxProjects(next, saveBaseline());
       if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
       for (const p of next) knownProjectsRef.current.set(p.id, structuredClone(p));
       setSaveState("saved");
     } catch { setSaveState("error"); }
-  }, [projects, activeProject, formatOnSave]);
+  }, [projects, activeProject, formatOnSave, storageUnavailable]);
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
@@ -1490,8 +1497,8 @@ export function CodeStudioWorkspace() {
   };
 
   const errorCount = logs.filter((l) => l.level === "error").length;
-  const saveLabel = !autoSave && JSON.stringify(knownProjectsRef.current.get(activeProject.id)) !== JSON.stringify(activeProject)
-    ? "Unsaved changes" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Save failed" : "Saved";
+  const saveLabel = saveState === "error" ? "Save failed" : !autoSave && JSON.stringify(knownProjectsRef.current.get(activeProject.id)) !== JSON.stringify(activeProject)
+    ? "Unsaved changes" : saveState === "saving" ? "Saving..." : "Saved";
   const comparisonSnapshot = snapshots.find((snapshot) => snapshot.id === compareSnapshotId);
   const snapshotDiff = comparisonSnapshot ? (() => {
     const before = new Map(comparisonSnapshot.project.files.map((file) => [file.name, file.content]));
@@ -2504,6 +2511,11 @@ export function CodeStudioWorkspace() {
   return (
     <div className="cp-ide" data-theme={editorTheme} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
+      {saveState === "error" && <div className="cp-toolbar" role="alert">
+        <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : "Changes could not be saved. Another tab may have changed this project, or storage may be full."}</span>
+        <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Export current project</button>
+        {!storageUnavailable && <button type="button" className="cp-btn" onClick={() => void saveNow()}>Retry save</button>}
+      </div>}
       <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
         <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>

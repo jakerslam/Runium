@@ -1,7 +1,7 @@
 import type { DevelopmentProvider, DevelopmentStatus, NativeOperation, WorkspaceFile } from "./developmentProvider";
 
 export type { DevelopmentProcess as NativeProcess, WorkspaceInspection as NativeInspection, WorkspacePlan as NativePlan, RuntimeTool as ToolInfo } from "./developmentProvider";
-import { DevelopmentError, type AuthorizedDevelopmentProvider, type DevelopmentProcess as NativeProcess, type WorkspaceInspection as NativeInspection, type WorkspacePlan as NativePlan, type RuntimeTool as ToolInfo } from "./developmentProvider";
+import { DevelopmentError, type AuthorizedDevelopmentProvider, type DevelopmentSession, type RecoveryPlan, type DevelopmentProcess as NativeProcess, type WorkspaceInspection as NativeInspection, type WorkspacePlan as NativePlan, type RuntimeTool as ToolInfo } from "./developmentProvider";
 
 export class NativeDevelopmentClient implements AuthorizedDevelopmentProvider {
   private token = "";
@@ -26,12 +26,14 @@ export class NativeDevelopmentClient implements AuthorizedDevelopmentProvider {
     if (session.operations.some(p => p.state === "running")) return "running";
     return session.operations.at(-1)?.state === "failed" ? "failed" : "ready";
   }
-  sessionStatus() { return this.request<{ workspace: boolean; location?: string; nativeChanged: boolean; watchUnavailable: boolean; operations: NativeProcess[] }>("/status"); }
+  sessionStatus() { return this.request<DevelopmentSession>("/status"); }
   tools() { return this.request<{ tools: ToolInfo[] }>("/tools"); }
   materialize(files: WorkspaceFile[]) { return this.request<{ location: string }>("/materialize", { files, consent: true }); }
   inspect() { return this.request<NativeInspection>("/inspect"); }
   plan(files: WorkspaceFile[]) { return this.request<NativePlan>("/sync-plan", { files }); }
   sync(files: WorkspaceFile[], revision: string, choices: Record<string, string>) { return this.request<{ files: WorkspaceFile[]; recovery: string }>("/sync", { files, revision, choices, consent: true }); }
+  recoveryPlan(id: string) { return this.request<RecoveryPlan>("/recovery-plan", { id }); }
+  recover(id: string, revision: string) { return this.request("/recover", { id, revision, consent: true }); }
   async start(kind: NativeOperation, inspection: NativeInspection, requestId: string = crypto.randomUUID()) {
     try { return await this.request<{ id: string }>("/start", { kind, requestId, revision: inspection.revision, packageRevision: inspection.packageRevision, consent: true }); }
     catch (error) {
