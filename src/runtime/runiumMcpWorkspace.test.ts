@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unzipSync, strFromU8 } from "fflate";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "./runiumMcpWorkspace";
 import { studioProjectRevisionId } from "./codeStudioRevision";
@@ -18,6 +19,25 @@ function fixture() {
 }
 
 describe("local MCP workspace", () => {
+  it("exports only requested safe source files in a bounded ZIP", async () => {
+    const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    const file = f.current().files[0]!;
+    const result = await workspace.invoke("export_files", { paths: [file.name] }) as { archiveBase64: string };
+    const archive = unzipSync(Uint8Array.from(atob(result.archiveBase64), c => c.charCodeAt(0)));
+    expect(strFromU8(archive[file.name]!)).toBe(file.content);
+    await expect(workspace.invoke("export_files", { paths: [".env"] })).rejects.toThrow();
+    await expect(workspace.invoke("export_files", { paths: [file.name, file.name] })).rejects.toThrow("Duplicate");
+  });
+  it("gates workflow execution and exposes project definitions", async () => {
+    const f = fixture();
+    const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    expect(await reader.invoke("list_workflows", {})).toMatchObject({ names: ["Run application", "Validate application"] });
+    await expect(reader.invoke("run_workflow", { name: "Run application" })).rejects.toThrow("Permission");
+    const developer = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    await expect(developer.invoke("get_workflow", { name: "Validate application" })).resolves.toMatchObject({ steps: [{ type: "diagnostics" }, { type: "build" }, { type: "test" }] });
+    await expect(developer.invoke("run_workflow", { name: "Missing" })).rejects.toThrow("not found");
+    developer.close();
+  });
   it("creates nested parent directories atomically with a file proposal", async () => {
     const f = fixture();
     const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);

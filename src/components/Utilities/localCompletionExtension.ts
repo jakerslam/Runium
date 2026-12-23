@@ -2,7 +2,8 @@ import { completionStatus, hasNextSnippetField, hasPrevSnippetField } from "@cod
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { localCompletion } from "../../runtime/localCompletionService";
-import { localContext, validateLocalSuggestion } from "../../runtime/localCompletionProtocol";
+import { validateLocalSuggestion } from "../../runtime/localCompletionProtocol";
+import { selectCompletionContext } from "../../runtime/studioCompletionContext";
 import { localCompletionMetrics } from "../../runtime/localCompletionMetrics";
 
 class GhostText extends WidgetType {
@@ -85,7 +86,7 @@ class LocalSuggestions {
     const started = performance.now();
     const start = Math.max(0, position - 768);
     const nearby = state.doc.sliceString(start, Math.min(state.doc.length, position + 256));
-    const context = localContext(nearby, position - start, this.view.contentDOM.getAttribute("aria-label") ?? "code");
+    const context = selectCompletionContext(nearby, position - start, this.view.contentDOM.getAttribute("aria-label") ?? "code", localCompletion.getSnapshot().strategy);
     const suggestion = await localCompletion.suggest(context, abort.signal);
     if (this.destroyed || abort.signal.aborted || this.view.state.doc !== state.doc ||
       this.view.state.selection.main.head !== position || !this.view.hasFocus || completionStatus(this.view.state) !== null ||

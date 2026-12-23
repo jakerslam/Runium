@@ -9,3 +9,6 @@ src/version.generated.json
 
 test-results/
 playwright-report/
+
+mcp/package/artifact/
+mcp/package/*.tgz

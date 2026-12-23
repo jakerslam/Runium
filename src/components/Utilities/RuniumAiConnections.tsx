@@ -16,6 +16,8 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"model" | "agent">("agent");
   const [port, setPort] = useState("43127");
+  const [setupMethod, setSetupMethod] = useState<"package" | "source">("package");
+  const [packagePath, setPackagePath] = useState("/absolute/path/to/runium-local-mcp-0.1.0.tgz");
   const [scriptPath, setScriptPath] = useState("/absolute/path/to/Runium/mcp/companion.mjs");
   const [copyStatus, setCopyStatus] = useState("");
   const [code, setCode] = useState("");
@@ -63,7 +65,15 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
     };
   }, [project.id]);
   const quotedPath = "'" + scriptPath.replace(/'/g, "'\\''") + "'";
-  const setupCommands = [
+  const quotedPackage = "'" + packagePath.replace(/'/g, "'\\''") + "'";
+  const setupCommands = setupMethod === "package" ? [
+    ["Install local artifact", "npm install --global " + quotedPackage],
+    ["Verify installation", "runium-mcp doctor"],
+    ["Start companion", "runium-mcp serve"],
+    ["Generate pairing code", "runium-mcp pair"],
+    ["Configure Codex", "codex mcp add runium -- runium-mcp stdio"],
+    ["Configure Claude Code", "claude mcp add --transport stdio runium -- runium-mcp stdio"],
+  ] : [
     ["Start companion", "node " + quotedPath + " serve"],
     ["Generate pairing code", "node " + quotedPath + " pair"],
     ["Configure Codex", "codex mcp add runium -- node " + quotedPath + " stdio"],
@@ -139,9 +149,15 @@ export function RuniumAiConnections({ project, host, onModel }: { project: Sandb
           {pending.filter(p => !p.approved).map(p => <div key={p.id} className="rn-ai-proposal"><strong>Approve changes</strong><p>{p.paths.join(", ")}</p>{p.changes.map(change => <details key={change.path}><summary>Proposed content · {change.path}</summary><p>Current</p><pre>{change.before || "(new file)"}</pre><p>Proposed</p><pre>{change.content}</pre></details>)}<button type="button" onClick={() => { connection.current?.workspace.approve(p.id); setPending(connection.current?.workspace.pending() ?? []); addEvent("Proposal", "Approved"); }}>Approve proposal</button></div>)}
           <button type="button" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button>
         </> : <>
-          <p>Start the local companion using the repository instructions. Run the pair command to obtain a code.</p>
+          <p>Start the companion, then run the pair command in a second terminal. Allow local network access if your browser asks.</p>
           <details><summary>Set up an MCP client</summary>
-            <label>Absolute companion script path<input value={scriptPath} onChange={e => setScriptPath(e.target.value)}/></label>
+            <fieldset><legend>Installation method</legend>
+              <label><input type="radio" checked={setupMethod === "package"} onChange={() => setSetupMethod("package")}/> Local package</label>
+              <label><input type="radio" checked={setupMethod === "source"} onChange={() => setSetupMethod("source")}/> Repository checkout</label>
+            </fieldset>
+            {setupMethod === "package" ? <><p>Build the private artifact from the repository with <code>node mcp/package/build.mjs</code> and <code>npm pack ./mcp/package/artifact</code>. Requires Node 24 or later.</p><label>Absolute package path<input value={packagePath} onChange={e => setPackagePath(e.target.value)}/></label></> :
+              <label>Absolute companion script path<input value={scriptPath} onChange={e => setScriptPath(e.target.value)}/></label>}
+            <p>Client configuration commands change your local agent configuration only when you run them.</p>
             {setupCommands.map(([label, command]) => <div key={label}><p>{label}</p><pre>{command}</pre><button type="button" onClick={() => void copyCommand(command)}>Copy command</button></div>)}
             <p role="status">{copyStatus}</p>
           </details>

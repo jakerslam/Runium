@@ -12,8 +12,11 @@ const budget = Number(process.argv[4] || 256);
 const maxNewTokens = Number(process.argv[5] || 8);
 const dtype = ["q4", "q8", "fp16", "q4f16"].includes(process.argv[6]) ? process.argv[6] : "q4";
 const sample = Number(process.env.RUNIUM_BENCH_SAMPLE || 0);
-const selectedCases = sample > 0 ? Array.from({ length: Math.min(sample, cases.length) }, (_, i) => cases[Math.floor(i * cases.length / Math.min(sample, cases.length))])
-  : process.env.RUNIUM_BENCH_CASE_LIMIT ? cases.slice(0, Number(process.env.RUNIUM_BENCH_CASE_LIMIT)) : cases;
+const strategy = ["expression", "declarations"].includes(process.env.RUNIUM_CONTEXT_STRATEGY) ? process.env.RUNIUM_CONTEXT_STRATEGY : "nearby";
+const holdout = process.env.RUNIUM_BENCH_HOLDOUT === "1";
+const corpus = holdout ? (await import("../benchmarks/local-completion/holdout-iii.mjs")).holdout : cases;
+const selectedCases = sample > 0 ? Array.from({ length: Math.min(sample, corpus.length) }, (_, i) => corpus[Math.floor(i * corpus.length / Math.min(sample, corpus.length))])
+  : process.env.RUNIUM_BENCH_CASE_LIMIT ? corpus.slice(0, Number(process.env.RUNIUM_BENCH_CASE_LIMIT)) : corpus;
 const longContext = process.env.RUNIUM_BENCH_LONG_CONTEXT === "1";
 const context = await chromium.launchPersistentContext(process.env.RUNIUM_BENCH_PROFILE || "/tmp/runium-local-completion-benchmark-profile", { headless: true });
 const browser = context.browser();
@@ -34,7 +37,8 @@ const page = await context.newPage();
 await page.exposeFunction("benchmarkOffline", async () => { await context.setOffline(true); });
 try {
   await page.goto(process.env.RUNIUM_BENCH_URL || "http://127.0.0.1:5213/benchmarks/local-completion/index.html", { waitUntil: "domcontentloaded" });
-  const result = await page.evaluate(async ({ cases, model, backend, budget, maxNewTokens, dtype, longContext }) => {
+  const result = await page.evaluate(async ({ cases, model, backend, budget, maxNewTokens, dtype, longContext, strategy }) => {
+    const { selectCompletionContext } = await import("/src/runtime/studioCompletionContext.ts");
     const worker = new Worker("/src/runtime/localCompletion.worker.ts", { type: "module" });
     let lastProgress = 0;
     const call = (request, timeout = 600000) => new Promise((resolve, reject) => {
@@ -91,11 +95,11 @@ try {
     return { ...row, matchingPrefixCharacters: common, expectedMatch: normalized.startsWith(expected), syntaxValid, usedIdentifiers,
       repeatedLines: new Set(row.suggestion.split("\n")).size < row.suggestion.split("\n").length };
   });
-  const report = { model, backend, dtype, budget, maxNewTokens, longContext, browser: browser.version(), platform: process.platform, baselineBrowserRssBytes: baseline,
+  const report = { model, backend, dtype, budget, maxNewTokens, longContext, strategy, holdout, browser: browser.version(), platform: process.platform, baselineBrowserRssBytes: baseline,
     peakBrowserRssBytes: peak || null, offlineVerified: result.offlineVerified, loadMs: result.loadMs, initializationMs: result.initializationMs,
     p50Ms: times[Math.ceil(times.length*.5)-1], p95Ms: times[Math.ceil(times.length*.95)-1],
     expectedMatches: rows.filter(row => row.expectedMatch).length, rows };
   await mkdir("benchmarks/local-completion/results", { recursive: true });
-  await writeFile(`benchmarks/local-completion/results/${model}-${backend}-${dtype}-${budget}-${maxNewTokens}${longContext ? "-long" : ""}${sample ? "-sample" + sample : ""}.json`, JSON.stringify(report, null, 2));
+  await writeFile(`benchmarks/local-completion/results/${model}-${backend}-${dtype}-${budget}-${maxNewTokens}${longContext ? "-long" : ""}${sample ? "-sample" + sample : ""}${strategy !== "nearby" ? "-" + strategy : ""}${holdout ? "-holdout" : ""}.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ model, backend, budget, loadMs: report.loadMs, p50Ms: report.p50Ms, p95Ms: report.p95Ms, expectedMatches: report.expectedMatches, peakBrowserRssBytes: peak }));
 } finally { clearInterval(sampler); await context.close(); }

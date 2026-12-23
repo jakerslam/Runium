@@ -1,0 +1,35 @@
+import { build } from "esbuild";
+import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
+import path from "node:path";
+const out = path.resolve("mcp/package/artifact");
+await mkdir(out, { recursive: true });
+const result = await build({ entryPoints: ["mcp/companion.mjs"], outfile: out + "/runium-mcp.mjs",
+  bundle: true, minify: true, legalComments: "none", platform: "node", format: "esm", target: "node24", metafile: true,
+  banner: { js: '#!/usr/bin/env node\nimport { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);' } });
+await chmod(out + "/runium-mcp.mjs", 0o755);
+await writeFile(out + "/package.json", JSON.stringify({ name: "runium-local-mcp", version: "0.1.0", private: true,
+  type: "module", engines: { node: ">=24" }, bin: { "runium-mcp": "./runium-mcp.mjs" },
+  files: ["runium-mcp.mjs", "THIRD-PARTY-NOTICES.txt", "README.md"] }, null, 2));
+const packages = new Map();
+for (const input of Object.keys(result.metafile.inputs)) {
+  let dir = path.dirname(path.resolve(input));
+  while (dir !== path.dirname(dir)) {
+    try {
+      const pkg = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
+      if (pkg.name && pkg.version && dir.includes("node_modules")) {
+        if (!packages.has(pkg.name + "@" + pkg.version)) {
+          let license = "";
+          for (const name of ["LICENSE", "LICENSE.md", "LICENSE.txt", "license", "license.md"]) {
+            try { license = await readFile(path.join(dir, name), "utf8"); break; } catch {}
+          }
+          packages.set(pkg.name + "@" + pkg.version, pkg.license + "\n" + license);
+        }
+        break;
+      }
+    } catch {}
+    dir = path.dirname(dir);
+  }
+}
+await writeFile(out + "/THIRD-PARTY-NOTICES.txt", [...packages].sort(([a],[b]) => a.localeCompare(b)).map(([name, notice]) => name + "\n" + notice).join("\n\n"));
+await writeFile(out + "/README.md", "# Runium local MCP companion\n\nRequires Node 24 or later. This private artifact is for local installation. Run `runium-mcp serve`, then `runium-mcp pair` in another terminal. Pair the project in Runium Vibe Code. Configure your MCP client to run `runium-mcp stdio`.\n\nUninstall with `npm uninstall -g runium-local-mcp`. Stop the companion before updating or removing it.\n");
+console.log(out);

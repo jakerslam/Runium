@@ -19,6 +19,7 @@ import { importPlayground } from "./playgroundImport";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
+  onWorkflows: () => void;
   onGuide: () => void;
   saveLabel: string;
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
@@ -164,6 +165,7 @@ export function CodeStudioProjectControls(props: Props) {
           <button type="button" title="Copy a portable project snapshot link" onClick={() => { void shareSnapshot(); }} className="cp-btn" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Share2 size={13} />{shared ? "Copied!" : "Share"}
           </button>
+          {!playgroundMode && !vibeMode && <button type="button" className="cp-btn" onClick={props.onWorkflows}>Workflows</button>}
           <button type="button" className="cp-btn" onClick={stopPreview} disabled={previewStopped}>Stop</button>
           <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
             <Play size={13} />Run

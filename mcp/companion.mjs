@@ -16,7 +16,10 @@ const secret = () => randomBytes(32).toString("hex");
 const equal = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const origins = new Set(["https://runium.vercel.app", "https://jakerslam.github.io", "http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5173", "http://127.0.0.1:5174", ...(process.env.RUNIUM_MCP_ORIGINS || "").split(",").filter(Boolean)]);
 const action = process.argv[2];
-if (action === "pair") {
+if (action === "doctor" || action === "--version") {
+  console.log(action === "--version" ? "0.1.0" : JSON.stringify({ version: "0.1.0", node: process.version,
+    supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
+} else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
   if (!info.code || (info.codeExpires && Date.now() >= info.codeExpires)) {
     const response = await fetch("http://127.0.0.1:" + info.port + "/renew", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin }, body: "{}" });
@@ -125,7 +128,7 @@ if (action === "pair") {
 } else if (action === "stdio") {
   const server = new McpServer({ name: "runium-local", version: "0.1.0" });
   for (const [name, tool] of Object.entries(registry)) {
-    const readOnly = !["propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution", "create_file", "rename_file", "move_file", "delete_file"].includes(name);
+    const readOnly = !["run_workflow", "cancel_workflow", "propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution", "create_file", "rename_file", "move_file", "delete_file"].includes(name);
     server.registerTool(name, { description: tool.description, inputSchema: tool.schema.shape,
       annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: ["build_project", "run_tests", "run_python"].includes(name) }
     }, async input => {
@@ -141,5 +144,5 @@ if (action === "pair") {
   }
   await server.connect(new StdioServerTransport());
 } else {
-  console.error("Usage: node mcp/companion.mjs serve|pair|stdio"); process.exitCode = 1;
+  console.error("Usage: runium-mcp doctor|serve|pair|stdio"); process.exitCode = 1;
 }

@@ -161,3 +161,14 @@
 .cs-plugin-option{display:flex;flex-direction:column;gap:3px;font-size:12px}
 .cs-plugin-option-check{display:flex;align-items:center;gap:6px;font-size:12px}
 .cs-plugin-error{margin:0;padding:6px 8px;border-radius:4px;background:#402324;color:#ffd6d6;font-size:12px}
+
+.runium-workflows-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(80vh, 700px); overflow: auto; border: 1px solid var(--border, #555); border-radius: 12px; padding: 20px; color: var(--text, #eee); background: #20242c; }
+.runium-workflows-dialog::backdrop { background: #0008; }
+.runium-workflows-dialog header, .runium-workflows-dialog .cp-toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.runium-workflows-dialog header { justify-content: space-between; }
+.runium-workflows-dialog h2 { font-size: 1.15rem; margin: 0; }
+.runium-workflows-dialog label { display: grid; gap: 6px; margin: 12px 0; }
+.runium-workflows-dialog textarea, .runium-workflows-dialog select { color: inherit; background: #151922; border: 1px solid #626976; border-radius: 6px; padding: 8px; }
+.runium-workflows-dialog textarea, .runium-workflows-dialog pre { font-family: monospace; }
+.runium-workflows-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.runium-workflows-dialog { box-sizing: border-box; max-width: calc(100vw - 24px); }
