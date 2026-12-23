@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clearLocalSuggestion, localCompletionExtension } from "./localCompletionExtension";
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
+import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippetCompletion, type CompletionContext } from "@codemirror/autocomplete";
+import { readStudioSnippets, STUDIO_SNIPPET_FILE } from "./studioSnippets";
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleTabFocusMode } from "@codemirror/commands";
 import { css } from "@codemirror/lang-css";
 import { html, autoCloseTags } from "@codemirror/lang-html";
@@ -49,6 +50,8 @@ type Props = {
 };
 
 const editorStates = new Map<string, EditorState>();
+// Cached CodeMirror states retain their completion sources across remounts.
+const snippetFiles = new Map<string, string>();
 const editorCompartments = new Map<string, { wrap: Compartment; indent: Compartment; theme: Compartment }>();
 const scrollPositions = new Map<string, { top: number; left: number }>();
 const setSignatureTip = StateEffect.define<Tooltip | null>();
@@ -126,6 +129,8 @@ function formatEditorDocument(
 }
 
 export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
+  snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
+  if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [tabFocus, setTabFocus] = useState(false);
@@ -146,6 +151,15 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     const lowerName = editorName.toLowerCase();
     return lowerName.endsWith(".py") ? python() : lowerName.endsWith(".pug") ? StreamLanguage.define(pug) : lowerName.endsWith(".styl") ? StreamLanguage.define(stylus) : /\.(md|markdown)$/.test(lowerName) ? markdown() : lowerName.endsWith(".html") || lowerName.endsWith(".htm") ? html() : /\.(css|scss|sass|less)$/.test(lowerName) ? css() : javascript({ jsx: /\.[jt]sx$/.test(lowerName), typescript: /\.[cm]?tsx?$/.test(lowerName) });
   }, [editorName]);
+  const snippetOptions = (context: CompletionContext) => {
+    const word = context.matchBefore(/[\w$-]*/);
+    if (!word || (!context.explicit && word.from === word.to)) return null;
+    const snippets = readStudioSnippets([{ name: STUDIO_SNIPPET_FILE, content: snippetFiles.get(fileId) ?? "" }], editorName);
+    if (!snippets.length) return null;
+    return { from: word.from, options: snippets.map(item => snippetCompletion(item.template, {
+      label: item.prefix, detail: item.name, info: item.description, type: "keyword",
+    })) };
+  };
   const emmetSyntax = /\.(css|scss|sass|less)$/.test(editorName.toLowerCase()) ? "css" : /\.html?$/.test(editorName.toLowerCase()) ? "html" : null;
 
   useEffect(() => {
@@ -167,8 +181,8 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
           callbacks.current.onDiagnostics(diagnostics.map((diagnostic) => ({ line: view.state.doc.lineAt(diagnostic.from).number, message: diagnostic.message })));
           return diagnostics;
         }, { delay: 350 }),
-        search(), /\.[cm]?[jt]sx?$/.test(editorName) ? autocompletion({ override: [async context => {
-          const word = context.matchBefore(/[\w$]*/);
+        search(), EditorState.languageData.of(() => [{ autocomplete: snippetOptions }]), /\.[cm]?[jt]sx?$/.test(editorName) ? autocompletion({ override: [snippetOptions, async context => {
+          const word = context.matchBefore(/[\w$-]*/);
           if (!word || (!context.explicit && word.from === word.to)) return null;
           try {
             const result = await callbacks.current.onLanguageQuery("completion", context.pos);

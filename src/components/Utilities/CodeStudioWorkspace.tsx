@@ -7,6 +7,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
+import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
 
@@ -1611,6 +1612,13 @@ export function CodeStudioWorkspace() {
     : [
       { id: "symbols", label: "Workspace Symbols", detail: "Browse project-wide TypeScript symbols", run: () => { void languageAction(activeFile.name, 0, "symbols"); } },
       { id: "organize-imports", label: "Organize Imports", detail: "Remove unused imports and sort the active file (Ctrl/Cmd+Alt+O)", run: organizeActiveImports },
+      { id: "snippets", label: "Project Snippets", detail: "Create or edit language snippets in runium.snippets.json", run: () => {
+        const existing = activeProject.files.find(file => file.name === STUDIO_SNIPPET_FILE);
+        if (existing) { openFile(existing.id); return; }
+        const next = writeProjectText(activeProject, STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER);
+        updateProject(() => next);
+        openFile(next.files.find(file => file.name === STUDIO_SNIPPET_FILE)!.id);
+      } },
       { id: "workflows", label: "Development Workflows", detail: "Configure and run project workflows", run: () => setShowWorkflows(true) },
       { id: "run", label: "Run Preview", detail: "Execute the current project", run: triggerRun },
       { id: "format", label: "Format Document", detail: "Format the active file (Ctrl/Cmd+Shift+F)", run: () => requestFormat() },
