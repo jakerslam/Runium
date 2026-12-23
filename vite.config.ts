@@ -47,6 +47,6 @@ export default defineConfig({
   base: process.env.RUNIUM_BASE_PATH || "/",
   optimizeDeps: { esbuildOptions: { target: "es2022" } },
   build: { target: "es2022" },
-  test: { include: ["src/**/*.test.{ts,tsx}", "mcp/**/*.test.mjs"], testTimeout: 15_000 },
+  test: { include: ["src/**/*.test.{ts,tsx}", "mcp/**/*.test.mjs", "experimental/**/*.test.mjs"], testTimeout: 15_000 },
   worker: { format: "es" },
 });
