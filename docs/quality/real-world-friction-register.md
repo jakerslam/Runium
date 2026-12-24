@@ -284,7 +284,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** `website-essentials.spec.ts` uses visible template, sitemap, source ZIP and build ZIP controls; `websiteSitemap.test.ts` covers HTTPS/path/404 validation; template tests preserve Vanilla and Blank choices.
 - **Verification:** Focused UI replay passed 1/1 with source/build archive inspection. The full candidate browser suite passed 107 tests with one credential-gated skip; all 334 unit tests across 75 files passed, typecheck and production build passed, and `pnpm audit --prod` reported no known vulnerabilities. Exact production replay remains release-gated.
 
-### R22 — ZIP imports discarded root application files when `src/` existed (candidate fix)
+### R22 — ZIP imports discarded root application files when `src/` existed
 
 - **Project/workflow:** Import the exact Dogfood IV React dashboard archive with a root `index.html`, `App.tsx`, stylesheet and package manifest plus nested `src/` modules.
 - **Reproduction:** Import `docs/quality/dogfood-iv-evidence/dashboard.zip`; its root document references `./App.tsx`, which imports `src/components/Metric.tsx` and `src/data.ts`.
@@ -296,7 +296,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** Exact dashboard ZIP manifest, dependency, path and entry assertions; lockfile project path/entry regression; browser rendering and filtering; save, reload, source export and reimport.
 - **Verification:** 13 focused importer tests pass; all 20 preview-layout checks pass; the exact dashboard save/reload/export/reimport workflow passes. The full browser suite passed 175 tests with 7 credential-gated skips; TypeScript and the production build pass.
 
-### R23 — Terminal host fell below its minimum after layout proportion changes (candidate fix)
+### R23 — Terminal host fell below its minimum after layout proportion changes
 
 - **Project/workflow:** Open the terminal inside Advanced Dev after applying the default panel proportions used to preserve preview expansion.
 - **Reproduction:** Start at 1440×900 and open the Terminal panel; CI measured a 71.86px host against the existing greater-than-80px requirement.
@@ -308,7 +308,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Regression coverage:** Existing `terminal-quality.spec.ts` height assertion remains unchanged and is exercised with realistic command, paste, session and file workflows.
 - **Verification:** `terminal-quality.spec.ts` and the complete browser suite pass with the original greater-than-80px assertion.
 
-### R24 — Import compatibility prompt was mistaken for a file conflict (candidate fix)
+### R24 — Import compatibility prompt was mistaken for a file conflict
 
 - **Project/workflow:** Import a repository ZIP containing many files that already exist in the open project and apply one decision to the remaining conflicts.
 - **Reproduction:** Open the Resolve import conflict dialog and check “Apply this choice to all remaining conflicts.”
@@ -318,4 +318,8 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** `studioChoose` gave every choice dialog the same default title, including the new imported-project compatibility prompt.
 - **Correction:** Give the compatibility prompt its own “Review import compatibility” title and make the test accept that source-preserving choice before locating the conflict checkbox.
 - **Regression coverage:** `e2e/runium-in-runium.spec.ts` asserts the compatibility message and choice, then checks the bulk decision in the distinct conflict dialog.
-- **Verification:** Focused local replay passes against the PR #83 code path; its updated full release workflow is running.
+- **Verification:** Focused local replay and the full PR #83 release workflow passed. PR #83 merged as `5bda6a9`.
+
+### Release verification
+
+PR #82 merged as `b7466ac`. Its release and layout workflows passed. On the GitHub Pages deployment of that revision, the exact dashboard archive rendered and the metric search filtered correctly without runtime exceptions. Vercel production deployment was blocked by the free daily deployment quota (HTTP 402); the Vercel production deployment remained on `df48daa` at verification time. Native execution remains private, the original native installation failure remains unconfirmed, and production feedback configuration remains a separate owner action.
