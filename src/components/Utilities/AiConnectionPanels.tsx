@@ -71,12 +71,12 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   const [path, setPath] = useState("");
   const [copied, setCopied] = useState("");
   const quote = (value: string) => platform === "windows" ? "'" + value.replace(/'/g, "''") + "'" : "'" + value.replace(/'/g, "'\\''") + "'";
-  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.4.0.tgz" : "./runium-local-mcp-0.4.0.tgz");
+  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.5.0.tgz" : "./runium-local-mcp-0.5.0.tgz");
   const commands = [
     ["Install local package", "npm install --global " + quote(artifact)],
     ["Verify installation", "runium-mcp doctor"],
-    ["Start companion", "runium-mcp serve"],
-    ["Generate pairing code in a second terminal", "runium-mcp pair"],
+    ["Start companion", "runium-mcp start"],
+    ["Manual fallback pairing code", "runium-mcp pair"],
   ];
   const agentCommand = agent === "Codex" ? "codex mcp add runium -- runium-mcp stdio"
     : agent === "Claude Code" ? "claude mcp add --transport stdio runium -- runium-mcp stdio"
@@ -98,7 +98,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
         </RuniumSelect>
       </label>
       <h4>1. Install</h4>
-      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.4.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
+      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.5.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
       <label className="rn-ai-label">Package path (optional)
         <input value={path} onChange={event => setPath(event.target.value)} placeholder={artifact}/>
       </label>
@@ -108,7 +108,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
       {agent !== "Other MCP" && <><p>For guided setup, preview detected clients, then approve changes in your terminal.</p>{block(["Preview setup", "runium-mcp setup"])}{block(["Approve setup", "runium-mcp setup --apply"])}</>}
       {block([agent === "Other MCP" ? "Stdio server settings" : "Configure " + agent, agentCommand])}
       <h4>3. Start and pair</h4>
-      <p>Keep the first terminal running. Paste the code from the second terminal below.</p>
+      <p>Keep the first terminal running. Connect in Runium and approve the request in the terminal. If local approval is unavailable, generate a code in a second terminal and use Manual pairing.</p>
       {commands.slice(2).map(block)}
       <details><summary>Troubleshooting and removal</summary>
         <p>Check Node and the package path with the verification command. If pairing expires, generate a new code. Allow local network access if your browser asks.</p>
