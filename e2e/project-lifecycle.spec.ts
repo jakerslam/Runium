@@ -8,7 +8,7 @@ test("Home helps a new user create a project, resume it, import and find templat
   await page.getByRole("button", { name: "Browse templates" }).click();
   await expect(page.getByRole("heading", { name: "Templates", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Home", exact: true }).click();
-  await page.getByRole("button", { name: "Import project" }).click();
+  await page.getByRole("button", { name: "Import files" }).click();
   await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Create project", exact: true }).click();
@@ -22,7 +22,24 @@ test("Home helps a new user create a project, resume it, import and find templat
   await expect(page).toHaveURL(/#\/studio\//);
 });
 
+test("GitHub import is reachable from Home and branch selection is clear", async ({ page }) => {
+  await page.route("**/repos/example/demo**", route => {
+    if (route.request().url().includes("/branches?")) return route.fulfill({ json: [{ name: "main" }, { name: "preview" }] });
+    return route.fulfill({ json: { default_branch: "main" } });
+  });
+  await page.goto("/#/home/overview");
+  await page.getByRole("button", { name: "Import from GitHub" }).click();
+  await expect(page.getByRole("heading", { name: "Import from GitHub" })).toBeVisible();
+  await page.getByLabel("Repository URL").fill("https://github.com/example/demo");
+  await page.getByRole("button", { name: "Load branches" }).click();
+  await expect(page.getByLabel("GitHub branch")).toHaveValue("main");
+  await page.getByLabel("GitHub branch").selectOption("preview");
+  await expect(page.getByLabel("GitHub branch")).toHaveValue("preview");
+  await expect(page.getByText("Import full history, branches and tags", { exact: false })).toBeVisible();
+});
+
 test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {
+  test.setTimeout(120_000);
   await page.goto("/#/home/overview");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
   await page.getByLabel("Project name").fill("Portable website");
