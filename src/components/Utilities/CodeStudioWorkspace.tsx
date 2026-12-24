@@ -1,3 +1,4 @@
+import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { useVibeConnections } from "./useVibeConnections";
 import { setFeedbackView } from "../FeedbackDialog";
@@ -378,6 +379,12 @@ export function CodeStudioWorkspace() {
   const [languageLocations, setLanguageLocations] = useState<NonNullable<StudioLanguageResult["locations"]>>([]);
   const [languageServiceError, setLanguageServiceError] = useState("");
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  useEffect(() => {
+    if (!previewFullscreen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setPreviewFullscreen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [previewFullscreen]);
   const [runKey, setRunKey] = useState(0);
   const [runProject, setRunProject] = useState<SandboxProject | null>(() => projects[0]);
   const [previewStopped, setPreviewStoppedState] = useState(false);
@@ -399,6 +406,9 @@ export function CodeStudioWorkspace() {
   const [fileMenuPosition, setFileMenuPosition] = useState({ top: 0, left: 0 });
   const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
   const [renamingFileStem, setRenamingFileStem] = useState("");
+  const renamingFileStemInput = useRef<HTMLInputElement | null>(null);
+  const [renamingFileExtensionId, setRenamingFileExtensionId] = useState<string | null>(null);
+  const [renamingFileExtension, setRenamingFileExtension] = useState("");
   const [creatingFile, setCreatingFile] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
@@ -1651,6 +1661,14 @@ export function CodeStudioWorkspace() {
     ].filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(quickOpenQuery.trim().toLowerCase()));
 
   const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
+    const assessment = assessStudioImport(incoming);
+    if (assessment.status !== "browser-compatible" && incoming.some(file => /^(?:package\.json|(?:webpack|vite|rollup|next|nuxt|angular)\.config\.)/i.test(file.name))) {
+      const decision = await studioChoose(assessment.message, [
+        { value: "import", label: "Import source files", description: "Preserve the original files and configuration." },
+        { value: "cancel", label: "Cancel import", description: "Leave the project unchanged." },
+      ], undefined, "Review import compatibility");
+      if (decision?.value !== "import") return;
+    }
     const existingNames = new Set(files.map(file => file.name));
     const conflicts = incoming.filter(file => existingNames.has(file.name));
     const choices = new Map<string, ImportChoice>();
@@ -1802,8 +1820,10 @@ export function CodeStudioWorkspace() {
   };
   const beginRenameFile = (file: SandboxProject["files"][number]) => {
     setOpenFileActionsId(null);
+    setRenamingFileExtensionId(null);
     setRenamingFileId(file.id);
     setRenamingFileStem(fileLeafParts(file).stem);
+    setRenamingFileExtension(fileLeafParts(file).extension);
   };
   const focusFileRow = (id: string) => {
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-file-name-id="${CSS.escape(id)}"]`)?.focus());
@@ -1815,6 +1835,7 @@ export function CodeStudioWorkspace() {
     const currentLeaf = file.name.split("/").at(-1) ?? file.name;
     const nextLeaf = `${stem}${extension}`;
     setRenamingFileId(null);
+    setRenamingFileExtensionId(null);
     if (!stem || nextLeaf === currentLeaf || stem.includes("/") || stem === "." || stem === "..") return;
     const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
     const path = `${directory}${nextLeaf}`;
@@ -1824,22 +1845,43 @@ export function CodeStudioWorkspace() {
     }
     transferInExplorer(file.name, path, "move");
   };
-  const changeFileExtension = async (file: SandboxProject["files"][number]) => {
-    const { stem, extension } = fileLeafParts(file);
-    const requested = await studioPrompt(`Enter the new extension for ${file.name}. Include the dot, such as .ts. Leave blank to remove it.`, extension, "Change file extension");
-    if (requested === null) return;
-    const nextExtension = requested.trim() ? (requested.trim().startsWith(".") ? requested.trim() : `.${requested.trim()}`) : "";
-    if (nextExtension === extension || /[\\/\s]/.test(nextExtension) || nextExtension === ".") return;
+  const beginRenameFileExtension = (file: SandboxProject["files"][number]) => {
+    if (renamingFileId !== file.id) return;
+    setRenamingFileExtension(fileLeafParts(file).extension);
+    setRenamingFileExtensionId(file.id);
+  };
+  const commitRenameFileExtension = async (file: SandboxProject["files"][number]) => {
+    if (renamingFileExtensionId !== file.id || renamingFileId !== file.id) return;
+    setRenamingFileExtensionId(null);
+    const { extension } = fileLeafParts(file);
+    const nextExtension = renamingFileExtension.trim() ? (renamingFileExtension.trim().startsWith(".") ? renamingFileExtension.trim() : `.${renamingFileExtension.trim()}`) : "";
+    if (nextExtension === extension) { commitRenameFile(file); return; }
+    if (/[\\/\s]/.test(nextExtension) || nextExtension === ".") {
+      await studioAlert("Enter a valid file extension without spaces or path separators.");
+      commitRenameFile(file);
+      return;
+    }
     const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
-    const path = `${directory}${stem}${nextExtension}`;
+    const nextStem = renamingFileStem.trim();
+    if (!nextStem || nextStem.includes("/") || nextStem === "." || nextStem === "..") {
+      await studioAlert("Enter a valid file name.");
+      commitRenameFile(file);
+      return;
+    }
+    const path = `${directory}${nextStem}${nextExtension}`;
     if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
       await studioAlert(`A file named "${path}" already exists.`);
+      commitRenameFile(file);
       return;
     }
     const oldType = extension || "no extension";
     const nextType = nextExtension || "no extension";
-    if (!await studioConfirm(`Changing ${oldType} to ${nextType} can change syntax highlighting and how Runium treats this file. Continue?`, "Change file type")) return;
-    transferInExplorer(file.name, path, "move");
+    const accepted = await studioConfirm(`Changing ${oldType} to ${nextType} can change syntax highlighting and how Runium treats this file. Continue?`, "Change file type");
+    if (accepted) {
+      setRenamingFileId(null);
+      setRenamingFileExtensionId(null);
+      transferInExplorer(file.name, path, "move");
+    } else commitRenameFile(file);
   };
   const duplicateFile = (file: SandboxProject["files"][number]) => {
     const slash = file.name.lastIndexOf("/");
@@ -1904,12 +1946,27 @@ export function CodeStudioWorkspace() {
     const hasDuplicateBasename = files.filter((candidate) => (candidate.name.split("/").at(-1) ?? candidate.name) === leaf).length > 1;
     const isRenaming = renamingFileId === file.id;
     const dirtyMark = isFileDirty(file) ? " •" : "";
-    return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`}>
+    return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`} onClick={(event) => {
+      if (!isRenaming && (event.target as HTMLElement).closest(".cp-file-extension")) openFile(file.id);
+    }}>
       <FileIcon name={file.name} />
       {isRenaming
-        ? <input className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={() => commitRenameFile(file)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); } if (event.key === "Escape") { event.preventDefault(); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); } }} />
-        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}</button>}
-      <button type="button" disabled={isRenaming} className={`cp-file-extension${extension ? "" : " no-extension"}`} aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
+        ? <input ref={renamingFileStemInput} className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={(event) => {
+          if ((event.relatedTarget as HTMLElement | null)?.closest(".cp-file-extension-edit-trigger, .cp-file-extension-input")) return;
+          commitRenameFile(file);
+        }} onKeyDown={(event) => {
+          if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); }
+          if (event.key === "Escape") { event.preventDefault(); setRenamingFileExtensionId(null); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); }
+        }} />
+        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => openFile(file.id)} title="Open file">{stem}</button>}
+      {isRenaming
+        ? renamingFileExtensionId === file.id
+          ? <input className="cp-file-extension-input" aria-label={`Rename extension for ${file.name}`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileExtension} placeholder=".ext" onChange={(event) => setRenamingFileExtension(event.target.value)} onBlur={() => { void commitRenameFileExtension(file); }} onKeyDown={(event) => {
+              if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
+              if (event.key === "Escape") { event.preventDefault(); setRenamingFileExtension(fileLeafParts(file).extension); setRenamingFileExtensionId(null); requestAnimationFrame(() => renamingFileStemInput.current?.focus()); }
+            }} />
+          : <button type="button" className="cp-file-extension-edit-trigger" aria-label={`Edit extension for ${file.name}`} title="Click to edit the extension" onClick={() => beginRenameFileExtension(file)}>{extension || "+ ext"}</button>
+        : <span className={`cp-file-extension${extension ? "" : " no-extension"}`} aria-hidden="true">{extension}</span>}
       {dirtyMark && <span className="cp-file-dirty-mark" aria-hidden="true" title="Unsaved changes">•</span>}
     </div>;
   };
@@ -1955,7 +2012,7 @@ export function CodeStudioWorkspace() {
         {folderChildren(folder).map((child) => renderFolder(child))}
         {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested">
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; use file actions to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
         </div>)}
       </div>}
@@ -2192,7 +2249,7 @@ export function CodeStudioWorkspace() {
             {!collapsed && <>{folders.map(folder => renderFolder(folder))}
               {rootFiles.map(file => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
                 {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-                <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
+                <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; use file actions to rename">{renderFileLabel(file)}</div>
                 {renderFileActions(file)}
               </div>)}
             </>}
@@ -2239,15 +2296,15 @@ export function CodeStudioWorkspace() {
         <PanelIconButton label="Restart Preview" onClick={triggerRun}><RefreshCw size={14} /></PanelIconButton>
         <PanelIconButton label="Stop Preview" onClick={() => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }} disabled={nativeRuntime.active ? !nativeRuntime.preview : previewStopped}><Square size={13} /></PanelIconButton>
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
+        <PanelIconButton label="Expand preview" onClick={() => setPreviewFullscreen(true)}><Maximize2 size={14} /></PanelIconButton>
         <PanelOverflowMenu label="Preview tools and settings">
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => { if (nativeRuntime.active) { if (nativeRuntime.preview) window.open(nativeRuntime.preview, "_blank", "noopener,noreferrer"); else setShowProjectSettings(true); } else openStandalonePreview(); }}><ExternalLink size={13} />Open in new tab</button>
-          <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewFullscreen((fullscreen) => !fullscreen)}>{previewFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}{previewFullscreen ? "Exit fullscreen" : "Fullscreen preview"}</button>
         </PanelOverflowMenu>
       </PanelToolbar>
-      <div className="cp-preview-wrap" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
+      <div className="cp-preview-wrap" data-runium-preview-slot={previewFullscreen ? undefined : ""} style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
       {(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;
 
@@ -2516,7 +2573,17 @@ export function CodeStudioWorkspace() {
         <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Export current project</button>
         {!storageUnavailable && <button type="button" className="cp-btn" onClick={() => void saveNow()}>Retry save</button>}
       </div>}
-      <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
+      {previewFullscreen && createPortal(
+        <section className="runium-expanded-preview" aria-label="Expanded preview">
+          <header><strong>Preview</strong>
+            <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
+            <button type="button" className="cp-btn" onClick={triggerRun}>Run preview</button>
+            <button type="button" className="cp-btn" autoFocus onClick={() => setPreviewFullscreen(false)}><Minimize2 size={14} /> Return to workspace</button>
+          </header>
+          <div className="runium-expanded-preview-slot" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
+        </section>, document.body
+      )}
+      <CodeStudioPreviewSurface expanded={previewFullscreen} frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
         <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>

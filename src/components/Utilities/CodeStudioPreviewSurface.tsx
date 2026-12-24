@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
 /** The frame stays in one DOM location while workbench panels move or remount. */
-export function CodeStudioPreviewSurface({ frameRef, srcDoc, nativeUrl, stopped, width, height, onLoad }: {
+export function CodeStudioPreviewSurface({ frameRef, srcDoc, nativeUrl, stopped, width, height, onLoad, expanded = false }: {
   frameRef: RefObject<HTMLIFrameElement | null>; srcDoc: string; nativeUrl?: string; stopped: boolean;
-  width: string; height: string; onLoad: () => void;
+  width: string; height: string; onLoad: () => void; expanded?: boolean;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -40,7 +40,7 @@ export function CodeStudioPreviewSurface({ frameRef, srcDoc, nativeUrl, stopped,
     return () => { cancelAnimationFrame(animation); observer.disconnect(); mutations.disconnect(); slots.disconnect(); docking.disconnect();
       window.removeEventListener("resize", schedule); window.removeEventListener("scroll", schedule, true); };
   }, [stopped]);
-  return <div ref={surface} className="runium-preview-surface" aria-hidden={stopped}>
+  return <div ref={surface} className={`runium-preview-surface${expanded ? " is-expanded" : ""}`} aria-hidden={stopped}>
     {!stopped && <iframe ref={frameRef} title="Runium Preview" sandbox={nativeUrl ? "allow-scripts allow-same-origin allow-forms" : "allow-scripts"} src={nativeUrl} srcDoc={nativeUrl ? undefined : srcDoc}
       className="cp-iframe" style={{ width, height }} onLoad={onLoad} />}
   </div>;

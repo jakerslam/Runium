@@ -25,6 +25,8 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   if (process.platform === "win32") throw new Error("Native execution is currently POSIX experimental only.");
   let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0;
   const workspaces = await loadRegistry(canonical), processes = new OwnedProcesses();
+  // Keep bounded, sanitized diagnostics for the authorized project across reconnects.
+  const diagnostics = new Map();
   function watchWorkspace(project) {
     try {
       project.watcher = watch(project.root, { recursive: true }, (_event, filename) => {
@@ -36,7 +38,18 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   }
   for (const workspace of workspaces.values()) watchWorkspace(workspace);
   const rotate = () => { code = secret(); expires = Date.now() + 600000; attempts = 0; onReady(code, server.address()?.port); };
-  async function revoke() { session = null; await processes.stopAll(); processes.items.clear(); rotate(); }
+  async function revoke() {
+    const projectId = session?.projectId;
+    session = null;
+    await processes.stopAll();
+    if (projectId) {
+      const previous = diagnostics.get(projectId) ?? [];
+      const byId = new Map([...previous, ...processes.snapshot()].map(item => [item.id, item]));
+      diagnostics.delete(projectId); diagnostics.set(projectId, [...byId.values()].slice(-32));
+      if (diagnostics.size > 8) diagnostics.delete(diagnostics.keys().next().value);
+    }
+    processes.items.clear(); rotate();
+  }
   const server = http.createServer(async (req, res) => {
     const send = (status, value) => { if (res.destroyed) return; res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(value)); };
     const address = server.address();
@@ -76,7 +89,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           } catch { item.ready = false; }
         }
         const recoveries = project ? (await pendingJournals(canonical, session.projectId, project.root)).map(j => j.id) : [];
-        return send(200, { workspace: !!project, location: project?.root, recoveries, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: processes.snapshot() });
+        return send(200, { workspace: !!project, location: project?.root, recoveries, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: [...new Map([...(diagnostics.get(session.projectId) ?? []), ...processes.snapshot()].map(item => [item.id, item])).values()] });
       }
       if (req.url === "/tools") return send(200, { tools: await detectTools(canonical) });
       if (req.url === "/materialize") {
@@ -223,7 +236,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           args.push("--host", "127.0.0.1", "--port", String(previewPort), "--strictPort");
         }
         if (session !== authorizedSession) return send(403, { error: "Authorization revoked." });
-        const item = await processes.start(id, command, args, project.root, path.join(canonical, "runtime-home"), env);
+        const item = await processes.start(id, command, args, project.root, path.join(canonical, "runtime-home"), env, d.kind);
         if (session !== authorizedSession) { await processes.stop(id); return send(403, { error: "Authorization revoked." }); }
         item.kind = d.kind; item.port = previewPort;
         project.requests.set(id, fingerprint);

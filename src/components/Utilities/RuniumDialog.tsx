@@ -39,7 +39,7 @@ function enqueue(kind: DialogKind, message: string, defaultValue = "", confirmLa
 export function studioPrompt(message: string, defaultValue = "", title?: string) { return enqueue("prompt", message, defaultValue, "Continue", undefined, undefined, title) as Promise<string | null>; }
 export function studioConfirm(message: string, confirmLabel = "Continue") { return enqueue("confirm", message, "", confirmLabel) as Promise<boolean>; }
 export function studioAlert(message: string) { return enqueue("alert", message) as Promise<void>; }
-export function studioChoose(message: string, choices: StudioChoice[], applyLabel?: string) { return enqueue("choice", message, "", "Continue", choices, applyLabel) as Promise<StudioChoiceResult | null>; }
+export function studioChoose(message: string, choices: StudioChoice[], applyLabel?: string, titleOverride?: string) { return enqueue("choice", message, "", "Continue", choices, applyLabel, titleOverride) as Promise<StudioChoiceResult | null>; }
 
 function subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); }
 function getSnapshot() { return current; }

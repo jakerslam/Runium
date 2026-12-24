@@ -16,7 +16,9 @@ test("explorer rename preserves responsive local image references", async ({ pag
   await page.locator("input:focus").press("Enter");
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true })).toBeVisible();
 
-  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true }).dblclick();
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await tree.getByRole("button", { name: "File actions for image.svg" }).click();
+  await page.getByRole("group", { name: "Actions for image.svg" }).getByRole("button", { name: "Rename" }).click();
   const rename = page.getByRole("textbox", { name: "Rename image.svg before its extension" });
   await expect(rename).toBeFocused();
   await expect(rename).toHaveValue("image");

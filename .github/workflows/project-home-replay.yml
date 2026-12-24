@@ -41,6 +41,7 @@ jobs:
         run: |
           git worktree add /tmp/runium-home-baseline "${{ github.event.pull_request.base.sha }}"
           ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/runium-home-baseline/node_modules
+          (cd /tmp/runium-home-baseline && node scripts/version.mjs && node scripts/prepare.mjs)
           (cd /tmp/runium-home-baseline && pnpm exec vite --host 127.0.0.1 --port 5272 > /tmp/runium-home-baseline.log 2>&1 &)
           (pnpm exec vite --host 127.0.0.1 --port 5271 > /tmp/runium-home-candidate.log 2>&1 &)
           for port in 5271 5272; do

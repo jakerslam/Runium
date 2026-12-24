@@ -24,9 +24,16 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await page.getByRole("menuitem", { name: "Import ZIP", exact: true }).click();
   const archiveInput = page.locator('input[type="file"][accept=".zip,application/zip"]').last();
   await archiveInput.setInputFiles({ name: "runium-source.zip", mimeType: "application/zip", buffer: sourceArchive });
+  const compatibilityDialog = page.getByRole("dialog", { name: "Review import compatibility" });
+  await expect(compatibilityDialog).toBeVisible();
+  await expect(compatibilityDialog).toContainText("Node.js APIs");
+  await compatibilityDialog.getByRole("button", { name: "Import source files" }).click();
   const conflictDialog = page.getByRole("dialog", { name: "Resolve import conflict" });
   await expect(conflictDialog).toBeVisible();
-  await conflictDialog.getByRole("checkbox", { name: "Apply this choice to all remaining conflicts" }).check();
+  const applyToRemaining = conflictDialog.locator(".runium-dialog-apply input[type=checkbox]");
+  await expect(applyToRemaining).toBeVisible();
+  await applyToRemaining.check();
+  await expect(applyToRemaining).toBeChecked();
   await conflictDialog.getByRole("button", { name: /Keep both .* files/ }).click();
 
   const tree = page.getByRole("tree", { name: "Project files" });

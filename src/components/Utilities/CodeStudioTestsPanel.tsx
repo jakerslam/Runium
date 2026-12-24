@@ -63,7 +63,7 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
       {entries.map(file => <option key={file.fileId} value={file.path}>{file.path}</option>)}
     </RuniumSelect></label>
     <input type="search" aria-label="Filter tests" placeholder="Filter tests" value={testFilter} onChange={event => setTestFilter(event.target.value)} disabled={!entries.length} />
-    <p className="cp-tests-help">Runs local JavaScript and TypeScript tests in isolation. Network access is disabled.</p>
+    <p className="cp-tests-help">Runs local JavaScript and TypeScript tests in isolation. Wrap assertions in test(name, callback) or it(name, callback). Network access is disabled.</p>
     {!entries.length && <p className="cp-tests-empty">No supported test files found. Add a <code>.test.ts</code> or <code>.spec.js</code> file to this project.</p>}
     {busy && <p role="status">{progress ? `Running ${progress.completed} of ${progress.total}${progress.latest ? ` · ${progress.latest}` : ""}` : "Preparing tests…"}</p>}
     {error && <p role="alert">{error}</p>}

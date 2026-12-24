@@ -295,8 +295,10 @@
 .cp-file-entry { padding: 0 !important; }
 .cp-file-label { display: flex; width: 100%; min-width: 0; min-height: 25px; align-items: center; gap: 5px; }
 .cp-file-name-open { min-width: 0; flex: 1; overflow: hidden; padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.cp-file-extension { flex: 0 0 auto; padding: 2px 3px; border: 0; border-radius: 3px; background: transparent; color: #a2adbc; font: inherit; font-size: 10px; cursor: pointer; }
-.cp-file-extension:hover,.cp-file-extension:focus-visible { outline: none; background: #343b47; color: #e8edf5; }
+.cp-file-extension { flex: 0 0 auto; padding: 2px 3px; border: 0; border-radius: 3px; background: transparent; color: #a2adbc; font: inherit; font-size: 10px; user-select: none; }
+.cp-file-extension-edit-trigger { flex: 0 0 auto; padding: 2px 3px; border: 0; border-radius: 3px; background: transparent; color: #a2adbc; font: inherit; font-size: 10px; cursor: text; }
+.cp-file-extension-edit-trigger:hover,.cp-file-extension-edit-trigger:focus-visible { outline: none; background: #343b47; color: #e8edf5; }
+.cp-file-extension-input { width: 46px; min-width: 24px; flex: 0 0 auto; padding: 3px 4px; border: 1px solid #5d8cc4; border-radius: 3px; outline: none; background: #11151a; color: #f2f5fa; font: inherit; font-size: 11px; }
 .cp-file-name-input { min-width: 20px; flex: 1; padding: 3px 4px; border: 1px solid #5d8cc4; border-radius: 3px; outline: none; background: #11151a; color: #f2f5fa; font: inherit; font-size: 11px; }
 .cp-file-overflow { position: relative; z-index: 20; display: flex; flex: 0 0 25px; width: 25px; align-self: stretch; align-items: center; justify-content: center; }
 .cp-file-actions-trigger { display: flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; align-self: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #aab1bd; line-height: 0; cursor: pointer; }
@@ -1107,7 +1109,7 @@
 .cp-file-label { gap: 0; }
 .cp-file-label > :first-child { flex-shrink: 0; margin-right: 6px; }
 .cp-file-name-open { flex: 0 1 auto; }
-.cp-file-extension { padding: 2px 0; color: inherit; font-size: inherit; }
+.cp-file-extension,.cp-file-extension-edit-trigger { padding: 2px 0; color: inherit; font-size: inherit; }
 .cp-file-row .cp-file-btn.is-active { background: #293b50; }
 .cp-explorer-section { display: flex; width: 100%; min-height: 31px; align-items: center; gap: 4px; margin-top: 8px; padding: 5px 3px; border: 0; border-top: 1px solid #30343b; background: transparent; color: #b7bec8; font: inherit; font-size: 11px; font-weight: 600; text-align: left; cursor: pointer; }
 .cp-explorer-section:hover,.cp-explorer-root:hover { color: #fff; }
@@ -1120,7 +1122,7 @@
 .cp-studio-file-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; color: #aeb5bf; }
 .cp-file-dirty-mark { margin-left: 4px; color: #e6bd70; font-size: 10px; }
 .cp-file-extension.no-extension { width: 0; overflow: hidden; padding: 0; opacity: 0; }
-.cp-file-label:hover .cp-file-extension.no-extension,.cp-file-extension.no-extension:focus-visible { width: auto; padding: 2px 3px; opacity: 1; }
+.cp-file-label:hover .cp-file-extension.no-extension { width: auto; padding: 2px 3px; opacity: 1; }
 .cp-local-completion-settings { display: grid; gap: 6px; min-width: 0; }
 .cp-local-completion-settings p { margin: 0; color: inherit; font-size: 11px; line-height: 1.45; }
 .cp-local-completion-settings label { display: flex; align-items: center; gap: 6px; }
@@ -1134,3 +1136,11 @@
 .rn-native-tools li,.rn-native-operation { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rn-native-settings pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rn-native-confirm { padding: 10px; border: 1px solid #7895ba; border-radius: 8px; }
+
+
+/* Expanded preview uses the same isolated frame and leaves the dock layout intact. */
+.runium-expanded-preview { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #191c20; }
+.runium-expanded-preview > header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; color: #e6e8ed; border-bottom: 1px solid #363b43; }
+.runium-expanded-preview > header strong { margin-right: auto; }
+.runium-expanded-preview-slot { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.runium-preview-surface.is-expanded { z-index: 101; }

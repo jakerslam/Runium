@@ -34,7 +34,8 @@ export class DevelopmentError extends Error {
 }
 export type DevelopmentProcess = {
   id: string; kind: NativeOperation; state: "running" | "exited" | "failed" | "stopped";
-  output: string; stdout: string; stderr: string; started: number; exitCode?: number; preview?: string; ready?: boolean;
+  output: string; stdout: string; stderr: string; started: number; finished?: number; exitCode?: number | null;
+  signal?: string | null; reason?: string; preview?: string; ready?: boolean;
 };
 export type WorkspaceInspection = { scripts: Partial<Record<NativeOperation, string>>; manager: "npm" | "pnpm" | null; revision: string; packageRevision?: string; installed: boolean };
 export type WorkspacePlan = { conflicts: string[]; writes: string[]; deletes: string[]; incoming: string[]; revision: string; incomingFiles: WorkspaceFile[] };
