@@ -60,8 +60,8 @@ This requires a companion protocol change and a connection-manager model. It is 
 1. **Can a new user identify GitHub import?** Yes, after this Home action is merged; the action routes directly into the import page.
 2. **Can they clone, edit, commit and push?** Existing Studio Git supports the operations, but users still need Source Control and a token for private push. A full UI dogfood session and quick-action polish remain.
 3. **Can auth be simplified without a Runium account?** Yes in principle with a GitHub App user/device flow; implementation depends on owner-managed app/service configuration. The current fine-grained token path remains account-free.
-4. **How many manual steps connect an agent?** The current flow includes local companion setup, starting/pairing it, and entering the pairing code in Runium; exact elapsed/action measurements must be captured from a clean machine before claiming a number.
-5. **Can Runium configure supported agents?** Current UI offers setup guidance, but independent, reversible writes to each supported agent config need dedicated dogfood and regression coverage.
+4. **How many manual steps connect an agent?** The recorded browser path took six clicks and two text entries, excluding installation, starting the companion, generating a code and configuring the client. Returning users still pair again after refresh or restart.
+5. **Can Runium configure supported agents?** The private 0.3.0 companion adds `runium-mcp setup` for a read-only preview and `setup --apply` for interactive approval of each missing Codex or Claude entry. It uses supported CLI commands, rechecks before adding, and verifies afterward. Existing or uncertain entries are skipped. Remove with the client’s MCP remove command. The preview detected Codex locally; Claude was not available to this process. Automated tests cover preservation and command selection; the interactive apply path needs a clean client environment for end-to-end verification.
 6. **Can multiple Codex instances share one project?** They can address the one paired workspace protocol, but do not receive independent identities or permissions.
 7. **Can Codex and Claude Code connect simultaneously?** Current shared pairing may accept multiple stdio clients, but attribution and isolation are absent. Do not treat this as independently safe simultaneous operation.
 8. **Are permissions/revocation independent?** No.
@@ -91,3 +91,13 @@ The rendered app was exercised from a fresh Playwright browser profile on the lo
 - Claude Code: CLI setup status reports logged in, but an actual MCP task returned HTTP 401: `OAuth access token has expired`. No Claude source task was claimed as passed. The account owner must reauthenticate before that workflow can be replayed.
 
 The measured Home-to-import-to-editor public clone was 2.6 seconds in this local run. The branch-picker test is deterministic and does not claim network latency. For companion onboarding the current UI required six clicks and two text entries from the app landing state through authorization (excluding the separate install, serve, pair and client configuration commands). This count is from the visible scripted path, not an estimate of every client or operating system.
+
+## Companion management options
+
+| Candidate | Installation and maintenance | Decision |
+| --- | --- | --- |
+| Guided CLI | Reuses the private Node 24 package, checks client availability and uses documented client commands. No additional signing or background service. | Ship preview and explicit per-client approval; retain doctor and manual recovery. |
+| Local management page | Reuses loopback transport but adds an authenticated local UI, browser origin controls and another surface to maintain. | Defer until CLI setup measurements show a persistent bottleneck. |
+| Desktop companion | Could improve discovery and process lifecycle, but adds packaging, signing, updates and platform support. | Defer; establish independent grants and measure setup first. |
+
+Client configuration follows [OpenAI’s MCP setup guidance](https://developers.openai.com/learn/docs-mcp) and [Claude Code setup guidance](https://code.claude.com/docs/en/setup). Setup does not launch an agent or grant workspace access. A successful configuration check does not establish that the client is connected.
