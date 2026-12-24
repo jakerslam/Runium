@@ -43,7 +43,6 @@ test("backup round trip preserves source and organization across browser profile
   const bytes = await readFile((await (await download).path())!);
   const backup = JSON.parse(bytes.toString());
   expect(backup.library.projects[backup.projects[0].id]).toMatchObject({ favorite: true, collection: "Portfolio", tags: ["web", "demo"] });
-  await page.getByRole("button", { name: "Actions for Portable website" }).click();
   expect(backup.projects[0].files.some(file => file.name.endsWith("index.html"))).toBe(true);
   const context = await browser.newContext();
   try {
@@ -52,7 +51,9 @@ test("backup round trip preserves source and organization across browser profile
     const chooser = restored.waitForEvent("filechooser");
     await restored.getByRole("button", { name: "Choose backup" }).click();
     await (await chooser).setFiles({ name: "workspace.json", mimeType: "application/json", buffer: bytes });
-    await restored.getByRole("button", { name: "Import", exact: true }).last().click();
+    const confirmation = restored.getByRole("dialog");
+    await expect(confirmation.getByText("Import 1 project(s) as new copies?")).toBeVisible();
+    await confirmation.getByRole("button", { name: "Import", exact: true }).click();
     await expect(restored.getByRole("button", { name: "Open Portable website" })).toBeVisible();
     await restored.getByRole("button", { name: "Favorites", exact: true }).click();
     await expect(restored.getByRole("button", { name: "Remove favorite Portable website" })).toHaveAttribute("aria-pressed", "true");
