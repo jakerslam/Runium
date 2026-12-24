@@ -43,6 +43,8 @@ for (const fixture of ["portfolio.zip", "dashboard.zip", "inventory.zip"]) {
       const advanced = page.getByRole("button", { name: "Advanced Dev" });
       if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
       await page.getByRole("button", { name: "Run", exact: true }).click();
+      const title = fixture === "portfolio.zip" ? "Alex Morgan" : fixture === "dashboard.zip" ? "Signal dashboard" : "Stockroom inventory";
+      await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: title })).toBeVisible({ timeout: 30000 });
       const slot = page.locator("[data-runium-preview-slot]");
       await expect(slot).toBeVisible();
       const before = await slot.boundingBox();
