@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { createWorkspaceBackup, parseWorkspaceBackup } from "./workspaceBackup";
+import { createWorkspaceBackup, parseWorkspaceBackup, parseWorkspaceBackupWithLibrary } from "./workspaceBackup";
+import { emptyMetadata } from "./projectLibraryModel";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 
 const project: SandboxProject = { id: "original", name: "Demo", packages: [], files: [
   { id: "file", name: "src/main.js", lang: "js", content: "console.log(1)" }
 ] };
 describe("workspace backups", () => {
+  it("restores organization under new IDs and accepts older backups", () => {
+    const library = { projects: { original: { ...emptyMetadata(), favorite: true, collection: "Work", tags: ["web"] } }, collections: ["Work"] };
+    const restored = parseWorkspaceBackupWithLibrary(createWorkspaceBackup([project], library));
+    const id = restored.projects[0]!.id;
+    expect(id).not.toBe(project.id);
+    expect(restored.library.projects[id]).toMatchObject({ favorite: true, collection: "Work", tags: ["web"] });
+    expect(restored.library.collections).toEqual(["Work"]);
+    expect(parseWorkspaceBackupWithLibrary(createWorkspaceBackup([project])).library.projects).toEqual({});
+  });
   it("restores independent copies with source intact", () => {
     const copies = parseWorkspaceBackup(createWorkspaceBackup([project]));
     expect(copies[0]!.id).not.toBe(project.id);
