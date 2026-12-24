@@ -16,7 +16,7 @@ test("discovery offers local approval and preserves individual permission contro
       endpoint === "/grant" ? (granted = true, { ok: true }) : { ok: true };
     return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(data) });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
   const dialog = page.getByRole("dialog", { name: "AI Connections" });
