@@ -1657,7 +1657,7 @@ export function CodeStudioWorkspace() {
       const decision = await studioChoose(assessment.message, [
         { value: "import", label: "Import source files", description: "Preserve the original files and configuration." },
         { value: "cancel", label: "Cancel import", description: "Leave the project unchanged." },
-      ]);
+      ], undefined, "Review import compatibility");
       if (decision?.value !== "import") return;
     }
     const existingNames = new Set(files.map(file => file.name));
