@@ -24,8 +24,10 @@ test("Home helps a new user create a project, resume it, import and find templat
 
 test("GitHub import is reachable from Home and branch selection is clear", async ({ page }) => {
   await page.route("**/repos/example/demo**", route => {
-    if (route.request().url().includes("/branches?")) return route.fulfill({ json: [{ name: "main" }, { name: "preview" }] });
-    return route.fulfill({ json: { default_branch: "main" } });
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "authorization, accept, x-github-api-version" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (route.request().url().includes("/branches?")) return route.fulfill({ json: [{ name: "main" }, { name: "preview" }], headers: cors });
+    return route.fulfill({ json: { default_branch: "main" }, headers: cors });
   });
   await page.goto("/#/home/overview");
   await page.getByRole("button", { name: "Import from GitHub" }).click();
