@@ -73,3 +73,9 @@ The private package is built locally and includes third-party notices and a chec
 10. Check browser site permissions and retry detection. A blocked browser must allow loopback before either pairing method can work.
 11. The current package requires Node 24. A standalone artifact remains a future distribution option.
 12. The measured reduction does not yet justify a desktop utility.
+
+## Returning browser replay
+
+A page-exit keepalive request now releases the workspace and its agent grants on a normal reload or close. A fresh approval is still required. If the request fails, the companion expires the old heartbeat after 15 seconds. The interface explains how to recover when another workspace remains connected.
+
+Three disposable Chromium reload replays measured release at 21, 19 and 35 ms, and fresh manual reconnection at 1,055, 1,053 and 715 ms from reload. These automated timings exclude human response time. Each replay verified the old token was rejected and the same companion accepted a fresh pairing.
