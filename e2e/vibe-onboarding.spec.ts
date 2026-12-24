@@ -16,7 +16,7 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
     ? route.fulfill({ status: 401, json: { error: "The provider rejected this key or denied access to the selected account." } })
     : route.fulfill({ contentType: "text/event-stream", body: vibeEventStream("Here is your response.") }));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const input = page.getByLabel("Message Runium");
   await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
@@ -76,7 +76,7 @@ test("external workspace pairing does not enable chat and onboarding fits narrow
       : { agents: [], disconnected: true } });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -114,7 +114,7 @@ test("local companion interruption keeps the conversation and allows rediscovery
       body: '{"message":{"content":"Local response"}}\n{"done":true}\n' });
     return route.fulfill({ headers, json: {} });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "Connect AI", exact: true }).click();
   await page.getByRole("tab", { name: "Local AI" }).click();
@@ -142,7 +142,7 @@ test("local companion interruption keeps the conversation and allows rediscovery
 
 test("provider switching and reload do not treat saved preferences as a connection", async ({ page }) => {
   await installVibeProviderMock(page);
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("combobox", { name: "Provider" }).click();

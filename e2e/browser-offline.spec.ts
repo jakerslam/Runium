@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("loaded browser workspace can edit and preview HTML while offline", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   const editor = page.locator(".cm-content").first();

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("shared Studio navigation and actions remain available across views", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const modes = page.getByRole("group", { name: "Workspace mode" });
   await expect(modes).toBeVisible();
   const header = page.locator(".rn-project-header");
@@ -29,7 +29,7 @@ test("shared Studio navigation and actions remain available across views", async
 });
 
 test("Studio toolbars fit narrow viewports and keep utilities in overflow", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Simple Dev" }).click();
   for (const width of [320, 390, 480, 768, 1024, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 700 });
@@ -53,7 +53,7 @@ test("Studio toolbars fit narrow viewports and keep utilities in overflow", asyn
 });
 
 test("editor theme applies to files restored after switching views", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Simple Dev" }).click();
   await page.getByRole("button", { name: "Advanced Dev" }).click();
   await page.getByRole("button", { name: "Simple Dev" }).click();

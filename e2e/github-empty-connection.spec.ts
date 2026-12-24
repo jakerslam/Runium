@@ -7,7 +7,7 @@ test("connects a reviewed local history to an empty GitHub repository without pu
       ? [] : { private: true, permissions: { push: true } };
     return route.fulfill({ json: body });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true }).click();
   const panel = page.getByRole("region", { name: "Local Git" });

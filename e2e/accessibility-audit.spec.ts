@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("Simple and Advanced Dev primary surfaces have no WCAG 2 A/AA automated violations", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const audit = async (surface: string) => {
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

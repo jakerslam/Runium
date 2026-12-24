@@ -12,7 +12,7 @@ const destinations = [
 ] as const;
 
 async function activateAdvancedDev(page: Page) {
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();

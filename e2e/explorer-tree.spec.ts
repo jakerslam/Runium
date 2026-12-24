@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Explorer shows nested folders and groups package and config files", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();

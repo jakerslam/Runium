@@ -7,7 +7,7 @@ import { openProjectSettings, closeProjectSettings } from "./helpers/projectMenu
 for (const width of [1024, 1280, 1440, 1920, 2560]) {
   test("preview expansion restores the workspace at " + width + "px", async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/workspace");
     const advanced = page.getByRole("button", { name: "Advanced Dev" });
     if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
     const slot = page.locator("[data-runium-preview-slot]");
@@ -39,7 +39,7 @@ for (const fixture of ["portfolio.zip", "dashboard.zip", "inventory.zip"]) {
       const runtimeErrors: string[] = [];
       page.on("console", message => consoleMessages.push(`${message.type()}: ${message.text().slice(0, 1000)}`));
       page.on("pageerror", error => runtimeErrors.push(error.message.slice(0, 1000)));
-      await page.goto("/");
+      await page.goto("/workspace");
       await page.getByRole("button", { name: "Project Options" }).click();
       const upload = page.locator('input[type=file][accept=".html,.htm,.zip"]');
       const location = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/quality/dogfood-iv-evidence", fixture);
@@ -106,7 +106,7 @@ for (const fixture of ["portfolio.zip", "dashboard.zip", "inventory.zip"]) {
 
 test("exact dashboard archive persists and survives source ZIP export and reimport", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   const input = page.locator('input[type=file][accept=".html,.htm,.zip"]');
   const fixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/quality/dogfood-iv-evidence/dashboard.zip");

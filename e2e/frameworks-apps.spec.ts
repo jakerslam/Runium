@@ -111,7 +111,7 @@ let filtered = $derived(books.filter(book => book.toLowerCase().includes(query.t
 
 for (const scenario of cases) {
   test(`${scenario.name} multifile app works in preview and static HTML`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/workspace");
     const { encoded, html } = await page.evaluate(async scenario => {
       const [{ PRESETS }, { encodeStudioShare }, { buildPlaygroundExport }] = await Promise.all([
         import("/src/components/Utilities/codePlaygroundHelpers.ts"),

@@ -19,7 +19,7 @@ const templates = [
 
 for (const template of templates) {
   test(`${template.name} renders in preview and static export`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/workspace");
     const { encoded, html } = await page.evaluate(async ({ name, filename, source }) => {
       const [{ makeProject }, { encodeStudioShare }, { buildPlaygroundExport }] = await Promise.all([
         import("/src/components/Utilities/codePlaygroundHelpers.ts"),

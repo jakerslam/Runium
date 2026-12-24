@@ -9,7 +9,7 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
       : { status: 201, json: { ok: true } });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("button", { name: "Send feedback" }).click();
   const dialog = page.getByRole("dialog", { name: "Feedback" });
@@ -28,7 +28,7 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
 });
 
 test("feedback is available across development views and projects", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   for (const view of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name: view, exact: true }).click();
     await page.getByRole("button", { name: "Feedback", exact: true }).click();

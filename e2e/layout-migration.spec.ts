@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 async function openAdvancedWorkspace(page: import("@playwright/test").Page) {
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev" });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await expect(page.getByRole("combobox", { name: "Workspace layout" })).toBeVisible();

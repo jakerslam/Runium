@@ -8,7 +8,7 @@ async function openConnections(page: Page) {
 
 test("connection methods preserve drafts and guide each client", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
+  await page.goto("/workspace");
   const dialog = await openConnections(page);
   const api = dialog.getByRole("tab", { name: "API Key" });
   await api.focus();
@@ -50,7 +50,7 @@ test("failed pairing explains recovery and preserves the code", async ({ page })
     headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" },
     contentType: "application/json", body: JSON.stringify({ error: "Invalid or expired pairing code" }),
   }));
-  await page.goto("/");
+  await page.goto("/workspace");
   const dialog = await openConnections(page);
   await dialog.getByRole("tab", { name: "External Agent" }).click();
   const code = dialog.getByRole("textbox", { name: "Pairing code", exact: true });
@@ -61,7 +61,7 @@ test("failed pairing explains recovery and preserves the code", async ({ page })
 });
 
 test("connection dialog fits narrow and short viewports", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   for (const [width, height] of [[320, 568], [390, 844], [480, 640], [768, 600], [1024, 480], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width: width!, height: height! });
     const dialog = await openConnections(page);
@@ -88,7 +88,7 @@ test("an in progress pairing can be cancelled", async ({ page }) => {
     await pending;
     await route.abort().catch(() => {});
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   const dialog = await openConnections(page);
   await dialog.getByLabel("Pairing code", { exact: true }).fill("a".repeat(64));
   await dialog.getByRole("button", { name: "Authorize workspace" }).click();

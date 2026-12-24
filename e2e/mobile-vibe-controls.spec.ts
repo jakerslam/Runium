@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("mobile Vibe Code keeps provider controls inside the composer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const settings = page.getByRole("button", { name: "AI Connections" });
   await expect(settings).toBeVisible();

@@ -10,7 +10,7 @@ test("library creation and development modes remain reachable across viewport si
     await expect(dialog.getByLabel("Project name")).toBeVisible();
     await dialog.getByRole("button", { name: "Close" }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBeLessThanOrEqual(width);
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
     await expect(page.locator(".cm-content").first()).toBeVisible();
     await page.getByRole("button", { name: "Vibe Code", exact: true }).click();

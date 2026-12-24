@@ -29,7 +29,7 @@ async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
 
   // New Project uses the product's normal naming dialog and creates an isolated project.
   await clickProjectSubmenuAction(page, "New project", "Web project"); metrics.count += 2;
@@ -138,7 +138,7 @@ else connectSignup();`); metrics.count++;
 test("Vibe Code is a third project-linked workspace with accessible controls and safe proposal gating", async ({ page }) => {
   const interactions = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const originalProject = await projectPicker.getAttribute("data-value");
   expect(originalProject).toBeTruthy();
@@ -307,7 +307,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
     { path: "script.js", content: js },
   ] });
   await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream(responseText) }));
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
@@ -343,7 +343,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
 test("Vibe context, drafts, and panel geometry remain usable across viewport sizes", async ({ page }) => {
   await installVibeProviderMock(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
@@ -413,7 +413,7 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
 });
 
 test("Vibe Code explains an unavailable provider and keeps send disabled", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");
   await page.getByLabel("Message Runium").fill("Explain this project.");
@@ -433,7 +433,7 @@ test("Vibe provider settings accept a session key without saving it in browser s
     }
   });
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const testKey = await connectVibe(page, "e2e-session-only-key");
   await page.getByRole("button", { name: "Test model", exact: true }).click();
@@ -454,7 +454,7 @@ test("Vibe provider settings accept a session key without saving it in browser s
 test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("Here is the example.\n\n```ts\nconst answer = 42;\nconsole.log(answer);\n```") }));
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
@@ -471,7 +471,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   test.setTimeout(90_000);
   const started = performance.now(); let interactions = 0; const viewSwitchLatencies: number[] = [];
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const modes = ["Simple Dev", "Advanced Dev", "Vibe Code"];
   for (let i = 0; i < 50; i++) {
     const mode = page.getByRole("button", { name: modes[i % modes.length]!, exact: true });
@@ -520,7 +520,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
@@ -571,7 +571,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const javascript = page.getByRole("textbox", { name: "Code editor script.js" });
 
@@ -608,7 +608,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   test.setTimeout(120_000);
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
@@ -708,7 +708,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   const started = Date.now();
   let interactions = 0;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
@@ -748,7 +748,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
 
 test("editor find shortcut opens and dismisses without losing editor focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   await editor.click();
   await editor.press("ControlOrMeta+f");
@@ -765,7 +765,7 @@ test("editor find shortcut opens and dismisses without losing editor focus", asy
 test("closing the final editor tab returns to a clear empty state", async ({ page }) => {
   const started = Date.now();
   let interactions = 0;
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
@@ -786,7 +786,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
 });
 
 test("editor tabs support arrow-key navigation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await chooseProjectTemplate(page, "React + TypeScript");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
@@ -811,7 +811,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   const started = Date.now();
   let interactions = 0;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
@@ -859,7 +859,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
 
 test("deliberate editor splits keep independent files in non-overlapping groups", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
@@ -890,7 +890,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   const started = Date.now();
   let interactions = 0;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await chooseProjectTemplate(page, "Responsive landing page"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
@@ -960,7 +960,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
 
 test("editor tab context actions close, reopen, and move documents between groups", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const explorer = page.getByRole("tree", { name: "Project files" });
@@ -995,7 +995,7 @@ test("editor tab context actions close, reopen, and move documents between group
 test("keyboard-only developer can edit, save, run, and leave the editor", async ({ page }) => {
   const started = Date.now();
   let keyPresses = 0;
-  await page.goto("/");
+  await page.goto("/workspace");
   const project = page.getByRole("button", { name: "Project Options" });
   keyPresses += await tabTo(page, project);
   await page.keyboard.press("Enter"); keyPresses++;
@@ -1042,7 +1042,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
 });
 
 test("project prompt moves focus into the dialog and restores it after Escape", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   const newProject = (await openProjectSubmenu(page, "New project")).getByRole("button", { name: "Web project", exact: true });
   await newProject.click();
@@ -1058,7 +1058,7 @@ test("project prompt moves focus into the dialog and restores it after Escape", 
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   const burst = Array.from({ length: 120 }, (_, index) => `const sample${index} = ${index};`).join("\n");
   const start = Date.now();

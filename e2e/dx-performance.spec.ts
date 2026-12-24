@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("preview, file switching, and a large source file have measured interaction baselines", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   const workspaceStarted = performance.now();
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 15_000 });
   const workspaceToPreviewMs = Math.round(performance.now() - workspaceStarted);
@@ -85,7 +85,7 @@ test("workspace startup and reload readiness baseline", async ({ page }) => {
   const samples: number[] = [];
   for (let sample = 0; sample < 3; sample++) {
     const started = Date.now();
-    await page.goto("/");
+    await page.goto("/workspace");
     await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toBeVisible();
     samples.push(Date.now() - started);
     if (sample === 0) await page.screenshot({ path: "test-results/dx-startup-ready.png", fullPage: true });

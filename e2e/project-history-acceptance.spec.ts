@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/projectMenu";
 
 test("Project History snapshots, compares, restores, and preserves pre-restore recovery", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
 

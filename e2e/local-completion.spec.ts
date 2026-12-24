@@ -32,7 +32,7 @@ async function setup(page: Page) {
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   const options = page.getByRole("region", { name: "Project options" });
   await page.getByRole("button", { name: "Project Options" }).click();
@@ -108,7 +108,7 @@ test("local models can be removed and deterministic completion remains available
 
 test("unavailable worker reports an error without disabling normal editing", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "Worker", { value: undefined }); });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings" }).click();
@@ -135,7 +135,7 @@ test("cached model activation does not request a download", async ({ page }) => 
       };
     } });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.evaluate(async () => {
     const cache = await caches.open("runium-local-completion-v1");
     const base = "https://huggingface.co/onnx-community/tiny_starcoder_py-ONNX/resolve/9ae1629f0d52e8e9a54b89a748cab0b749e3c54c/";

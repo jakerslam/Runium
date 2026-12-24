@@ -4,7 +4,7 @@ import { clickProjectSubmenuAction, chooseProjectTemplate } from "./helpers/proj
 
 test("app state stored in localStorage survives preview and Runium reloads", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await clickProjectSubmenuAction(page, "New project", "Web project");
   await acceptRuniumDialog(page, "Persistent app state dogfood");

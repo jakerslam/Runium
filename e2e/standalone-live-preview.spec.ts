@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("detached preview follows browser edits and keeps a manual refresh control", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   const panelCatalog = page.getByRole("dialog", { name: "Add a workspace panel" });

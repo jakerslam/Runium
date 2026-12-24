@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("Tailwind Play CDN transforms configured utilities in preview and export", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const documents = await page.evaluate(async () => {
     const [{ makeProject, buildSandboxedSrcDoc }, { buildPlaygroundExport }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),
@@ -54,7 +54,7 @@ test("Tailwind Play CDN transforms configured utilities in preview and export", 
 });
 
 test("Tailwind CDN configuration is editable and validates JSON in workspace settings", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.locator(".cs-playground-bar").getByRole("button", { name: /Settings/ }).click();
@@ -67,7 +67,7 @@ test("Tailwind CDN configuration is editable and validates JSON in workspace set
 });
 
 test("Tailwind build mode is available in project options", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Command palette", exact: true }).click();
   const palette = page.getByRole("dialog", { name: "Command palette" });
@@ -84,7 +84,7 @@ test("Tailwind build mode is available in project options", async ({ page }) => 
 
 test("build-time Tailwind applies compiled CSS in the visible workspace preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Command palette", exact: true }).click();
   const palette = page.getByRole("dialog", { name: "Command palette" });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { SourceMapConsumer } from "source-map-js";
 
 test("Tailwind v4 build mode generates responsive, stateful, arbitrary CSS for preview and export", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const result = await page.evaluate(async () => {
     const [{ makeProject, buildSandboxedSrcDoc }, { buildPlaygroundExport }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),
