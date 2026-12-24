@@ -1564,6 +1564,7 @@ export function CodeStudioWorkspace() {
     if (!paths.length) return;
     try {
       const next = editProjectSelection(activeProject, paths, "move", "/" + folder);
+      if (next === activeProject) { setSelectedPaths([]); return; }
       rememberFileOperation(activeProject);
       updateProject(() => next);
       setSelectedPaths([]);
@@ -2062,10 +2063,11 @@ export function CodeStudioWorkspace() {
   const renameFolder = async (folder: string) => {
     const leaf = folder.split("/").at(-1) ?? folder;
     const nextLeaf = (await studioPrompt("Rename folder", leaf))?.trim();
-    if (!nextLeaf || nextLeaf === leaf || nextLeaf.includes("/")) return;
+    if (!nextLeaf || nextLeaf === leaf || nextLeaf === "." || nextLeaf === ".." || /[\\/\0]/.test(nextLeaf)) return;
     const parent = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
     const nextPath = parent ? `${parent}/${nextLeaf}` : nextLeaf;
-    if ((activeProject.folders ?? []).some((candidate) => candidate === nextPath || candidate.startsWith(`${nextPath}/`)) || files.some((file) => file.name === nextPath)) {
+    const nextAbs = "/" + nextPath;
+    if (projectDirectories(activeProject).has(nextAbs) || files.some((file) => projectPath(file.name) === nextAbs)) {
       await studioAlert(`A file or folder named "${nextPath}" already exists.`);
       return;
     }
@@ -2299,7 +2301,7 @@ export function CodeStudioWorkspace() {
           }
           if (event.key === "ArrowRight" && node && isFolder) {
             if (button.getAttribute("aria-expanded") === "false") button.click();
-            else node.querySelector<HTMLElement>("[role=group] .cp-file-btn")?.focus();
+            else node.querySelector<HTMLElement>("[role=group] .cp-folder-button, [role=group] .cp-file-name-open")?.focus();
           } else if (event.key === "ArrowLeft") {
             if (node && isFolder && button.getAttribute("aria-expanded") === "true") button.click();
             else (isFolder ? node?.parentElement?.closest<HTMLElement>(".cp-folder-node") : node)?.querySelector<HTMLElement>(":scope > .cp-folder-row .cp-folder-button")?.focus();
@@ -2339,7 +2341,7 @@ export function CodeStudioWorkspace() {
         {selectionMode && <><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button></>}
       </div>
       </div>
-      <div className="cp-explorer-bottom"><span>{files.length} files · {activeProject.folders?.length ?? 0} folders</span><div><button type="button" onClick={() => setCollapsedFolders({})} title="Expand all folders">Expand all</button><button type="button" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map((folder) => [folder, true])))} title="Collapse all folders">Collapse all</button></div></div>
+      <div className="cp-explorer-bottom"><span>{files.length} files · {explorerFolders.length} folders</span><div><button type="button" onClick={() => setCollapsedFolders({})} title="Expand all folders">Expand all</button><button type="button" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map((folder) => [folder, true])))} title="Collapse all folders">Collapse all</button></div></div>
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup

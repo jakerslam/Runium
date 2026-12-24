@@ -127,9 +127,9 @@ export function writeProjectText(project: SandboxProject, path: string, content:
   const parent = absolute.slice(0, absolute.lastIndexOf("/")) || "/";
   if (!directories.has(parent)) throw new Error("parent directory does not exist.");
   const name = absolute.slice(1);
-  const existing = project.files.find(file => file.name === name);
+  const existing = project.files.find(file => projectPath(file.name) === absolute);
   if (existing?.content.startsWith("data:")) throw new Error("Cannot overwrite a binary asset with text.");
-  const lang = /\.html?$/i.test(name) ? "html" : /\.(?:css|scss|sass)$/i.test(name) ? "css" : "js";
+  const lang = /\.html?$/i.test(name) ? "html" : /\.(?:css|scss|sass|less|styl)$/i.test(name) ? "css" : "js";
   const next: SandboxProject = { ...project, ...(name === "package.json" && existing?.content !== content ? { browserPackageLock: undefined, browserTypeFiles: undefined } : {}), files: existing
     ? project.files.map(file => file.id === existing.id ? { ...file, content } : file)
     : [...project.files, { id: crypto.randomUUID(), name, lang, content }] };
