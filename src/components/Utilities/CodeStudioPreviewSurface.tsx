@@ -41,7 +41,8 @@ export function CodeStudioPreviewSurface({ frameRef, srcDoc, nativeUrl, stopped,
       window.removeEventListener("resize", schedule); window.removeEventListener("scroll", schedule, true); };
   }, [stopped]);
   return <div ref={surface} className={`runium-preview-surface${expanded ? " is-expanded" : ""}`} aria-hidden={stopped}>
-    {!stopped && <iframe ref={frameRef} title="Runium Preview" sandbox={nativeUrl ? "allow-scripts allow-same-origin allow-forms" : "allow-scripts"} src={nativeUrl} srcDoc={nativeUrl ? undefined : srcDoc}
+    {!stopped && !nativeUrl && srcDoc === "about:blank" && <div role="status" style={{ margin: "auto", padding: 16, color: "#454b54", fontSize: 13 }}>Preparing preview…</div>}
+    {!stopped && (nativeUrl || srcDoc !== "about:blank") && <iframe ref={frameRef} title="Runium Preview" sandbox={nativeUrl ? "allow-scripts allow-same-origin allow-forms" : "allow-scripts"} src={nativeUrl} srcDoc={nativeUrl ? undefined : srcDoc}
       className="cp-iframe" style={{ width, height }} onLoad={onLoad} />}
   </div>;
 }
