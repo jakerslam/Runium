@@ -1,3 +1,4 @@
+import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { useVibeConnections } from "./useVibeConnections";
 import { setFeedbackView } from "../FeedbackDialog";
@@ -1654,6 +1655,14 @@ export function CodeStudioWorkspace() {
     ].filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(quickOpenQuery.trim().toLowerCase()));
 
   const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
+    const assessment = assessStudioImport(incoming);
+    if (assessment.status !== "browser-compatible" && incoming.some(file => /^(?:package\.json|(?:webpack|vite|rollup|next|nuxt|angular)\.config\.)/i.test(file.name))) {
+      const decision = await studioChoose(assessment.message, [
+        { value: "import", label: "Import source files", description: "Preserve the original files and configuration." },
+        { value: "cancel", label: "Cancel import", description: "Leave the project unchanged." },
+      ], undefined, "Review import compatibility");
+      if (decision?.value !== "import") return;
+    }
     const existingNames = new Set(files.map(file => file.name));
     const conflicts = incoming.filter(file => existingNames.has(file.name));
     const choices = new Map<string, ImportChoice>();
