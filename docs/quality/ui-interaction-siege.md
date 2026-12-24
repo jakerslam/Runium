@@ -26,6 +26,7 @@ The campaign included a clean-session library and project-menu exploration, a de
 | UI-01 | P1 | Close Editor in Advanced Dev, reload, select a file. Selection changed without a mounted editor. The navigation path only targeted registered editor instances. | Request a viewport editor when none exists, then deliver the pending file on registration. See editor-before/after screenshots and file-selection regression. |
 | UI-02 | P2 | Open Add panel and press Escape. The catalog had no Escape handler and blocked view switching. | Handle Escape, contain Tab focus and return focus to the trigger. See catalog-before/after screenshots and keyboard regressions. |
 | UI-03 | P3 | Slow initial preview compilation displayed the literal about:blank sentinel in the iframe. | Render a preparing status until a compiled or native URL is available. Unit regression. |
+| UI-04 | P1 | Select an uploaded PNG or PDF. The editor group filtered out binary files, leaving the preview unavailable. | PR [#97](https://github.com/jakerslam/Runium/pull/97) renders the existing asset preview in a tab. Upload, preview, save and reload regression passed locally. |
 
 ## Seeded replay
 
@@ -36,7 +37,7 @@ The first baseline run failed seeds 81231, 81232, 81234, 81235, 81237 and 81238 
 ## Findings and limits
 
 - Eight distinct controls were exercised in the seeded action set, counting the three view buttons, three file rows, Project Options and Add panel. Focus and layout setup controls were exercised separately.
-- Three defects were identified and corrected, with one each at P1, P2 and P3. No P0 was observed in these sessions.
+- Four defects were identified, with two at P1, one at P2 and one at P3. Corrections are in #94 and #97. No P0 was observed in these sessions.
 - The closed-editor case is verified for the tested desktop layouts. The campaign does not establish every asset type, every docking arrangement, or every project migration.
 - The seeded fixtures cover layout restoration, with the default scenario starting fresh. They do not represent a 10–30 project library or a physical mobile device.
 - Provider credentials, external publication, screen readers, browser zoom, light-theme visual review, and prolonged physical-device sessions still require separate verification. No real credentials or owner data were used.
@@ -57,3 +58,5 @@ The mobile and library screenshots are [mobile Vibe](evidence/ui-siege/mobile-vi
 ## Release verification
 
 PR [#94](https://github.com/jakerslam/Runium/pull/94) merged as `29841f1ebe3b7b16ce7eb3c1deabc38b5536d64d` after layout, release, GitGuardian and Vercel preview checks passed. The production build passed locally. All 411 unit tests passed with one worker and a 60-second timeout. The initial parallel run hit timeouts and passed on serial replay.
+
+The Vercel production status for the #94 merge commit reported successful deployment. Seventeen additional browser tests passed across mobile workbench, Vibe controls, library and lifecycle, preview diagnostics, and persisted preview state. After the Home navigation change in #93, the new tests explicitly enter Workspace before selecting a development view.

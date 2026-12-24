@@ -29,6 +29,7 @@ for (let sequence = 0; sequence < 10; sequence++) {
     try {
       await page.setViewportSize({ width: [1024, 1280, 1440, 1920, 2560][sequence % 5], height: sequence % 2 ? 720 : 900 });
       await page.goto("/");
+      await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
       await viewButton("Advanced Dev").click();
       await expect(page.locator(".cp-editor-pane .cm-content").first()).toBeVisible();
       // Three disposable, persisted layouts: default, closed editor, and alternate panel.
