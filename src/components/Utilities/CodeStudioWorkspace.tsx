@@ -53,7 +53,8 @@ import { browserPathForRoute } from "../../utils/courseRouting";
 import { getArtifact, publishArtifact } from "../../runtime/artifactHandoff";
 import { demoStageProject, parseCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo";
 import { buildCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo";
-import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygroundCompiler";
+import { compileSandboxProject, mapCompiledSourceLocation, selectStudioEntry } from "./codePlaygroundCompiler";
+import { makePreviewFailureReport, type PreviewFailureReport } from "./previewFailureReport";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
@@ -287,6 +288,8 @@ export function CodeStudioWorkspace() {
   const [indentStyle, setIndentStyle] = useState<"spaces" | "tabs">("spaces");
   const [editorTheme, setEditorTheme] = useState<"dark" | "light">("dark");
   const lastPreviewProject = useRef<SandboxProject | null>(null);
+  const manuallyRunProject = useRef<SandboxProject | null>(null);
+  const manualRunSequence = useRef(0);
   useEffect(() => {
     try {
       const prefs = JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}");
@@ -351,6 +354,11 @@ export function CodeStudioWorkspace() {
   const [viewportHeight, setViewportHeight] = useState<string>("100%");
   const [previewDark, setPreviewDark] = useState(false);
   const [logs, setLogs] = useState<ConsoleEntry[]>([]);
+  const logsRef = useRef(logs);
+  const [previewFailure, setPreviewFailure] = useState<PreviewFailureReport | null>(null);
+  const previewFailureRef = useRef<PreviewFailureReport | null>(null);
+  const previewFailureRunRef = useRef("");
+  const previewMetaRef = useRef<{ project: SandboxProject; entry?: string; runId: string } | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [buildOutput, setBuildOutput] = useState<BuildOutputEntry[]>([]);
   const [buildState, setBuildState] = useState<"building" | "complete" | "failed" | "idle">("idle");
@@ -438,6 +446,27 @@ export function CodeStudioWorkspace() {
   const addMenuRef = useRef<HTMLDivElement>(null);
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const recordPreviewFailure = useCallback((project: SandboxProject, entry: string | undefined, phase: PreviewFailureReport["phase"], options: {
+    compilerErrors?: string[]; dependencyErrors?: string[]; exception?: string; message?: ConsoleEntry; runId?: string;
+  }) => {
+    const dependencies = inspectStudioDependencies(project);
+    let report = makePreviewFailureReport(project, { selectedEntry: entry, phase,
+      compilerErrors: options.compilerErrors, dependencyErrors: [...dependencies.errors, ...(options.dependencyErrors ?? [])],
+      consoleMessages: [...logsRef.current, ...(options.message ? [options.message] : [])],
+      runtimeExceptions: options.exception ? [options.exception] : [],
+    });
+    const previous = previewFailureRef.current;
+    if (phase === "runtime" && options.runId && previewFailureRunRef.current === options.runId && previous?.phase === "runtime") {
+      report = { ...report, id: previous.id, renderedIframe: previous.renderedIframe,
+        dependencyErrors: [...new Set([...previous.dependencyErrors, ...report.dependencyErrors])].slice(-100),
+        runtimeExceptions: [...previous.runtimeExceptions, ...report.runtimeExceptions].slice(-100) };
+    }
+    previewFailureRunRef.current = options.runId ?? "";
+    previewFailureRef.current = report;
+    setPreviewFailure(report);
+    iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-diagnostics", token: sessionToken, requestId: report.id }, "*");
+    return report;
+  }, [sessionToken]);
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
@@ -536,7 +565,7 @@ export function CodeStudioWorkspace() {
         window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
         return { queuedForReview: changes.length };
       },
-      runPreview: () => { if (nativeRef.current?.active) throw new Error("Native execution requires human authorization."); const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
+      runPreview: () => { if (nativeRef.current?.active) throw new Error("Native execution requires human authorization."); const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { logsRef.current = []; setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
       inspectPreview: (selector?: string) => nativeRef.current?.active ? Promise.reject(new Error("Native previews are unavailable to agents.")) : inspectCurrentPreview(selector),
       getConsole: () => [...agentRuntimeRef.current.logs],
       getNetworkRequests: () => [...agentRuntimeRef.current.networkEntries],
@@ -817,7 +846,13 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
-      if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
+      if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "diagnostics-html") {
+        const report = previewFailureRef.current;
+        if (report && report.id === e.data.requestId && typeof e.data.html === "string") {
+          const next = { ...report, renderedIframe: { html: e.data.html.slice(0, 65536), previousPreview: report.phase !== "runtime" } };
+          previewFailureRef.current = next; setPreviewFailure(next);
+        }
+      } else if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
         if (e.data.projectId === previewStorageProjectId.current && e.data.values && typeof e.data.values === "object") {
           try { writeStudioPreviewStorage(e.data.projectId, e.data.values); }
           catch (error) { setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]); }
@@ -857,8 +892,15 @@ export function CodeStudioWorkspace() {
           : null;
         const fileName = mapped?.fileName ?? generatedFileName;
         const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
+        logsRef.current = [...logsRef.current.slice(-49), entry];
         if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column, previewInlineSourcesRef.current));
         if (entry.level === "error") setPreviewError(entry.text);
+        if (entry.level === "error" && previewMetaRef.current) {
+          const meta = previewMetaRef.current;
+          recordPreviewFailure(meta.project, meta.entry, "runtime", { runId: meta.runId,
+            exception: e.data.exception ? entry.text : undefined,
+            dependencyErrors: /resource failed|failed to (?:fetch|load|resolve)|module|import/i.test(entry.text) ? [entry.text] : [] });
+        }
         executionHistory.current.append(entry);
         refreshExecutions();
         setLogs((prev) => [...prev.slice(-49), entry]);
@@ -866,7 +908,7 @@ export function CodeStudioWorkspace() {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [sessionToken, runProject]);
+  }, [sessionToken, runProject, recordPreviewFailure]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -985,6 +1027,13 @@ export function CodeStudioWorkspace() {
     previousPreviewStopped.current = previewStopped;
     if (!autoRun || pendingShared || previewStopped || wasStopped) return;
     const t = setTimeout(() => {
+      // A manual run already includes these edits. A pending auto-run must not
+      // replace its iframe while the application is handling user input.
+      const comparable = (project: SandboxProject) => JSON.stringify({ ...project, previewDocument: undefined });
+      if (manuallyRunProject.current && comparable(manuallyRunProject.current) === comparable(activeProject)) return;
+      manuallyRunProject.current = null;
+      const runSequence = manualRunSequence.current;
+      const superseded = () => cancelledStyleUpdate || runSequence !== manualRunSequence.current;
       const previous = lastPreviewProject.current;
       const cssOnly = isStudioStyleOnlyUpdate(previous, activeProject);
       if (isStudioHotUpdate(previous, activeProject) && iframeRef.current?.contentWindow) {
@@ -992,7 +1041,7 @@ export function CodeStudioWorkspace() {
         void (async () => {
           try {
             const compiled = await compileSandboxProject(await preparePlaygroundProject(activeProject));
-            if (cancelledStyleUpdate) return;
+            if (superseded()) return;
             const entry = compiled.files.find(file => file.name === compiled.entryFile);
             if (!entry) throw new Error("Missing hot entry.");
             const id = crypto.randomUUID();
@@ -1003,19 +1052,19 @@ export function CodeStudioWorkspace() {
               window.addEventListener("message", receive);
               frame.postMessage({ type: "lycium-preview-hot", token: sessionToken, id, code: entry.content }, "*");
             });
-            if (cancelledStyleUpdate) return;
+            if (superseded()) return;
             if (accepted) lastPreviewProject.current = structuredClone(activeProject);
             else setRunProject(activeProject);
-          } catch (error) { if (!cancelledStyleUpdate) setPreviewError(error instanceof Error ? error.message : "Hot build failed."); }
+          } catch (error) { if (!superseded()) setPreviewError(error instanceof Error ? error.message : "Hot build failed."); }
         })();
       } else if (cssOnly && iframeRef.current?.contentWindow) {
         // Compile styles through the same pipeline as a full preview, including imported CSS.
         void preparePlaygroundProject(activeProject).then(project => compileSandboxProject(project)).then(compiled => {
-          if (cancelledStyleUpdate) return;
+          if (superseded()) return;
           const css = studioPreviewCss(compiled);
           iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-style", token: sessionToken, css }, "*");
           lastPreviewProject.current = structuredClone(activeProject);
-        }).catch(error => { if (!cancelledStyleUpdate) setPreviewError(error instanceof Error ? error.message : "Style update failed."); });
+        }).catch(error => { if (!superseded()) setPreviewError(error instanceof Error ? error.message : "Style update failed."); });
       } else {
         setRunProject(activeProject);
       }
@@ -1040,15 +1089,18 @@ export function CodeStudioWorkspace() {
     setBuildState("building");
     addBuildOutput({ level: "info", text: `Building ${previewProject.name} (${previewProject.files.length} files)…`, time: timestamp() });
     void (async () => {
+      let phase: "prepare" | "compile" = "prepare";
       try {
         const sourceBytes = previewProject.files.reduce((total, file) => total + (file.content.startsWith("data:") ? Math.ceil(file.content.length * 0.75) : new Blob([file.content]).size), 0);
         if (sourceBytes > MAX_PREVIEW_SOURCE_BYTES) throw new Error("This preview exceeds the 2 MiB source limit. Remove or split files before running it.");
         const preparedProject = await preparePlaygroundProject(previewProject, { signal: controller.signal });
+        phase = "compile";
         const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);
         previewSourceMapRef.current = compiledProject.sourceMapBase64;
         previewInlineSourcesRef.current = compiledProject.inlineDocumentSources;
         const generated = buildSandboxedSrcDoc(compiledProject, sessionToken, { projectId: previewProject.id, values: readStudioPreviewStorage(previewProject.id) });
         if (cancelled) { generated.blobUrls.forEach((url) => URL.revokeObjectURL(url)); return; }
+        previewMetaRef.current = { project: previewProject, entry: compiledProject.entryFile ?? selectStudioEntry(previewProject)?.name, runId: id };
         lastPreviewProject.current = structuredClone(previewProject);
         // A manual rerun must reload even identical source, but must not mount
         // the previous document while the replacement is still compiling.
@@ -1069,6 +1121,13 @@ export function CodeStudioWorkspace() {
         previewInlineSourcesRef.current = undefined;
         const location = message.match(/(?:^|\n)([^:\n]+\.(?:[cm]?[jt]sx?|css|scss|sass|less|styl)):(\d+):/);
         const diagnostics = studioBuildDiagnostics(error);
+        const messages = diagnostics.map(diagnostic => diagnostic.message);
+        const resolutionErrors = messages.filter(text => /dependenc|cannot resolve|undeclared|could not resolve|module|import/i.test(text));
+        recordPreviewFailure(previewProject, selectStudioEntry(previewProject)?.name, phase, {
+          compilerErrors: messages,
+          dependencyErrors: resolutionErrors,
+          message: { level: "error", text: message, time: timestamp() },
+        });
         for (const diagnostic of diagnostics) {
           const fileName = diagnostic.file?.replace(/^lycium-project:/, "");
           const knownFile = previewProject.files.some(file => file.name === fileName) ? fileName : location?.[1];
@@ -1091,7 +1150,7 @@ export function CodeStudioWorkspace() {
       }
     })();
     return () => { cancelled = true; controller.abort(); };
-  }, [previewProject, runKey, sessionToken, refreshExecutions, setPreviewStopped]);
+  }, [previewProject, runKey, sessionToken, refreshExecutions, setPreviewStopped, recordPreviewFailure]);
 
   useEffect(() => {
     if (previewStopped || !srcDoc || srcDoc === "about:blank") return;
@@ -1157,7 +1216,9 @@ export function CodeStudioWorkspace() {
 
   const triggerRun = () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
-    if (clearOnRun) setLogs([]);
+    if (clearOnRun) { logsRef.current = []; setLogs([]); }
+    manuallyRunProject.current = structuredClone(activeProject);
+    manualRunSequence.current++;
     const selectedPage = runProject?.id === activeProject.id ? runProject.previewDocument : undefined;
     const selectedId = runProject?.files.find(file => file.name === selectedPage)?.id;
     const currentPage = activeProject.files.find(file => file.id === selectedId && file.lang === "html");
@@ -2146,7 +2207,7 @@ export function CodeStudioWorkspace() {
 
   const submitDebugCommand = (command: string) => {
     const time = new Date().toLocaleTimeString([], { hour12: false });
-    if (command === "clear") { setLogs([]); return; }
+    if (command === "clear") { logsRef.current = []; setLogs([]); return; }
     if (command === "help") {
       setLogs((previous) => [...previous.slice(-49), { level: "log", time, text: "Commands: clear, files, run — or evaluate JavaScript in the preview." }]);
       return;
@@ -2298,6 +2359,10 @@ export function CodeStudioWorkspace() {
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
         <PanelIconButton label="Expand preview" onClick={() => setPreviewFullscreen(true)}><Maximize2 size={14} /></PanelIconButton>
         <PanelOverflowMenu label="Preview tools and settings">
+          {previewFailure && <button type="button" className="cs-panel-overflow-item" onClick={() => {
+            const report = previewFailureRef.current;
+            if (report) downloadFile({ id: report.id, name: "preview-diagnostics.json", lang: "js", content: JSON.stringify(report, null, 2) });
+          }}><Download size={13} />Download last preview failure</button>}
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
@@ -2308,7 +2373,7 @@ export function CodeStudioWorkspace() {
       {(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;
 
-    if (type === "debug-console") return <CodeStudioDebugConsole entries={logs} clearOnRun={clearOnRun} onClearOnRunChange={setClearOnRun} onClear={() => setLogs([])} onOpenLocation={openConsoleLocation} onCommand={submitDebugCommand} />;
+    if (type === "debug-console") return <CodeStudioDebugConsole entries={logs} clearOnRun={clearOnRun} onClearOnRunChange={setClearOnRun} onClear={() => { logsRef.current = []; setLogs([]); }} onOpenLocation={openConsoleLocation} onCommand={submitDebugCommand} />;
 
     if (type === "build-output") return <section className="cp-build-workspace" aria-label="Build workspace">{nativeRuntime.active && <NativeProcessOutput runtime={nativeRuntime}/>}<CodeStudioBuildOutput entries={buildOutput} buildState={buildState} onClear={() => setBuildOutput([])} onOpenLocation={(entry) => openConsoleLocation({ ...entry, level: "error" })} />
       <details className="cp-history-panel"><summary>Inspect build dependency graph</summary>
@@ -2711,7 +2776,7 @@ export function CodeStudioWorkspace() {
         runPreview: stop => {
           if (nativeRef.current?.active) throw new Error("Native execution requires human authorization.");
           if (stop) setPreviewStopped(true, "agent stopped");
-          else { setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
+          else { logsRef.current = []; setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
           return { status: stop ? "stopped" : "running" };
         },
         consoleOutput: () => agentRuntimeRef.current.logs.slice(-100),

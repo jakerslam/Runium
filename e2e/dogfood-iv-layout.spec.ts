@@ -116,6 +116,10 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Signal dashboard" })).toBeVisible();
+  // A pending auto-run must not replace a manually started document.
+  await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(element => {
+    element.ownerDocument.documentElement.dataset.manualRun = "stable";
+  });
   const search = preview.getByRole("textbox", { name: "Search metrics" });
   const consoleMessages: string[] = [];
   const runtimeExceptions: string[] = [];
@@ -137,6 +141,9 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   }
   await expect(preview.getByRole("heading", { name: "62%" })).toBeVisible();
   await expect(preview.getByRole("heading", { name: "78%" })).toHaveCount(0);
+  await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
+  expect(await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(element => element.ownerDocument.documentElement.dataset.manualRun)).toBe("stable");
+  await expect(search).toHaveValue("Retention");
   await search.fill("not a metric");
   await expect(preview.getByText("No matching metrics", { exact: true })).toBeVisible();
   await search.fill("");
