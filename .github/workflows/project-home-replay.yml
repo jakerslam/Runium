@@ -29,7 +29,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: CI=true pnpm install --frozen-lockfile
+      - name: Run unit tests
+        run: node node_modules/vitest/vitest.mjs run --pool=threads --maxWorkers=1
+      - run: pnpm typecheck
+      - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Run complete browser regression suite
+        run: CI=true pnpm exec playwright test --workers=1 --reporter=line
       - name: Start baseline and candidate
         shell: bash
         run: |
