@@ -45,6 +45,18 @@ export function githubClient(token = "", signal?: AbortSignal) {
   }
   const root = (repo: string) => "/repos/" + githubRepository(repo);
   return {
+    verifyEmptyWritable: async (repo: string) => {
+      if (!token) throw new Error("A GitHub token with Contents write access is required.");
+      const info = await request<{ private?: boolean; permissions?: { push?: boolean } }>(root(repo));
+      if (!info.permissions?.push || typeof info.private !== "boolean") throw new Error("GitHub has not confirmed repository visibility and write access.");
+      const [branches, tags] = await Promise.all([
+        request<unknown[]>(root(repo) + "/branches?per_page=1"),
+        request<unknown[]>(root(repo) + "/tags?per_page=1"),
+      ]);
+      if (!Array.isArray(branches) || !Array.isArray(tags) || branches.length || tags.length)
+        throw new Error("Repository must be empty. Import an existing repository instead.");
+      return { visibility: info.private ? "private" as const : "public" as const };
+    },
     branches: async (repo: string) => {
       const info = await request<{ default_branch: string }>(root(repo));
       const branches = await request<{ name: string }[]>(root(repo) + "/branches?per_page=100");

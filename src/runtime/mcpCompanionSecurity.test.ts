@@ -54,3 +54,43 @@ it("rejects untrusted origins and invalid codes, scopes a session and revokes it
   expect((await post("/poll", {}, { Origin: origin, Authorization: "Bearer " + token })).status).toBe(403);
   expect((await post("/agent", { tool: "get_workspace_info", input: {} }, { Authorization: "Bearer " + admin })).status).toBe(409);
 });
+
+it("isolates agent grants and revocation across simultaneous clients", async () => {
+  // The preceding test disconnects its workspace. Obtain the fresh code from the companion.
+  const saved = JSON.parse(await readFile(join(directory, ".runium-mcp", "session.json"), "utf8"));
+  const pair = await post("/pair", { code: saved.code, projectId: "shared", name: "Shared", mode: "development" }, { Origin: origin });
+  const browser = { Origin: origin, Authorization: "Bearer " + (await pair.json()).token };
+  const register = async (name: string) => {
+    const response = await post("/register", { name }, { Authorization: "Bearer " + admin });
+    expect(response.status).toBe(200);
+    return (await response.json()).token as string;
+  };
+  const first = await register("Codex A"), second = await register("Codex B");
+  expect(first).not.toBe(second);
+  const agent = (token: string) => ({ Authorization: "Bearer " + token });
+  expect((await post("/agent", { tool: "list_files", input: {} }, agent(first))).status).toBe(403);
+  const listing = await (await post("/poll", {}, browser)).json();
+  const [a, b] = listing.agents;
+  expect((await post("/grant", { id: a.id, mode: "read" }, browser)).status).toBe(200);
+  expect((await post("/grant", { id: b.id, mode: "review" }, browser)).status).toBe(200);
+  expect((await post("/agent", { tool: "propose_file_changes", input: {} }, agent(first))).status).toBe(403);
+  const pendingFirst = post("/agent", { tool: "list_files", input: {} }, agent(first));
+  const pendingSecond = post("/agent", { tool: "list_files", input: {} }, agent(second));
+  let requests: any[] = [];
+  for (let i = 0; i < 30 && requests.length < 2; i++) {
+    const response = await (await post("/poll", {}, browser)).json();
+    if (response.request) requests.push(response.request);
+    else await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  expect(requests.map(r => r.clientId).sort()).toEqual([a.id, b.id].sort());
+  expect((await post("/revoke", { id: a.id }, browser)).status).toBe(200);
+  expect((await pendingFirst).status).toBe(504);
+  const secondRequest = requests.find(r => r.clientId === b.id);
+  expect((await post("/result", { id: secondRequest.id, result: ["safe.js"] }, browser)).status).toBe(200);
+  expect((await pendingSecond).status).toBe(200);
+  expect((await post("/grant", { id: b.id, mode: "read" }, browser)).status).toBe(200);
+  expect((await post("/agent", { tool: "propose_file_changes", input: {} }, agent(second))).status).toBe(403);
+  expect((await post("/agent", { tool: "list_files", input: {} }, agent(first))).status).toBe(403);
+  expect((await post("/disconnect", {}, browser)).status).toBe(200);
+  expect((await post("/agent", { tool: "list_files", input: {} }, agent(second))).status).toBe(409);
+});

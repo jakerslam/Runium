@@ -126,3 +126,12 @@
 @media (prefers-reduced-motion: reduce) {
   .rn-ai-connections *, .rn-ai-connections *::before, .rn-ai-connections *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.rn-ai-agent-list, .rn-ai-agent-card, .rn-ai-proposal { display: grid; gap: 8px; min-width: 0; }
+.rn-ai-agent-list h3 { margin: 0; font-size: 14px; color: var(--ai-text); }
+.rn-ai-agent-card, .rn-ai-proposal { padding: 10px; border: 1px solid var(--ai-border); border-radius: 8px; background: var(--ai-surface); }
+.rn-ai-agent-card p, .rn-ai-proposal p { margin: 0; color: var(--ai-muted); overflow-wrap: anywhere; }
+.rn-ai-agent-card strong { color: var(--ai-text); overflow-wrap: anywhere; }
+.rn-ai-proposal button { justify-self: start; padding: 6px 10px; border: 1px solid var(--ai-border); border-radius: 7px; background: var(--ai-surface); color: var(--ai-text); }
+
+.rn-ai-agent-name { display: flex; align-items: center; gap: 7px; }

@@ -11,7 +11,8 @@ const port = process.env.RUNIUM_MCP_PORT || "43128";
 const evidenceDir = process.env.RUNIUM_MCP_EVIDENCE_DIR;
 if (evidenceDir) await mkdir(evidenceDir, { recursive: true });
 const home = await mkdtemp(path.join(os.tmpdir(), "runium-mcp-check-"));
-const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: port };
+const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: port,
+  RUNIUM_MCP_ORIGINS: new URL(process.env.RUNIUM_TEST_URL || "http://localhost:5173/").origin };
 const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: ["ignore", "ignore", "pipe"] });
 let browser, client, secondClient;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -21,7 +22,7 @@ try {
   const deniedOrigin = await fetch(`http://127.0.0.1:${port}/pair`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
   assert.equal(deniedOrigin.status, 403);
   const deniedAgent = await fetch(`http://127.0.0.1:${port}/agent`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-  assert.equal(deniedAgent.status, 403);
+  assert.equal(deniedAgent.status, 409);
   browser = await chromium.launch({ headless: true });
   const target = process.env.RUNIUM_TEST_URL || "http://localhost:5173/";
   const context = await browser.newContext();
@@ -58,6 +59,17 @@ try {
     if (response.isError) throw new Error(text);
     return JSON.parse(text);
   };
+  const grant = async (name, permission) => {
+    const card = page.locator("article").filter({ hasText: name });
+    if (permission) {
+      await card.getByRole("combobox").click();
+      await page.getByRole("option", { name: permission }).click();
+    }
+    await card.getByRole("button", { name: "Authorize agent" }).click();
+    await card.getByRole("button", { name: "Revoke access" }).waitFor();
+  };
+  await client.callTool({ name: "get_workspace_info", arguments: {} });
+  await grant("runium-protocol-check", "Review changes");
   const info = await call("get_workspace_info");
   const structure = await call("list_files");
   assert(structure.files.length);
@@ -65,6 +77,8 @@ try {
   assert.equal(typeof file.content, "string");
   secondClient = new Client({ name: "runium-second-protocol-check", version: "1.0.0" });
   await secondClient.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
+  await secondClient.callTool({ name: "get_workspace_info", arguments: {} });
+  await grant("runium-second-protocol-check");
   const [firstSession, secondSession] = await Promise.all([
     call("get_workspace_info"),
     secondClient.callTool({ name: "get_workspace_info", arguments: {} }).then(result => {
@@ -94,6 +108,11 @@ try {
   await page.getByRole("option", { name: /Development/ }).click();
   await page.getByRole("button", { name: "Authorize workspace" }).click();
   await page.getByText("Workspace paired", { exact: true }).waitFor();
+  await client.close();
+  client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
+  await client.callTool({ name: "get_workspace_info", arguments: {} });
+  await grant("runium-protocol-check", "Development session");
   const build = await call("build_project");
   assert.equal(build.status, "complete");
   await call("run_preview");

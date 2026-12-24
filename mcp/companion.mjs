@@ -14,14 +14,14 @@ const base = "http://127.0.0.1:" + port;
 const directory = path.join(os.homedir(), ".runium-mcp");
 const file = path.join(directory, "session.json");
 const secret = () => randomBytes(32).toString("hex");
-const equal = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const equal = (a, b) => typeof a === "string" && typeof b === "string" && /^[a-f0-9]{64}$/.test(a) && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const origins = new Set(["https://runium.vercel.app", "https://jakerslam.github.io", "http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5173", "http://127.0.0.1:5174", ...(process.env.RUNIUM_MCP_ORIGINS || "").split(",").filter(Boolean)]);
 const action = process.argv[2];
 if (action === "setup") {
   const { setup } = await import("./setup.mjs");
   await setup(process.argv.slice(3));
 } else if (action === "doctor" || action === "--version") {
-  console.log(action === "--version" ? "0.3.0" : JSON.stringify({ version: "0.3.0", node: process.version,
+  console.log(action === "--version" ? "0.4.0" : JSON.stringify({ version: "0.4.0", node: process.version,
     supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
 } else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
@@ -43,7 +43,16 @@ if (action === "setup") {
   let code = secret(), expires = Date.now() + 10 * 60_000, session = null;
   const pending = new Map();
   const attempts = new Map();
-  let agentWindow = { at: Date.now(), count: 0 };
+  const clients = new Map();
+  const cancelClientRequests = id => {
+    for (const [key, item] of pending) if (item.clientId === id) {
+      clearTimeout(item.timer); pending.delete(key); item.reject(new Error("Agent revoked."));
+    }
+  };
+  const removeClient = id => { clients.delete(id); cancelClientRequests(id); };
+  const expireClients = () => {
+    for (const client of clients.values()) if (Date.now() - client.seen > 45000) removeClient(client.id);
+  };
   const save = () => writeFile(file, JSON.stringify({ admin, code, port, codeExpires: expires }), { mode: 0o600 });
   // Exclusive creation prevents two companions from sharing the same credential file.
   const { open } = await import("node:fs/promises");
@@ -51,6 +60,7 @@ if (action === "setup") {
   await handle.writeFile(JSON.stringify({ admin, code, port, codeExpires: expires })); await handle.close();
   const revoke = () => {
     session = null;
+    clients.clear();
     for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error("Workspace disconnected.")); }
     pending.clear();
   };
@@ -85,40 +95,76 @@ if (action === "setup") {
         revoke();
         session = { token: secret(), origin, projectId: data.projectId, name: String(data.name || "").slice(0, 200), mode: data.mode, seen: Date.now(), expires: Date.now() + 3600000 };
         code = ""; expires = 0; await save();
-        return send(200, { token: session.token, expires: session.expires });
+        return send(200, { token: session.token, expires: session.expires, protocol: 2 });
       }
       if (req.url === "/renew" && !origin && equal(token, admin)) {
         if (available()) return send(409, { error: "Workspace connected" });
         revoke(); code = secret(); expires = Date.now() + 600000; await save();
         return send(200, { ok: true });
       }
-      if (req.url === "/agent" && !origin && equal(token, admin)) {
+      if (req.url === "/register" && !origin && equal(token, admin)) {
         if (!available()) return send(409, { error: "No paired browser workspace" });
-        if (Date.now() - agentWindow.at > 60000) agentWindow = { at: Date.now(), count: 0 };
-        if (++agentWindow.count > 120) return send(429, { error: "Rate limit exceeded" });
-        if (typeof data.client === "string") session.client = data.client.slice(0, 100);
+        expireClients();
+        if (clients.size >= 16) return send(429, { error: "Too many agent connections" });
+        const client = { id: randomUUID(), token: secret(), name: String(data.name || "External agent").slice(0, 100),
+          mode: null, createdAt: Date.now(), seen: Date.now(), lastActivity: 0, windowAt: Date.now(), count: 0 };
+        clients.set(client.id, client);
+        return send(200, { token: client.token });
+      }
+      if ((req.url === "/agent-heartbeat" || req.url === "/unregister") && !origin) {
+        const client = [...clients.values()].find(c => equal(c.token, token));
+        if (!client || !available()) return send(403, { error: "Agent revoked or expired." });
+        if (req.url === "/unregister") removeClient(client.id);
+        else client.seen = Date.now();
+        return send(200, { ok: true });
+      }
+      if (req.url === "/agent" && !origin) {
+        if (!available()) return send(409, { error: "No paired browser workspace" });
+        const client = [...clients.values()].find(c => equal(c.token, token));
+        if (!client) return send(403, { error: "Agent revoked or expired. Restart the client to request access again." });
+        if (!client.mode) return send(403, { error: "Approve this agent in Runium AI Connections." });
+        if (Date.now() - client.windowAt > 60000) { client.windowAt = Date.now(); client.count = 0; }
+        if (++client.count > 120) return send(429, { error: "Agent rate limit exceeded" });
         const item = Object.hasOwn(registry, data.tool) ? registry[data.tool] : undefined;
-        if (!item || !item.modes.includes(session.mode)) return send(403, { error: "Permission denied" });
+        if (!item || !item.modes.includes(client.mode)) return send(403, { error: "Permission denied" });
         const parsed = item.schema.safeParse(data.input);
-        if (!parsed.success || pending.size >= 8) return send(400, { error: "Invalid input or too many operations" });
+        if (!parsed.success || pending.size >= 8 || [...pending.values()].filter(p => p.clientId === client.id).length >= 2)
+          return send(400, { error: "Invalid input or too many operations" });
+        client.lastActivity = Date.now(); client.seen = Date.now();
         const id = randomUUID();
         try {
           const result = await new Promise((resolve, reject) => {
             const timer = setTimeout(() => { pending.delete(id); reject(new Error("Browser operation timed out")); }, ["run_python", "build_project"].includes(data.tool) ? 130000 : 25000);
-            pending.set(id, { tool: data.tool, input: parsed.data, resolve, reject, timer, delivered: false });
+            pending.set(id, { clientId: client.id, tool: data.tool, input: parsed.data, resolve, reject, timer, delivered: false });
           });
           return send(200, { result });
         } catch (error) { return send(504, { error: error.message }); }
       }
       if (!origin || !session || session.origin !== origin || !equal(token, session.token) || Date.now() > session.expires) return send(403, { error: "Session denied" });
       if (req.url === "/disconnect") { revoke(); code = secret(); expires = Date.now() + 600000; await save(); return send(200, { disconnected: true }); }
+      if (req.url === "/grant") {
+        const client = clients.get(data.id);
+        if (!client || !modes.includes(data.mode) || modes.indexOf(data.mode) > modes.indexOf(session.mode))
+          return send(403, { error: "Invalid agent permission" });
+        if (client.mode !== data.mode) cancelClientRequests(client.id);
+        client.mode = data.mode;
+        return send(200, { ok: true });
+      }
+      if (req.url === "/revoke") {
+        if (!clients.has(data.id)) return send(404, { error: "Agent not found" });
+        removeClient(data.id);
+        return send(200, { ok: true });
+      }
       if (req.url === "/heartbeat") { session.seen = Date.now(); return send(200, { ok: true }); }
       if (req.url === "/poll") {
         session.seen = Date.now();
+        expireClients();
+        const agents = [...clients.values()].map(({ id, name, mode, createdAt, lastActivity }) => ({ id, name, mode, createdAt, lastActivity }));
         const next = [...pending].find(([, item]) => !item.delivered);
-        if (!next) return send(200, { request: null, client: session.client, connectedAt: session.expires - 3600000 });
+        if (!next) return send(200, { request: null, agents });
         next[1].delivered = true;
-        return send(200, { request: { id: next[0], tool: next[1].tool, input: next[1].input, projectId: session.projectId, mode: session.mode } });
+        return send(200, { agents, request: { id: next[0], clientId: next[1].clientId, tool: next[1].tool,
+          input: next[1].input, projectId: session.projectId, mode: clients.get(next[1].clientId)?.mode } });
       }
       if (req.url === "/result") {
         const item = pending.get(data.id);
@@ -136,7 +182,14 @@ if (action === "setup") {
   process.on("SIGINT", cleanup); process.on("SIGTERM", cleanup);
   server.on("error", async error => { await unlink(file).catch(() => {}); console.error(error.message); process.exit(1); });
 } else if (action === "stdio") {
-  const server = new McpServer({ name: "runium-local", version: "0.3.0" });
+  const server = new McpServer({ name: "runium-local", version: "0.4.0" });
+  let agentToken = "";
+  let registration;
+  let heartbeat;
+  const notify = endpoint => agentToken ? fetch(base + endpoint, { method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + agentToken },
+    body: "{}", signal: AbortSignal.timeout(3000) }).catch(() => {}) : Promise.resolve();
+  process.stdin.on("end", () => { clearInterval(heartbeat); void notify("/unregister"); });
   for (const [name, tool] of Object.entries(registry)) {
     const readOnly = !["run_workflow", "cancel_workflow", "propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution", "create_file", "rename_file", "move_file", "delete_file"].includes(name);
     server.registerTool(name, { description: tool.description, inputSchema: tool.schema.shape,
@@ -145,7 +198,21 @@ if (action === "setup") {
       try {
         const info = JSON.parse(await readFile(file, "utf8"));
         if (info.port !== port) throw new Error("Companion port does not match.");
-        const response = await fetch(base + "/agent", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin }, body: JSON.stringify({ tool: name, input, client: server.server.getClientVersion()?.name }), signal: AbortSignal.timeout(["run_python", "build_project"].includes(name) ? 135000 : 30000) });
+        if (!agentToken) {
+          registration ??= (async () => {
+            const response = await fetch(base + "/register", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin },
+              body: JSON.stringify({ name: server.server.getClientVersion()?.name }) });
+            const registered = await response.json();
+            if (!response.ok) throw new Error(registered.error || "Agent registration failed");
+            return registered.token;
+          })().catch(error => { registration = undefined; throw error; });
+          agentToken = await registration;
+          if (!heartbeat) {
+            heartbeat = setInterval(() => void notify("/agent-heartbeat"), 15000);
+            heartbeat.unref();
+          }
+        }
+        const response = await fetch(base + "/agent", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + agentToken }, body: JSON.stringify({ tool: name, input }), signal: AbortSignal.timeout(["run_python", "build_project"].includes(name) ? 135000 : 30000) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Companion request failed");
         return { content: [{ type: "text", text: JSON.stringify(data.result) }] };
@@ -154,5 +221,5 @@ if (action === "setup") {
   }
   await server.connect(new StdioServerTransport());
 } else {
-  console.error("Usage: runium-mcp doctor|serve|pair|stdio|local-ai"); process.exitCode = 1;
+  console.error("Usage: runium-mcp doctor|setup|serve|pair|stdio|local-ai"); process.exitCode = 1;
 }

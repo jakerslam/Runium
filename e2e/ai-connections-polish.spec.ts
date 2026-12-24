@@ -74,7 +74,7 @@ test("local setup and agent authorization expose relevant actions", async ({ pag
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization", "access-control-allow-methods": "POST,OPTIONS" };
   await page.route("http://127.0.0.1:43127/**", route => route.fulfill(route.request().method() === "OPTIONS"
     ? { status: 204, headers } : { headers, json: new URL(route.request().url()).pathname === "/pair"
-      ? { token: "a".repeat(64), expires: Date.now() + 600000 } : {} }));
+      ? { token: "a".repeat(64), expires: Date.now() + 600000, protocol: 2 } : {} }));
   await page.goto("/");
   const dialog = await openConnections(page);
   const local = dialog.getByRole("tab", { name: "Local AI" });

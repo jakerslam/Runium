@@ -7,7 +7,7 @@ const result = await build({ entryPoints: ["mcp/companion.mjs"], outfile: out + 
   bundle: true, minify: true, legalComments: "none", platform: "node", format: "esm", target: "node24", metafile: true,
   banner: { js: '#!/usr/bin/env node\nimport { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);' } });
 await chmod(out + "/runium-mcp.mjs", 0o755);
-await writeFile(out + "/package.json", JSON.stringify({ name: "runium-local-mcp", version: "0.3.0", private: true,
+await writeFile(out + "/package.json", JSON.stringify({ name: "runium-local-mcp", version: "0.4.0", private: true,
   type: "module", engines: { node: ">=24" }, bin: { "runium-mcp": "./runium-mcp.mjs" },
   files: ["runium-mcp.mjs", "THIRD-PARTY-NOTICES.txt", "README.md"] }, null, 2));
 const packages = new Map();

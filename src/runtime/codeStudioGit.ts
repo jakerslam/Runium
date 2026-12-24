@@ -81,6 +81,28 @@ export async function openStudioGit(project: SandboxProject) {
       if (work !== 0 && !names.has(path)) await p.unlink(dir + "/" + path);
     }
   };
+  const validatePublicationHistory = async () => {
+    const { assertPublishableGitFile } = await import("./codeStudioGitPublication");
+    const branch = await git.currentBranch({ fs, dir, fullname: false });
+    if (!branch) throw new Error("Create and commit a local branch first.");
+    const history = await git.log({ fs, dir, ref: branch, depth: 101 });
+    if (!history.length || history.length > 100) throw new Error("Publication requires 1 to 100 local commits.");
+    const checked = new Set<string>();
+    let total = 0;
+    for (const commit of history) {
+      const paths = await git.listFiles({ fs, dir, ref: commit.oid });
+      for (const path of paths) {
+        const key = commit.commit.tree + ":" + path;
+        if (checked.has(key)) continue;
+        if (checked.size >= 2000) throw new Error("Git history exceeds the publication review limit.");
+        checked.add(key);
+        const { blob } = await git.readBlob({ fs, dir, oid: commit.oid, filepath: safePath(path) });
+        total += blob.length;
+        if (total > 25 * 1024 * 1024) throw new Error("Git history exceeds the publication review limit.");
+        assertPublishableGitFile(path, blob);
+      }
+    }
+  };
   return {
     isRepository: () => exists(dir + "/.git/HEAD"),
     remoteBranch: async () => {
@@ -138,8 +160,19 @@ export async function openStudioGit(project: SandboxProject) {
       await materializeMerge(branch);
       return result;
     },
+    connectEmptyGitHub: async (input: string, token: string) => {
+      const { githubClient, githubRepository } = await import("./codeStudioGitHub");
+      const repository = githubRepository(input);
+      if (await git.getConfig({ fs, dir, path: "remote.origin.url" }))
+        throw new Error("This project already has an origin. Its connection was preserved.");
+      await validatePublicationHistory();
+      await githubClient(token).verifyEmptyWritable(repository);
+      await git.addRemote({ fs, dir, remote: "origin", url: "https://github.com/" + repository + ".git" });
+      await git.setConfig({ fs, dir, path: "runium.publicationGuard", value: "true" });
+    },
     pushGitHub: async (token: string, signal?: AbortSignal) => {
       if (!token) throw new Error("Connect with a GitHub token before pushing.");
+      if (await git.getConfig({ fs, dir, path: "runium.publicationGuard" }) === "true") await validatePublicationHistory();
       const url = await git.getConfig({ fs, dir, path: "remote.origin.url" });
       const branch = await git.currentBranch({ fs, dir, fullname: false });
       if (typeof url !== "string" || !branch) throw new Error("Origin and branch are required.");

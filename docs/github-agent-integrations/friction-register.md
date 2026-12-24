@@ -1,0 +1,15 @@
+# Integration friction register
+
+These observations distinguish visible UI replay from automated protocol tests. Counts refer to deliberate UI actions and exclude typing and terminal setup unless stated. Screenshots are from isolated browser profiles.
+
+| Priority | Objective and reproduction | Expected | Before | Change and replay |
+| --- | --- | --- | --- | --- |
+| High | Import from Home. Open project creation and find GitHub. | Direct, recognizable entry. | GitHub was behind generic import navigation. | Home and Library expose Import from GitHub. [Home](evidence/github-home-entry.png), [form](evidence/github-import-form.png). Public clone replay succeeded. |
+| High | Push an imported project. Open Source Control, find the remote and push. | Repository and branch visible with direct actions and verification. | Remote actions were buried in a collapsed technical section. | [Repository actions](evidence/github-repository-actions.png) expose fetch, pull and push. Push requires confirmation. Private replay verified remote commit IDs and resolved a divergent merge. |
+| High | Connect two clients, grant one review and one edit, revoke one. | Each grant and revocation affects only its client. | Shared credentials and one permission mode made independent control impossible. | Each client now has its own card and permission selector. One selection and one authorization per client; revoke takes one click. [Manager](evidence/independent-agent-connections.png). Real stdio clients verified independent revocation. |
+| High | Change one agent's permission while another is active. | Change one grant without reconnecting. Cancel that client's pending work. | Previously required revocation and a new client connection. | Select a permission and choose Update permission. Browser replay changed the grant twice; server tests reject tools outside the new grant. |
+| High | Two clients edit the same revision, or a person edits while a proposal is pending. | Reject stale changes and preserve current source. | Shared session did not establish independent proposal ownership. | Separate proposal stores and revision checks reject stale changes. Browser replay covered both agent and human edits. |
+| Medium | Pair a returning client after restarting the browser or companion. | Avoid repeating installation and client configuration. | Pairing and authorization are manual. | CLI setup detects existing entries and skips them. A fresh pairing code and workspace authorization remain necessary after restart. The earlier browser path took six clicks and two text entries before per-client approval. |
+| Medium | Publish a local project to an empty GitHub repository. | Check destination and visibility before explicit publication. | Connecting an existing empty repository lacked a dedicated workflow. | Connect after checking access and emptiness, review visibility, then explicitly push. Mocked UI and publication guard tests pass. Live empty-private publication remains unverified. |
+
+The agent replay checks dialog bounds at 320, 390, 768, 1024, 1440 and 1920 pixels. This checks overflow and access to the revoke control, not full mobile device behavior.
