@@ -1,0 +1,66 @@
+name: Project Home replay
+
+on:
+  pull_request:
+    paths:
+      - "src/components/ProjectLibrary.tsx"
+      - "src/components/projectLibrary.css"
+      - "src/runtime/projectLibraryModel.ts"
+      - "src/runtime/workspaceBackup.ts"
+      - "scripts/project-lifecycle-*.mjs"
+      - "e2e/project-lifecycle.spec.ts"
+      - ".github/workflows/project-home-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  visual-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: CI=true pnpm install --frozen-lockfile
+      - name: Run unit tests
+        run: node node_modules/vitest/vitest.mjs run --pool=threads --maxWorkers=1
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run complete browser regression suite
+        run: CI=true pnpm exec playwright test --workers=1 --reporter=line
+      - name: Start baseline and candidate
+        shell: bash
+        run: |
+          git worktree add /tmp/runium-home-baseline "${{ github.event.pull_request.base.sha }}"
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/runium-home-baseline/node_modules
+          (cd /tmp/runium-home-baseline && node scripts/version.mjs && node scripts/prepare.mjs)
+          (cd /tmp/runium-home-baseline && pnpm exec vite --host 127.0.0.1 --port 5272 > /tmp/runium-home-baseline.log 2>&1 &)
+          (pnpm exec vite --host 127.0.0.1 --port 5271 > /tmp/runium-home-candidate.log 2>&1 &)
+          for port in 5271 5272; do
+            for attempt in {1..30}; do
+              if curl --silent --fail "http://127.0.0.1:$port/" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail "http://127.0.0.1:$port/" >/dev/null
+          done
+      - name: Capture browser workflows and measurements
+        run: |
+          BASELINE_URL=http://127.0.0.1:5272 HOME_URL=http://127.0.0.1:5272 EVIDENCE_PHASE=baseline node scripts/project-lifecycle-evidence.mjs
+          HOME_URL=http://127.0.0.1:5271 EVIDENCE_PHASE=final node scripts/project-lifecycle-evidence.mjs
+          HOME_URL=http://127.0.0.1:5271 BENCH_REPETITIONS=3 node scripts/project-lifecycle-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-home-before-after
+          path:
+            docs/project-lifecycle/evidence/
+            docs/project-lifecycle/benchmark.json
+          if-no-files-found: error
+          retention-days: 30

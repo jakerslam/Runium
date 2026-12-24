@@ -352,7 +352,7 @@ test("project library exposes storage status, backup recovery, and per-project e
   await page.locator('input[type="file"]').last().setInputFiles(backupPath!);
   await acceptRuniumDialog(page);
   await expect(page.getByRole("button", { name: "Open My Sandbox" })).toHaveCount(2);
-  await expect(page.getByRole("status")).toContainText("Projects imported");
+  await expect(page.getByText("Projects imported.", { exact: true })).toBeVisible();
 });
 
 test("legacy project collection migrates without losing projects", async ({ page }) => {

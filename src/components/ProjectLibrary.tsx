@@ -5,16 +5,16 @@ import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlayg
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
 import { studioConfirm, studioPrompt } from "./Utilities/RuniumDialog";
 import { readStudioArchive, readStudioUploads } from "./Utilities/codeStudioProjectImports";
-import { createWorkspaceBackup, readWorkspaceBackup } from "../runtime/workspaceBackup";
+import { createWorkspaceBackup, readWorkspaceBackupWithLibrary } from "../runtime/workspaceBackup";
 import { createTemplateFromProject, instantiateProjectFromTemplate, loadCustomTemplates, deleteCustomTemplate, duplicateCustomTemplate, updateCustomTemplate, updateCustomTemplateProject, importCustomTemplates, serializeCustomTemplates } from "../runtime/codeStudioTemplates";
-import { emptyMetadata, readLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
+import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { ActionMenu } from "./Utilities/ActionMenu";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "import", "templates", "trash", "settings"] as const;
 type Page = typeof pages[number];
-const labels: Record<Page, string> = { overview: "Overview", library: "Library", import: "Import", templates: "Templates", trash: "Trash", settings: "Settings" };
+const labels: Record<Page, string> = { overview: "Home", library: "Library", import: "Import", templates: "Templates", trash: "Trash", settings: "Settings" };
 const icons = { overview: Home, library: BookOpen, import: ArrowDownToLine, templates: Files, trash: Trash2, settings: Settings };
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
@@ -67,6 +67,7 @@ export function ProjectLibrary() {
   const [selectedPreset, setSelectedPreset] = useState("vanilla");
   const [newName, setNewName] = useState("Untitled Project");
   const [selected, setSelected] = useState<string[]>([]);
+  const [visibleLimit, setVisibleLimit] = useState(60);
   const [gitUrl, setGitUrl] = useState("");
   const thumbnailInput = useRef<HTMLInputElement>(null);
   const thumbnailProject = useRef("");
@@ -84,6 +85,15 @@ export function ProjectLibrary() {
     void loadLibraryProjects().then(setProjects).catch(() => setError("Could not open local project storage.")).finally(() => setLoaded(true));
     return () => window.removeEventListener("hashchange", change);
   }, []);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === LIBRARY_KEY || event.key === null) setState(readLibraryState(localStorage));
+      if (event.key === "runium:project-library:index:v1" || event.key === null)
+        void loadLibraryProjects().then(setProjects).catch(() => setError("Could not refresh local projects."));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   useEffect(() => { if (newDialog && !dialogRef.current?.open) dialogRef.current?.showModal(); }, [newDialog]);
   useEffect(() => { if (details && !detailsRef.current?.open) detailsRef.current?.showModal(); }, [details]);
   useEffect(() => {
@@ -94,8 +104,12 @@ export function ProjectLibrary() {
   }, [page]);
   function navigate(p: Page) { location.hash = "/home/" + p; setSelected([]); setPage(p); setMobileNav(false); setError(""); setNotice(""); }
   function updateState(next: LibraryState) {
-    try { writeLibraryState(localStorage, next); setState(next); return true; }
-    catch { setError("Could not save library details. Check browser storage."); return false; }
+    try {
+      const merged = reconcileLibraryState(readLibraryState(localStorage), next, state);
+      writeLibraryState(localStorage, merged); setState(merged); return true;
+    } catch (reason) {
+      setError(reason instanceof Error && reason.message.includes("another tab") ? reason.message : "Could not save library details. Check browser storage."); return false;
+    }
   }
   function patch(id: string, changes: Partial<LibraryMetadata>) {
     return updateState({ ...state, projects: { ...state.projects, [id]: { ...emptyMetadata(), ...state.projects[id], ...changes } } });
@@ -105,17 +119,21 @@ export function ProjectLibrary() {
       const canonical = await loadSandboxProjects() ?? [];
       const byId = new Map(canonical.map(p => [p.id, p]));
       const desired = new Set(next.map(p => p.id));
+      const replacements = new Map(next.map(p => [p.id, p]));
       const original = new Map(projects.map(p => [p.id, p]));
       const merged = canonical.filter(p => !original.has(p.id) || desired.has(p.id)).map(p => {
-        const replacement = next.find(n => n.id === p.id);
+        const replacement = replacements.get(p.id);
+        if (replacement && original.has(p.id) && original.get(p.id)?.name !== replacement.name &&
+            p.name !== original.get(p.id)?.name && p.name !== replacement.name)
+          throw new Error("Project name changed in another tab. Refresh and try again.");
         return replacement && original.get(p.id)?.name !== replacement.name ? { ...p, name: replacement.name } : p;
       });
       for (const p of next) if (!byId.has(p.id)) merged.push(p);
-      await saveSandboxProjects(merged, canonical);
-      setProjects(next.map(p => ({ ...p, files: p.files.map(f => ({ ...f, content: "" })) })));
+      const committed = await saveSandboxProjects(merged, canonical);
+      setProjects(committed.map(p => ({ ...p, files: p.files.map(f => ({ ...f, content: "" })) })));
       return true;
     }
-    catch { setError("Could not save projects. Download a backup before retrying."); return false; }
+    catch (reason) { setError(reason instanceof Error && reason.message.includes("another tab") ? reason.message : "Could not save projects. Download a backup before retrying."); return false; }
   }
   function openProject(id: string, created = false) {
     const now = Date.now();
@@ -123,10 +141,10 @@ export function ProjectLibrary() {
     try { localStorage.setItem("lycium.code-studio.active-project.v1", id); } catch { setError("Could not open project in this browser."); return; }
     location.hash = "/studio/" + encodeURIComponent(id);
   }
-  function addMetadata(ids: string[]) {
+  function addMetadata(ids: string[], imported?: LibraryState) {
     const now = Date.now(), next = { ...state.projects };
-    for (const id of ids) next[id] = { ...emptyMetadata(), created: now, modified: now };
-    return updateState({ ...state, projects: next });
+    for (const id of ids) next[id] = imported?.projects[id] ?? { ...emptyMetadata(), created: now, modified: now };
+    return updateState({ projects: next, collections: [...new Set([...state.collections, ...(imported?.collections ?? [])])].sort() });
   }
   async function addProject(p: SandboxProject) {
     if (await save([...projects, p])) { setNewDialog(false); openProject(p.id, true); }
@@ -170,7 +188,7 @@ export function ProjectLibrary() {
       try {
         const full = await loadLibraryProject(p.id);
         if (action === "source") downloadArchive(full.name, full.files, full.folders ?? []);
-        else downloadJson(full.name + ".runium.json", createWorkspaceBackup([full]));
+        else downloadJson(full.name + ".runium.json", createWorkspaceBackup([full], { projects: { [p.id]: m }, collections: m.collection ? [m.collection] : [] }));
       } catch { setError("Could not load project source."); }
     }
     else if (action === "archive") patch(p.id, { archived: !m.archived });
@@ -207,7 +225,11 @@ export function ProjectLibrary() {
     try {
       if (kind === "templates") { setTemplates(importCustomTemplates(await files[0]!.text())); setNotice("Templates imported."); return; }
       let incoming: SandboxProject[];
-      if (kind === "backup") incoming = await readWorkspaceBackup(files[0]!);
+      let importedLibrary: LibraryState | undefined;
+      if (kind === "backup") {
+        const restored = await readWorkspaceBackupWithLibrary(files[0]!);
+        incoming = restored.projects; importedLibrary = restored.library;
+      }
       else {
         const data = kind === "zip" ? await readStudioArchive(files[0]!) : { files: await readStudioUploads(files), folders: [] };
         if (!data.files.length) throw new Error("No files found in this import.");
@@ -215,7 +237,12 @@ export function ProjectLibrary() {
         incoming = [{ id: crypto.randomUUID(), name, files: data.files, folders: data.folders, packages: [] }];
       }
       if (!await studioConfirm("Import " + incoming.length + " project(s) as new copies?", "Import")) return;
-      if (await save([...projects, ...incoming])) { addMetadata(incoming.map(p => p.id)); setNotice("Projects imported."); navigate("library"); setNotice("Projects imported."); }
+      if (await save([...projects, ...incoming])) {
+        const metadataSaved = addMetadata(incoming.map(p => p.id), importedLibrary);
+        navigate("library");
+        if (metadataSaved) setNotice("Projects imported.");
+        else setError("Projects imported, but their library details could not be saved. Check browser storage.");
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
@@ -223,9 +250,10 @@ export function ProjectLibrary() {
     ? { query: "", tab: "trash", technology: "", git: "", collection: "", sort }
     : { query, tab, technology, git, collection, sort }), [projects, state, query, tab, page, technology, git, collection, sort]);
   const hasFilters = !!(query || technology || git || collection || tab !== "all");
+  useEffect(() => { setVisibleLimit(60); setSelected([]); }, [query, technology, git, collection, tab, sort, page]);
   function clearFilters() { setQuery(""); setTechnology(""); setGit(""); setCollection(""); setTab("all"); }
   const recent = useMemo(() => selectLibraryProjects(projects, state, { query: "", tab: "all", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6), [projects, state]);
-  const technologies = [...new Set(projects.map(projectTechnology))].sort();
+  const technologies = useMemo(() => [...new Set(projects.map(projectTechnology))].sort(), [projects]);
   const presets = ["blank", "vanilla", "reactTypescript", "typescript", "python", "website", ...Object.keys(PRESETS).filter(k => !["blank", "vanilla", "reactTypescript", "typescript", "python", "website"].includes(k))].filter(k => PRESETS[k]);
   function bulk(kind: "archive" | "trash" | "restore") {
     void (async () => {
@@ -263,23 +291,24 @@ export function ProjectLibrary() {
       </button>
       <div className="home-menu-wrap">
         <ActionMenu label={"Actions for " + p.name} icon={<MoreHorizontal size={19} />} items={actions.map(([id, label]) => ({
-          id: id!, label: label!, destructive: id === "delete" || id === "trash"
+          id: id!, label: label!, destructive: id === "delete" || id === "trash",
+          group: m.deleted ? undefined : ["open", "details", "rename", "duplicate"].includes(id!) ? "Project" : ["favorite", "move"].includes(id!) ? "Organize" : ["source", "backup", "template", "thumbnail", "remove-thumbnail"].includes(id!) ? "Export and assets" : "Lifecycle"
         }))} onAction={id => void action(p, id)} />
       </div>
-      {m.favorite && <Star className="home-favorite" size={15} fill="currentColor" />}
+      {!m.deleted && <button type="button" className={"home-favorite-toggle " + (m.favorite ? "is-favorite" : "")} aria-label={(m.favorite ? "Remove favorite " : "Favorite ") + p.name} aria-pressed={m.favorite} onClick={() => void action(p, "favorite")}><Star size={16} fill={m.favorite ? "currentColor" : "none"}/></button>}
     </article>;
   }
   const grid = (items: SandboxProject[]) => <div className={"home-projects " + (layout === "list" ? "is-list" : "")}>{items.map(card)}</div>;
   return <section className={"runium-home " + (collapsed ? "is-collapsed" : "")} aria-label="Runium Home">
     <header className="home-header">
       <button className="home-icon-button home-mobile-toggle" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Menu size={20} /></button>
-      <a className="home-brand" href="#/home/library"><Code2 size={23} /> <span>Runium</span></a>
+      <a className="home-brand" href="#/home/overview"><Code2 size={23} /> <span>Runium</span></a>
       <div className="home-header-actions"><a className="home-studio-link" href={import.meta.env.BASE_URL}>Workspace</a><FeedbackDialog /><button className="home-new" onClick={() => newProject()} disabled={!loaded}><Plus size={17} /> New project</button></div>
     </header>
     <div className="home-body">
       <aside className={"home-sidebar " + (mobileNav ? "mobile-open" : "")}>
         <button className="home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>{collapsed ? "»" : "«"}</button>
-        <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
+        <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL}>Workspace</a><span className="home-nav-heading" aria-hidden="true">Workspace</span>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
         {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} title={p.name} onClick={() => openProject(p.id)}><Folder size={15} /><span>{p.name}</span></button>)}</div>}
       </aside>
       <div className="home-content">
@@ -302,11 +331,27 @@ export function ProjectLibrary() {
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
             <button onClick={() => bulk("restore")}>Restore selected</button><button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
-          {loaded && (visible.length ? grid(visible) : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>Clear filters</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
+          {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>Clear filters</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
-        {page === "overview" && <><h1>Overview</h1><p className="home-subtitle">Your local development workspace.</p><div className="home-overview-actions"><button onClick={() => newProject()}><Plus size={18} /> Create project</button><button onClick={() => navigate("import")}><ArrowDownToLine size={18} /> Import project</button><button onClick={() => navigate("templates")}><Files size={18} /> Browse templates</button></div>
-          <h2>Continue working</h2>{recent.length ? grid(recent.slice(0, 3)) : <p>No projects yet. Create one to get started.</p>}
-          <h2>Favorites</h2>{projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted) ? grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6)) : <p>Favorite projects to keep them close.</p>}</>}
+        {page === "overview" && <>
+          <section className="home-welcome" aria-label="Get started">
+            <div><span className="home-eyebrow">LOCAL WORKSPACE</span><h1>Your workspace</h1>
+              <p>Build and manage projects in your browser. No account or installation needed.</p>
+              <div className="home-overview-actions">
+                <button className="home-new" onClick={() => newProject()}><Plus size={18} /> Create project</button>
+                <button onClick={() => navigate("import")}><ArrowDownToLine size={18} /> Import project</button>
+                <button onClick={() => navigate("templates")}><Files size={18} /> Browse templates</button>
+              </div>
+            </div>
+            <div className="home-welcome-mark" aria-hidden="true"><Code2 size={52} strokeWidth={1.3}/></div>
+          </section>
+          <div className="home-section-heading"><h2>Continue working</h2>{recent.length > 0 && <button onClick={() => navigate("library")}>View library</button>}</div>
+          {recent.length ? grid(recent.slice(0, 3)) : <div className="home-empty home-home-empty"><Folder size={26}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}
+          {projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
+            <div className="home-section-heading"><h2>Favorites</h2></div>
+            {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
+          </>}
+        </>}
         {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a supported project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
           <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => <article key={key}>
             {key === "python" ? <Terminal size={23} /> : <Code2 size={23} />}<h2>{PRESETS[key]!.label}</h2>
@@ -344,7 +389,7 @@ export function ProjectLibrary() {
           }}><label>Repository URL<input type="url" required value={gitUrl} onChange={e => setGitUrl(e.target.value)} placeholder="https://github.com/owner/repo" /></label><button disabled={busy} type="submit">{busy ? "Cloning…" : "Clone repository"}</button></form></article></div></>}
         {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace.</p><section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
           <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p><button disabled={!projects.length} onClick={async () => {
-          try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [])); }
+          try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }
           catch { setError("Could not create workspace backup."); }
         }}>Back up workspace</button><button onClick={() => chooseFile("backup")}>Restore backup</button><button onClick={async () => { try { const granted = await navigator.storage?.persist?.(); setPersisted(granted ?? null); setNotice(granted ? "Persistent storage is enabled." : "Persistent storage was not granted."); } catch { setError("Could not request persistent storage."); } }}>Request persistent storage</button></section></>}
         <input hidden type="file" accept="image/*" ref={thumbnailInput} onChange={async e => {

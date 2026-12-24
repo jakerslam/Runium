@@ -58,6 +58,33 @@ export function selectLibraryProjects(projects: SandboxProject[], state: Library
   });
 }
 
+/** Merge independent metadata edits from another tab and reject conflicting fields. */
+export function reconcileLibraryState(current: LibraryState, desired: LibraryState, baseline: LibraryState): LibraryState {
+  const projects = { ...current.projects };
+  const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  for (const id of new Set([...Object.keys(baseline.projects), ...Object.keys(desired.projects)])) {
+    const before = baseline.projects[id], next = desired.projects[id], stored = current.projects[id];
+    if (equal(before, next) || equal(stored, next)) continue;
+    if (!next || !before || !stored) {
+      if (!equal(stored, before)) throw new Error("Project details changed in another tab. Refresh and try again.");
+      if (next) projects[id] = next; else delete projects[id];
+      continue;
+    }
+    const merged = { ...stored };
+    for (const key of Object.keys(next) as (keyof LibraryMetadata)[]) {
+      if (equal(before[key], next[key])) continue;
+      if (!equal(stored[key], before[key]) && !equal(stored[key], next[key]))
+        throw new Error("Project details changed in another tab. Refresh and try again.");
+      Object.assign(merged, { [key]: next[key] });
+    }
+    projects[id] = merged;
+  }
+  const removed = new Set(baseline.collections.filter(c => !desired.collections.includes(c)));
+  const added = desired.collections.filter(c => !baseline.collections.includes(c));
+  const collections = [...new Set([...current.collections.filter(c => !removed.has(c)), ...added])].sort();
+  return { projects, collections };
+}
+
 /** Library activity is optional metadata and must never prevent a Studio save. */
 export function recordLibraryActivity(id: string, kind: "opened" | "modified") {
   try {
