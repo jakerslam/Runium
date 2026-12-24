@@ -2,16 +2,18 @@ import { chromium } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 
 const port = process.env.RUNIUM_MCP_PORT || "43128";
+const evidenceDir = process.env.RUNIUM_MCP_EVIDENCE_DIR;
+if (evidenceDir) await mkdir(evidenceDir, { recursive: true });
 const home = await mkdtemp(path.join(os.tmpdir(), "runium-mcp-check-"));
 const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: port };
 const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: ["ignore", "ignore", "pipe"] });
-let browser, client;
+let browser, client, secondClient;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const code = async () => JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code;
 try {
@@ -37,6 +39,7 @@ try {
   await page.getByRole("option", { name: /Review/ }).click();
   await page.getByRole("button", { name: "Authorize workspace" }).click();
   await page.getByText("Workspace paired", { exact: true }).waitFor();
+  if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, "paired-workspace.png"), fullPage: true });
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   for (const name of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name, exact: true }).click();
@@ -60,6 +63,18 @@ try {
   assert(structure.files.length);
   const file = await call("read_file", { path: structure.files[0] });
   assert.equal(typeof file.content, "string");
+  secondClient = new Client({ name: "runium-second-protocol-check", version: "1.0.0" });
+  await secondClient.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
+  const [firstSession, secondSession] = await Promise.all([
+    call("get_workspace_info"),
+    secondClient.callTool({ name: "get_workspace_info", arguments: {} }).then(result => {
+      if (result.isError) throw new Error(result.content[0]?.text ?? "Second client request failed.");
+      return JSON.parse(result.content[0].text);
+    }),
+  ]);
+  assert.equal(firstSession.projectId, secondSession.projectId, "Both local clients address the one shared paired project.");
+  assert.equal(firstSession.revision, secondSession.revision, "Concurrent readers observe the same workspace revision.");
+  if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, "shared-agent-session.png"), fullPage: true });
   const proposal = await call("propose_file_changes", { revision: info.revision, changes: [{ path: "mcp-check.js", content: "export const check = 1;\n" }] });
   await assert.rejects(() => call("apply_file_changes", { proposalId: proposal.proposalId }), /approval/);
   await page.getByRole("button", { name: "Approve proposal" }).click();
@@ -70,6 +85,10 @@ try {
   await assert.rejects(() => call("build_project"), /Permission/);
   await page.getByRole("button", { name: "Disconnect" }).click();
   await assert.rejects(() => call("get_workspace_info"), /paired/);
+  await assert.rejects(async () => {
+    const result = await secondClient.callTool({ name: "get_workspace_info", arguments: {} });
+    if (result.isError) throw new Error(result.content[0]?.text ?? "Second client request failed.");
+  }, /paired/);
   await page.getByLabel("Pairing code", { exact: true }).fill(await code());
   await page.getByRole("combobox", { name: "Project permissions" }).click();
   await page.getByRole("option", { name: /Development/ }).click();
@@ -153,7 +172,7 @@ try {
       const timer = setTimeout(() => { proc.kill("SIGTERM"); reject(new Error("Claude check timed out.")); }, 180000);
       proc.stdout.on("data", chunk => out += chunk); proc.stderr.on("data", chunk => err += chunk);
       proc.on("error", reject);
-      proc.on("close", code => { clearTimeout(timer); if (code !== 0) reject(new Error("Claude failed: " + err.slice(-1000))); else resolve(out); });
+      proc.on("close", code => { clearTimeout(timer); if (code !== 0) reject(new Error("Claude failed: " + (err || out).slice(-1000))); else resolve(out); });
     });
     const events = output.split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return {}; } });
     const calls = events.flatMap(e => e.message?.content ?? []).filter(c => c.type === "tool_use" && c.name?.startsWith("mcp__runium__"));
@@ -166,7 +185,7 @@ try {
   assert((await call("list_checkpoints")).length);
   console.log("MCP browser pairing, discovery, read, approval, write, isolation, revocation, build and checkpoint verified.");
 } finally {
-  await client?.close(); await browser?.close();
+  await client?.close(); await secondClient?.close(); await browser?.close();
   if (companion.exitCode === null && companion.signalCode === null) {
     const exited = new Promise(resolve => companion.once("exit", resolve));
     companion.kill("SIGTERM");

@@ -74,3 +74,16 @@ This requires a companion protocol change and a connection-manager model. It is 
 4. Measure clean companion setup and add guided, reversible per-agent setup.
 5. Build independent session identity, scoped permissions, revocation and concurrency protections.
 6. Add a connection manager and repeat dogfood with public/private GitHub and multiple local agents.
+
+## Executed dogfood evidence
+
+The rendered app was exercised from a fresh Playwright browser profile on the local development server; no user profile or stored project was changed.
+
+- Public repository: opened the visible GitHub import panel, entered `https://github.com/octocat/Hello-World`, and imported using the **Import repository** action. It opened as a Runium project in 2.6 seconds on the recorded run. This was a real public clone, not a mocked GitHub response. See [public import screenshot](evidence/public-github-import.png).
+- Branch selection: the Playwright UI test navigates from Home to GitHub import, loads branches, selects another branch, and checks the history option. GitHub API responses are mocked for this predictable interaction test; the real clone above uses Git transport.
+- Companion: the packaged 0.2.0 tarball passed `doctor`; the rendered AI Connections dialog rejected an expired pairing code, accepted a fresh code, and disconnected cleanly. A `codex mcp add`/`codex mcp get` setup was verified in a temporary `CODEX_HOME`, leaving the user's client config unchanged.
+- Real Codex: a signed-in Codex CLI connected through the paired companion in a fresh browser context, used only Runium MCP tools, created and applied `dogfood.js`, built and tested the project, and created a checkpoint. The browser context and temporary companion home were removed after the replay; no persistent user project was touched.
+- Shared session: two distinct stdio MCP clients made concurrent workspace-info calls and observed the same project ID and revision. One visible **Disconnect** revoked both. This proves concurrent access to the shared session and global revocation only; it does not prove separate identities or permissions. See [paired workspace](evidence/paired-workspace.png) and [shared session](evidence/shared-agent-session.png).
+- Claude Code: CLI setup status reports logged in, but an actual MCP task returned HTTP 401: `OAuth access token has expired`. No Claude source task was claimed as passed. The account owner must reauthenticate before that workflow can be replayed.
+
+The measured Home-to-import-to-editor public clone was 2.6 seconds in this local run. The branch-picker test is deterministic and does not claim network latency. For companion onboarding the current UI required six clicks and two text entries from the app landing state through authorization (excluding the separate install, serve, pair and client configuration commands). This count is from the visible scripted path, not an estimate of every client or operating system.
