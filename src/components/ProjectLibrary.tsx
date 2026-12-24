@@ -9,16 +9,17 @@ import { createWorkspaceBackup, readWorkspaceBackupWithLibrary } from "../runtim
 import { createTemplateFromProject, instantiateProjectFromTemplate, loadCustomTemplates, deleteCustomTemplate, duplicateCustomTemplate, updateCustomTemplate, updateCustomTemplateProject, importCustomTemplates, serializeCustomTemplates } from "../runtime/codeStudioTemplates";
 import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
 import { FeedbackDialog } from "./FeedbackDialog";
+import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "import", "templates", "trash", "settings"] as const;
-type Page = typeof pages[number];
-function GithubMark({ size = 18 }: { size?: number }) { return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.1.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.33-1.77-1.33-1.77-1.09-.75.08-.74.08-.74 1.2.08 1.83 1.23 1.83 1.23 1.07 1.83 2.8 1.3 3.49.99.11-.78.42-1.3.76-1.6-2.67-.3-5.48-1.34-5.48-5.96 0-1.32.47-2.4 1.24-3.24-.12-.3-.54-1.53.12-3.19 0 0 1.01-.32 3.3 1.24a11.5 11.5 0 0 1 6 0c2.29-1.56 3.3-1.24 3.3-1.24.66 1.66.24 2.89.12 3.19.77.84 1.24 1.92 1.24 3.24 0 4.63-2.82 5.65-5.5 5.95.43.37.81 1.1.81 2.22v3.3c0 .32.22.69.83.57A12 12 0 0 0 12 .3Z" /></svg>; }
-const labels: Record<Page, string> = { overview: "Home", library: "Library", import: "Import", templates: "Templates", trash: "Trash", settings: "Settings" };
+type Page = typeof pages[number] | "github";
+const labels: Record<Page, string> = { overview: "Home", library: "Library", import: "Import", github: "Import from GitHub", templates: "Templates", trash: "Trash", settings: "Settings" };
 const icons = { overview: Home, library: BookOpen, import: ArrowDownToLine, templates: Files, trash: Trash2, settings: Settings };
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
+  if (name === "github") return "github";
   return pages.find(p => p === name) ?? "library";
 }
 function downloadJson(name: string, data: unknown) {
@@ -331,7 +332,7 @@ export function ProjectLibrary() {
             <select aria-label="Sort projects" value={sort} onChange={e => { setSort(e.target.value); setPref("sort", e.target.value); }}><option value="opened">Recently opened</option><option value="modified">Recently modified</option><option value="created">Recently created</option><option value="name">Name</option></select>
             <div className="home-view-toggle"><button aria-label="Grid view" aria-pressed={layout === "grid"} onClick={() => { setLayout("grid"); setPref("layout", "grid"); }}><Grid2X2 size={17} /></button><button aria-label="List view" aria-pressed={layout === "list"} onClick={() => { setLayout("list"); setPref("layout", "list"); }}><List size={18} /></button></div>
           </div>
-          <div className="home-folder-tools"><button onClick={() => void createCollection()}><FolderPlus size={16} /> New folder</button>{collection && <><button onClick={() => void manageCollection(true)}>Rename folder</button><button onClick={() => void manageCollection(false)}>Delete folder</button></>}</div></>}
+          <div className="home-folder-tools"><button onClick={() => navigate("github")}><GithubMark size={16} /> Import from GitHub</button><button onClick={() => void createCollection()}><FolderPlus size={16} /> New folder</button>{collection && <><button onClick={() => void manageCollection(true)}>Rename folder</button><button onClick={() => void manageCollection(false)}>Delete folder</button></>}</div></>}
           {!!selected.length && <div className="home-folder-tools" role="group" aria-label="Bulk project actions">
             <span>{selected.length} selected</span>
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
@@ -345,7 +346,7 @@ export function ProjectLibrary() {
               <p>Build and manage projects in your browser. No account or installation needed.</p>
               <div className="home-overview-actions">
                 <button className="home-new" onClick={() => newProject()}><Plus size={18} /> Create project</button>
-                <button onClick={() => navigate("import")}><GithubMark /> Import from GitHub</button>
+                <button onClick={() => navigate("github")}><GithubMark /> Import from GitHub</button>
                 <button onClick={() => navigate("import")}><ArrowDownToLine size={18} /> Import files</button>
                 <button onClick={() => navigate("templates")}><Files size={18} /> Browse templates</button>
               </div>
@@ -381,7 +382,9 @@ export function ProjectLibrary() {
           <div className="home-folder-tools"><button onClick={() => chooseFile("templates")}>Import templates</button><button disabled={!templates.length} onClick={() => downloadJson("runium-templates.json", JSON.parse(serializeCustomTemplates(templates)))}>Export templates</button></div></>}
         {page === "import" && <><h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-template-grid">
           {([["zip","ZIP archive","Import source files from a ZIP archive."],["backup","Project backup","Restore a Runium workspace or project backup."],["folder","Local folder","Choose a folder in browsers that support directory selection."],["files","Individual files","Select source files from your device."]] as const).map(([kind,title,desc]) => <article key={kind}><FileArchive size={23} /><h2>{title}</h2><p>{desc}</p><button disabled={busy} onClick={() => chooseFile(kind)}>Choose {kind === "zip" ? "ZIP" : kind === "backup" ? "backup" : kind === "folder" ? "folder" : "files"}</button></article>)}
-          <article className="home-github-import"><GithubMark size={23} /><h2>Import from GitHub</h2><p>Import a public repository without signing in. For private repositories, use a fine-grained token with repository contents access. Tokens stay in this browser tab.</p>
+          <article><GithubMark size={23} /><h2>GitHub repository</h2><p>Clone a public or private GitHub repository.</p><button onClick={() => navigate("github")}>Import from GitHub</button></article>
+        </div></>}
+        {page === "github" && <div className="home-template-grid home-github-page"><article><GithubMark size={23} /><h1>Import from GitHub</h1><p>Import a public repository without signing in. For private repositories, use a fine-grained token with repository contents access. Tokens stay in this browser tab.</p>
           <form onSubmit={async e => {
             e.preventDefault(); setBusy(true); setError("");
             try {
@@ -403,10 +406,10 @@ export function ProjectLibrary() {
             }}>Load branches</button>
             {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{gitBranches.map(branch => <option key={branch}>{branch}</option>)}</select></label>}
             <details><summary>Private repository access</summary><label>Fine-grained GitHub token<input type="password" autoComplete="off" value={gitToken} onChange={e => setGitToken(e.target.value)} placeholder="Optional for public repositories" /></label><small>Use the smallest repository access needed. The token is kept in memory and sent only to GitHub.</small></details>
-            <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Clear for a faster latest snapshot.</small></label>
+            <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
-          </form></article></div></>}
+          </form></article></div>}
         {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace.</p><section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
           <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p><button disabled={!projects.length} onClick={async () => {
           try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }

@@ -11,7 +11,9 @@ This assessment records the current integration boundary and the first delivery 
 | Publish | GitHub Pages has a separate deployment workflow with confirmation and provider status. | Keep this distinct from source repository import and push. |
 | Auth | A caller-supplied fine-grained token is held in React state and sent to GitHub; public reads need no token. | Personal token creation and copying remain manual. No Runium account is required. |
 
-The new Home action routes directly to GitHub import. The import panel supports public repositories without sign-in, branch discovery, an optional private-repository token held in memory, a latest-snapshot/full-history choice, cancellation, and feedback. The token remains outside localStorage and project backups. The full source remains in the Git-backed project after clone.
+The new Home and Library actions route directly to a dedicated GitHub import page. The import panel supports public repositories without sign-in, branch discovery, an optional private-repository token held in memory, a latest-snapshot/full-history choice, cancellation, and feedback. The token remains outside localStorage and project backups. The full source remains in the Git-backed project after clone. See [Home entry](evidence/github-home-entry.png) and [import form](evidence/github-import-form.png).
+
+For an HTTPS GitHub origin, Source Control now shows the repository, branch, cached synchronization counts, and direct Fetch, Pull, Push, and Open on GitHub actions. Counts are explicitly cached until a fetch; pushing still requires a token and confirmation. Generic public origin actions are hidden for GitHub to avoid duplicate controls. See [repository actions](evidence/github-repository-actions.png). The opt-in `RUNIUM_LIVE_GITHUB=1` browser test imports a real public repository and checks the visible actions and token focus without pushing.
 
 ## Authentication options
 

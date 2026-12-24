@@ -37,6 +37,20 @@ test("GitHub import is reachable from Home and branch selection is clear", async
   await page.getByLabel("GitHub branch").selectOption("preview");
   await expect(page.getByLabel("GitHub branch")).toHaveValue("preview");
   await expect(page.getByText("Import full history, branches and tags", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "Import from GitHub" }).click();
+  await expect(page).toHaveURL(/#\/home\/github$/);
+  await expect(page.getByRole("heading", { name: "Import from GitHub" })).toBeVisible();
+});
+
+test("GitHub import remains usable at narrow and wide viewport widths", async ({ page }) => {
+  await page.goto("/#/home/github");
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByRole("heading", { name: "Import from GitHub" })).toBeVisible();
+    await expect(page.getByLabel("Repository URL")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
 });
 
 test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {

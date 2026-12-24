@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RuniumSelect } from "./RuniumSelect";
+import { GithubMark } from "./GithubMark";
 import { studioConfirm } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
+import { githubOriginLink } from "../../runtime/codeStudioGitHub";
 
 
 export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void }) {
@@ -32,13 +34,19 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   const [controller, setController] = useState<AbortController | null>(null);
   const [fullHistory, setFullHistory] = useState(false);
   const [storage, setStorage] = useState<StorageEstimate | null>(null);
+  const connectionRef = useRef<HTMLDetailsElement>(null);
+  const tokenRef = useRef<HTMLInputElement>(null);
+  const origin = githubOriginLink(remoteStatus?.url ?? "");
   const github = async () => (await import("../../runtime/codeStudioGitHub")).githubClient(ghToken);
   useEffect(() => {
     let live = true;
     void import("../../runtime/codeStudioGit").then(({ openStudioGit }) => openStudioGit(project)).then(async current => {
       if (!await current.isRepository()) return;
       const [status, refs] = await Promise.all([current.status(), current.branches()]);
-      if (live) { setRepo(current); setRows(status); setBranches(refs); setCurrentBranch((await current.currentBranch()) ?? ""); }
+      const branch = await current.currentBranch();
+      if (live) { setRepo(current); setRows(status); setBranches(refs); setCurrentBranch(branch ?? ""); }
+      const remote = await current.remoteStatus().catch(() => null);
+      if (live) setRemoteStatus(remote);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [project.id]);
@@ -48,7 +56,27 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     finally { setBusy(false); }
   };
   const refresh = async (current: NonNullable<typeof repo>) => {
-    await current.sync(getProject()); setRows(await current.status()); setBranches(await current.branches()); setCurrentBranch((await current.currentBranch()) ?? ""); setSelected([]);
+    await current.sync(getProject()); setRows(await current.status()); setBranches(await current.branches()); setCurrentBranch((await current.currentBranch()) ?? ""); setRemoteStatus(await current.remoteStatus()); setSelected([]);
+  };
+  const fetchOrigin = () => void action(async () => {
+    if (!repo) return;
+    await repo.fetchGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
+  });
+  const pullOrigin = () => void action(async () => {
+    if (!repo || !await studioConfirm("Fetch and fast-forward? Commit local changes first.", "Pull changes")) return;
+    await repo.fetchGitHub(ghToken); await repo.pullGitHub(getProject());
+    await onCheckout(await repo.readWorkingTree(getProject()));
+    setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setNotice("Pulled origin.");
+  });
+  const pushOrigin = () => {
+    if (!ghToken) {
+      if (connectionRef.current) connectionRef.current.open = true;
+      tokenRef.current?.focus(); setNotice("Enter a GitHub token to push commits."); return;
+    }
+    void action(async () => {
+      if (!repo || !await studioConfirm("Push committed changes to origin?", "Push commits")) return;
+      const sha = await repo.pushGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Verified remote commit " + sha);
+    });
   };
   return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
     <header><strong>Source Control</strong><button className="cp-icon-button" type="button" title="Refresh working tree" aria-label="Refresh working tree" disabled={busy} onClick={() => void action(async () => {
@@ -56,6 +84,12 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       await refresh(current); setRepo(current);
     })}>↻</button><details className="cp-git-overflow"><summary aria-label="More source control actions">•••</summary><div><button type="button" onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); })}>Check browser storage</button><button type="button" disabled={!repo || busy} onClick={() => void action(async () => { if (!repo) return; const bytes = await repo.exportRepository(); const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "code-studio-git.zip"; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); })}>Export local Git archive</button></div></details></header>
     {repo && <p className="cp-git-branch">⌘ <strong>{currentBranch || "detached HEAD"}</strong> · {rows.filter(([, head, work]) => head !== work).length} changes</p>}
+    {repo && origin && <section className="cp-git-origin" aria-label="GitHub repository">
+      <strong><GithubMark size={16} /> {origin.name}</strong>
+      <small>{remoteStatus?.remote ? `Cached: ${remoteStatus.ahead ?? "?"} ahead · ${remoteStatus.behind ?? "?"} behind` : "Remote status unknown"} · Fetch to refresh</small>
+      <div><button disabled={busy} onClick={fetchOrigin}>Fetch</button><button disabled={busy} onClick={pullOrigin}>Pull</button><button disabled={busy} onClick={pushOrigin}>Push</button></div>
+      <a href={origin.url} target="_blank" rel="noreferrer">Open on GitHub ↗</a>
+    </section>}
     {repo && <section className="cp-git-commit" aria-label="Commit changes">
       <label>Commit message <input value={message} onChange={e => setMessage(e.target.value)} placeholder="Commit message" /></label>
       <details className="cp-git-identity"><summary>Commit identity</summary>
@@ -63,14 +97,14 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         <label>Email <input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
       </details>
       <button className="cp-btn" disabled={busy || !message || !name || !email} onClick={() => void action(async () => {
-        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid); setMessage(""); setRows(await repo.status());
+        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid); setMessage(""); setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus());
       })}>✓ Commit</button>
     </section>}
     {storage && <p>Origin storage: {((storage.usage ?? 0) / 1048576).toFixed(1)} MiB / {((storage.quota ?? 0) / 1048576).toFixed(1)} MiB</p>}
-    <details className="cp-git-connection"><summary>GitHub connection and clone</summary>
+    <details ref={connectionRef} className="cp-git-connection"><summary>GitHub connection and clone</summary>
       <p>Use a fine-grained token with Contents read/write for private repositories and pushes. Tokens stay in memory.</p>
       <label>GitHub repository <input value={ghRepo} onChange={e => setGhRepo(e.target.value)} placeholder="owner/repository" /></label>
-      <label>GitHub token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
+      <label>GitHub token <input ref={tokenRef} type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
       <button disabled={busy || !ghRepo.trim()} onClick={() => void action(async () => {
         const result = await (await github()).branches(ghRepo);
         setGhBranches(result.branches); setGhBranch(result.defaultBranch);
@@ -96,15 +130,8 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           setNotice(status.url ? status.url : "No GitHub origin. Legacy source imports must be cloned into a new project.");
         })}>Inspect origin</button>
         {Boolean(remoteStatus?.url) && remoteStatus && <p>{remoteStatus.branch} · {remoteStatus.url} · ahead {remoteStatus.ahead ?? "unknown"} · behind {remoteStatus.behind ?? "unknown"}</p>}
-        <button disabled={busy} onClick={() => void action(async () => {
-          await repo.fetchGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
-        })}>Fetch GitHub</button>
-        <button disabled={busy} onClick={() => void action(async () => {
-          if (!await studioConfirm("Fetch and fast-forward? Commit local changes first.", "Pull changes")) return;
-          await repo.fetchGitHub(ghToken); await repo.pullGitHub(getProject());
-          await onCheckout(await repo.readWorkingTree(getProject()));
-          setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setNotice("Pulled origin.");
-        })}>Pull GitHub</button>
+        {!origin && <><button disabled={busy} onClick={fetchOrigin}>Fetch GitHub</button>
+        <button disabled={busy} onClick={pullOrigin}>Pull GitHub</button></>}
         <button disabled={busy} onClick={() => void action(async () => {
           await repo.sync(getProject());
           const plan = await repo.planMerge(await repo.remoteBranch());
@@ -119,14 +146,10 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
           setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setMergePlan(null);
           setNotice("Origin merged.");
         })}>Merge fetched origin</button>
-        <button disabled={busy || !ghToken} onClick={() => void action(async () => {
-          if (!await studioConfirm("Push committed changes to origin?", "Push commits")) return;
-          const sha = await repo.pushGitHub(ghToken); setRemoteStatus(await repo.remoteStatus());
-          setNotice("Verified remote commit " + sha);
-        })}>Push GitHub commits</button>
+        {!origin && <button disabled={busy || !ghToken} onClick={pushOrigin}>Push GitHub commits</button>}
       </>}
     </details>
-    <p>Browser-local repository. Refresh copies the current editor files into Git; commits never push to a remote.</p>
+    {!origin && <p>Browser-local repository. Refresh copies the current editor files into Git; commits never push to a remote.</p>}
     <details><summary>Clone public repository</summary>
       <p>Direct HTTPS and browser CORS are required. Creates a separate project; private repositories and proxies are unsupported.</p>
       <label>Public repository URL <input type="url" value={remoteUrl} onChange={event => setRemoteUrl(event.target.value)} placeholder="https://host/owner/repo.git" /></label>
@@ -154,7 +177,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
       await refresh(current); setRepo(current);
     })}>{repo ? "Refresh working tree" : "Initialize local repository"}</button>
     {repo && <>
-      <button disabled={busy} onClick={() => void action(async () => {
+      {!origin && <><button disabled={busy} onClick={() => void action(async () => {
         if (!await studioConfirm("Fetch updates from this repository's public origin?", "Fetch updates")) return;
         await repo.fetchPublic(); setNotice("Public origin fetched.");
       })}>Fetch public origin</button>
@@ -163,7 +186,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         await repo.pullPublic(getProject());
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
-      })}>Pull public origin</button>
+      })}>Pull public origin</button></>}
       {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;

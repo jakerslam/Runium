@@ -108,6 +108,12 @@
 .home-studio-link { color:var(--home-muted); text-decoration:none; font-size:13px }
 .home-studio-link:hover { color:var(--home-text) }
 .home-template-grid select { width:100%; background:var(--home-bg); border:1px solid var(--home-line); border-radius:6px; padding:7px }
+.home-github-page { grid-template-columns:minmax(0, 620px) }
+.home-github-page article { min-width:0 }
+.home-github-page h1 { margin:8px 0 }
+.home-github-page form { margin-top:16px; gap:10px }
+.home-github-page input[type="checkbox"] { width:auto }
+.home-github-page .home-github-history { display:flex; flex-wrap:wrap; align-items:center }
 .home-mobile-studio { display:none }
 .runium-home .home-new { white-space:nowrap }
 @media (max-width:760px) {

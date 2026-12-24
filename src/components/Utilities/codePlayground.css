@@ -843,6 +843,12 @@
 .cp-git-panel > header { flex-wrap: nowrap; }
 .cp-git-branch { display: flex; min-width: 0; align-items: center; gap: 6px; margin: 0; padding: 7px 4px; border-bottom: 1px solid #292c33; }
 .cp-git-branch strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-git-origin { display: grid; gap: 5px; min-width: 0; padding: 7px 4px; border-bottom: 1px solid #30343c; }
+.cp-git-origin strong,.cp-git-origin > div { display: flex; align-items: center; gap: 6px; }
+.cp-git-origin strong { overflow-wrap: anywhere; }
+.cp-git-origin small { color: #adb5c0; }
+.cp-git-origin > div { flex-wrap: wrap; }
+.cp-git-origin a { color: #8bbcff; }
 .cp-git-commit { display: grid; min-width: 0; gap: 5px; padding: 3px 0 8px; border-bottom: 1px solid #30343c; }
 .cp-git-commit > label,.cp-git-identity > label { display: grid; min-width: 0; gap: 3px; color: #adb5c0; }
 .cp-git-identity { min-width: 0; }
