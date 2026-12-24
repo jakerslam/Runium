@@ -1,0 +1,5072 @@
+[
+  {
+    "seed": 81230,
+    "fixture": 0,
+    "log": [
+      {
+        "step": 0,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 4,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 5,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 7,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 8,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 10,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 11,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 13,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 15,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 16,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 17,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 19,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 22,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 24,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 25,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 27,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 28,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 29,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 30,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 31,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 32,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 36,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 38,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 40,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 41,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 42,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 43,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 44,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 46,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 47,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 52,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 53,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 54,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 55,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 56,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 57,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 59,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 60,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 61,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 62,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 65,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 67,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 68,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 71,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 72,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 73,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 74,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 75,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 76,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 77,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 78,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 80,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 82,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 83,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 84,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 87,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 88,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 89,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 90,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 96,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 98,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 99,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81231,
+    "fixture": 1,
+    "log": [
+      {
+        "step": 0,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 4,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 5,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 7,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 8,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 10,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 11,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 12,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 13,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 14,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 15,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 16,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 17,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 19,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 20,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 22,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 24,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 25,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 27,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 28,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 29,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 30,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 31,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 32,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 33,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 35,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 36,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 40,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 41,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 42,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 43,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 44,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 46,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 47,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 48,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 52,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 54,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 55,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 56,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 57,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 59,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 60,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 61,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 62,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 63,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 65,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 66,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 67,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 68,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 71,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 72,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 73,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 74,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 75,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 76,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 78,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 80,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 81,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 82,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 83,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 84,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 86,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 87,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 88,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 89,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 90,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 92,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 93,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 96,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 97,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 98,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81232,
+    "fixture": 2,
+    "log": [
+      {
+        "step": 0,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 4,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 5,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 7,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 8,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 10,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 11,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 13,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 15,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 16,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 17,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 19,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 20,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 22,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 23,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 24,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 25,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 26,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 27,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 28,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 29,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 30,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 31,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 32,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 35,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 36,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 37,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 39,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 40,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 41,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 42,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 43,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 44,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 46,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 47,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 50,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 52,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 54,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 55,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 56,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 57,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 59,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 60,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 61,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 62,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 64,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 65,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 67,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 68,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 69,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 70,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 71,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 72,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 73,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 74,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 75,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 76,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 77,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 78,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 79,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 80,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 82,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 83,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 84,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 85,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 87,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 88,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 89,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 96,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 98,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 99,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81233,
+    "fixture": 0,
+    "log": [
+      {
+        "step": 0,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 2,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 3,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 4,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 7,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 8,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 10,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 11,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 12,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 13,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 15,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 16,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 17,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 18,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 19,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 21,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 22,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 24,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 25,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 26,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 27,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 28,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 29,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 30,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 31,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 32,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 33,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 34,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 36,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 37,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 39,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 40,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 41,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 42,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 43,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 44,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 45,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 46,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 47,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 52,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 54,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 55,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 56,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 57,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 59,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 60,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 61,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 62,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 64,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 65,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 66,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 67,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 68,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 71,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 72,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 73,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 74,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 75,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 76,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 78,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 80,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 81,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 82,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 83,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 84,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 85,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 87,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 88,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 89,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 92,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 95,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 96,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 98,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81234,
+    "fixture": 1,
+    "log": [
+      {
+        "step": 0,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 2,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 4,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 7,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 8,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 10,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 11,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 12,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 13,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 15,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 16,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 17,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 19,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 20,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 22,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 24,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 25,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 27,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 28,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 29,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 30,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 31,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 32,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 33,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 36,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 40,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 41,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 42,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 43,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 44,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 45,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 46,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 47,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 48,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 49,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 50,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 52,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 53,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 54,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 55,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 56,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 57,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 58,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 59,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 60,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 61,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 62,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 65,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 67,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 68,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 71,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 72,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 73,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 74,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 75,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 76,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 78,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 80,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 82,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 83,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 84,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 85,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 87,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 88,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 89,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 96,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 97,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 98,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81235,
+    "fixture": 2,
+    "log": [
+      {
+        "step": 0,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 4,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 7,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 8,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 10,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 11,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 13,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 15,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 16,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 17,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 19,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 22,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 23,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 24,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 25,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 27,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 28,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 29,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 30,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 31,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 32,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 36,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 40,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 41,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 42,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 43,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 44,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 46,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 47,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 52,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 53,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 54,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 55,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 56,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 57,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 59,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 60,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 61,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 62,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 65,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 66,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 67,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 68,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 71,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 72,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 73,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 74,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 75,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 76,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 78,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 79,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 80,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 82,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 83,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 84,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 86,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 87,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 88,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 89,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 90,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 91,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 94,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 96,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 98,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81236,
+    "fixture": 0,
+    "log": [
+      {
+        "step": 0,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 4,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 7,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 8,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 10,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 11,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 13,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 15,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 16,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 17,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 19,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 21,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 22,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 23,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 24,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 25,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 27,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 28,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 29,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 30,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 31,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 32,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 33,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 35,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 36,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 38,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 39,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 40,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 41,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 42,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 43,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 44,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 45,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 46,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 47,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 48,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 52,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 54,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 55,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 56,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 57,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 58,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 59,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 60,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 61,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 62,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 63,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 65,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 67,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 68,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 70,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 71,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 72,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 73,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 74,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 75,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 76,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 78,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 80,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 81,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 82,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 83,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 84,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 87,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 88,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 89,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 91,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 94,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 95,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 96,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 98,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81237,
+    "fixture": 1,
+    "log": [
+      {
+        "step": 0,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 2,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 3,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 4,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 7,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 8,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 10,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 11,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 13,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 15,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 16,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 17,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 18,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 19,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 20,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 22,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 24,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 25,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 26,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 27,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 28,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 29,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 30,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 31,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 32,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 36,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 37,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 38,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 39,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 40,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 41,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 42,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 43,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 44,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 46,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 47,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 50,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 51,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 52,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 53,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 54,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 55,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 56,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 57,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 58,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 59,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 60,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 61,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 62,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 63,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 64,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 65,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 67,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 68,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 69,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 70,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 71,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 72,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 73,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 74,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 75,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 76,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 77,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 78,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 79,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 80,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 81,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 82,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 83,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 84,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 86,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 87,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 88,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 89,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 90,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 91,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 92,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 95,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 96,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 98,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 99,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81238,
+    "fixture": 2,
+    "log": [
+      {
+        "step": 0,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 3,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 4,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 5,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 6,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 7,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 8,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 10,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 11,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 12,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 13,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 14,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 15,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 16,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 17,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 19,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 22,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 23,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 24,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 25,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 27,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 28,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 29,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 30,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 31,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 32,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 35,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 36,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 37,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 38,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 40,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 41,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 42,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 43,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 44,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 45,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 46,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 47,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 48,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 49,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 51,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 52,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 54,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 55,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 56,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 57,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 58,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 59,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 60,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 61,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 62,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 63,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 64,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 65,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 67,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 68,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 69,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 71,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 72,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 73,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 74,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 75,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 76,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 77,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 78,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 79,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 80,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 82,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 83,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 84,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 85,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 86,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 87,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 88,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 89,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 91,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 92,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 93,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 95,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 96,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 97,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 98,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 99,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 81239,
+    "fixture": 0,
+    "log": [
+      {
+        "step": 0,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 1,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 2,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 3,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 4,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 5,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 6,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 7,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 8,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 9,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 10,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 11,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 12,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 13,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 14,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 15,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 16,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 17,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 18,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 19,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 20,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 21,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 22,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 23,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 24,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 25,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 26,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 27,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 28,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 29,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 30,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 31,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 32,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 33,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 34,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 35,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 36,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 37,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 38,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 39,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 40,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 41,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 42,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 43,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 44,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 45,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 46,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 47,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 48,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 49,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 50,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 51,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 52,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 53,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 54,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 55,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 56,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 57,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 58,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 59,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 60,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 61,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 62,
+        "action": "view:Advanced Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 63,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 64,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 65,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 66,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 67,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 68,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 69,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 70,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 71,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 72,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 73,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 74,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 75,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 76,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 77,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 78,
+        "action": "project-menu:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 79,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 80,
+        "action": "file:script.js",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 81,
+        "action": "view:Vibe Code",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 82,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 83,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 84,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 85,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 86,
+        "action": "project-menu:escape",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 87,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 88,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 89,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 90,
+        "action": "view:Advanced Dev",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 91,
+        "action": "file:index.html",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 92,
+        "action": "catalog:escape",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 93,
+        "action": "file:styles.css",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 94,
+        "action": "view:Simple Dev",
+        "view": "Advanced Dev"
+      },
+      {
+        "step": 95,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 96,
+        "action": "view:Simple Dev",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 97,
+        "action": "view:Vibe Code",
+        "view": "Simple Dev"
+      },
+      {
+        "step": 98,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      },
+      {
+        "step": 99,
+        "action": "project-menu:escape",
+        "view": "Vibe Code"
+      }
+    ],
+    "errors": []
+  }
+]
