@@ -22,6 +22,8 @@ The new Home action routes directly to GitHub import. The import panel supports 
 | GitHub App device flow | Suitable for CLI/desktop companion without a callback URL. | App must explicitly enable device flow; companion must safely store or request tokens and scope installations. | Preferred for a lightweight companion if the app owner enables device flow. Do not emulate it with a PAT form. |
 | OAuth App | Familiar authorization page. | Broad scope model and client secret cannot be embedded in a public SPA. | Not preferred over a GitHub App. |
 
+This comparison follows [GitHub's guidance on when to build a GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/deciding-when-to-build-a-github-app), which favors GitHub Apps for fine-grained repository access and recommends fine-grained PATs over classic PATs where tokens are appropriate. GitHub documents device authorization for GitHub Apps and requires it to be enabled in the app registration; see [registering a GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) and [generating a user access token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app). The OAuth comparison is based on GitHub's [OAuth authorization documentation](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).
+
 ### Owner setup needed for first-party authorization
 
 1. Register a Runium GitHub App and choose whether a web callback or device flow is supported.
