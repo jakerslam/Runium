@@ -41,3 +41,19 @@ The first baseline run failed seeds 81231, 81232, 81234, 81235, 81237 and 81238 
 - The seeded fixtures cover layout restoration, with the default scenario starting fresh. They do not represent a 10–30 project library or a physical mobile device.
 - Provider credentials, external publication, screen readers, browser zoom, light-theme visual review, and prolonged physical-device sessions still require separate verification. No real credentials or owner data were used.
 - Further exploratory work remains on project lifecycle combinations, editor splits and drag operations, preview failure recovery, and mobile layouts. Review screenshots and interact with these surfaces before treating the full campaign as complete.
+
+## Exploratory session log
+
+| Session | Actions and observations |
+| --- | --- |
+| Desktop discovery | Opened Projects, inspected the library, returned to workspace, opened Project Options and dismissed with Escape. Inspected the desktop editor and preview visually. |
+| Editor recovery | Closed Editor, reloaded and clicked script.js. Baseline showed a blank editor region. Candidate displayed the source in the viewport. |
+| Keyboard navigation | Opened Add panel and pressed Escape. Baseline retained the overlay. Candidate closed it and restored focus. |
+| Returning library | Created and renamed a disposable project, returned to Library, favorited and duplicated a project, moved a disposable project to Trash, restored and reopened it. |
+| Mobile emulation | At 390px, checked Simple Dev and Vibe Code, opened Project Options and inspected disconnected AI onboarding. At 320px, returned to Simple Dev and verified the body had no horizontal overflow. |
+
+The mobile and library screenshots are [mobile Vibe](evidence/ui-siege/mobile-vibe.png) and [returning library](evidence/ui-siege/library-returning.png). The [baseline seed log](evidence/ui-siege/seed-81231-before.json) reproduces the closed-editor failure against `720a7f4`.
+
+## Release verification
+
+PR [#94](https://github.com/jakerslam/Runium/pull/94) merged as `29841f1ebe3b7b16ce7eb3c1deabc38b5536d64d` after layout, release, GitGuardian and Vercel preview checks passed. The production build passed locally. All 411 unit tests passed with one worker and a 60-second timeout. The initial parallel run hit timeouts and passed on serial replay.
