@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from "react-dom";
 import "./actionMenu.css";
 
-export type ActionMenuItem = { id: string; label: string; destructive?: boolean };
+export type ActionMenuItem = { id: string; label: string; destructive?: boolean; group?: string };
 export function ActionMenu({ label, icon, items, onAction }: {
   label: string; icon: ReactNode; items: ActionMenuItem[]; onAction(id: string): void;
 }) {
@@ -63,8 +63,11 @@ export function ActionMenu({ label, icon, items, onAction }: {
           (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
         buttons[next]?.focus();
       }}>
-      {items.map(item => <button key={item.id} type="button" className={item.destructive ? "is-destructive" : undefined}
-        onClick={() => { close(true); onAction(item.id); }}>{item.label}</button>)}
+      {items.map((item, index) => <div key={item.id}>
+        {item.group && item.group !== items[index - 1]?.group && <div className="action-menu-heading" aria-hidden="true">{item.group}</div>}
+        <button type="button" className={item.destructive ? "is-destructive" : undefined}
+          onClick={() => { close(true); onAction(item.id); }}>{item.label}</button>
+      </div>)}
     </div>, document.body)}
   </>;
 }
