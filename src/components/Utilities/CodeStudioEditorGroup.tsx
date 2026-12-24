@@ -34,10 +34,10 @@ interface Props {
 
 function readEditorGroupState(projectId: string, instanceId: string, files: IdeFile[], initialFileId: string) {
   const textFiles = files.filter((file) => !file.content.startsWith("data:"));
-  const fallback = textFiles.find((file) => file.id === initialFileId)?.id ?? textFiles[0]?.id ?? "";
+  const fallback = files.find((file) => file.id === initialFileId)?.id ?? textFiles[0]?.id ?? files[0]?.id ?? "";
   try {
     const saved = JSON.parse(localStorage.getItem(`runium.editor-group.v1:${projectId}:${instanceId}`) ?? "null") as { version?: unknown; openFileIds?: unknown; activeFileId?: unknown } | null;
-    const available = new Set(textFiles.map((file) => file.id));
+    const available = new Set(files.map((file) => file.id));
     const openFileIds = saved?.version === 1 && Array.isArray(saved.openFileIds)
       ? [...new Set(saved.openFileIds.filter((id): id is string => typeof id === "string" && available.has(id)))] : [];
     const activeFileId = typeof saved?.activeFileId === "string" && openFileIds.includes(saved.activeFileId) ? saved.activeFileId : fallback;
@@ -58,7 +58,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   const menuRef = useRef<HTMLDivElement>(null);
   const dragType = "application/x-runium-editor-tab";
   const lastNavigationSequenceRef = useRef(0);
-  const activeFile = files.find((file) => file.id === activeFileId && !file.content.startsWith("data:"));
+  const activeFile = files.find((file) => file.id === activeFileId);
   const persistState = (nextOpenFileIds: string[], nextActiveFileId: string) => {
     try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds: nextOpenFileIds, activeFileId: nextActiveFileId })); }
     catch { /* Tabs still work when browser storage is unavailable. */ }
@@ -212,7 +212,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
           if (source.projectId === projectId && source.instanceId !== instanceId) { selectFile(source.fileId); onMove(source.instanceId, source.fileId); }
         } catch { /* Ignore unrelated drops. */ }
       }}>
-        {openFileIds.map((fileId) => files.find((file) => file.id === fileId)).filter((file): file is IdeFile => Boolean(file && !file.content.startsWith("data:"))).map((file) => <div key={file.id} className="cp-tab-item" draggable onDragStart={(event) => { event.dataTransfer.setData(dragType, JSON.stringify({ fileId: file.id, instanceId, projectId })); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => {
+        {openFileIds.map((fileId) => files.find((file) => file.id === fileId)).filter((file): file is IdeFile => Boolean(file)).map((file) => <div key={file.id} className="cp-tab-item" draggable onDragStart={(event) => { event.dataTransfer.setData(dragType, JSON.stringify({ fileId: file.id, instanceId, projectId })); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => {
           event.preventDefault();
           event.stopPropagation();
           try {
@@ -255,7 +255,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
       }}>Move to editor group {index + 1}</button>)}
     </div>, document.body)}
     {!activeFile || openFileIds.length === 0 ? <div className="cp-editor-empty">Select a file from Explorer to start editing</div>
-      : activeFile.content.startsWith("data:") ? <div className="cp-editor-empty">Select a text file from Explorer to edit it.</div>
+      : activeFile.content.startsWith("data:") ? renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)
         : <CodeStudioEditorSurface>{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)}</CodeStudioEditorSurface>}
   </div>;
 }
