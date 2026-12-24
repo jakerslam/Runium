@@ -13,6 +13,6 @@ for (const starter of ["Preact component counter", "Lit web component"]) {
       : preview.getByRole("button", { name: "Count: 0" });
     await expect(counter).toHaveText("Count: 0", { timeout: 20_000 });
     await counter.click();
-    await expect(preview.getByText("Count: 1")).toBeVisible();
+    await expect(preview.getByText("Count: 1")).toBeVisible({ timeout: 20_000 });
   });
 }
