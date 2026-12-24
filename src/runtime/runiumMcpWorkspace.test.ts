@@ -110,3 +110,14 @@ describe("local MCP workspace", () => {
     await workspace.invoke("apply_file_changes", { proposalId: p.proposalId });
   });
 });
+
+it("reports actual paired permissions and browser test conventions", async () => {
+  const f = fixture();
+  const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+  const capabilities = await workspace.invoke("get_runtime_capabilities", {});
+  expect(capabilities).toMatchObject({ runtime: "browser", mode: "read", previewInspection: false,
+    testConventions: { registration: expect.arrayContaining(["test(name, callback)"]) } });
+  expect((capabilities as { allowedTools: string[] }).allowedTools).not.toContain("run_tests");
+  await expect(workspace.invoke("run_tests", { path: "example.test.ts" })).rejects.toThrow("Permission");
+  workspace.close();
+});

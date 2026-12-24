@@ -160,7 +160,7 @@ try {
   ${paths.map(path => `file = ${JSON.stringify(path)}; await import(${JSON.stringify("/" + path)});`).join("\n")}
   if (cases.length > 1000) throw Error("Test suite exceeds the 1,000 case limit. Select a smaller file or suite.");
   if (${JSON.stringify(nameFilter)} && !cases.some(item => item.id === ${JSON.stringify(nameFilter)})) throw Error("Selected test no longer exists. Run the suite again.");
-  if (!cases.length) throw Error("No tests were registered by the selected files.");
+  if (!cases.length) throw Error("No tests were registered. Wrap assertions in test(name, callback) or it(name, callback).");
   const results = [];
   const focused = cases.some(item => item.mode === "only");
   const progress = () => self.postMessage({ type: "lycium-studio-test-progress", token: ${JSON.stringify(token)}, completed: results.length, total: cases.filter(item => !${JSON.stringify(nameFilter)} || item.id === ${JSON.stringify(nameFilter)}).length, latest: results.at(-1)?.name ?? "", result: results.at(-1) });
