@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import type { DevelopmentTask, MergeCandidate } from "./model";
 import { compareDeclaredVsObservedScope, detectScopeOverlaps, evaluateMergeReadiness } from "./overlap";
 import { LocalCoordinationProvider } from "./providers";
+import { invokeCoordinationTool } from "./mcpTools";
 
 function makeTask(overrides: Partial<DevelopmentTask> = {}): DevelopmentTask {
   return {
@@ -135,5 +136,48 @@ describe("LocalCoordinationProvider", () => {
     expect(snapshot.mode).toBe("local");
     expect(snapshot.authoritative).toBe(false);
     expect(snapshot.tasks).toHaveLength(1);
+  });
+});
+
+describe("invokeCoordinationTool", () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+      clear: () => { store.clear(); },
+    });
+  });
+
+  it("denies access without read permission", async () => {
+    const provider = new LocalCoordinationProvider("p1");
+    await expect(
+      invokeCoordinationTool("list_tasks", {}, { provider, permissions: new Set() }),
+    ).rejects.toThrow(/Permission denied/i);
+  });
+
+  it("lists tasks and detects overlap for a proposed scope", async () => {
+    const provider = new LocalCoordinationProvider("p1");
+    await provider.createTask({
+      projectId: "p1",
+      title: "Edit workspace header",
+      status: "in_progress",
+      intendedScope: { files: ["src/components/Utilities/CodeStudioWorkspace.tsx"] },
+    });
+
+    const list = await invokeCoordinationTool("list_tasks", {}, { provider, permissions: new Set(["read"]) }) as {
+      tasks: unknown[];
+      claimingGuarantee: string;
+    };
+    expect(list.tasks).toHaveLength(1);
+    expect(list.claimingGuarantee).toBe("serialized_local");
+
+    const overlap = await invokeCoordinationTool(
+      "check_scope_overlap",
+      { files: ["src/components/Utilities/CodeStudioWorkspace.tsx"] },
+      { provider, permissions: new Set(["read"]) },
+    ) as { overlapCount: number };
+    expect(overlap.overlapCount).toBeGreaterThanOrEqual(1);
   });
 });
