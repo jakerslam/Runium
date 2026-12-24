@@ -17,8 +17,11 @@ const secret = () => randomBytes(32).toString("hex");
 const equal = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const origins = new Set(["https://runium.vercel.app", "https://jakerslam.github.io", "http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5173", "http://127.0.0.1:5174", ...(process.env.RUNIUM_MCP_ORIGINS || "").split(",").filter(Boolean)]);
 const action = process.argv[2];
-if (action === "doctor" || action === "--version") {
-  console.log(action === "--version" ? "0.2.0" : JSON.stringify({ version: "0.2.0", node: process.version,
+if (action === "setup") {
+  const { setup } = await import("./setup.mjs");
+  await setup(process.argv.slice(3));
+} else if (action === "doctor" || action === "--version") {
+  console.log(action === "--version" ? "0.3.0" : JSON.stringify({ version: "0.3.0", node: process.version,
     supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
 } else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
@@ -133,7 +136,7 @@ if (action === "doctor" || action === "--version") {
   process.on("SIGINT", cleanup); process.on("SIGTERM", cleanup);
   server.on("error", async error => { await unlink(file).catch(() => {}); console.error(error.message); process.exit(1); });
 } else if (action === "stdio") {
-  const server = new McpServer({ name: "runium-local", version: "0.2.0" });
+  const server = new McpServer({ name: "runium-local", version: "0.3.0" });
   for (const [name, tool] of Object.entries(registry)) {
     const readOnly = !["run_workflow", "cancel_workflow", "propose_file_changes", "apply_file_changes", "build_project", "run_tests", "create_checkpoint", "restore_checkpoint", "run_preview", "stop_preview", "run_python", "cancel_execution", "create_file", "rename_file", "move_file", "delete_file"].includes(name);
     server.registerTool(name, { description: tool.description, inputSchema: tool.schema.shape,
