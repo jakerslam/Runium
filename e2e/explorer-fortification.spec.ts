@@ -64,3 +64,46 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
 
   await page.screenshot({ path: "docs/quality/evidence/explorer-fortification/explorer-after-workflow-1440.png" });
 });
+
+test("Explorer fortification: folder rename collision protection (EXP-02) and valid rename persistence", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+
+  const tree = page.getByRole("tree", { name: "Project files" });
+  const createFile = async (name: string) => {
+    await page.getByRole("button", { name: "New file", exact: true }).click();
+    const input = page.getByPlaceholder("src/utils.js");
+    await input.fill(name);
+    await input.press("Enter");
+  };
+
+  await createFile("alpha/one.ts");
+  await createFile("beta/two.ts");
+
+  // EXP-02: Rename "alpha" to existing implicit directory "beta" -> rejected with alert
+  await tree.getByRole("button", { name: "alpha", exact: true }).dblclick();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Value" }).fill("beta");
+  await dialog.getByRole("textbox", { name: "Value" }).press("Enter");
+  await expect(dialog).toContainText(/already exists/i);
+  await dialog.getByRole("button", { name: /OK|Close dialog/i }).first().click();
+  await expect(tree.getByRole("button", { name: "alpha", exact: true })).toBeVisible();
+
+  // Valid rename: "alpha" -> "gamma"
+  await tree.getByRole("button", { name: "alpha", exact: true }).dblclick();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Value" }).fill("gamma");
+  await page.getByRole("dialog").getByRole("textbox", { name: "Value" }).press("Enter");
+  await expect(tree.getByRole("button", { name: "gamma", exact: true })).toBeVisible();
+  await expect(tree.getByRole("button", { name: "one.ts", exact: true })).toBeVisible();
+
+  // EXP-05: Dragging a file onto its own parent folder is a safe no-op
+  const fileEntry = tree.locator(".cp-file-entry").filter({ hasText: "two.ts" });
+  const betaBtn = tree.getByRole("button", { name: "beta", exact: true });
+  await fileEntry.dragTo(betaBtn);
+  await expect(tree.getByRole("button", { name: "two.ts", exact: true })).toBeVisible();
+  await expect(page.locator(".cp-explorer-bottom")).toContainText(/2 folders/);
+});
