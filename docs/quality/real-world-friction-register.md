@@ -294,7 +294,7 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** Import eligibility and path rewriting were inferred from the presence of a `src/` directory rather than archive format and document references.
 - **Correction:** Preserve project paths, detect the CodePen source form explicitly for entry selection, and resolve script entry points from HTML references for both lockfile and browser projects.
 - **Regression coverage:** Exact dashboard ZIP manifest, dependency, path and entry assertions; lockfile project path/entry regression; browser rendering and filtering; save, reload, source export and reimport.
-- **Verification:** 13 focused importer tests pass; all 20 preview-layout checks pass locally. Complete browser suite and release checks are running.
+- **Verification:** 13 focused importer tests pass; all 20 preview-layout checks pass; the exact dashboard save/reload/export/reimport workflow passes. The full browser suite passed 175 tests with 7 credential-gated skips; TypeScript and the production build pass.
 
 ### R23 — Terminal host fell below its minimum after layout proportion changes (candidate fix)
 
@@ -306,16 +306,16 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Root cause:** The changed default height proportion and minimum were too small for the Dockview group and terminal chrome.
 - **Correction:** Restore the prior default sizing rule with a 280px minimum while keeping the preview expansion behavior.
 - **Regression coverage:** Existing `terminal-quality.spec.ts` height assertion remains unchanged and is exercised with realistic command, paste, session and file workflows.
-- **Verification:** `terminal-quality.spec.ts` passes locally with the original greater-than-80px assertion.
+- **Verification:** `terminal-quality.spec.ts` and the complete browser suite pass with the original greater-than-80px assertion.
 
-### R24 — Bulk conflict checkbox automation locator timed out (candidate fix)
+### R24 — Import compatibility prompt was mistaken for a file conflict (candidate fix)
 
 - **Project/workflow:** Import a repository ZIP containing many files that already exist in the open project and apply one decision to the remaining conflicts.
 - **Reproduction:** Open the Resolve import conflict dialog and check “Apply this choice to all remaining conflicts.”
-- **Expected:** The visible checkbox is found, checked and applies the selected resolution to subsequent collisions.
-- **Actual:** The CI run found the dialog but timed out while resolving the checkbox by accessible role and label.
-- **Impact/frequency/severity:** Blocks automated validation of a core archive conflict workflow; product control remained visible; P2 test reliability.
-- **Root cause:** The Playwright role locator failed to resolve the custom dialog label reliably in the CI replay.
-- **Correction:** Target the checkbox inside its dedicated `.runium-dialog-apply` wrapper, assert it is visible, then check and assert state.
-- **Regression coverage:** `e2e/runium-in-runium.spec.ts` replays the repository import and verifies the bulk-choice control.
-- **Verification:** Focused local replay passes; updated PR #83 release workflow is running.
+- **Expected:** Review compatibility guidance first, choose to preserve the imported source, then resolve any actual file conflicts.
+- **Actual:** A compatibility choice dialog and a file conflict dialog shared the title “Resolve import conflict.” The test matched the first dialog, which correctly had no bulk-conflict checkbox.
+- **Impact/frequency/severity:** Confusing dialog labeling hid the distinction between an import safety choice and a file overwrite choice; P2 workflow clarity and test reliability.
+- **Root cause:** `studioChoose` gave every choice dialog the same default title, including the new imported-project compatibility prompt.
+- **Correction:** Give the compatibility prompt its own “Review import compatibility” title and make the test accept that source-preserving choice before locating the conflict checkbox.
+- **Regression coverage:** `e2e/runium-in-runium.spec.ts` asserts the compatibility message and choice, then checks the bulk decision in the distinct conflict dialog.
+- **Verification:** Focused local replay passes against the PR #83 code path; its updated full release workflow is running.
