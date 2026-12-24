@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+
+test("discovery offers local approval and preserves individual permission controls", async ({ page }) => {
+  let polls = 0;
+  let request: Record<string, unknown> | undefined;
+  await page.route("http://127.0.0.1:43127/**", async route => {
+    const endpoint = new URL(route.request().url()).pathname;
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization",
+      "Access-Control-Allow-Methods": "POST, OPTIONS" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const data = endpoint === "/discover" ? { service: "runium-companion", protocolVersion: 2, version: "0.5.0",
+      instanceId: "a".repeat(32), capabilities: ["external-agents", "terminal-approval"] } :
+      endpoint === "/connection-request" ? (request = route.request().postDataJSON(), { state: "pending" }) :
+      endpoint === "/connection-result" ? { state: "approved", token: "b".repeat(64), expires: Date.now() + 3600000, protocol: 2 } :
+      endpoint === "/poll" ? { request: null, agents: polls++ ? [] : [{ id: "agent-one", name: "Codex", mode: null, createdAt: Date.now(), lastActivity: 0 }] } : { ok: true };
+    return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(data) });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "AI Connections" }).click();
+  const dialog = page.getByRole("dialog", { name: "AI Connections" });
+  await expect(dialog.getByText("Runium Companion running")).toBeVisible();
+  await expect(dialog.getByLabel("Pairing code", { exact: true })).toBeHidden();
+  await dialog.getByRole("button", { name: "Connect workspace" }).click();
+  await expect(dialog.getByText("Workspace paired", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Authorize agent" })).toBeVisible();
+  expect(request).toMatchObject({ instanceId: "a".repeat(32), mode: "read", key: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  await dialog.getByRole("button", { name: "Authorize agent" }).click();
+  await expect(dialog.getByRole("button", { name: "Revoke access" })).toBeVisible();
+});

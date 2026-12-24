@@ -100,6 +100,6 @@ test("local setup and agent authorization expose relevant actions", async ({ pag
   await expect(dialog.getByText("Workspace paired", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
   await dialog.getByRole("button", { name: "Disconnect", exact: true }).click();
-  await expect(dialog.getByText(/Disconnected · Set up or pair/)).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Authorize workspace" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });

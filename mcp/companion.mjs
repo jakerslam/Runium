@@ -1,8 +1,11 @@
 import http from "node:http";
+import { createApprovalManager, terminalApproval, newInstanceId } from "./connection-approval.mjs";
 import { startLocalAi } from "./local-ai.mjs";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, writeFile, readFile, unlink, stat } from "node:fs/promises";
 import os from "node:os";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -17,11 +20,79 @@ const secret = () => randomBytes(32).toString("hex");
 const equal = (a, b) => typeof a === "string" && typeof b === "string" && /^[a-f0-9]{64}$/.test(a) && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const origins = new Set(["https://runium.vercel.app", "https://jakerslam.github.io", "http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5173", "http://127.0.0.1:5174", ...(process.env.RUNIUM_MCP_ORIGINS || "").split(",").filter(Boolean)]);
 const action = process.argv[2];
+async function inspectSession() {
+  let info;
+  try { info = JSON.parse(await readFile(file, "utf8")); }
+  catch (error) { return { state: error.code === "ENOENT" ? "stopped" : "uncertain" }; }
+  if (!Number.isInteger(info.port) || info.port < 1024 || info.port > 65535 || !/^[a-f0-9]{64}$/.test(info.admin ?? ""))
+    return { state: "uncertain" };
+  try {
+    const response = await fetch("http://127.0.0.1:" + info.port + "/admin-status", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin },
+      body: "{}", signal: AbortSignal.timeout(1500)
+    });
+    const result = await response.json();
+    if (response.ok && result.service === "runium-companion" && (!info.instanceId || result.instanceId === info.instanceId))
+      return { state: "running", info, version: result.version };
+  } catch {}
+  if (Number.isInteger(info.pid) && info.pid > 1) {
+    try { process.kill(info.pid, 0); }
+    catch (error) { if (error.code === "ESRCH") return { state: "stale", info }; }
+  }
+  return { state: "uncertain" };
+}
+async function prepareStart() {
+  const state = await inspectSession();
+  if (state.state === "stale") {
+    // Recheck the record before removing a confirmed dead process's file.
+    const current = JSON.parse(await readFile(file, "utf8"));
+    if (current.admin !== state.info.admin) throw new Error("Companion state changed. Retry.");
+    await unlink(file);
+    return true;
+  }
+  if (state.state === "running") { console.error("Runium Companion already running on port " + state.info.port); return false; }
+  if (state.state !== "stopped") throw new Error("Companion state is uncertain. Run runium-mcp doctor and inspect the session file before removing it.");
+  return true;
+}
+
 if (action === "setup") {
   const { setup } = await import("./setup.mjs");
   await setup(process.argv.slice(3));
+} else if (action === "status" || action === "stop") {
+  const state = await inspectSession();
+  if (action === "status") {
+    console.log(JSON.stringify({ state: state.state, ...(state.state === "running" ? { port: state.info.port, version: state.version } : {}) }));
+  } else if (state.state === "running") {
+    const response = await fetch("http://127.0.0.1:" + state.info.port + "/admin-stop", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + state.info.admin }, body: "{}"
+    });
+    if (!response.ok) throw new Error("Companion refused shutdown.");
+    console.log("Companion shutdown requested.");
+  } else if (state.state === "stopped") console.log("Companion is stopped.");
+  else throw new Error("Cannot verify companion ownership. Run doctor before removing stale state.");
+} else if (action === "start" || action === "connect") {
+  if (await prepareStart()) {
+    if (process.argv.includes("--background")) {
+      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], { detached: true, stdio: "ignore", env: process.env });
+      child.unref();
+      let ready = false;
+      for (let i = 0; i < 30; i++) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        const state = await inspectSession();
+        if (state.state === "running" && state.info.pid === child.pid) { ready = true; break; }
+      }
+      if (!ready) throw new Error("Background start failed. Check port availability with runium-mcp doctor or run start in the foreground.");
+      console.log("Companion running in background. Use runium-mcp pair for manual pairing and runium-mcp stop to stop it.");
+    } else {
+      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], { stdio: "inherit", env: process.env });
+      const forward = signal => child.kill(signal);
+      process.on("SIGINT", forward); process.on("SIGTERM", forward);
+      child.on("exit", (code) => { process.exitCode = code ?? 0; });
+      child.on("error", error => { console.error(error.message); process.exitCode = 1; });
+    }
+  }
 } else if (action === "doctor" || action === "--version") {
-  console.log(action === "--version" ? "0.4.0" : JSON.stringify({ version: "0.4.0", node: process.version,
+  console.log(action === "--version" ? "0.5.0" : JSON.stringify({ version: "0.5.0", state: (await inspectSession()).state, node: process.version,
     supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
 } else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
@@ -41,6 +112,10 @@ if (action === "setup") {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const admin = secret();
   let code = secret(), expires = Date.now() + 10 * 60_000, session = null;
+  const instanceId = newInstanceId();
+  const approve = terminalApproval();
+  const approvals = createApprovalManager({ approve });
+  const discoveryRates = new Map();
   const pending = new Map();
   const attempts = new Map();
   const clients = new Map();
@@ -53,11 +128,11 @@ if (action === "setup") {
   const expireClients = () => {
     for (const client of clients.values()) if (Date.now() - client.seen > 45000) removeClient(client.id);
   };
-  const save = () => writeFile(file, JSON.stringify({ admin, code, port, codeExpires: expires }), { mode: 0o600 });
+  const save = () => writeFile(file, JSON.stringify({ admin, code, port, codeExpires: expires, pid: process.pid, instanceId }), { mode: 0o600 });
   // Exclusive creation prevents two companions from sharing the same credential file.
   const { open } = await import("node:fs/promises");
   const handle = await open(file, "wx", 0o600);
-  await handle.writeFile(JSON.stringify({ admin, code, port, codeExpires: expires })); await handle.close();
+  await handle.writeFile(JSON.stringify({ admin, code, port, codeExpires: expires, pid: process.pid, instanceId })); await handle.close();
   const revoke = () => {
     session = null;
     clients.clear();
@@ -77,6 +152,14 @@ if (action === "setup") {
       res.setHeader("Access-Control-Allow-Headers", "content-type, authorization");
       if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     }
+    // Discovery identifies a candidate only. It never grants a session or reveals workspace state.
+    if (origin && req.method === "POST" && ["/discover", "/connection-request", "/connection-result", "/connection-cancel"].includes(req.url)) {
+      const now = Date.now();
+      let rate = discoveryRates.get(origin);
+      if (!rate || rate.until <= now) { rate = { until: now + 60000, count: 0, requests: 0 }; discoveryRates.set(origin, rate); }
+      if (++rate.count > 180) return send(429, { error: "Connection requests limited. Try again shortly." });
+      if (req.url === "/connection-request" && ++rate.requests > 5) return send(429, { error: "Too many authorization requests." });
+    }
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json") return send(405, { error: "JSON POST required" });
     try {
       let body = "", size = 0;
@@ -87,6 +170,39 @@ if (action === "setup") {
       }
       const data = JSON.parse(body || "{}");
       const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+      if (req.url === "/discover" && origin) return send(200, {
+        service: "runium-companion", protocolVersion: 2, version: "0.5.0",
+        instanceId, capabilities: ["external-agents", ...(approve ? ["terminal-approval"] : [])]
+      });
+      if (req.url === "/connection-request" && origin) {
+        if (!approve) return send(409, { error: "Local terminal approval is unavailable. Use manual pairing." });
+        if (available()) return send(409, { error: "A workspace is already paired. Disconnect it first." });
+        if (!/^[a-f0-9]{64}$/.test(data.key ?? "") || typeof data.projectId !== "string" ||
+            !data.projectId.length || data.projectId.length > 200 || typeof data.name !== "string" ||
+            data.name.length > 200 || !modes.includes(data.mode) || data.instanceId !== instanceId)
+          return send(400, { error: "Invalid connection request." });
+        const details = { origin, projectId: data.projectId, name: data.name, mode: data.mode, instanceId };
+        if (!approvals.request(details, data.key)) return send(409, { error: "Another approval is pending. Try again shortly." });
+        return send(200, { state: "pending" });
+      }
+      if (req.url === "/connection-cancel" && origin) {
+        if (!/^[a-f0-9]{64}$/.test(data.key ?? "") || data.instanceId !== instanceId)
+          return send(403, { error: "Invalid connection request." });
+        return send(200, { cancelled: approvals.cancel(data.key, origin) });
+      }
+      if (req.url === "/connection-result" && origin) {
+        if (!/^[a-f0-9]{64}$/.test(data.key ?? "") || data.instanceId !== instanceId)
+          return send(403, { error: "Connection request expired or companion restarted." });
+        const result = approvals.take(data.key, origin);
+        if (result.state === "missing") return send(410, { error: "Connection request expired." });
+        if (result.state !== "approved") return send(200, { state: result.state });
+        if (available()) return send(409, { error: "A workspace is already paired." });
+        const { projectId, name, mode } = result.details;
+        revoke();
+        session = { token: secret(), origin, projectId, name, mode, seen: Date.now(), expires: Date.now() + 3600000 };
+        code = ""; expires = 0; await save();
+        return send(200, { state: "approved", token: session.token, expires: session.expires, protocol: 2 });
+      }
       if (req.url === "/pair" && origin) {
         const count = attempts.get(origin) || { n: 0, until: Date.now() + 60000 };
         if (count.until < Date.now()) { count.n = 0; count.until = Date.now() + 60000; }
@@ -96,6 +212,13 @@ if (action === "setup") {
         session = { token: secret(), origin, projectId: data.projectId, name: String(data.name || "").slice(0, 200), mode: data.mode, seen: Date.now(), expires: Date.now() + 3600000 };
         code = ""; expires = 0; await save();
         return send(200, { token: session.token, expires: session.expires, protocol: 2 });
+      }
+      if (req.url === "/admin-status" && !origin && equal(token, admin))
+        return send(200, { service: "runium-companion", version: "0.5.0", instanceId });
+      if (req.url === "/admin-stop" && !origin && equal(token, admin)) {
+        send(200, { stopping: true });
+        setImmediate(() => void cleanup());
+        return;
       }
       if (req.url === "/renew" && !origin && equal(token, admin)) {
         if (available()) return send(409, { error: "Workspace connected" });
@@ -178,11 +301,12 @@ if (action === "setup") {
   });
   server.requestTimeout = 30000;
   server.listen(port, "127.0.0.1", () => console.error("Runium companion listening on " + base + ". Run the pair command for a code."));
-  const cleanup = async () => { revoke(); server.close(); await unlink(file).catch(() => {}); process.exit(0); };
+  let cleaning = false;
+  const cleanup = async () => { if (cleaning) return; cleaning = true; approvals.clear(); revoke(); server.close(); await unlink(file).catch(() => {}); process.exit(0); };
   process.on("SIGINT", cleanup); process.on("SIGTERM", cleanup);
   server.on("error", async error => { await unlink(file).catch(() => {}); console.error(error.message); process.exit(1); });
 } else if (action === "stdio") {
-  const server = new McpServer({ name: "runium-local", version: "0.4.0" });
+  const server = new McpServer({ name: "runium-local", version: "0.5.0" });
   let agentToken = "";
   let registration;
   let heartbeat;
@@ -221,5 +345,5 @@ if (action === "setup") {
   }
   await server.connect(new StdioServerTransport());
 } else {
-  console.error("Usage: runium-mcp doctor|setup|serve|pair|stdio|local-ai"); process.exitCode = 1;
+  console.error("Usage: runium-mcp doctor|setup|start|status|connect|stop|serve|pair|stdio|local-ai"); process.exitCode = 1;
 }

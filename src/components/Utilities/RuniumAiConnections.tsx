@@ -9,6 +9,7 @@ import "./aiConnections.css";
 import { modes, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { RuniumSelect } from "./RuniumSelect";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "../../runtime/runiumMcpWorkspace";
+import { parseCompanionDiscovery, newConnectionKey, validCompanionPort, type CompanionDiscovery } from "../../runtime/companionDiscovery";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 type Agent = { id: string; name: string; mode: ConnectionMode | null; createdAt: number; lastActivity: number };
@@ -42,6 +43,10 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const [port, setPort] = useState("43127");
   const [expiresAt, setExpiresAt] = useState(0);
   const [code, setCode] = useState("");
+  const [discovery, setDiscovery] = useState<CompanionDiscovery | null>(null);
+  const [discoveryState, setDiscoveryState] = useState<"idle" | "checking" | "found" | "unavailable">("idle");
+  const [manual, setManual] = useState(false);
+  const discoveryAbort = useRef<AbortController | null>(null);
   const [mode, setMode] = useState<ConnectionMode>("read");
   const [status, setStatus] = useState("Disconnected");
   const [error, setError] = useState("");
@@ -71,6 +76,32 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     }
     return result;
   };
+  const detect = async (candidate: string) => {
+    discoveryAbort.current?.abort();
+    setDiscovery(null);
+    if (!code) setManual(false);
+    if (!validCompanionPort(candidate)) { setDiscoveryState("unavailable"); return; }
+    const controller = new AbortController();
+    discoveryAbort.current = controller;
+    setDiscoveryState("checking");
+    try {
+      const result = await post("http://127.0.0.1:" + candidate, "/discover", {}, undefined, controller.signal);
+      const found = parseCompanionDiscovery(result);
+      if (!controller.signal.aborted) {
+        setDiscovery(found);
+        setDiscoveryState(found ? "found" : "unavailable");
+        if (!found || !found.capabilities.includes("terminal-approval")) setManual(true);
+      }
+    } catch {
+      if (!controller.signal.aborted) { setDiscoveryState("unavailable"); setManual(true); }
+    }
+  };
+  useEffect(() => {
+    if (open && kind === "agent" && !connection.current) void detect(port);
+    return () => discoveryAbort.current?.abort();
+    // A custom port is checked explicitly after editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, kind, project.id]);
   const disconnect = () => {
     const c = connection.current;
     if (c) { c.alive = false; for (const workspace of c.agents.values()) workspace.close(); c.agents.clear(); connection.current = null; void post(c.base, "/disconnect", {}, c.token).catch(() => {}); }
@@ -108,16 +139,35 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     }, Math.max(0, expiresAt - Date.now()));
     return () => window.clearTimeout(timer);
   }, [expiresAt]);
-  const pair = async () => {
+  const pair = async (localApproval = false) => {
     setError("");
-    if (!/^\d{4,5}$/.test(port) || +port > 65535 || +port < 1024 || !/^[a-f0-9]{64}$/.test(code.trim())) { setError("Enter a valid port and the 64-character pairing code."); return; }
+    if (!validCompanionPort(port) || (localApproval ? !discovery : !/^[a-f0-9]{64}$/.test(code.trim()))) { setError("Enter a valid port and the 64-character pairing code."); return; }
     const projectId = project.id;
     const base = "http://127.0.0.1:" + port;
     setStatus("Connecting");
     const controller = new AbortController();
     pairAbort.current = controller;
     try {
-      const result = await post(base, "/pair", { code: code.trim(), projectId, name: project.name, mode }, undefined, controller.signal);
+      let result;
+      if (localApproval && discovery) {
+        const key = newConnectionKey();
+        const instanceId = discovery.instanceId;
+        try {
+          await post(base, "/connection-request", { key, instanceId, projectId, name: project.name, mode }, undefined, controller.signal);
+          const deadline = Date.now() + 120000;
+          while (!controller.signal.aborted && Date.now() < deadline) {
+            const outcome = await post(base, "/connection-result", { key, instanceId }, undefined, controller.signal);
+            if (outcome.state === "approved") { result = outcome; break; }
+            if (outcome.state === "denied") throw new Error("The local authorization request was denied.");
+            await new Promise(resolve => window.setTimeout(resolve, 1500));
+          }
+          if (!result) throw new Error("Local authorization expired or was cancelled. Try again.");
+        } finally {
+          if (!result) void post(base, "/connection-cancel", { key, instanceId }).catch(() => {});
+        }
+      } else {
+        result = await post(base, "/pair", { code: code.trim(), projectId, name: project.name, mode }, undefined, controller.signal);
+      }
       if (hostRef.current.project()?.id !== projectId) { void post(base, "/disconnect", {}, result.token).catch(() => {}); throw new Error("Project changed during pairing."); }
       if (result.protocol !== 2) {
         void post(base, "/disconnect", {}, result.token).catch(() => {});
@@ -258,19 +308,26 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
               setAgent(value);
               try { localStorage.setItem(agentPreference, value); } catch { /* Optional preference. */ }
             }}/>
-            <div className="rn-ai-status" role="status"><span className={status === "Connecting" ? "is-connecting" : ""}/><div>
-              <strong>{status === "Connecting" ? "Connecting" : status === "Expired" ? "Connection expired" : "Local companion"}</strong>
-              <small>{status === "Connecting" ? "Authorizing workspace" : "Disconnected · Set up or pair to continue"}</small></div></div>
+            <div className="rn-ai-status" role="status"><span className={discoveryState === "found" ? "is-connected" : status === "Connecting" || discoveryState === "checking" ? "is-connecting" : ""}/><div>
+              <strong>{status === "Connecting" ? "Awaiting authorization" : discoveryState === "found" ? "Runium Companion running" : discoveryState === "checking" ? "Detecting companion" : "Companion not detected"}</strong>
+              <small>{discoveryState === "found" && discovery ? "Version " + discovery.version + " · Local candidate" : "Check that the companion is running and allow local network access if prompted."}</small></div></div>
+            {discovery && discovery.protocolVersion !== 2 && <p>Update the companion to use this protocol.</p>}
+            {!discovery && <button type="button" className="rn-ai-secondary" onClick={() => void detect(port)}>Detect companion</button>}
             <SetupGuide agent={agent}/>
-            <label className="rn-ai-label">Pairing code
-              <input type="password" autoComplete="off" spellCheck={false} aria-invalid={!!code && !validCode} value={code} onChange={e => setCode(e.target.value)}
-                placeholder="Paste the code from runium-mcp pair" aria-describedby="rn-ai-code-help"/>
-            </label>
-            <small id="rn-ai-code-help">{code && !validCode ? "Paste the complete 64 character code from runium-mcp pair." : "Codes expire after 10 minutes and can be used once."}</small>
+            {discovery?.capabilities.includes("terminal-approval") && <small>Connect to receive an approval prompt in the terminal running the companion. Check the website and project before approving.</small>}
+            <details open={manual} onToggle={e => setManual(e.currentTarget.open)}>
+              <summary>Manual pairing</summary>
+              <label className="rn-ai-label">Pairing code
+                <input type="password" autoComplete="off" spellCheck={false} aria-invalid={!!code && !validCode} value={code} onChange={e => setCode(e.target.value)}
+                  placeholder="Paste the code from runium-mcp pair" aria-describedby="rn-ai-code-help"/>
+              </label>
+              <small id="rn-ai-code-help">{code && !validCode ? "Paste the complete 64 character code from runium-mcp pair." : "Codes expire after 10 minutes and can be used once."}</small>
+            </details>
             <WorkspaceAccess projectName={project.name} mode={mode} onChange={setMode} locked={status === "Connecting"}/>
             <small>This sets the maximum access you can grant to an individual agent.</small>
             <details><summary>Advanced settings</summary><label className="rn-ai-label">Loopback port
-              <input value={port} onChange={e => setPort(e.target.value)} inputMode="numeric"/>
+              <input value={port} onChange={e => { discoveryAbort.current?.abort(); setPort(e.target.value); setDiscovery(null); setDiscoveryState("idle"); setManual(true); }} inputMode="numeric"/>
+            <button type="button" className="rn-ai-secondary" onClick={() => void detect(port)}>Detect on this port</button>
             </label><small>Change only if the companion uses a different port.</small></details>
           </>}
           {error && <p className="rn-ai-error" role="alert"><CircleAlert size={15}/>{error}</p>}
@@ -284,8 +341,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           onClick={() => { if (modelConnection.connected) { modelConnection.useApi(); setOpen(false); } else void modelConnection.loadProviderModels(); }}>
           {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Use provider</> : "Connect provider"}</button> :
           agentConnected ? <button type="button" className="rn-ai-primary" onClick={() => setOpen(false)}>Done</button> :
-          <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && (!validCode || !validPort)} onClick={() => status === "Connecting" ? pairAbort.current?.abort() : void pair()}>
-            {status === "Connecting" ? "Cancel connection" : <><Plug size={16}/> Authorize workspace</>}</button>}
+          <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && (!validPort || (!(discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval")) && !validCode))} onClick={() => status === "Connecting" ? pairAbort.current?.abort() : void pair(Boolean(discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval")) && !validCode)}>
+            {status === "Connecting" ? "Cancel connection" : <><Plug size={16}/> {discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval") && !validCode ? "Connect workspace" : "Authorize workspace"}</>}</button>}
         </div>
       </footer>
     </dialog>

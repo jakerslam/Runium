@@ -305,3 +305,7 @@ Runium was exercised in the rendered browser with a 12-file project. The referen
 | Rearrange | Both support moving tabs between areas. | Drag between groups or use the tab menu. Keyboard reordering is available within a group. |
 | Restore | Layout customization is available in both. | Project tab order and selection survive reload. Closed-tab history is scoped to the mounted group. |
 | Large projects | VS Code exposes Open Editors. Replit provides project search. | Explorer and Quick Open provide navigation. A dedicated Open Editors list remains a difference. |
+
+### Local companion connectivity
+
+The default-port foreground flow now discovers the companion and uses a fresh local approval. The scripted replay removed one startup command and one code entry. Browser loopback permission remains a blocker in unattended deployed HTTPS tests. Detached startup still needs manual pairing. See the [connectivity assessment](companion-connectivity.md) for measurements, security boundaries, browser results and distribution decisions.

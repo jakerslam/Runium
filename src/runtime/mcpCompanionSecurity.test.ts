@@ -40,6 +40,22 @@ afterAll(async () => {
 async function post(path: string, body: object, headers: Record<string, string> = {}) {
   return fetch(base + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 }
+it("discovery exposes only service metadata and cannot authorize a workspace", async () => {
+  expect((await post("/discover", {}, { Origin: "https://untrusted.example" })).status).toBe(403);
+  expect((await post("/discover", {})).status).toBe(403);
+  const response = await post("/discover", {}, { Origin: origin });
+  const discovery = await response.json();
+  expect(Object.keys(discovery).sort()).toEqual(["capabilities", "instanceId", "protocolVersion", "service", "version"].sort());
+  expect(discovery.service).toBe("runium-companion");
+  expect(discovery.capabilities).not.toContain("terminal-approval");
+  expect((await post("/connection-request", { key: "a".repeat(64), instanceId: discovery.instanceId,
+    projectId: "one", name: "One", mode: "read" }, { Origin: origin })).status).toBe(409);
+  expect((await post("/poll", {}, { Origin: origin, Authorization: "Bearer " + discovery.instanceId })).status).toBe(403);
+  const status = await post("/admin-status", {}, { Authorization: "Bearer " + admin });
+  expect(status.status).toBe(200);
+  expect((await post("/admin-stop", {}, { Origin: origin, Authorization: "Bearer " + admin })).status).toBe(403);
+});
+
 it("rejects untrusted origins and invalid codes, scopes a session and revokes it", async () => {
   const pair = { code, projectId: "disposable-project", name: "Disposable", mode: "read" };
   expect((await post("/pair", pair, { Origin: "https://untrusted.example" })).status).toBe(403);

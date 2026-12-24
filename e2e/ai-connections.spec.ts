@@ -81,6 +81,8 @@ test("an in progress pairing can be cancelled", async ({ page }) => {
   let release = () => {};
   const pending = new Promise<void>(resolve => { release = resolve; });
   await page.route("http://127.0.0.1:43127/**", async route => {
+    if (new URL(route.request().url()).pathname === "/discover" && route.request().method() !== "OPTIONS")
+      return route.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
       return;
