@@ -36,9 +36,13 @@ export function assessStudioImport(files: SandboxProject["files"]): ImportCompat
   const server = !!dependencies.express || !!dependencies.fastify || scripts.some(script => /\bnode\s+(?:\.\/)?(?:server|api|index)\.[cm]?js\b/i.test(script));
   if (server)
     return { status: "native-required", message: "This project includes a server. Browser preview cannot run its backend. Use an authorized local environment for full-stack behavior.", evidence };
-  const bareImports = files.some(file => /\.[cm]?[jt]sx?$/i.test(file.name) && /(?:\bfrom\s*|\bimport\s*\(?\s*)["'][^./"'#][^"']*["']/.test(file.content));
-  if (bareImports || configs.length || (manifest && Object.keys(dependencies).length))
-    return { status: "adaptations", message: "Source can be edited here. Browser preview uses its own compiler and package resolver. Review dependencies and any build plugins before running.", evidence };
+  const sourceFiles = files.filter(file => /\.[cm]?[jt]sx?$/i.test(file.name) && !file.name.endsWith(".d.ts"));
+  const bareImports = sourceFiles.flatMap(file => [...file.content.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"'\s]+)["']/g)].map(match => match[1] ?? ""));
+  const nodeApi = bareImports.some(name => /^(?:node:|fs(?:\/|$)|path(?:\/|$)|child_process(?:\/|$)|worker_threads(?:\/|$))/.test(name));
+  if (nodeApi)
+    return { status: "native-required", message: "This source imports Node.js APIs that browser preview cannot provide. Edit the files here and run the application in a trusted local Node environment.", evidence };
+  if (configs.length || bareImports.some(name => !name.startsWith(".") && !name.startsWith("/") && !Object.keys(dependencies).some(dep => name === dep || name.startsWith(dep + "/"))))
+    return { status: "adaptations", message: "Source files are available. Declare browser-compatible package imports and adapt any project-specific build plugins or aliases before previewing.", evidence };
   if (html)
     return { status: "browser-compatible", message: "HTML and local assets can be previewed in the browser. External services still require their own access.", evidence };
   return { status: "unknown", message: "No supported entry point was identified. Select an HTML entry or inspect the project configuration before previewing.", evidence };
