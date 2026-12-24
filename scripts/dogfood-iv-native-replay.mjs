@@ -69,7 +69,7 @@ for (let iteration = 1; iteration <= 3; iteration++) {
     assert(response.status === 201, "Task creation failed");
     record.checks.previewAndDatabase = true;
     const edited = original.map(f => f.name === "src/main.jsx" ? { ...f, content: f.content.replace("Task workspace", "Edited task workspace") } :
-      f.name === "app.mjs" ? { ...f, content: f.content.replace('status: "ok"', 'status: "ready"') } : f);
+      f.name === "app.mjs" ? { ...f, content: f.content.replace('app.get("/health",', 'app.get(["/health", "/api/health"],').replace('status: "ok"', 'status: "ready"') } : f);
     const plan = await post("/sync-plan", { files: edited });
     await post("/sync", { files: edited, revision: plan.revision, choices: {}, consent: true });
     const transformed = await fetch(preview + "/src/main.jsx").then(r => r.text());
