@@ -5,7 +5,7 @@ const views = ["Simple Dev", "Advanced Dev", "Vibe Code"] as const;
 test("primary controls remain named and usable across all development views", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
-    if (width === 1440) await page.goto("/");
+    if (width === 1440) await page.goto("/workspace");
     const evidence: Record<string, string[]> = {};
 
     for (const view of views) {

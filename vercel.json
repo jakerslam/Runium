@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/workspace", "destination": "/index.html" },
     { "source": "/projects", "destination": "/index.html" },
     { "source": "/embed/code-studio", "destination": "/index.html" }
   ]

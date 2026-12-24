@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("mobile keeps Simple Dev primary and tablet enables Advanced Dev", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
   const simple = header.getByRole("button", { name: "Simple Dev", exact: true });
   const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });

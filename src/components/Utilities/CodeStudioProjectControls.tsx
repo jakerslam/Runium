@@ -137,8 +137,8 @@ export function CodeStudioProjectControls(props: Props) {
           <RuniumSelect value={activeProject.id} onChange={(e) => { setActiveProjectId(e.target.value); const np = projects.find((p) => p.id === e.target.value); if (np?.files[0]) setActiveFileId(np.files[0].id); }} className="cp-select" aria-label="Select project">
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </RuniumSelect>
-          <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="Project Options">
-            Project <ChevronDown size={12} />
+          <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="File — Project Options">
+            File <ChevronDown size={12} />
           </button>
         </div>
 

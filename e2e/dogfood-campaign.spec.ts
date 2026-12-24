@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
@@ -21,7 +21,7 @@ async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
 
   // New Project uses the product's normal naming dialog and creates an isolated project.
   await clickProjectSubmenuAction(page, "New project", "Web project"); metrics.count += 2;
@@ -125,7 +125,7 @@ else connectSignup();`); metrics.count++;
 test("Vibe Code is a third project-linked workspace with accessible controls and safe proposal gating", async ({ page }) => {
   const interactions = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const originalProject = await projectPicker.getAttribute("data-value");
   expect(originalProject).toBeTruthy();
@@ -291,7 +291,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
     { path: "script.js", content: js },
   ] });
   await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream(responseText) }));
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close provider settings" }).click();
@@ -324,7 +324,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
 test("Vibe context, drafts, and panel geometry remain usable across viewport sizes", async ({ page }) => {
   await installVibeProviderMock(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close provider settings" }).click();
@@ -392,7 +392,7 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
 });
 
 test("Vibe Code explains an unavailable provider and keeps send disabled", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await expect(page.locator(".rn-vibe-provider-state")).toContainText("Add key");
   await page.getByLabel("Message Runium").fill("Explain this project.");
@@ -412,7 +412,7 @@ test("Vibe provider settings accept a session key without saving it in browser s
     }
   });
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const testKey = await connectVibe(page, "e2e-session-only-key");
   await page.getByRole("button", { name: "Test model", exact: true }).click();
@@ -433,7 +433,7 @@ test("Vibe provider settings accept a session key without saving it in browser s
 test("Vibe code blocks copy the exact fenced source", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await installVibeProviderMock(page, route => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("Here is the example.\n\n```ts\nconst answer = 42;\nconsole.log(answer);\n```") }));
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close provider settings" }).click();
@@ -450,7 +450,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   test.setTimeout(90_000);
   const started = performance.now(); let interactions = 0; const viewSwitchLatencies: number[] = [];
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const modes = ["Simple Dev", "Advanced Dev", "Vibe Code"];
   for (let i = 0; i < 50; i++) {
     const mode = page.getByRole("button", { name: modes[i % modes.length]!, exact: true });
@@ -499,7 +499,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
@@ -550,7 +550,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const javascript = page.getByRole("textbox", { name: "Code editor script.js" });
 
@@ -587,7 +587,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   test.setTimeout(120_000);
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
@@ -687,7 +687,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   const started = Date.now();
   let interactions = 0;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
@@ -727,7 +727,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
 
 test("editor find shortcut opens and dismisses without losing editor focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   await editor.click();
   await editor.press("ControlOrMeta+f");
@@ -744,7 +744,7 @@ test("editor find shortcut opens and dismisses without losing editor focus", asy
 test("closing the final editor tab returns to a clear empty state", async ({ page }) => {
   const started = Date.now();
   let interactions = 0;
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
@@ -765,7 +765,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
 });
 
 test("editor tabs support arrow-key navigation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await chooseProjectTemplate(page, "React + TypeScript");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
@@ -786,10 +786,194 @@ test("editor tabs support arrow-key navigation", async ({ page }) => {
   await expect(appTab).toBeFocused();
 });
 
+test("opening source files keeps them in one persistent editor tab strip", async ({ page }) => {
+  const started = Date.now();
+  let interactions = 0;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
+  await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
+  await page.screenshot({ path: "test-results/editor-tabs-before.png", fullPage: true });
+  const explorer = page.getByRole("tree", { name: "Project files" });
+  const openFiles = page.getByRole("group", { name: "Open files" });
+  for (const name of ["styles.css", "App.tsx"]) {
+    await explorer.getByRole("button", { name, exact: true }).click(); interactions++;
+  }
+  for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(openFiles.getByRole("button", { name, exact: true })).toBeVisible();
+  const appTab = openFiles.getByRole("button", { name: "App.tsx", exact: true });
+  await expect(appTab).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".cp-editor-pane:visible .cp-editor-surface")).toHaveCount(1);
+  await appTab.focus();
+  await page.keyboard.press("Alt+Shift+ArrowLeft"); interactions++;
+  await expect.poll(() => openFiles.locator(".cp-tab-name").allTextContents()).toEqual(["index.html", "App.tsx", "styles.css"]);
+  await page.screenshot({ path: "test-results/editor-tabs-three-files.png", fullPage: true });
+
+  await explorer.getByRole("button", { name: "styles.css", exact: true }).click(); interactions++;
+  await expect(openFiles.getByRole("button", { name: "styles.css", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("textbox", { name: "Code editor styles.css" })).toBeVisible();
+  await appTab.click(); interactions++;
+  const appEditor = page.getByRole("textbox", { name: "Code editor App.tsx" });
+  await expect(appEditor).toBeVisible();
+  await appEditor.click();
+  await appEditor.press("ControlOrMeta+End");
+  await appEditor.pressSequentially("\n// persistent editor tab marker"); interactions++;
+  await expect(appEditor).toContainText("persistent editor tab marker");
+  await expect(appTab).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Save", exact: true }).click(); interactions++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.reload();
+  const restoredGroup = page.getByRole("group", { name: "Open files" });
+  for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(restoredGroup.getByRole("button", { name, exact: true })).toBeVisible();
+  await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("persistent editor tab marker");
+  await restoredGroup.getByRole("button", { name: "Close styles.css", exact: true }).click(); interactions++;
+  await expect(restoredGroup.getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
+  await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: "test-results/editor-tabs-restored-after-refresh.png", fullPage: true });
+  test.info().annotations.push({ type: "usability", description: "Opened three files through Explorer, reopened an existing file without duplication, switched tabs, edited the active document, and refreshed. Tabs and source returned in the same editor group." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
+});
+
+test("deliberate editor splits keep independent files in non-overlapping groups", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await chooseProjectTemplate(page, "React + TypeScript");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  const editorGroups = page.locator(".cp-editor-pane");
+  const groupA = editorGroups.first();
+  await groupA.getByRole("button", { name: "Split editor right", exact: true }).click();
+  await expect(editorGroups).toHaveCount(2);
+  const groupB = editorGroups.last();
+  await expect(groupA).toBeVisible();
+  await expect(groupB).toBeVisible();
+  const a = await groupA.boundingBox();
+  const b = await groupB.boundingBox();
+  expect(a).not.toBeNull();
+  expect(b).not.toBeNull();
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x + 2);
+
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
+  await expect(groupB.getByRole("button", { name: "App.tsx", exact: true })).toBeVisible();
+  await expect(groupB.getByRole("textbox", { name: "Code editor App.tsx" })).toBeVisible();
+  await expect(groupA.getByRole("button", { name: "index.html", exact: true })).toBeVisible();
+  await expect(groupA.getByRole("button", { name: "App.tsx", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/editor-split-independent-groups.png", fullPage: true });
+  test.info().annotations.push({ type: "usability", description: "Clicked Split editor right, opened App.tsx from Explorer into the new active group, and confirmed the original group kept index.html without overlap." });
+});
+
+test("ten-file web project stays navigable through edit, split, terminal, and refresh", async ({ page }) => {
+  const started = Date.now();
+  let interactions = 0;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await chooseProjectTemplate(page, "Responsive landing page"); interactions++;
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
+  const explorer = page.getByRole("tree", { name: "Project files" });
+  const firstGroup = page.locator(".cp-editor-pane").first();
+  const tabs = firstGroup.getByRole("group", { name: "Open files" });
+  const styleTab = tabs.getByRole("button", { name: "styles.css", exact: true });
+  const scriptTab = tabs.getByRole("button", { name: "script.js", exact: true });
+  await explorer.getByRole("button", { name: "styles.css", exact: true }).click(); interactions++;
+  await explorer.getByRole("button", { name: "script.js", exact: true }).click(); interactions++;
+  await tabs.getByRole("button", { name: "index.html", exact: true }).click(); interactions++;
+  const html = page.getByRole("textbox", { name: "Code editor index.html" });
+  await html.click();
+  await html.press("ControlOrMeta+End");
+  await html.pressSequentially("\n<!-- ten-file continuity marker -->"); interactions++;
+  await styleTab.click(); interactions++;
+  await expect(page.getByRole("textbox", { name: "Code editor styles.css" })).toBeVisible();
+  await tabs.getByRole("button", { name: "index.html", exact: true }).click(); interactions++;
+  await expect(html).toContainText("ten-file continuity marker");
+
+  const newProjectFiles = [
+    "src/alpha/Panel.tsx", "src/alpha/utils.ts", "src/alpha/index.ts",
+    "src/beta/Panel.tsx", "src/beta/utils.ts", "src/beta/index.ts",
+    "src/shared/long-developer-experience-restoration-example.ts", "src/shared/theme.ts", "src/shared/metadata.json",
+  ];
+  for (const path of newProjectFiles) {
+    await page.getByRole("button", { name: "New file or folder" }).click();
+    await page.getByRole("menuitem", { name: "New File", exact: true }).click();
+    const input = page.getByPlaceholder("src/utils.js");
+    await input.fill(path);
+    await input.press("Enter");
+    interactions += 4;
+    await expect(page.getByRole("group", { name: "Open files" }).getByRole("button", { name: path, exact: true })).toBeVisible();
+  }
+  await expect(tabs.locator(".cp-tab")).toHaveCount(12);
+  await expect(tabs.getByRole("button", { name: "src/alpha/Panel.tsx", exact: true })).toBeVisible();
+  await expect(tabs.getByRole("button", { name: "src/beta/Panel.tsx", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/editor-tabs-ten-file-project.png", fullPage: true });
+
+  await page.getByRole("button", { name: "Save", exact: true }).click(); interactions++;
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await firstGroup.getByRole("button", { name: "Split editor right", exact: true }).click(); interactions++;
+  await expect(page.locator(".cp-editor-pane")).toHaveCount(2);
+  const secondGroup = page.locator(".cp-editor-pane").last();
+  const indexExplorerFile = explorer.getByRole("button", { name: "index.html", exact: true });
+  await indexExplorerFile.click(); interactions++;
+  await expect(secondGroup.getByRole("button", { name: "index.html", exact: true })).toBeVisible();
+  await expect(firstGroup.getByRole("button", { name: "src/shared/metadata.json", exact: true })).toBeVisible();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Terminal", exact: true }).click(); interactions++;
+  await expect(tabs.getByRole("button", { name: "src/shared/metadata.json", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/editor-tabs-ten-file-terminal.png", fullPage: true });
+
+  await page.reload();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await expect(page.locator(".cp-editor-pane")).toHaveCount(2);
+  const restoredFirst = page.locator(".cp-editor-pane").first();
+  const restoredSecond = page.locator(".cp-editor-pane").last();
+  await expect(restoredFirst.getByRole("group", { name: "Open files" }).getByRole("button", { name: "src/alpha/Panel.tsx", exact: true })).toBeVisible();
+  await expect(restoredSecond.getByRole("group", { name: "Open files" }).getByRole("button", { name: "index.html", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("ten-file continuity marker");
+  await page.screenshot({ path: "test-results/editor-tabs-ten-file-restored.png", fullPage: true });
+  test.info().annotations.push({ type: "usability", description: "Created and opened twelve files through Runium controls across nested directories, including duplicate basenames and a long path; switched and edited index.html; created a second group; opened Terminal; refreshed; and verified files, source, and both groups restored." });
+  test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
+});
+
+test("editor tab context actions close, reopen, and move documents between groups", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
+  const explorer = page.getByRole("tree", { name: "Project files" });
+  for (const name of ["styles.css", "script.js"]) await explorer.getByRole("button", { name, exact: true }).click();
+  const first = page.locator(".cp-editor-pane").first();
+  const tabs = first.getByRole("group", { name: "Open files" });
+  const menu = page.getByRole("menu", { name: "Editor tab actions" });
+  await tabs.locator(".cp-tab-item").filter({ hasText: "script.js" }).dragTo(tabs.locator(".cp-tab-item").filter({ hasText: "styles.css" }));
+  await expect.poll(() => tabs.locator(".cp-tab-name").allTextContents()).toEqual(["index.html", "script.js", "styles.css"]);
+  await tabs.locator(".cp-tab-item").filter({ hasText: "script.js" }).dragTo(tabs.locator(".cp-tab-item").filter({ hasText: "styles.css" }));
+  await expect.poll(() => tabs.locator(".cp-tab-name").allTextContents()).toEqual(["index.html", "styles.css", "script.js"]);
+  await tabs.getByRole("button", { name: "styles.css", exact: true }).click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Close tabs to the right" }).click();
+  await expect(tabs.getByRole("button", { name: "script.js", exact: true })).toHaveCount(0);
+  await tabs.getByRole("button", { name: "styles.css", exact: true }).focus();
+  await page.keyboard.press("Shift+F10");
+  await menu.getByRole("menuitem", { name: "Reopen closed tab" }).click();
+  await expect(tabs.getByRole("button", { name: "script.js", exact: true })).toBeVisible();
+  await first.getByRole("button", { name: "Split editor right" }).click();
+  const second = page.locator(".cp-editor-pane").last();
+  await expect(second).toBeVisible();
+  await tabs.getByRole("button", { name: "styles.css", exact: true }).click({ button: "right" });
+  await menu.getByRole("menuitem", { name: /Move to editor group/ }).first().click();
+  await expect(tabs.getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
+  await expect(second.getByRole("textbox", { name: "Code editor styles.css" })).toBeVisible();
+  await second.getByRole("button", { name: "styles.css", exact: true }).click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Close all tabs" }).click();
+  await expect(second.getByText("Select a file from Explorer to start editing")).toBeVisible();
+  await page.screenshot({ path: "test-results/editor-tab-context-actions.png", fullPage: true });
+});
+
 test("keyboard-only developer can edit, save, run, and leave the editor", async ({ page }) => {
   const started = Date.now();
   let keyPresses = 0;
-  await page.goto("/");
+  await page.goto("/workspace");
   const project = page.getByRole("button", { name: "Project Options" });
   keyPresses += await tabTo(page, project);
   await page.keyboard.press("Enter"); keyPresses++;
@@ -836,7 +1020,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
 });
 
 test("project prompt moves focus into the dialog and restores it after Escape", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   const newProject = (await openProjectSubmenu(page, "New project")).getByRole("button", { name: "Web project", exact: true });
   await newProject.click();
@@ -852,7 +1036,7 @@ test("project prompt moves focus into the dialog and restores it after Escape", 
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   const burst = Array.from({ length: 120 }, (_, index) => `const sample${index} = ${index};`).join("\n");
   const start = Date.now();

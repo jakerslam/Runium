@@ -7,7 +7,7 @@ import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("advanced default workbench groups diagnostics and retains preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
@@ -24,7 +24,7 @@ test("advanced default workbench groups diagnostics and retains preview", async 
 
 test("narrow workspace keeps primary actions and keyboard project navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
   for (const name of ["Simple Dev", "Vibe Code", "Publish", "Share", "Run"]) {
     await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
@@ -42,7 +42,7 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
 
 test("phone view falls back without replacing the saved desktop view and ignores height changes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
   const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
   await advanced.click();
@@ -70,7 +70,7 @@ test("phone view falls back without replacing the saved desktop view and ignores
 
 test("small screen Advanced Dev override is accessible and persists", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
   await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
   await header.getByRole("button", { name: "Project Options" }).click();
@@ -85,7 +85,7 @@ test("small screen Advanced Dev override is accessible and persists", async ({ p
 
 test("project library deep route survives navigation and reload on static hosting", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { name: "Project library" })).toBeVisible();
@@ -99,7 +99,7 @@ test("project library deep route survives navigation and reload on static hostin
 });
 
 test("workspace backup can be restored as a separate project", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.locator(".rn-project-submenu").filter({ hasText: "Backup and restore" }).locator("summary").click();
@@ -121,7 +121,7 @@ test("workspace backup can be restored as a separate project", async ({ page }) 
 });
 
 test("project ZIP download completes with readable source files", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.locator(".rn-project-submenu").filter({ hasText: "Export" }).locator("summary").click();
   const downloadPromise = page.waitForEvent("download");
@@ -135,7 +135,7 @@ test("project ZIP download completes with readable source files", async ({ page 
 });
 
 test("ZIP import resolves conflicts with accessible choices and safe cancellation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "New file or folder" }).click();
   const archive = zipSync({ "index.html": new TextEncoder().encode("<h1>Imported page</h1>"), "styles.css": new TextEncoder().encode("body { color: purple; }"), "script.js": new TextEncoder().encode("console.log('updated script')"), "notes/readme.txt": new TextEncoder().encode("Imported notes") });
@@ -168,7 +168,7 @@ test("ZIP import resolves conflicts with accessible choices and safe cancellatio
 });
 
 test("Project Options dismisses outside the popover before Explorer actions", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
@@ -179,7 +179,7 @@ test("Project Options dismisses outside the popover before Explorer actions", as
 });
 
 test("Project menu groups actions and reveals utilities through submenus", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   const menu = page.getByRole("region", { name: "Project options" });
@@ -213,7 +213,7 @@ test("renaming a project uses the accessible Runium dialog, not a browser prompt
     browserDialogs.push(dialog.type);
     void dialog.dismiss();
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "Rename project", exact: true }).click();
 
@@ -230,7 +230,7 @@ test("renaming a project uses the accessible Runium dialog, not a browser prompt
 });
 
 test("stopped preview stays stopped until Run and auto-run still updates a live preview", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
@@ -274,7 +274,7 @@ test("authored exercise checks run in the embed", async ({ page }) => {
 });
 
 test("simple file creation survives switching to advanced and back", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Files", exact: false }).filter({ hasText: /Files/ }).first().click();
   await page.getByRole("textbox", { name: "New path" }).fill("src/helper.js");
   await page.getByRole("button", { name: "New file", exact: true }).click();
@@ -288,7 +288,7 @@ test("simple file creation survives switching to advanced and back", async ({ pa
 });
 
 test("local project library manages favorites and metadata", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved/).last()).toBeVisible();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
@@ -317,7 +317,7 @@ test("project library exposes storage status, backup recovery, and per-project e
       persist: async () => { persisted = true; return true; },
     } });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   const ownership = page.getByRole("region", { name: "Local storage and backups" });
@@ -375,7 +375,7 @@ test("legacy project collection migrates without losing projects", async ({ page
 });
 
 test("custom preview dimensions apply and reset", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByText("Size", { exact: true }).click();
   await page.getByRole("spinbutton", { name: "Width (px)" }).fill("640");
   await page.getByRole("spinbutton", { name: "Height (px)" }).fill("480");
@@ -401,7 +401,7 @@ test("embedded console forwards debug and unhandled rejections", async ({ page }
 });
 
 test("layout presets preserve the running preview", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
@@ -413,7 +413,7 @@ test("layout presets preserve the running preview", async ({ page }) => {
 });
 
 test("simple editor preferences persist", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("Indent using"), "Tabs");
@@ -425,7 +425,7 @@ test("simple editor preferences persist", async ({ page }) => {
 });
 
 test("switching workspace views preserves the live document", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
   const count = preview.locator("#count");
@@ -452,7 +452,7 @@ test("classic scripts share globals in authored order", async ({ page }) => {
 });
 
 test("Babel and custom PostCSS plugins transform preview without mutating source", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
 
@@ -504,7 +504,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
 });
 
 test("mixed-technology project auto-detects processors and exposes Build manifest", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("HTML preprocessor"), "Markdown");
@@ -550,7 +550,7 @@ test("automatic per-file processor detection compiles mixed extensions without g
 });
 
 test("custom templates persist, duplicate, and delete in the Project Library", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   const templateSubmenu = page.getByRole("region", { name: "Project options" }).locator(".rn-project-submenu").filter({ hasText: "Templates" });
   await templateSubmenu.locator("summary").click();
@@ -588,7 +588,7 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
 });
 
 test("custom JSX pragma (h) and interactive state render in preview", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();

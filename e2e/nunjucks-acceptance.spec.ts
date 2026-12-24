@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Nunjucks compiles project templates consistently in preview and export", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const { encoded, html } = await page.evaluate(async () => {
     const [{ makeProject }, { encodeStudioShare }, { buildPlaygroundExport }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),
@@ -33,7 +33,7 @@ test("Nunjucks compiles project templates consistently in preview and export", a
 });
 
 test("standalone project settings validate Nunjucks template context JSON", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const settingsButton = page.getByRole("button", { name: "Settings", exact: true });
   await expect(settingsButton).toBeVisible({ timeout: 20_000 });
   await settingsButton.click();
@@ -47,7 +47,7 @@ test("standalone project settings validate Nunjucks template context JSON", asyn
 });
 
 test("Nunjucks failures identify the source file without exposing template internals", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const { encoded } = await page.evaluate(async () => {
     const [{ makeProject }, { encodeStudioShare }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),

@@ -6,7 +6,7 @@ test("Simple Dev defers the TypeScript worker until project diagnostics are open
   page.on("request", request => {
     if (new URL(request.url()).pathname.endsWith("/code-studio/typecheck-worker.js")) typecheckWorkerRequested = true;
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.waitForTimeout(700);
   expect(typecheckWorkerRequested).toBe(false);

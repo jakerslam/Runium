@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readdir } from "node:fs/promises";
 
 test("browser formatters and linters run locally in dev and production builds", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const moduleURL = process.env.RUNIUM_PREVIEW === "1"
     ? `/assets/${(await readdir("dist/assets")).find(file => /^codeStudioFormatting-.*\.js$/.test(file))}`
     : "/src/components/Utilities/codeStudioFormatting.ts";

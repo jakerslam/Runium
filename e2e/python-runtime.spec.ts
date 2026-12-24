@@ -6,7 +6,7 @@ import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 test("runs Python projects, scientific packages, MarketDemand analysis, and curriculum contracts", async ({ page }) => {
   test.setTimeout(360_000);
   const analyzerSource = readFileSync("e2e/fixtures/marketdemand/analyzer.py", "utf8");
-  await page.goto("/");
+  await page.goto("/workspace");
   page.setDefaultTimeout(15_000);
   const advancedMode = page.getByRole("button", { name: "Advanced Dev", exact: true });
   await advancedMode.click();

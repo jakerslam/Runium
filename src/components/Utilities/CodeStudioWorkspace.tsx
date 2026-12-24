@@ -375,6 +375,8 @@ export function CodeStudioWorkspace() {
   const [previewPath, setPreviewPath] = useState("/");
   const [shared, setShared] = useState(false);
   const [openFileActionsId, setOpenFileActionsId] = useState<string | null>(null);
+  const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
+  const [renamingFileStem, setRenamingFileStem] = useState("");
   const [creatingFile, setCreatingFile] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
@@ -403,7 +405,9 @@ export function CodeStudioWorkspace() {
   const fileActionsRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
+  const editorActiveFileIdsRef = useRef(new Map<string, string>());
   const editorNavigationSequenceRef = useRef(0);
+  const pendingEditorFileRef = useRef<string | null>(null);
   const runtimeLimitRef = useRef<number | null>(null);
   const previewSourceMapRef = useRef<string | undefined>(undefined);
   const previewInlineSourcesRef = useRef<SandboxProject["inlineDocumentSources"]>(undefined);
@@ -1014,15 +1018,24 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
 
-  const registerEditor = useCallback((instanceId: string) => {
+  const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
+    editorActiveFileIdsRef.current.set(instanceId, fileId);
     activeEditorInstanceRef.current ??= instanceId;
+    const pendingFile = pendingEditorFileRef.current;
+    if (pendingFile) {
+      pendingEditorFileRef.current = null;
+      activeEditorInstanceRef.current = instanceId;
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: pendingFile, targetInstanceId: instanceId });
+    }
   }, []);
   const unregisterEditor = useCallback((instanceId: string) => {
     editorInstancesRef.current.delete(instanceId);
+    editorActiveFileIdsRef.current.delete(instanceId);
     if (activeEditorInstanceRef.current === instanceId) activeEditorInstanceRef.current = editorInstancesRef.current.values().next().value ?? null;
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
+  const recordEditorGroup = useCallback((instanceId: string, fileId: string) => { editorActiveFileIdsRef.current.set(instanceId, fileId); }, []);
   const selectFile = (fileId: string) => {
     activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
@@ -1030,13 +1043,24 @@ export function CodeStudioWorkspace() {
   };
   const selectEditorFile = useCallback((instanceId: string, fileId: string) => {
     activeEditorInstanceRef.current = instanceId;
+    editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
 
   const openFile = (id: string) => {
     selectFile(id);
-    const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
-    if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+    const activeInstance = activeEditorInstanceRef.current;
+    const targetInstanceId = activeInstance && editorInstancesRef.current.has(activeInstance)
+      ? activeInstance : editorInstancesRef.current.values().next().value;
+    if (targetInstanceId) {
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+      if (!playgroundMode && !vibeMode) window.dispatchEvent(new CustomEvent("lycium-workbench-focus-panel", { detail: targetInstanceId }));
+    }
+    else if (!playgroundMode && !vibeMode) {
+      const alreadyRequested = pendingEditorFileRef.current !== null;
+      pendingEditorFileRef.current = id;
+      if (!alreadyRequested) openWorkbenchPanel("editor");
+    }
   };
 
   const triggerRun = () => {
@@ -1669,15 +1693,47 @@ export function CodeStudioWorkspace() {
     const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
     return parent === folder;
   });
-  const renameFile = async (file: SandboxProject["files"][number]) => {
-    const currentName = file.name.split("/").at(-1) ?? file.name;
-    const nextName = (await studioPrompt("Rename file", currentName))?.trim();
-    if (!nextName || nextName === currentName || nextName.includes("/")) return;
-    const path = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/${nextName}` : nextName;
+  const fileLeafParts = (file: SandboxProject["files"][number]) => {
+    const leaf = file.name.split("/").at(-1) ?? file.name;
+    const dot = leaf.lastIndexOf(".");
+    return dot > 0 ? { stem: leaf.slice(0, dot), extension: leaf.slice(dot) } : { stem: leaf, extension: "" };
+  };
+  const beginRenameFile = (file: SandboxProject["files"][number]) => {
+    setOpenFileActionsId(null);
+    setRenamingFileId(file.id);
+    setRenamingFileStem(fileLeafParts(file).stem);
+  };
+  const commitRenameFile = (file: SandboxProject["files"][number]) => {
+    if (renamingFileId !== file.id) return;
+    const stem = renamingFileStem.trim();
+    const { extension } = fileLeafParts(file);
+    const currentLeaf = file.name.split("/").at(-1) ?? file.name;
+    const nextLeaf = `${stem}${extension}`;
+    setRenamingFileId(null);
+    if (!stem || nextLeaf === currentLeaf || stem.includes("/") || stem === "." || stem === "..") return;
+    const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
+    const path = `${directory}${nextLeaf}`;
+    if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
+      void studioAlert(`A file named "${path}" already exists.`);
+      return;
+    }
+    transferInExplorer(file.name, path, "move");
+  };
+  const changeFileExtension = async (file: SandboxProject["files"][number]) => {
+    const { stem, extension } = fileLeafParts(file);
+    const requested = await studioPrompt(`Enter the new extension for ${file.name}. Include the dot, such as .ts. Leave blank to remove it.`, extension, "Change file extension");
+    if (requested === null) return;
+    const nextExtension = requested.trim() ? (requested.trim().startsWith(".") ? requested.trim() : `.${requested.trim()}`) : "";
+    if (nextExtension === extension || /[\\/\s]/.test(nextExtension) || nextExtension === ".") return;
+    const directory = file.name.includes("/") ? `${file.name.slice(0, file.name.lastIndexOf("/"))}/` : "";
+    const path = `${directory}${stem}${nextExtension}`;
     if (files.some((candidate) => candidate.id !== file.id && candidate.name === path)) {
       await studioAlert(`A file named "${path}" already exists.`);
       return;
     }
+    const oldType = extension || "no extension";
+    const nextType = nextExtension || "no extension";
+    if (!await studioConfirm(`Changing ${oldType} to ${nextType} can change syntax highlighting and how Runium treats this file. Continue?`, "Change file type")) return;
     transferInExplorer(file.name, path, "move");
   };
   const duplicateFile = (file: SandboxProject["files"][number]) => {
@@ -1708,11 +1764,29 @@ export function CodeStudioWorkspace() {
         <MoreVertical size={14} />
       </button>
       {isOpen && <div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`}>
-        <button type="button" onClick={() => { setOpenFileActionsId(null); renameFile(file); }}><Pencil size={13} />Rename</button>
+        <button type="button" onClick={() => beginRenameFile(file)}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); downloadFile(file); }}><Download size={13} />Download</button>
         <button type="button" disabled={files.length <= 1} title={files.length <= 1 ? "A project must keep at least one file." : `Delete ${file.name}`} onClick={() => { setOpenFileActionsId(null); removeFile(file.id); }}><Trash2 size={13} />Delete</button>
       </div>}
+    </div>;
+  };
+  const renderFileLabel = (file: SandboxProject["files"][number]) => {
+    const { stem, extension } = fileLeafParts(file);
+    const leaf = file.name.split("/").at(-1) ?? file.name;
+    const hasDuplicateBasename = files.filter((candidate) => (candidate.name.split("/").at(-1) ?? candidate.name) === leaf).length > 1;
+    const isRenaming = renamingFileId === file.id;
+    const dirtyMark = isFileDirty(file) ? " •" : "";
+    return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`} onClick={(event) => {
+      // The icon and row padding should open the file too. Keep rename and
+      // extension controls independent.
+      if (!isRenaming && !(event.target as Element).closest("button, input")) openFile(file.id);
+    }}>
+      <FileIcon name={file.name} />
+      {isRenaming
+        ? <input className="cp-file-name-input" aria-label={`Rename ${file.name} before its extension`} autoFocus value={renamingFileStem} onChange={(event) => setRenamingFileStem(event.target.value)} onBlur={() => commitRenameFile(file)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.preventDefault(); setRenamingFileId(null); setRenamingFileStem(""); } }} />
+        : <button type="button" className="cp-file-name-open" aria-label={`${hasDuplicateBasename ? file.name : leaf}${dirtyMark}`} onClick={() => openFile(file.id)} onDoubleClick={() => beginRenameFile(file)} title="Open file; double-click to rename">{stem}{dirtyMark}</button>}
+      <button type="button" className="cp-file-extension" aria-label={`Change extension for ${file.name}`} title="Change file extension" onClick={() => changeFileExtension(file)}>{extension || "+ ext"}</button>
     </div>;
   };
   const renderFolderActions = (folder: string) => {
@@ -1755,9 +1829,7 @@ export function CodeStudioWorkspace() {
         {folderChildren(folder).map((child) => renderFolder(child, depth + 1))}
         {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested" style={{ paddingLeft: `${(depth + 1) * 12}px` }}>
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <button type="button" draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} onClick={() => openFile(file.id)} onDoubleClick={() => renameFile(file)} className={`cp-file-btn ${activeFile.id === file.id ? "is-active" : ""}`} title="Drag to move, double-click to rename">
-            <FileIcon name={file.name} /><span>{file.name.split("/").at(-1)}{isFileDirty(file) ? " •" : ""}</span>
-          </button>
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
         </div>)}
       </div>}
@@ -1877,8 +1949,12 @@ export function CodeStudioWorkspace() {
     } else window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: type }));
   };
   const handleActiveWorkbenchPanelChange = useCallback((panelId: string | null, type: string | null) => {
-    if (panelId && type === "editor") activeEditorInstanceRef.current = panelId;
-  }, []);
+    if (panelId && type === "editor") {
+      activeEditorInstanceRef.current = panelId;
+      const fileId = editorActiveFileIdsRef.current.get(panelId);
+      if (fileId) selectFile(fileId);
+    }
+  }, [activeProjectId]);
   const suspendInactivePreview = React.useCallback(() => {
     if (previewStopped) return;
     setPreviewStopped(true, "inactivity limit");
@@ -1975,7 +2051,7 @@ export function CodeStudioWorkspace() {
         {explorerFolders.filter((folder) => !folder.includes("/")).map((folder) => renderFolder(folder))}
         {files.filter((file) => !file.name.includes("/")).map((file) => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <button type="button" draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} onClick={() => openFile(file.id)} onDoubleClick={() => renameFile(file)} className={`cp-file-btn ${activeFile.id === file.id ? "is-active" : ""}`} title="Drag to move, double-click to rename"><FileIcon name={file.name} /><span>{file.name}{isFileDirty(file) ? " •" : ""}</span></button>
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; double-click the name to rename">{renderFileLabel(file)}</div>
           {renderFileActions(file)}
         </div>)}
       </div>
@@ -1983,7 +2059,14 @@ export function CodeStudioWorkspace() {
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup
+      projectId={activeProject.id}
+      key={`${activeProject.id}:${instanceId}`}
       instanceId={instanceId}
+      onGroupStateChange={recordEditorGroup}
+      onMove={(sourceInstanceId, fileId) => window.dispatchEvent(new CustomEvent("runium-editor-tab-moved", { detail: { projectId: activeProject.id, instanceId: sourceInstanceId, fileId } }))}
+      onOpenInGroup={(targetInstanceId, fileId) => setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId, targetInstanceId })}
+      getOtherGroups={(currentId) => [...editorInstancesRef.current].filter(id => id !== currentId)}
+      onSplit={(editorInstanceId, direction) => window.dispatchEvent(new CustomEvent("lycium-workbench-split-editor", { detail: { instanceId: editorInstanceId, direction } }))}
       files={files}
       initialFileId={activeFile.id}
       navigation={editorNavigation}

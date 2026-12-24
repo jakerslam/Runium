@@ -11,7 +11,7 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
     "archive", "--format=zip", "HEAD", "src", "e2e", "pnpm-lock.yaml", "README.md", "package.json", "index.html",
   ], { maxBuffer: 20 * 1024 * 1024 });
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/");
+  await page.goto("/workspace");
 
   await page.getByRole("button", { name: "Project Options" }).click();
   await clickProjectSubmenuAction(page, "New project", "Web project");

@@ -5,7 +5,7 @@ import { clickProjectSubmenuAction, chooseProjectTemplate } from "./helpers/proj
 
 test("returning developer adds a feature, restructures source, changes dependencies, debugs, recovers history, and reimports the app", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
 
   // Establish an app through the visible project and template controls, then return as its maintainer.

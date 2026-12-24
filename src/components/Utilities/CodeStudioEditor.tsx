@@ -285,9 +285,16 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
       state: initialState,
     });
     viewRef.current = view;
+    // Docked panels can mount while hidden. Re-measure when the editor gains
+    // space so CodeMirror renders its viewport after the panel is revealed.
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0) view.requestMeasure();
+    });
+    if (hostRef.current) resizeObserver?.observe(hostRef.current);
     const savedScroll = scrollPositions.get(cacheKey);
     if (savedScroll) { view.scrollDOM.scrollTop = savedScroll.top; view.scrollDOM.scrollLeft = savedScroll.left; }
     return () => {
+      resizeObserver?.disconnect();
       clearTimeout(signatureTimer);
       editorStates.set(cacheKey, view.state);
       scrollPositions.set(cacheKey, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });

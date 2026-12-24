@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("Vibe drafts remain isolated when switching projects", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const picker = page.getByRole("combobox", { name: "Select project" });
   const originalId = await picker.getAttribute("data-value");
   expect(originalId).toBeTruthy();

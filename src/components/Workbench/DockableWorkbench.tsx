@@ -20,7 +20,11 @@ const CUSTOM_LAYOUT = "custom";
 
 function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>) {
   const sidebar = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "explorer")
-    ?? api.panels.find((panel) => activityTypes.has((panel.params as WorkbenchPanelParams).type));
+    ?? api.panels.find((panel) => {
+      const location = panel.group.api.location;
+      return location.type === "edge" && location.position === "left"
+        && activityTypes.has((panel.params as WorkbenchPanelParams).type);
+    });
   for (const group of api.groups) {
     const types = group.panels.map((panel) => (panel.params as WorkbenchPanelParams).type);
     group.element.dataset.workbenchPanelTypes = types.join(" ");
@@ -151,14 +155,14 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     addPanelToGroup: (groupId) => { catalogTargetGroup.current = groupId; setCatalogQuery(""); setCatalogOpen(true); },
   }), [renderPanel]);
 
-  const setPanel = useCallback((placement: WorkbenchPanelPlacement, referenceGroup?: string) => {
+  const setPanel = useCallback((placement: WorkbenchPanelPlacement, referenceGroup?: string, viewportDefault = false) => {
     const api = apiRef.current;
     if (!api || !supportedTypes.has(placement.type)) return;
     const position = referenceGroup
       ? { referenceGroup, direction: "within" as const }
       : placement.referencePanelId
         ? { referencePanel: placement.referencePanelId, direction: placement.direction === "within" ? "within" as const : placement.direction ?? "right" }
-        : undefined;
+        : viewportDefault ? { direction: "right" as const } : undefined;
     const panelId = placement.id || makeWorkbenchPanelId(placement.type, ++panelSequence.current);
     const numericSuffix = Number(panelId.split("-").at(-1));
     if (Number.isFinite(numericSuffix)) panelSequence.current = Math.max(panelSequence.current, numericSuffix);
@@ -188,10 +192,34 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (existing) { existing.api.setActive(); setCatalogOpen(false); return; }
     }
     const panelId = makeWorkbenchPanelId(definition.id, ++panelSequence.current);
-    setPanel({ id: panelId, type: definition.id, title: definition.title }, catalogTargetGroup.current ?? undefined);
+    // Catalog additions belong in the viewport even when Explorer was the
+    // last active group. Dockview otherwise inserts into the active group.
+    const explorer = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "explorer");
+    const auxiliaryTypes = new Set(definitions.filter(item => item.activityDock === "bottom").map(item => item.id));
+    const auxiliaryIds = new Set<string>();
+    for (const placement of presetById.get(defaultPresetId)?.placements ?? []) {
+      if (placement.direction === "below" || (placement.referencePanelId && auxiliaryIds.has(placement.referencePanelId))) {
+        auxiliaryIds.add(placement.id);
+        auxiliaryTypes.add(placement.type);
+      }
+    }
+    const isViewport = (panel: typeof api.panels[number]) => panel.group.api.location.type === "grid"
+      && panel.group.id !== explorer?.group.id
+      && !panel.group.element.classList.contains("ly-workbench-sidebar-group")
+      && panel.group.panels.some(item => !auxiliaryTypes.has((item.params as WorkbenchPanelParams).type));
+    const candidates = api.panels.filter(isViewport);
+    const requested = candidates.find(panel => panel.group.id === catalogTargetGroup.current);
+    const reference = requested
+      ?? candidates.find(panel => panel.id === api.activePanel?.id && panel.group.panels.some(item =>
+        ["editor", "preview"].includes((item.params as WorkbenchPanelParams).type)))
+      ?? candidates.find(panel => ["editor", "preview"].includes((panel.params as WorkbenchPanelParams).type))
+      ?? candidates.find(panel => panel.id === api.activePanel?.id)
+      ?? candidates[0];
+    setPanel({ id: panelId, type: definition.id, title: definition.title,
+      ...(reference ? { referencePanelId: reference.id, direction: "within" as const } : {}) }, undefined, true);
     catalogTargetGroup.current = null;
     setCatalogOpen(false);
-  }, [setPanel]);
+  }, [defaultPresetId, definitions, presetById, setPanel]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
@@ -203,7 +231,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         const diagnosticsGroup = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "problems")?.group;
         if (existing.group.id === diagnosticsGroup?.id && existing.group.element.getBoundingClientRect().height < 180
           && !existing.group.element.classList.contains("ly-workbench-sidebar-group")) {
-          existing.group.api.setSize({ height: 280 });
+          existing.group.api.setSize({ height: Math.max(280, Math.round(api.height * .5)) });
         }
       }
       else {
@@ -299,7 +327,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         if (width < 700 || height < 300) return;
         api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
         api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .35) });
-        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(280, Math.round(height * .23)) });
+        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(280, Math.round(height * .5)) });
       };
       requestAnimationFrame(sizeDefault);
     }
@@ -325,6 +353,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     applyingLayout.current = true;
     try {
       api.fromJSON(saved.layout);
+      api.getEdgeGroup("left")?.setHeaderPosition("top");
       setPresetId(saved.id);
       setLayoutMessage(`${saved.label} layout loaded`);
     } catch {
@@ -352,6 +381,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
           } else {
             api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
+            // Dockview restores edge headers on the left unless their position is reapplied.
+            api.getEdgeGroup("left")?.setHeaderPosition("top");
             const selected = stored.selectedLayoutId;
             if (selected === defaultPresetId) ensureExplorerEdgeGroup(api);
             setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
@@ -456,8 +487,27 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (definition) openDefinition(definition);
     };
     window.addEventListener("lycium-workbench-open-panel", onOpenPanel);
-    return () => window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
-  }, [definitions, openDefinition]);
+    const onFocusPanel = (event: Event) => {
+      const id = (event as CustomEvent<unknown>).detail;
+      if (typeof id === "string") apiRef.current?.panels.find(panel => panel.id === id)?.api.setActive();
+    };
+    window.addEventListener("lycium-workbench-focus-panel", onFocusPanel);
+    const onSplitEditor = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (!detail || typeof detail !== "object") return;
+      const request = detail as { instanceId?: unknown; direction?: unknown };
+      if (typeof request.instanceId !== "string" || (request.direction !== "right" && request.direction !== "below")) return;
+      const source = apiRef.current?.panels.find((panel) => panel.id === request.instanceId && (panel.params as WorkbenchPanelParams).type === "editor");
+      if (!source) return;
+      setPanel({ id: makeWorkbenchPanelId("editor", ++panelSequence.current), type: "editor", title: "Editor", referencePanelId: source.id, direction: request.direction });
+    };
+    window.addEventListener("lycium-workbench-split-editor", onSplitEditor);
+    return () => {
+      window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
+      window.removeEventListener("lycium-workbench-focus-panel", onFocusPanel);
+      window.removeEventListener("lycium-workbench-split-editor", onSplitEditor);
+    };
+  }, [definitions, openDefinition, setPanel]);
 
   useEffect(() => {
     if (!dockviewApi || !openPanelRequest || openPanelRequest.projectId !== projectId || handledOpenRequest.current === openPanelRequest.requestId) return;

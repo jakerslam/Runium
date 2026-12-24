@@ -3,7 +3,7 @@ import { chooseRuniumOption } from "./helpers/runiumSelect";
 import { openProjectSubmenu } from "./helpers/projectMenu";
 
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   const replace = async (index: number, source: string) => {

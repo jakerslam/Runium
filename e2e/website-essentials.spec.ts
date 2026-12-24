@@ -5,7 +5,7 @@ import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("Website starter exports optional essentials and creates a confirmed-URL sitemap without overwriting", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.locator("summary").filter({ hasText: "Templates" }).click();
   await chooseRuniumOption(page, page.getByRole("combobox", { name: "Create from template" }), "Website starter");

@@ -36,7 +36,7 @@ function readMetadata(): MetadataMap {
 }
 function editor(id: string) {
   localStorage.setItem("lycium.code-studio.active-project.v1", id);
-  window.location.href = import.meta.env.BASE_URL;
+  window.location.href = import.meta.env.BASE_URL + "workspace";
 }
 
 export function ProjectLibrary() {
