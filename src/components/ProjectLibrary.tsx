@@ -20,7 +20,7 @@ const icons = { overview: Home, library: BookOpen, import: ArrowDownToLine, temp
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
   if (name === "github") return "github";
-  return pages.find(p => p === name) ?? "library";
+  return pages.find(p => p === name) ?? (location.hash ? "library" : location.pathname.replace(/\/$/, "").endsWith("/projects") ? "library" : "overview");
 }
 function downloadJson(name: string, data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
@@ -310,12 +310,12 @@ export function ProjectLibrary() {
     <header className="home-header">
       <button className="home-icon-button home-mobile-toggle" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Menu size={20} /></button>
       <a className="home-brand" href="#/home/overview"><Code2 size={23} /> <span>Runium</span></a>
-      <div className="home-header-actions"><a className="home-studio-link" href={import.meta.env.BASE_URL}>Workspace</a><FeedbackDialog /><button className="home-new" onClick={() => newProject()} disabled={!loaded}><Plus size={17} /> New project</button></div>
+      <div className="home-header-actions"><a className="home-studio-link" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a><FeedbackDialog /><button className="home-new" onClick={() => newProject()} disabled={!loaded}><Plus size={17} /> New project</button></div>
     </header>
     <div className="home-body">
       <aside className={"home-sidebar " + (mobileNav ? "mobile-open" : "")}>
         <button className="home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>{collapsed ? "»" : "«"}</button>
-        <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL}>Workspace</a><span className="home-nav-heading" aria-hidden="true">Workspace</span>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
+        <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a><span className="home-nav-heading" aria-hidden="true">Workspace</span>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
         {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} title={p.name} onClick={() => openProject(p.id)}><Folder size={15} /><span>{p.name}</span></button>)}</div>}
       </aside>
       <div className="home-content">

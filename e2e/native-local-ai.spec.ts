@@ -16,7 +16,7 @@ test("Local AI pairs separately, streams selected context and recovers on discon
       body: '{"message":{"content":"Hello locally."}}\n{"done":true,"prompt_eval_count":4,"eval_count":3}\n' });
     return route.fulfill({ headers, json: { disconnected: true } });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await page.getByRole("tab", { name: "Local AI", exact: true }).click();

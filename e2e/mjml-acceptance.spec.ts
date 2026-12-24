@@ -20,7 +20,7 @@ const source = `<mjml>
 </mjml>`;
 
 test("MJML compiles responsive email, reports diagnostics, previews and exports consistently", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const { encoded, html, diagnostics } = await page.evaluate(async (mjml) => {
     const [{ makeProject }, { encodeStudioShare }, { buildPlaygroundExport }, { compilePlaygroundMjml }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),

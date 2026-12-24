@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { chooseProjectTemplate } from "./helpers/projectMenu";
 
 test("Solid starter compiles real signals and effects in the browser preview", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "Solid reactive counter");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');

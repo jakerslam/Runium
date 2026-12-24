@@ -4,7 +4,7 @@ import { connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers
 test("Vibe composer stays usable across panel widths and preserves drafts", async ({ page }) => {
   await installVibeProviderMock(page, route => route.fulfill({ status: 200, contentType: "text/event-stream", body: vibeEventStream("A response.") }));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();

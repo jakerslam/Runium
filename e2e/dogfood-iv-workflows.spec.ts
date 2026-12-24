@@ -28,7 +28,7 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
       try { code = JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code; } catch {}
       return Boolean(code);
     }).toBe(true);
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();
     await page.getByText("Advanced settings", { exact: true }).click();
@@ -80,7 +80,7 @@ test("Dogfood IV mocked Vibe proposal review and recovery", async ({ page }) => 
     const proposal = JSON.stringify({ changes: [{ path: "index.html", content: "<main><h1>" + title + "</h1></main>" }] });
     return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: vibeEventStream("A weather card proposal. " + proposal) });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();

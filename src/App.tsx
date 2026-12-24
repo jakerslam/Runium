@@ -12,12 +12,21 @@ function route() {
     try { localStorage.setItem("lycium.code-studio.active-project.v1", decodeURIComponent(studio[1]!)); } catch { /* storage may be unavailable */ }
   }
   const path = location.pathname.replace(/\/$/, "");
-  return { home: hash.startsWith("#/home/") || (!hash && path.endsWith("/projects")), studio: studio?.[1] ?? "", embed: path.endsWith("/embed/code-studio") };
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const embed = path.endsWith("/embed/code-studio");
+  const home = hash.startsWith("#/home/") || (!hash && (path === base || path.endsWith("/projects")));
+  return { home, studio: studio?.[1] ?? "", embed };
+}
+function canonicalizeHome() {
+  if (location.hash === "#/home/overview") {
+    history.replaceState(null, "", import.meta.env.BASE_URL);
+  }
 }
 export default function App() {
   const [current, setCurrent] = useState(route);
   const previousUrl = useRef(location.href);
   useEffect(installFeedbackErrorContext, []);
+  useEffect(() => { canonicalizeHome(); }, []);
   useEffect(() => {
     const change = async () => {
       const next = route();
@@ -30,6 +39,7 @@ export default function App() {
         });
         if (!allowed) { history.replaceState(null, "", previousUrl.current); return; }
       }
+      canonicalizeHome();
       previousUrl.current = location.href;
       setCurrent(next);
     };

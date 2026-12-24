@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openProjectSubmenu } from "./helpers/projectMenu";
 
 async function enterAdvancedDev(page: import("@playwright/test").Page) {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
 }
 

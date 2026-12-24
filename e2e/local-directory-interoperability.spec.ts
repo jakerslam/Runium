@@ -5,7 +5,7 @@ test("unsupported local folder access explains the portable import options", asy
   await page.addInitScript(() => {
     Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
   });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();
@@ -44,7 +44,7 @@ test("connected local folder detects, resolves, and reloads external changes", a
     });
   });
 
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();

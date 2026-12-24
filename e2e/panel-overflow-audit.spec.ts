@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Advanced Dev panel overflow controls open accessibly inside the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").first()).toBeVisible();
 

@@ -4,7 +4,7 @@ import { chooseVibeModel, connectVibe, installVibeProviderMock } from "./helpers
 test("each development view has a clear identity and preserves the active project", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await installVibeProviderMock(page);
-  await page.goto("/");
+  await page.goto("/workspace");
 
   const shell = page.locator(".cp-ide");
   const advancedActions = page.getByRole("group", { name: "Advanced Dev commands" });

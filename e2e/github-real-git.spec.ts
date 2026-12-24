@@ -5,7 +5,7 @@ const branch = process.env.RUNIUM_GITHUB_TEST_BRANCH;
 
 test("real GitHub clone preserves history and pushes the same local commit", async ({ page }) => {
   test.skip(!token || !branch, "Set a credential scoped to the disposable runium-git-e2e-test repository and a temporary branch.");
-  await page.goto("/");
+  await page.goto("/workspace");
 
   const result = await page.evaluate(async ({ token, branch }) => {
     const { openStudioGit } = await import("/src/runtime/codeStudioGit.ts");

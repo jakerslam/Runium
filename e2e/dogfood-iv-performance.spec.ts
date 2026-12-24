@@ -7,7 +7,7 @@ test("Dogfood IV measures five fresh browser sessions", async ({ browser, baseUR
     const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const start = performance.now();
-    await page.goto("/");
+    await page.goto("/workspace");
     const editor = page.getByRole("textbox", { name: "Code editor index.html" });
     await expect(editor).toBeVisible();
     const editorReady = performance.now() - start;

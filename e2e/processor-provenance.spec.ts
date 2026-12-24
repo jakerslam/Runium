@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("mixed-language build records executed intermediate artifacts and cache reuse", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   const evidence = await page.evaluate(async () => {
     const [{ makeProject }, { buildPlaygroundExport }] = await Promise.all([
       import("/src/components/Utilities/codePlaygroundHelpers.ts"),

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Advanced Dev panels keep compact controls and fit narrow workspaces", async ({ page }) => {
   for (const width of [1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/workspace");
     const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
     if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
     const rail = page.getByRole("toolbar", { name: "Workspace views" });
@@ -41,7 +41,7 @@ test("Advanced Dev panels keep compact controls and fit narrow workspaces", asyn
 
 test("Source Control keeps the commit composer ahead of repository details", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true }).click();

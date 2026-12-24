@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Explorer only edits an extension inside rename and confirms changed extensions on blur", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("restored activity sidebar has no vertical header gutter", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const rail = page.getByRole("toolbar", { name: "Workspace views" });

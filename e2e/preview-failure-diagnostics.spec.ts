@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { strToU8, zipSync } from "fflate";
 
 async function importProject(page: Page, source: string) {
-  await page.goto("/");
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   const archive = zipSync({
     "index.html": strToU8('<div id="root"></div><script type="module" src="./App.tsx"></script>'),

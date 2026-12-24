@@ -12,7 +12,7 @@ for (const theme of ["dark", "light"]) {
     await page.addInitScript(theme => {
       localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ editorTheme: theme }));
     }, theme);
-    await page.goto("/");
+    await page.goto("/workspace");
     for (const width of [320, 375, 390, 480, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: width < 500 ? 700 : 900 });
       const dialog = await openConnections(page);
@@ -45,7 +45,7 @@ test("API key visibility, validation, recovery and session-only credentials", as
   await page.route("**/api/vibe", route => route.fulfill(fail
     ? { status: 401, json: { error: "Invalid API key" } }
     : { json: { models: [{ id: "fixture-model", name: "Fixture model" }] } }));
-  await page.goto("/");
+  await page.goto("/workspace");
   const dialog = await openConnections(page);
   await dialog.getByRole("tab", { name: "API Key" }).click();
   const key = dialog.getByLabel(/^(OpenAI|Ollama|Google AI Studio) API key$/);
@@ -75,7 +75,7 @@ test("local setup and agent authorization expose relevant actions", async ({ pag
   await page.route("http://127.0.0.1:43127/**", route => route.fulfill(route.request().method() === "OPTIONS"
     ? { status: 204, headers } : { headers, json: new URL(route.request().url()).pathname === "/pair"
       ? { token: "a".repeat(64), expires: Date.now() + 600000, protocol: 2 } : {} }));
-  await page.goto("/");
+  await page.goto("/workspace");
   const dialog = await openConnections(page);
   const local = dialog.getByRole("tab", { name: "Local AI" });
   await local.focus();
