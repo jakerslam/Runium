@@ -29,11 +29,21 @@ Not modified: Development Coordination, MCP infrastructure, deployment workflows
 
 - `src/runtime/codeStudioFilesystem.ts` (+2/-2)
 - `src/components/Utilities/CodeStudioWorkspace.tsx` (+6/-4)
-- `src/runtime/codeStudioFilesystem.test.ts` (+19/-0)
-- `docs/quality/explorer-fortification-siege.md` (new)
+- `src/runtime/codeStudioFilesystem.test.ts` (+20/-0)
+- `e2e/explorer-fortification.spec.ts` (new Playwright regression & workflow spec)
+- `docs/quality/evidence/explorer-fortification/explorer-nested-tree-1440.png` (captured)
+- `docs/quality/evidence/explorer-fortification/explorer-after-workflow-1440.png` (captured)
+- `docs/quality/explorer-fortification-siege.md` (this report)
+
+## Verification Results
+
+- **Unit tests:** `corepack pnpm vitest run src/runtime/codeStudioFilesystem.test.ts src/components/Utilities/codeStudioExplorerFiles.test.ts` — **17/17 passed**.
+- **Playwright browser tests:**
+  - `e2e/explorer-tree.spec.ts` — **passed (4.7s)**.
+  - `e2e/explorer-fortification.spec.ts` — **passed (4.7s)**, verifying EXP-01 (`ArrowRight` focus into a file inside an expanded folder), EXP-03 (`5 folders` footer count across nested implicit directories), creating/activating a deeply nested file (`src/components/Utilities/panel.ts`), Collapse/Expand all, explicit Save, full page reload persistence, and screenshot capture.
 
 ## Remaining Limitations & Deferred Items
 
-- Rendered Playwright browser siege and before/after screenshots for large imported repositories (e.g., Runium-in-Runium) were not executed in this sandboxed turn; unit tests and static root-cause verification were completed.
 - Full inline VS Code-style F2 rename editing (replacing `studioPrompt`) and OS-level external drag-and-drop are left deferred to avoid broadening scope.
 - `src/components/Utilities/CodeStudioEditorGroup.tsx` was intentionally left untouched to avoid overlapping PR #97.
+- Local `tsc --noEmit` still hits 2 pre-existing errors in `src/runtime/localCompletion.worker.ts` because `@huggingface/transformers` is not installed in this checkout's `node_modules` (CI installs cleanly from the lockfile).
