@@ -6,13 +6,13 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await expect(page.locator(".rn-vibe-chat-head")).toHaveText("New conversation");
   await page.getByRole("button", { name: "Explain this project" }).click();
   const input = page.getByLabel("Message Runium");
   await expect(input).toHaveValue(/Explain how this project/);
   await expect(page.locator(".rn-vibe-message")).toHaveCount(0);
-  await connectVibe(page);
-  await page.getByRole("button", { name: "Close AI Connections" }).click();
   for (const width of [280, 320, 380, 480, 600, 760]) {
     await page.locator(".rn-vibe").evaluate((el, width) => (el as HTMLElement).style.setProperty("--vibe-chat-width", width + "px"), width);
     const geometry = await page.locator(".rn-vibe-composer").evaluate(el => {
@@ -32,6 +32,9 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await expect(input).toHaveValue("First line\nx");
   await page.reload();
   await expect(page.getByLabel("Message Runium")).toHaveValue("First line\nx");
+  await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Attach context" }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".rn-vibe-context-picker")).toHaveCount(0);

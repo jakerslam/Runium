@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, History, KeyRound, MoreHorizontal,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, History, KeyRound, MoreHorizontal, Plug,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -118,6 +118,16 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const connected = local.active ? !!local.discovery?.models.some(item => item.id === local.model) : apiConnected;
   const providerName = local.active ? "Ollama Local" : connection.providerName;
   const status = local.active ? connected ? "Local · " + local.model : "Local AI · Disconnected" : connection.status;
+  const connecting = connection.connectionBusy;
+  const openConversationConnection = () => onConnections(local.active ? "local" : "model");
+  const connectionGuidance = connection.connectionIssue?.kind === "auth"
+    ? "The provider rejected your credentials. Update your connection to continue."
+    : connection.connectionIssue ? "The connection was interrupted. Reconnect to continue."
+    : agentStatus ? "Your external agent is connected. Connect a conversational AI model to chat here."
+    : local.active ? "Your local model is unavailable. Reconnect Local AI to continue."
+    : apiKey ? "Your configured provider is unavailable. Load its models in AI Connections."
+    : thread.messages.length ? "AI is disconnected. Reconnect to continue this conversation."
+    : "Connect a conversational AI model to start chatting.";
   useEffect(() => {
     if (local.active) { setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false); }
   }, [local.active]);
@@ -360,6 +370,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         setRetryAvailable(false);
       } else {
         const detail = reason instanceof Error ? reason.message : "Provider request failed.";
+        connection.reportConnectionFailure(reason);
         setError(detail);
         updateActivity(activityIds[2]!, "failed", detail);
         setRetryAvailable(true);
@@ -495,7 +506,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         </header>
 
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
-          {thread.messages.length === 0 ? <div className="rn-vibe-empty">
+          {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-onboarding" role="status">
+            <span className="rn-vibe-onboarding-icon" aria-hidden="true"><Sparkles size={27}/></span>
+            <h2>{connecting ? "Connecting your AI" : "Connect your AI"}</h2>
+            <p>{connecting ? "Loading your provider connection…" : connection.connectionIssue || local.active || apiKey || agentStatus ? connectionGuidance : "Connect your preferred AI model to start building and exploring your project."}</p>
+            <button type="button" className="rn-vibe-onboarding-action" disabled={connecting} onClick={openConversationConnection}><Plug size={17}/>{connecting ? "Connecting…" : "Connect AI"}</button>
+            <small>Use an API key or a local model.</small>
+          </div> : thread.messages.length === 0 ? <div className="rn-vibe-empty">
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><strong>What do you want to build?</strong></div>
             <p>Ask about your project or describe a change.</p>
             <div className="rn-vibe-suggestions">
@@ -516,7 +533,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         <span className="rn-vibe-sr-status" role="status">{busy ? "Generating response" : ""}</span>
         {activity.length > 0 && <details className="rn-vibe-activity"><summary><Clock3 size={13}/><span>Activity</span><small>{activity.length} events</small><ChevronDown size={13}/></summary><ol>{activity.map(item => <li key={item.id} className={"is-" + item.state}><i aria-hidden="true">{item.state === "done" ? "✓" : item.state === "failed" ? "!" : item.state === "cancelled" ? "–" : item.state === "running" ? "…" : item.state === "review" ? "↗" : "·"}</i><div><strong>{item.label}</strong><small>{item.detail}</small></div><time>{new Date(item.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></li>)}</ol></details>}
         {proposals.length > 0 && <button type="button" className="rn-vibe-change-summary" onClick={() => setSurfaceView("changes")}><span>{proposals.length} proposed change{proposals.length === 1 ? "" : "s"}</span><small>Review before applying</small><ChevronDown size={14}/></button>}
-        {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}
+        {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && connected && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}
 
         <section className="rn-vibe-composer" aria-label="Message composer">
           {contextOpen && <div className="rn-vibe-context-picker">
@@ -547,19 +564,21 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             {selectionContext && <span className="rn-vibe-chip"><FileCode2 size={12}/><span title={selectionFile}>Selection</span><button type="button" aria-label="Remove selection" onClick={() => { setSelectionContext(""); setSelectionFile(""); }}><X size={11}/></button></span>}
             {includeDiagnostics && <span className="rn-vibe-chip">Diagnostics · {diagnostics.length}<button type="button" aria-label="Remove diagnostics" onClick={() => setIncludeDiagnostics(false)}><X size={11}/></button></span>}
           </div>}
-          <textarea ref={textarea} aria-label="Message Runium" placeholder={agentStatus && !connected ? "Use your external client to interact with the agent." : "Describe what you want to build…"} rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
+          {!connected && thread.messages.length > 0 && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>{connectionGuidance}</span><button type="button" onClick={openConversationConnection}>Reconnect AI</button></div>}
+          <textarea ref={textarea} aria-label="Message Runium" aria-describedby={!connected ? "rn-vibe-composer-connection-hint" : undefined} placeholder={!connected ? "Connect an AI model to start chatting." : "Describe what you want to build…"} rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onClick={() => { if (!connected && !connecting) openConversationConnection(); }} onKeyDown={event => {
+            if (!connected) { if ((event.key === "Enter" || event.key === " ") && !connecting) { event.preventDefault(); openConversationConnection(); } return; }
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }}/>
           <footer>
             <div className="rn-vibe-composer-tools">
-              <button type="button" aria-label="Attach context" title="Attach context" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Plus size={17}/></button>
+              <button type="button" aria-label="Attach context" title={connected ? "Attach context" : "Connect AI to attach context"} disabled={!connected} aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Plus size={17}/></button>
               {connected ? <>
                 {local.active ? <button type="button" className="rn-vibe-local-active" onClick={() => onConnections("local")}>Local · {local.model}</button> :
                 <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={model} disabled={busy} onChange={event => { setModel(event.target.value); }}>
                   {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </RuniumSelect></label>}
                 <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
-              </> : <button ref={connectionTrigger} type="button" className="rn-vibe-connect-action" aria-label="AI Connections" title={agentStatus || "Connect a model or external agent"} onClick={() => { onConnections(local.active ? "local" : agentStatus ? "agent" : "model"); }}><Settings2 size={14}/>{agentStatus || "Connect AI"}</button>}
+              </> : <><button type="button" className="rn-vibe-connect-action" aria-label="AI Connections" disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>Connect AI</button><span id="rn-vibe-composer-connection-hint" className="rn-vibe-composer-hint">{connecting ? "Connecting…" : "AI connection required"}</span></>}
             </div>
             <div className="rn-vibe-composer-submit">
               {busy ? <button type="button" className="is-stop" aria-label="Stop generation" title="Stop generation" onClick={stop}><Square size={13}/></button> :

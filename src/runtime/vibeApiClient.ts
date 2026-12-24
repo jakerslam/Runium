@@ -4,6 +4,19 @@ import type { VibeMessage } from "../components/Utilities/codeStudioVibePresenta
 type ProviderError = { error?: string };
 type StreamEvent = { type?: unknown; text?: unknown; inputTokens?: unknown; outputTokens?: unknown; totalTokens?: unknown; error?: unknown };
 
+export class VibeProviderError extends Error {
+  constructor(message: string, public readonly status?: number) { super(message); }
+}
+
+export function connectionFailure(reason: unknown): "auth" | "unavailable" | null {
+  if (reason instanceof VibeProviderError && (reason.status === 401 || reason.status === 403)) return "auth";
+  if (reason instanceof TypeError) return "unavailable";
+  const message = reason instanceof Error ? reason.message : "";
+  if (/key|authentication|unauthorized|access denied|forbidden|session expired|\b(?:401|403)\b/i.test(message)) return "auth";
+  if (/unavailable|interrupted|connection|bridge|timed out|fetch|pair.*first|stream ended/i.test(message)) return "unavailable";
+  return null;
+}
+
 async function providerRequest<T>(provider: VibeProviderId, apiKey: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/vibe", {
     method: "POST",
@@ -14,7 +27,7 @@ async function providerRequest<T>(provider: VibeProviderId, apiKey: string, body
   if (!response.ok) {
     let detail = `Provider request failed (HTTP ${response.status}).`;
     try { const payload = await response.json() as ProviderError; if (typeof payload.error === "string") detail = payload.error; } catch { /* Keep the safe status message. */ }
-    throw new Error(detail);
+    throw new VibeProviderError(detail, response.status);
   }
   return await response.json() as T;
 }
@@ -48,7 +61,7 @@ export async function streamVibeChat(
   if (!response.ok) {
     let detail = `Provider request failed (HTTP ${response.status}).`;
     try { const payload = await response.json() as ProviderError; if (typeof payload.error === "string") detail = payload.error; } catch { /* Keep the safe status message. */ }
-    throw new Error(detail);
+    throw new VibeProviderError(detail, response.status);
   }
   if (!response.body) throw new Error("The provider did not return a streaming response.");
   const reader = response.body.getReader();
