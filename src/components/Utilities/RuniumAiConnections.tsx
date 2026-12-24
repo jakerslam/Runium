@@ -9,6 +9,7 @@ import "./aiConnections.css";
 import { modes, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { RuniumSelect } from "./RuniumSelect";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "../../runtime/runiumMcpWorkspace";
+import { releaseCompanionSession } from "../../runtime/companionSessionRelease";
 import { parseCompanionDiscovery, newConnectionKey, validCompanionPort, type CompanionDiscovery } from "../../runtime/companionDiscovery";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
@@ -72,6 +73,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       if (endpoint === "/pair" && response.status === 403 && /pairing code/i.test(result.error ?? ""))
         throw new Error("The pairing code is invalid or expired. Run runium-mcp pair for a fresh code, then retry.");
       if (response.status === 403 && endpoint !== "/pair") throw new Error("Workspace authorization expired. Generate a new pairing code and reconnect.");
+      if (endpoint === "/connection-request" && response.status === 409 && /already paired/i.test(result.error ?? ""))
+        throw new Error("Another workspace is connected. Disconnect it in its tab, or retry after 15 seconds if that tab closed.");
       throw new Error(result.error || "Connection failed. Check the companion and retry.");
     }
     return result;
@@ -116,6 +119,22 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     if (open && !dialog.current?.open) dialog.current?.showModal();
     if (!open && dialog.current?.open) dialog.current.close();
   }, [open]);
+  useEffect(() => {
+    const releaseOnExit = () => {
+      pairAbort.current?.abort();
+      discoveryAbort.current?.abort();
+      const c = connection.current;
+      if (!c) return;
+      c.alive = false;
+      for (const workspace of c.agents.values()) workspace.close();
+      c.agents.clear();
+      connection.current = null;
+      releaseCompanionSession(c.base, c.token);
+      setStatus("Disconnected"); setExpiresAt(0); setPending([]); setAgents([]); setGrants({});
+    };
+    window.addEventListener("pagehide", releaseOnExit);
+    return () => window.removeEventListener("pagehide", releaseOnExit);
+  }, []);
   useEffect(() => {
     setStatus("Disconnected"); setExpiresAt(0); setPending([]); setAgents([]); setGrants({}); setCode(""); setError(""); setEvents([]); setMode("read");
     return () => {
