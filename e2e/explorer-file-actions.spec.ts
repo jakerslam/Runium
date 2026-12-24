@@ -1,12 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("Explorer separates inline rename from confirmed extension changes", async ({ page }) => {
+test("Explorer only edits an extension inside rename and confirms changed extensions on blur", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const tree = page.getByRole("tree", { name: "Project files" });
+  const initialRow = tree.locator(".cp-file-row").filter({ hasText: "script.js" });
+  await initialRow.locator(".cp-file-extension").click();
+  await expect(initialRow.locator(".cp-file-btn")).toHaveClass(/is-active/);
+  await expect(initialRow.locator(".cp-file-name-input, .cp-file-extension-input")).toHaveCount(0);
+  await expect(tree.getByRole("button", { name: /Change extension for/ })).toHaveCount(0);
   const actions = tree.getByRole("button", { name: "File actions for script.js" });
   await actions.click();
   const menu = page.getByRole("group", { name: "Actions for script.js" });
@@ -22,22 +27,53 @@ test("Explorer separates inline rename from confirmed extension changes", async 
   await name.fill("counter");
   await name.press("Enter");
   await expect(tree.getByRole("button", { name: "counter.js", exact: true })).toBeVisible();
-  await tree.getByRole("button", { name: "Change extension for counter.js" }).click();
-  const prompt = page.getByRole("dialog", { name: "Change file extension" });
-  await expect(prompt.getByRole("textbox")).toHaveValue(".js");
-  await prompt.getByRole("textbox").fill(".ts");
-  await expect(prompt.getByRole("textbox")).toHaveValue(".ts");
-  await prompt.getByRole("button", { name: "Save" }).click();
+
+  const counterActions = tree.getByRole("button", { name: "File actions for counter.js" });
+  await counterActions.click();
+  const counterMenu = page.getByRole("group", { name: "Actions for counter.js" });
+  await counterMenu.getByRole("button", { name: "Rename" }).click();
+  const renamedStem = tree.getByRole("textbox", { name: "Rename counter.js before its extension" });
+  await expect(renamedStem).toHaveValue("counter");
+  await renamedStem.fill("counter-two");
+  const extensionTrigger = tree.getByRole("button", { name: "Edit extension for counter.js" });
+  await extensionTrigger.click();
+  const extension = tree.getByRole("textbox", { name: "Rename extension for counter.js" });
+  await expect(extension).toHaveValue(".js");
+  await extension.press("Escape");
+  await renamedStem.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Change file extension" })).toHaveCount(0);
+  await expect(tree.getByRole("button", { name: "counter-two.js", exact: true })).toBeVisible();
+
+  const renamedActions = tree.getByRole("button", { name: "File actions for counter-two.js" });
+  await renamedActions.click();
+  await page.getByRole("group", { name: "Actions for counter-two.js" }).getByRole("button", { name: "Rename" }).click();
+  const editExtension = tree.getByRole("button", { name: "Edit extension for counter-two.js" });
+  await editExtension.click();
+  const field = tree.getByRole("textbox", { name: "Rename extension for counter-two.js" });
+  await expect(field).toHaveValue(".js");
+  await field.fill(".js");
+  await page.locator(".cp-explorer-heading").click();
+  await expect(page.getByRole("dialog", { name: "Confirm action" })).toHaveCount(0);
+  await expect(tree.getByRole("button", { name: "counter-two.js", exact: true })).toBeVisible();
+
+  await tree.getByRole("button", { name: "File actions for counter-two.js" }).click();
+  await page.getByRole("group", { name: "Actions for counter-two.js" }).getByRole("button", { name: "Rename" }).click();
+  await tree.getByRole("button", { name: "Edit extension for counter-two.js" }).click();
+  const changedExtension = tree.getByRole("textbox", { name: "Rename extension for counter-two.js" });
+  await changedExtension.fill(".ts");
+  await expect(page.getByRole("dialog", { name: "Confirm action" })).toHaveCount(0);
+  await page.locator(".cp-explorer-heading").click();
   const confirm = page.getByRole("dialog", { name: "Confirm action" });
   await expect(confirm).toContainText("Changing .js to .ts");
   await confirm.getByRole("button", { name: "Cancel" }).click();
-  await expect(tree.getByRole("button", { name: "counter.js", exact: true })).toBeVisible();
-  await tree.getByRole("button", { name: "Change extension for counter.js" }).click();
-  await expect(prompt.getByRole("textbox")).toHaveValue(".js");
-  await prompt.getByRole("textbox").fill(".ts");
-  await expect(prompt.getByRole("textbox")).toHaveValue(".ts");
-  await prompt.getByRole("button", { name: "Save" }).click();
+  await expect(tree.getByRole("button", { name: "counter-two.js", exact: true })).toBeVisible();
+
+  await tree.getByRole("button", { name: "File actions for counter-two.js" }).click();
+  await page.getByRole("group", { name: "Actions for counter-two.js" }).getByRole("button", { name: "Rename" }).click();
+  await tree.getByRole("button", { name: "Edit extension for counter-two.js" }).click();
+  await tree.getByRole("textbox", { name: "Rename extension for counter-two.js" }).fill(".ts");
+  await page.locator(".cp-explorer-heading").click();
   await expect(confirm).toContainText("Changing .js to .ts");
   await confirm.getByRole("button", { name: "Change file type" }).click();
-  await expect(tree.getByRole("button", { name: "counter.ts", exact: true })).toBeVisible();
+  await expect(tree.getByRole("button", { name: "counter-two.ts", exact: true })).toBeVisible();
 });
