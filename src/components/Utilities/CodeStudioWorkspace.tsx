@@ -378,6 +378,12 @@ export function CodeStudioWorkspace() {
   const [languageLocations, setLanguageLocations] = useState<NonNullable<StudioLanguageResult["locations"]>>([]);
   const [languageServiceError, setLanguageServiceError] = useState("");
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  useEffect(() => {
+    if (!previewFullscreen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setPreviewFullscreen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [previewFullscreen]);
   const [runKey, setRunKey] = useState(0);
   const [runProject, setRunProject] = useState<SandboxProject | null>(() => projects[0]);
   const [previewStopped, setPreviewStoppedState] = useState(false);
@@ -2239,15 +2245,15 @@ export function CodeStudioWorkspace() {
         <PanelIconButton label="Restart Preview" onClick={triggerRun}><RefreshCw size={14} /></PanelIconButton>
         <PanelIconButton label="Stop Preview" onClick={() => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }} disabled={nativeRuntime.active ? !nativeRuntime.preview : previewStopped}><Square size={13} /></PanelIconButton>
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
+        <PanelIconButton label="Expand preview" onClick={() => setPreviewFullscreen(true)}><Maximize2 size={14} /></PanelIconButton>
         <PanelOverflowMenu label="Preview tools and settings">
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => { if (nativeRuntime.active) { if (nativeRuntime.preview) window.open(nativeRuntime.preview, "_blank", "noopener,noreferrer"); else setShowProjectSettings(true); } else openStandalonePreview(); }}><ExternalLink size={13} />Open in new tab</button>
-          <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewFullscreen((fullscreen) => !fullscreen)}>{previewFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}{previewFullscreen ? "Exit fullscreen" : "Fullscreen preview"}</button>
         </PanelOverflowMenu>
       </PanelToolbar>
-      <div className="cp-preview-wrap" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
+      <div className="cp-preview-wrap" data-runium-preview-slot={previewFullscreen ? undefined : ""} style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
       {(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;
 
@@ -2516,7 +2522,17 @@ export function CodeStudioWorkspace() {
         <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Export current project</button>
         {!storageUnavailable && <button type="button" className="cp-btn" onClick={() => void saveNow()}>Retry save</button>}
       </div>}
-      <CodeStudioPreviewSurface frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
+      {previewFullscreen && createPortal(
+        <section className="runium-expanded-preview" aria-label="Expanded preview">
+          <header><strong>Preview</strong>
+            <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
+            <button type="button" className="cp-btn" onClick={triggerRun}>Run preview</button>
+            <button type="button" className="cp-btn" autoFocus onClick={() => setPreviewFullscreen(false)}><Minimize2 size={14} /> Return to workspace</button>
+          </header>
+          <div className="runium-expanded-preview-slot" data-runium-preview-slot style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
+        </section>, document.body
+      )}
+      <CodeStudioPreviewSurface expanded={previewFullscreen} frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
         <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>

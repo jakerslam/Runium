@@ -1128,3 +1128,11 @@
 .rn-native-tools li,.rn-native-operation { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rn-native-settings pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rn-native-confirm { padding: 10px; border: 1px solid #7895ba; border-radius: 8px; }
+
+
+/* Expanded preview uses the same isolated frame and leaves the dock layout intact. */
+.runium-expanded-preview { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #191c20; }
+.runium-expanded-preview > header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; color: #e6e8ed; border-bottom: 1px solid #363b43; }
+.runium-expanded-preview > header strong { margin-right: auto; }
+.runium-expanded-preview-slot { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.runium-preview-surface.is-expanded { z-index: 101; }
