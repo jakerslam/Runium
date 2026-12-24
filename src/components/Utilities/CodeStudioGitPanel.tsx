@@ -149,6 +149,19 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         {!origin && <button disabled={busy || !ghToken} onClick={pushOrigin}>Push GitHub commits</button>}
       </>}
     </details>
+    {repo && !remoteStatus?.url && <section aria-label="Connect empty GitHub repository" className="cp-git-connection">
+      <strong>Connect an empty GitHub repository</strong>
+      <p>Connect an existing empty repository to this local history. Pushing remains a separate action.</p>
+      <label>Repository <input value={ghRepo} onChange={e => setGhRepo(e.target.value)} placeholder="owner/repository" /></label>
+      <label>Write token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
+      <button disabled={busy || !ghRepo.trim() || !ghToken} onClick={() => void action(async () => {
+        const repository = (await import("../../runtime/codeStudioGitHub")).githubRepository(ghRepo);
+        const { visibility } = await (await github()).verifyEmptyWritable(repository);
+        if (!await studioConfirm("Connect local Git history to " + repository + " (" + visibility + ")? Protected files will be checked before connecting. Push separately when ready.", "Connect repository")) return;
+        await repo.connectEmptyGitHub(ghRepo, ghToken);
+        setRemoteStatus(await repo.remoteStatus()); setNotice("Repository connected. Review and push when ready.");
+      })}>Connect empty repository</button>
+    </section>}
     {!origin && <p>Browser-local repository. Refresh copies the current editor files into Git; commits never push to a remote.</p>}
     <details><summary>Clone public repository</summary>
       <p>Direct HTTPS and browser CORS are required. Creates a separate project; private repositories and proxies are unsupported.</p>

@@ -1,0 +1,73 @@
+{
+  "verification": "Two concurrent Codex CLI sessions in an isolated browser project",
+  "independentPermissions": true,
+  "staleRevisionRejected": true,
+  "humanRevisionPreserved": true,
+  "independentRevocation": true,
+  "sessions": [
+    {
+      "code": 0,
+      "events": [
+        {
+          "tool": "get_workspace_info",
+          "error": false
+        },
+        {
+          "tool": "get_project_structure",
+          "error": false
+        },
+        {
+          "tool": "get_workspace_info",
+          "error": false
+        },
+        {
+          "tool": "get_workspace_info",
+          "error": false
+        },
+        {
+          "tool": "propose_file_changes",
+          "error": false
+        },
+        {
+          "tool": "apply_file_changes",
+          "error": false
+        },
+        {
+          "tool": "read_file",
+          "error": false
+        }
+      ],
+      "authError": false
+    },
+    {
+      "code": 0,
+      "events": [
+        {
+          "tool": "get_workspace_info",
+          "error": false
+        },
+        {
+          "tool": "get_project_structure",
+          "error": false
+        },
+        {
+          "tool": "get_workspace_info",
+          "error": false
+        },
+        {
+          "tool": "propose_file_changes",
+          "error": false
+        },
+        {
+          "tool": "apply_file_changes",
+          "error": false
+        },
+        {
+          "tool": "read_file",
+          "error": false
+        }
+      ],
+      "authError": false
+    }
+  ]
+}

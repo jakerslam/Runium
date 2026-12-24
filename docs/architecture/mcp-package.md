@@ -1,16 +1,16 @@
 # Local MCP package
 
-Requires Node 24 or later. A private local tarball is included in `mcp/package/releases/runium-local-mcp-0.3.0.tgz`. Install it directly with `npm install --global ./mcp/package/releases/runium-local-mcp-0.3.0.tgz`. To rebuild from the repository, install the locked dependencies and run:
+Requires Node 24 or later. A private local tarball is included in `mcp/package/releases/runium-local-mcp-0.4.0.tgz`. Install it directly with `npm install --global ./mcp/package/releases/runium-local-mcp-0.4.0.tgz`. To rebuild from the repository, install the locked dependencies and run:
 
 ```sh
 node mcp/package/build.mjs
 npm pack ./mcp/package/artifact --pack-destination ./mcp/package
-npm install --global ./mcp/package/runium-local-mcp-0.3.0.tgz
+npm install --global ./mcp/package/runium-local-mcp-0.4.0.tgz
 runium-mcp doctor
 runium-mcp serve
 ```
 
-In another terminal run `runium-mcp pair`. In Vibe Code open AI Connections, enter the port and pairing code, select the project permissions, and authorize. Preview detected clients and proposed configuration with `runium-mcp setup`. Run `runium-mcp setup --apply` in an interactive terminal to approve each missing client entry individually. Existing or unrecognized entries are skipped. The assistant verifies additions using the client CLI. If detection cannot establish that an entry is missing, inspect it manually. Remove a new entry using the client’s documented MCP remove command.
+In another terminal run `runium-mcp pair`. In Vibe Code open AI Connections, enter the port and pairing code, select the maximum project permissions, and authorize the workspace. Start a tool in each client to request access, then approve its individual grant in AI Connections. Revoke individual clients there or disconnect the whole workspace. Restart a revoked client to request access again. Preview detected clients and proposed configuration with `runium-mcp setup`. Run `runium-mcp setup --apply` in an interactive terminal to approve each missing client entry individually. Existing or unrecognized entries are skipped. The assistant verifies additions using the client CLI. If detection cannot establish that an entry is missing, inspect it manually. Remove a new entry using the client’s documented MCP remove command.
 
 Alternatively, configure the client explicitly with one of the following commands.
 

@@ -11,7 +11,7 @@ export const permissionLabels: Record<ConnectionMode, string> = {
   read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
 };
 export const permissionDescriptions: Record<ConnectionMode, string> = {
-  read: "Inspect safe files, diagnostics and project status.",
+  read: "Agents can inspect safe files, diagnostics and project status.",
   review: "Propose edits for approval in Runium.",
   edit: "Apply revision checked edits. Destructive actions still need approval.",
   development: "Edit and run supported browser builds and tests. Restoration still needs approval.",
@@ -71,7 +71,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   const [path, setPath] = useState("");
   const [copied, setCopied] = useState("");
   const quote = (value: string) => platform === "windows" ? "'" + value.replace(/'/g, "''") + "'" : "'" + value.replace(/'/g, "'\\''") + "'";
-  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.3.0.tgz" : "./runium-local-mcp-0.3.0.tgz");
+  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.4.0.tgz" : "./runium-local-mcp-0.4.0.tgz");
   const commands = [
     ["Install local package", "npm install --global " + quote(artifact)],
     ["Verify installation", "runium-mcp doctor"],
@@ -98,7 +98,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
         </RuniumSelect>
       </label>
       <h4>1. Install</h4>
-      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.3.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
+      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.4.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
       <label className="rn-ai-label">Package path (optional)
         <input value={path} onChange={event => setPath(event.target.value)} placeholder={artifact}/>
       </label>

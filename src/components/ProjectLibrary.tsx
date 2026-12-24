@@ -405,7 +405,7 @@ export function ProjectLibrary() {
               finally { setBusy(false); }
             }}>Load branches</button>
             {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{gitBranches.map(branch => <option key={branch}>{branch}</option>)}</select></label>}
-            <details><summary>Private repository access</summary><label>Fine-grained GitHub token<input type="password" autoComplete="off" value={gitToken} onChange={e => setGitToken(e.target.value)} placeholder="Optional for public repositories" /></label><small>Use the smallest repository access needed. The token is kept in memory and sent only to GitHub.</small></details>
+            <details><summary>Private repository access</summary><label>Fine-grained GitHub token<input type="password" autoComplete="off" value={gitToken} onChange={e => setGitToken(e.target.value)} placeholder="Optional for public repositories" /></label><small>Use the smallest repository access needed. The token stays in memory. Git operations forward it through Runium’s Git gateway to GitHub.</small></details>
             <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}

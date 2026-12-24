@@ -9,7 +9,7 @@ This assessment records the current integration boundary and the first delivery 
 | Import | Home import page supports public shallow clone; Studio Git panel supports branch selection, private token, optional full history, and clone cancellation. | GitHub was not an obvious Home action; the public flow was separate from the advanced flow and did not expose branch/history choices. |
 | Git | Browser Git supports branches, stage, commit, fetch, fast-forward pull, merge planning/conflict resolution, and push with remote SHA verification. | GitHub operations were inside a collapsed technical section. Token input and everyday workflow remain in Source Control. |
 | Publish | GitHub Pages has a separate deployment workflow with confirmation and provider status. | Keep this distinct from source repository import and push. |
-| Auth | A caller-supplied fine-grained token is held in React state and sent to GitHub; public reads need no token. | Personal token creation and copying remain manual. No Runium account is required. |
+| Auth | A caller-supplied fine-grained token is held in React state and forwarded through the Git gateway for Git transport; public reads need no token. | Personal token creation and copying remain manual. No Runium account is required. |
 
 The new Home and Library actions route directly to a dedicated GitHub import page. The import panel supports public repositories without sign-in, branch discovery, an optional private-repository token held in memory, a latest-snapshot/full-history choice, cancellation, and feedback. The token remains outside localStorage and project backups. The full source remains in the Git-backed project after clone. See [Home entry](evidence/github-home-entry.png) and [import form](evidence/github-import-form.png).
 
@@ -36,68 +36,41 @@ This comparison follows [GitHub's guidance on when to build a GitHub App](https:
 
 Until these owner-controlled prerequisites exist, no client-side OAuth secret or hosted token broker has been added.
 
-## Agent and MCP baseline
+## Agent and MCP assessment
 
-The current companion pairs one browser workspace context. It can receive several pending requests, but that is not equivalent to independent agent sessions. The pairing token, project scope, permission mode, revocation, and lifecycle belong to one shared session. The reported client name is not an authenticated identity boundary. Multiple stdio clients can therefore share the paired authority. Do not label that as isolated multi-agent access.
+The companion now issues separate client credentials within one paired project. New clients have no access until explicitly granted a permission in AI Connections. Each grant is capped by the workspace permission. Independent revocation cancels pending requests for that client, while other clients remain connected. The client-reported name is advisory. See [the security design](agent-sessions.md) for limits and the local OS trust boundary.
 
-| Capability | Current status | Evidence boundary |
-| --- | --- | --- |
-| Multiple pending calls | Supported with a bounded pending map. | Requests are concurrent within one shared session. |
-| Independent identity | Not supported. | Client name is advisory and mutable; there is no per-client authenticated session ID. |
-| Independent read/write permission | Not supported. | Permission mode is attached to the shared pairing. |
-| Independent revoke/disconnect | Not supported. | Revoking the pairing clears the shared session and pending work. |
-| Concurrent source edits | No per-agent transaction or conflict queue. | Existing project save and Git mechanisms are not a multi-agent conflict protocol. |
-| Agent configuration | The UI supplies companion instructions and connection details; external CLIs still require user-side setup. | Do not write user configuration files without showing the diff and an undo path. |
+The private 0.4.0 companion provides `runium-mcp setup` for a read-only preview and `setup --apply` for interactive approval. It uses supported client commands, skips existing or uncertain entries, and verifies configuration. It never launches an agent or grants project access. Install the packaged release and follow [package setup](../architecture/mcp-package.md). Configuration checks and actual connected sessions are separate verification steps.
 
-## Multi-agent security design gate
+## Integration answers
 
-Before adding simultaneous agent identities, define and test: a distinct opaque session ID and secret for each client; server-side project and capability scopes; credentials never shared between clients; one-client disconnect/revoke that leaves other sessions intact; a global revoke; bounded, fair request queues; per-session rate limits; explicit conflict detection for concurrent file mutations; and audit events that do not expose tokens or source. An authenticated client identity must not be inferred from a display name or a shared admin token.
+1. **Can a new user identify GitHub import?** Yes. Home and Library expose Import from GitHub directly.
+2. **Can users clone, edit, commit and push efficiently?** Yes. Source Control provides repository actions and verifies pushed commits. A token and explicit push confirmation are required.
+3. **Can authorization be simpler without Runium accounts?** A GitHub App can provide selected-repository consent without a Runium account. Owner configuration is still required. Fine-grained tokens remain the working fallback.
+4. **How many manual actions connect an agent?** The previously measured browser path took six clicks and two text entries, excluding installation and CLI configuration. New per-client grants add an explicit approval for each client; exact counts depend on existing setup. Pairing is repeated after a browser or companion restart.
+5. **Can the companion configure agents with permission?** Yes. The CLI previews and prompts before adding supported Codex and Claude entries. Existing settings are preserved. Configuration does not authorize workspace access.
+6. **Can multiple Codex instances share a project?** Yes. Two real Codex CLI sessions completed tool calls against the same isolated browser project.
+7. **Can Codex and Claude Code connect simultaneously?** The protocol supports different clients. A live Claude run was blocked by expired authentication, so simultaneous Codex and Claude execution remains unverified.
+8. **Are permissions and revocation independent?** Yes within the companion trust boundary. Tests and browser replay verified one client was revoked while another remained usable. Processes under the same OS account can request a new grant, but cannot grant themselves access.
+9. **Are conflicting edits safe?** Proposals are revision-bound. Browser replay rejected a stale agent proposal and preserved a human edit. Private GitHub replay also resolved a divergent merge before pushing.
+10. **Is one companion sufficient?** Yes. One companion serves multiple separately authorized stdio clients.
+11. **Would a desktop companion improve onboarding?** It could improve installation and lifecycle management, with signing and update costs. Keep the guided CLI until further measurements justify a desktop app.
+12. **What remains owner-controlled?** GitHub App registration and hosting decisions, deployment secrets and permission approval, and valid Claude credentials for a cross-client live test. Live publication to a newly created empty private repository was not verified because creating one requires owner authorization.
 
-This requires a companion protocol change and a connection-manager model. It is intentionally not simulated by adding several UI cards over the existing shared session.
+## Executed verification
 
-## Dogfood questions and answers
-
-1. **Can a new user identify GitHub import?** Yes, after this Home action is merged; the action routes directly into the import page.
-2. **Can they clone, edit, commit and push?** Existing Studio Git supports the operations, but users still need Source Control and a token for private push. A full UI dogfood session and quick-action polish remain.
-3. **Can auth be simplified without a Runium account?** Yes in principle with a GitHub App user/device flow; implementation depends on owner-managed app/service configuration. The current fine-grained token path remains account-free.
-4. **How many manual steps connect an agent?** The recorded browser path took six clicks and two text entries, excluding installation, starting the companion, generating a code and configuring the client. Returning users still pair again after refresh or restart.
-5. **Can Runium configure supported agents?** The private 0.3.0 companion adds `runium-mcp setup` for a read-only preview and `setup --apply` for interactive approval of each missing Codex or Claude entry. It uses supported CLI commands, rechecks before adding, and verifies afterward. Existing or uncertain entries are skipped. Remove with the client’s MCP remove command. The preview detected Codex locally; Claude was not available to this process. Automated tests cover preservation and command selection; the interactive apply path needs a clean client environment for end-to-end verification.
-6. **Can multiple Codex instances share one project?** They can address the one paired workspace protocol, but do not receive independent identities or permissions.
-7. **Can Codex and Claude Code connect simultaneously?** Current shared pairing may accept multiple stdio clients, but attribution and isolation are absent. Do not treat this as independently safe simultaneous operation.
-8. **Are permissions/revocation independent?** No.
-9. **Are concurrent changes safe?** Not as a multi-agent transaction; conflict and recovery design is still needed.
-10. **Is one companion installation sufficient?** One local companion is the existing architecture; independent client authorization is not yet established.
-11. **Would a desktop companion help?** It could improve install, device-flow auth, and process lifecycle, but adds signing/update burden. First improve and measure CLI setup.
-12. **What remains?** GitHub App registration and callback/device-flow decisions; complete source-control dogfood; guided agent setup verification; independent multi-session auth/revocation and conflict safety; simultaneous-agent browser evidence; full CI and deployment after the Vercel rate limit clears.
-
-## Delivery sequence
-
-1. Make GitHub import visible and unified on Home. (In progress in the stacked PR.)
-2. Replay clone/edit/commit/push and improve repository status/quick actions.
-3. Finalize a GitHub App/device-flow architecture after owner configuration exists.
-4. Measure clean companion setup and add guided, reversible per-agent setup.
-5. Build independent session identity, scoped permissions, revocation and concurrency protections.
-6. Add a connection manager and repeat dogfood with public/private GitHub and multiple local agents.
-
-## Executed dogfood evidence
-
-The rendered app was exercised from a fresh Playwright browser profile on the local development server; no user profile or stored project was changed.
-
-- Public repository: opened the visible GitHub import panel, entered `https://github.com/octocat/Hello-World`, and imported using the **Import repository** action. It opened as a Runium project in 2.6 seconds on the recorded run. This was a real public clone, not a mocked GitHub response. See [public import screenshot](evidence/public-github-import.png).
-- Branch selection: the Playwright UI test navigates from Home to GitHub import, loads branches, selects another branch, and checks the history option. GitHub API responses are mocked for this predictable interaction test; the real clone above uses Git transport.
-- Companion: the packaged 0.2.0 tarball passed `doctor`; the rendered AI Connections dialog rejected an expired pairing code, accepted a fresh code, and disconnected cleanly. A `codex mcp add`/`codex mcp get` setup was verified in a temporary `CODEX_HOME`, leaving the user's client config unchanged.
-- Real Codex: a signed-in Codex CLI connected through the paired companion in a fresh browser context, used only Runium MCP tools, created and applied `dogfood.js`, built and tested the project, and created a checkpoint. The browser context and temporary companion home were removed after the replay; no persistent user project was touched.
-- Shared session: two distinct stdio MCP clients made concurrent workspace-info calls and observed the same project ID and revision. One visible **Disconnect** revoked both. This proves concurrent access to the shared session and global revocation only; it does not prove separate identities or permissions. See [paired workspace](evidence/paired-workspace.png) and [shared session](evidence/shared-agent-session.png).
-- Claude Code: CLI setup status reports logged in, but an actual MCP task returned HTTP 401: `OAuth access token has expired`. No Claude source task was claimed as passed. The account owner must reauthenticate before that workflow can be replayed.
-
-The measured Home-to-import-to-editor public clone was 2.6 seconds in this local run. The branch-picker test is deterministic and does not claim network latency. For companion onboarding the current UI required six clicks and two text entries from the app landing state through authorization (excluding the separate install, serve, pair and client configuration commands). This count is from the visible scripted path, not an estimate of every client or operating system.
+- [Public import](evidence/public-github-import.png) used real Git transport. [Home entry](evidence/github-home-entry.png), [import form](evidence/github-import-form.png), and [repository actions](evidence/github-repository-actions.png) show the rendered interface. Branch selection tests use mocked GitHub metadata.
+- The opt-in private GitHub replay imported an existing authorized test repository, edited, committed, pushed, fetched and resolved a divergent merge. Remote SHAs were independently checked. [Sanitized results](evidence/private-github.json) omit private branch names and commit IDs.
+- [Two Codex sessions](evidence/codex-sessions.json) used the real companion and completed edits. [Connection manager](evidence/independent-agent-connections.png) shows both grants. Separate stdio client replay checked permission differences, stale revisions, human changes and independent revocation.
+- Claude's actual CLI returned an expired authentication error. Reauthenticate the CLI before repeating the cross-client run.
+- The empty-repository connection flow verifies write access and emptiness, requests publication consent, scans local history for sensitive content and never force pushes. Its UI test uses mocked repository metadata. It does not create GitHub repositories.
 
 ## Companion management options
 
-| Candidate | Installation and maintenance | Decision |
+| Candidate | Tradeoff | Decision |
 | --- | --- | --- |
-| Guided CLI | Reuses the private Node 24 package, checks client availability and uses documented client commands. No additional signing or background service. | Ship preview and explicit per-client approval; retain doctor and manual recovery. |
-| Local management page | Reuses loopback transport but adds an authenticated local UI, browser origin controls and another surface to maintain. | Defer until CLI setup measurements show a persistent bottleneck. |
-| Desktop companion | Could improve discovery and process lifecycle, but adds packaging, signing, updates and platform support. | Defer; establish independent grants and measure setup first. |
+| Guided CLI | Reuses the private Node 24 package and supported client commands. | Shipped with preview, approval and verification. |
+| Local management page | Adds another authenticated loopback surface. | Defer. |
+| Desktop companion | Could simplify installation and lifecycle, with signing, updates and platform support costs. | Defer pending measured need. |
 
-Client configuration follows [OpenAI’s MCP setup guidance](https://developers.openai.com/learn/docs-mcp) and [Claude Code setup guidance](https://code.claude.com/docs/en/setup). Setup does not launch an agent or grant workspace access. A successful configuration check does not establish that the client is connected.
+Client setup follows [OpenAI MCP guidance](https://developers.openai.com/learn/docs-mcp) and [Claude Code MCP guidance](https://code.claude.com/docs/en/mcp). Git workflow references include [VS Code remotes](https://code.visualstudio.com/docs/sourcecontrol/repos-remotes), [GitHub Desktop push](https://docs.github.com/en/desktop/making-changes-in-a-branch/pushing-changes-to-github-from-github-desktop), [Codespaces](https://docs.github.com/en/codespaces/quickstart), [Replit imports](https://docs.replit.com/build/import-from-providers), [Cursor MCP](https://cursor.com/guides/coding-agent-mcp), and [LM Studio server setup](https://lmstudio.ai/docs/cli/serve/server-start). These references informed the design review.

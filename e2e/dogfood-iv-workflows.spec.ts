@@ -40,6 +40,15 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await page.getByText("Workspace paired", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Close AI Connections" }).click();
     await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
+    const requestAccess = await client.callTool({ name: "get_workspace_info", arguments: {} });
+    expect(requestAccess.isError).toBe(true);
+    await page.getByRole("button", { name: "Project Options" }).click();
+    await page.getByRole("button", { name: "AI Connections" }).click();
+    await page.getByRole("combobox", { name: /Permission for dogfood-iv-hybrid/ }).click();
+    await page.getByRole("option", { name: "Development session" }).click();
+    await page.getByRole("button", { name: "Authorize agent" }).click();
+    await page.getByRole("button", { name: "Revoke access" }).waitFor();
+    await page.getByRole("button", { name: "Close AI Connections" }).click();
     const initial = await call("get_workspace_info");
     const editor = page.getByRole("textbox", { name: "Code editor index.html" });
     await editor.click();
