@@ -34,7 +34,10 @@ describe.skipIf(process.platform === "win32")("owned process groups", () => {
       for (let i = 0; i < 100 && !item.stdout.includes("child="); i++) await delay(30);
       const pid = Number(item.stdout.match(/child=(\d+)/)?.[1]);
       expect(pid).toBeGreaterThan(0);
+      // stdout and stderr are separate pipes, so the redacted token can arrive after the child pid.
+      for (let i = 0; i < 100 && !owned.snapshot()[0].stderr.includes("[redacted]"); i++) await delay(30);
       expect(owned.snapshot()[0].stderr).toContain("[redacted]");
+      expect(owned.snapshot()[0].stderr).not.toContain("private");
       await owned.stop("fixture");
       for (let i = 0; i < 50 && item.state === "running"; i++) await delay(30);
       expect(item.state).toBe("stopped");
