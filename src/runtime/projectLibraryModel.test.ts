@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
-import { emptyMetadata, projectTechnology, readLibraryState, selectLibraryProjects, writeLibraryState, LIBRARY_KEY } from "./projectLibraryModel";
+import { emptyMetadata, projectTechnology, readLibraryState, reconcileLibraryState, selectLibraryProjects, writeLibraryState, LIBRARY_KEY } from "./projectLibraryModel";
 
 function memory(initial = "{}") {
   let value = initial;
@@ -27,6 +27,19 @@ describe("project library", () => {
     expect(selectLibraryProjects([a,b,c], state, { ...query, query: "python", tab: "favorites", collection: "Work" })).toEqual([a]);
     expect(selectLibraryProjects([a,b,c], state, { ...query, tab: "archived" })).toEqual([b]);
     expect(selectLibraryProjects([a,b,c], state, { ...query, tab: "trash" })).toEqual([c]);
+  });
+  it("merges independent changes and detects conflicting edits", () => {
+    const baseline = { projects: { a: emptyMetadata(), b: emptyMetadata() }, collections: [] as string[] };
+    const current = structuredClone(baseline);
+    current.projects.a.favorite = true;
+    current.collections.push("Work");
+    const desired = structuredClone(baseline);
+    desired.projects.a.description = "Updated";
+    const merged = reconcileLibraryState(current, desired, baseline);
+    expect(merged.projects.a).toMatchObject({ favorite: true, description: "Updated" });
+    expect(merged.collections).toEqual(["Work"]);
+    current.projects.a.description = "Other edit";
+    expect(() => reconcileLibraryState(current, desired, baseline)).toThrow(/another tab/);
   });
   it("handles hundreds of projects without changing input order", () => {
     const projects = Array.from({ length: 500 }, (_, i) => makeProject("Project " + i, "vanilla"));
