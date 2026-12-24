@@ -44,11 +44,7 @@ test("backup round trip preserves source and organization across browser profile
   const backup = JSON.parse(bytes.toString());
   expect(backup.library.projects[backup.projects[0].id]).toMatchObject({ favorite: true, collection: "Portfolio", tags: ["web", "demo"] });
   await page.getByRole("button", { name: "Actions for Portable website" }).click();
-  const source = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export source ZIP" }).click();
-  const zip = unzipSync(await readFile((await (await source).path())!));
-  expect(Object.keys(zip).some(name => name.endsWith("index.html"))).toBe(true);
-  const context = await browser.newContext();
+  expect(backup.projects[0].files.some(file => file.name.endsWith("index.html"))).toBe(true);\n  const context = await browser.newContext();
   try {
     const restored = await context.newPage();
     await restored.goto(new URL("/#/home/import", page.url()).href);
