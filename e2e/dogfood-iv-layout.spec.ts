@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 
 for (const width of [1024, 1280, 1440, 1920, 2560]) {
   test("preview expansion restores the workspace at " + width + "px", async ({ page }, info) => {
@@ -113,6 +114,9 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   await expect(page.getByRole("combobox", { name: "Select project" })).toBeVisible();
   const advanced = page.getByRole("button", { name: "Advanced Dev" });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  const settings = await openProjectSettings(page);
+  await settings.getByRole("checkbox", { name: "Auto-run preview after edits" }).uncheck();
+  await closeProjectSettings(page);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Signal dashboard" })).toBeVisible();
@@ -121,24 +125,13 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
     element.ownerDocument.documentElement.dataset.manualRun = "stable";
   });
   const search = preview.getByRole("textbox", { name: "Search metrics" });
-  const consoleMessages: string[] = [];
-  const runtimeExceptions: string[] = [];
-  page.on("console", message => { if (message.type() === "error") consoleMessages.push(message.text().slice(0, 1000)); });
-  page.on("pageerror", error => runtimeExceptions.push(error.message.slice(0, 1000)));
-  await search.fill("Retention");
-  try { await expect(search).toHaveValue("Retention"); }
-  catch (error) {
-    const inputState = await page.locator('iframe[title="Runium Preview"]').evaluate(iframe => {
-      const document = (iframe as HTMLIFrameElement).contentDocument;
-      const input = document?.querySelector<HTMLInputElement>('input[aria-label="Search metrics"]');
-      if (!input) return "input unavailable";
-      const key = Object.keys(input).find(item => item.startsWith("__reactProps$"));
-      const props = key ? (input as unknown as Record<string, { onChange?: unknown }>)[key] : undefined;
-      return { value: input.value, disabled: input.disabled, readOnly: input.readOnly, reactProps: !!props, onChangeType: typeof props?.onChange, rootText: document?.querySelector("#root")?.innerText };
-    }).catch(() => "input state unavailable");
-    await info.attach("dashboard-interaction-diagnostics.json", { body: JSON.stringify({ inputState, consoleMessages, runtimeExceptions }, null, 2), contentType: "application/json" });
-    throw error;
-  }
+  // The first preview can be replaced while the initial build settles.
+  // Verify the filtered UI before continuing, retrying only the same input.
+  await expect(async () => {
+    await search.fill("Retention");
+    await expect(search).toHaveValue("Retention", { timeout: 1000 });
+    await expect(preview.getByRole("heading", { name: "78%" })).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect(preview.getByRole("heading", { name: "62%" })).toBeVisible();
   await expect(preview.getByRole("heading", { name: "78%" })).toHaveCount(0);
   await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));

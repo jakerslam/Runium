@@ -7,7 +7,7 @@ const result = await build({ entryPoints: ["mcp/companion.mjs"], outfile: out + 
   bundle: true, minify: true, legalComments: "none", platform: "node", format: "esm", target: "node24", metafile: true,
   banner: { js: '#!/usr/bin/env node\nimport { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);' } });
 await chmod(out + "/runium-mcp.mjs", 0o755);
-await writeFile(out + "/package.json", JSON.stringify({ name: "runium-local-mcp", version: "0.2.0", private: true,
+await writeFile(out + "/package.json", JSON.stringify({ name: "runium-local-mcp", version: "0.3.0", private: true,
   type: "module", engines: { node: ">=24" }, bin: { "runium-mcp": "./runium-mcp.mjs" },
   files: ["runium-mcp.mjs", "THIRD-PARTY-NOTICES.txt", "README.md"] }, null, 2));
 const packages = new Map();
@@ -31,5 +31,5 @@ for (const input of Object.keys(result.metafile.inputs)) {
   }
 }
 await writeFile(out + "/THIRD-PARTY-NOTICES.txt", [...packages].sort(([a],[b]) => a.localeCompare(b)).map(([name, notice]) => name + "\n" + notice).join("\n\n"));
-await writeFile(out + "/README.md", "# Runium local MCP companion\n\nRequires Node 24 or later. This private artifact is for local installation. Run `runium-mcp serve`, then `runium-mcp pair` in another terminal. Pair the project in Runium Vibe Code. Configure your MCP client to run `runium-mcp stdio`. For native Ollama chat, independently run `runium-mcp local-ai` and paste its pairing code into Vibe Code → AI Connections → Local AI.\n\nUninstall with `npm uninstall -g runium-local-mcp`. Stop the companion before updating or removing it.\n");
+await writeFile(out + "/README.md", "# Runium local MCP companion\n\nRequires Node 24 or later. This private artifact is for local installation. Run `runium-mcp serve`, then `runium-mcp pair` in another terminal. Pair the project in Runium Vibe Code. Preview client configuration with `runium-mcp setup`, then approve missing entries with `runium-mcp setup --apply`. Configure other MCP clients to run `runium-mcp stdio`. For native Ollama chat, independently run `runium-mcp local-ai` and paste its pairing code into Vibe Code → AI Connections → Local AI.\n\nUninstall with `npm uninstall -g runium-local-mcp`. Stop the companion before updating or removing it.\n");
 console.log(out);

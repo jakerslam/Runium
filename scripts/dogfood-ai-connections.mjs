@@ -6,14 +6,16 @@ import { delimiter, join, resolve } from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 
 const origin = process.env.RUNIUM_DOGFOOD_ORIGIN || "http://127.0.0.1:5201";
+const evidenceDir = resolve(process.env.RUNIUM_AI_EVIDENCE_DIR || "docs/quality/evidence/ai-connections");
 const directory = mkdtempSync(join(tmpdir(), "runium-ai-dogfood-"));
 const prefix = join(directory, "install");
+mkdirSync(evidenceDir, { recursive: true });
 mkdirSync(prefix);
 const port = 43128;
 const env = { ...process.env, HOME: directory, RUNIUM_MCP_PORT: String(port), RUNIUM_MCP_ORIGINS: origin };
 let companion, browser;
 try {
-  execFileSync("npm", ["install", "--global", "--prefix", prefix, resolve("mcp/package/releases/runium-local-mcp-0.1.0.tgz")], { env, stdio: "pipe", timeout: 60000 });
+  execFileSync("npm", ["install", "--global", "--prefix", prefix, resolve("mcp/package/releases/runium-local-mcp-0.2.0.tgz")], { env, stdio: "pipe", timeout: 60000 });
   const bin = join(prefix, "bin", "runium-mcp");
   execFileSync(bin, ["doctor"], { env, stdio: "pipe" });
   companion = spawn(bin, ["serve"], { env, stdio: ["ignore", "pipe", "pipe"] });
@@ -41,7 +43,7 @@ try {
   await codeField.fill("0".repeat(64));
   await dialog.getByRole("button", { name: "Authorize workspace" }).click();
   await expect(dialog.getByRole("alert")).toContainText("fresh code");
-  await page.screenshot({ path: "docs/quality/evidence/ai-connections/pairing-error.png" });
+  await page.screenshot({ path: join(evidenceDir, "pairing-error.png") });
   await codeField.fill(code);
   await dialog.getByRole("button", { name: "Authorize workspace" }).click();
   await expect(dialog.getByText("My Sandbox · Read only")).toBeVisible({ timeout: 15000 });
@@ -78,7 +80,7 @@ try {
     console.log("Codex exit:", output.status, "MCP calls:", JSON.stringify(calls));
     if (!calls.some(call => call.tool === "get_workspace_info" && call.status === "completed")) throw Error("Codex did not complete the requested MCP tool call");
     await expect(dialog.getByText(/Codex connected/i)).toBeVisible({ timeout: 10000 });
-    await page.screenshot({ path: "docs/quality/evidence/ai-connections/connected-codex.png" });
+    await page.screenshot({ path: join(evidenceDir, "connected-codex.png") });
   }
   await dialog.getByRole("button", { name: "Disconnect" }).click();
   await expect(dialog.getByText(/Disconnected · Set up/)).toBeVisible();

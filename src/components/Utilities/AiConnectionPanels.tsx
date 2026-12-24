@@ -71,7 +71,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   const [path, setPath] = useState("");
   const [copied, setCopied] = useState("");
   const quote = (value: string) => platform === "windows" ? "'" + value.replace(/'/g, "''") + "'" : "'" + value.replace(/'/g, "'\\''") + "'";
-  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.2.0.tgz" : "./runium-local-mcp-0.2.0.tgz");
+  const artifact = path.trim() || (platform === "windows" ? ".\\runium-local-mcp-0.3.0.tgz" : "./runium-local-mcp-0.3.0.tgz");
   const commands = [
     ["Install local package", "npm install --global " + quote(artifact)],
     ["Verify installation", "runium-mcp doctor"],
@@ -98,13 +98,14 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
         </RuniumSelect>
       </label>
       <h4>1. Install</h4>
-      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.2.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
+      <p>Use Node 24 or later and download the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.3.0.tgz">private companion package</a>. Run the command from its download folder, or enter its path.</p>
       <label className="rn-ai-label">Package path (optional)
         <input value={path} onChange={event => setPath(event.target.value)} placeholder={artifact}/>
       </label>
       {commands.slice(0, 2).map(block)}
       <h4>2. Configure {agent}</h4>
       <p>{agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
+      {agent !== "Other MCP" && <><p>For guided setup, preview detected clients, then approve changes in your terminal.</p>{block(["Preview setup", "runium-mcp setup"])}{block(["Approve setup", "runium-mcp setup --apply"])}</>}
       {block([agent === "Other MCP" ? "Stdio server settings" : "Configure " + agent, agentCommand])}
       <h4>3. Start and pair</h4>
       <p>Keep the first terminal running. Paste the code from the second terminal below.</p>

@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: project-home-before-after
-          path:
+          path: |
             docs/project-lifecycle/evidence/
             docs/project-lifecycle/benchmark.json
           if-no-files-found: error

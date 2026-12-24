@@ -15,25 +15,23 @@ try {
   await shot("01-first-home");
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await shot("02-empty-library");
-  await page.evaluate(() => {
-    const names = ["Portfolio", "Market dashboard", "Python utilities", "React workspace", "Studio notes", "API explorer", "Garden planner", "Design system", "Release checklist", "Travel journal"];
-    const projects = names.map((name, i) => ({
-      id: "fixture-" + i, name, packages: i === 3 ? ["react"] : [],
-      files: [{ id: "file-" + i, name: i === 2 ? "main.py" : i === 3 ? "src/App.tsx" : "index.html",
-        lang: i === 2 ? "python" : i === 3 ? "js" : "html", content: "<h1>" + name + "</h1>" }]
-    }));
-    localStorage.setItem("lycium_code_sandbox_projects_v1", JSON.stringify(projects));
-    localStorage.removeItem("runium:project-library:index:v1");
-    localStorage.setItem("runium:library:metadata:v1", JSON.stringify({
-      projects: Object.fromEntries(projects.map((p, i) => [p.id, {
-        description: "", tags: ["sample"], collection: i % 2 ? "Work" : "", favorite: i === 0,
-        created: 1700000000000 + i, modified: Date.now() - i * 86400000,
-        opened: Date.now() - i * 86400000, archived: false, deleted: false
-      }])), collections: ["Work"]
-    }));
-  });
-  await page.reload();
-  await page.goto(base + "/#/home/overview");
+  await page.getByRole("button", { name: /^(Home|Overview)$/, exact: true }).click();
+  const names = ["Portfolio", "Market dashboard", "Python utilities", "React workspace", "Studio notes", "API explorer", "Garden planner", "Design system", "Release checklist", "Travel journal"];
+  for (const name of names) {
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "New project" });
+    await dialog.getByLabel("Project name").fill(name);
+    await dialog.getByRole("button", { name: "Create project" }).click();
+    await page.getByRole("link", { name: "Runium", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  const favorite = page.getByRole("button", { name: "Favorite Portfolio" });
+  if (await favorite.count()) await favorite.click();
+  else {
+    await page.getByRole("button", { name: "Actions for Portfolio" }).click();
+    await page.getByRole("button", { name: "Add to favorites" }).click();
+  }
+  await page.getByRole("button", { name: /^(Home|Overview)$/, exact: true }).click();
   await page.getByRole("button", { name: "Open Portfolio" }).first().waitFor();
   await shot("03-returning-home");
   await page.getByRole("button", { name: "Library", exact: true }).click();

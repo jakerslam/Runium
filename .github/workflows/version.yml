@@ -20,6 +20,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Companion setup tests
+        run: node --test mcp/setup.check.mjs
       - name: Test
         run: pnpm test
       - name: Install Chromium

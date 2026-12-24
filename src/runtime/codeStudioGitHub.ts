@@ -7,6 +7,13 @@ export function githubRepository(input: string) {
   if (!match || match[2] === "." || match[2] === "..") throw new Error("Enter a GitHub owner/repository or HTTPS GitHub URL.");
   return match[1] + "/" + match[2];
 }
+export function githubOriginLink(input: string) {
+  if (!/^https:\/\/github\.com\//i.test(input)) return null;
+  try {
+    const name = githubRepository(input);
+    return { name, url: `https://github.com/${name}` };
+  } catch { return null; }
+}
 function pathPart(path: string) { return path.split("/").map(encodeURIComponent).join("/"); }
 function validPath(path: string) {
   return !!path && !path.startsWith("/") && !path.includes("\\") && !path.split("/").some(p => !p || p === "." || p === ".." || p.toLowerCase() === ".git");

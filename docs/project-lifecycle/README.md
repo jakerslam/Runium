@@ -25,7 +25,7 @@ The application keeps the existing root Studio route for saved links and embeds.
 
 ## Measures and replay tools
 
-The Playwright evidence script uses rendered controls and disposable browser contexts. The browser regression tests seed synthetic projects only in their own test browser data. The benchmark covers 0, 1, 5, 20, 50, 100, 250, 500 and 1,000 compact synthetic projects, reporting median and p95 for Home, Library, search, sorting, technology filter, layout changes, folder filtering, menus, and scrolling.
+The Playwright evidence script creates ten projects through the rendered controls in disposable browser contexts. The benchmark imports synthetic workspace backups through the visible file picker and confirmation dialog. It covers 0, 1, 5, 20, 50, 100, 250, 500 and 1,000 projects, reporting median and p95 for Home, Library, search, sorting, technology filter, layout changes, folder filtering, menus, and scrolling.
 
 
 node scripts/project-lifecycle-evidence.mjs

@@ -1,8 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { githubClient, githubRepository } from "./codeStudioGitHub";
+import { githubClient, githubRepository, githubOriginLink } from "./codeStudioGitHub";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 
 afterEach(() => vi.unstubAllGlobals());
+it("only links recognized GitHub origins without credentials", () => {
+  expect(githubOriginLink("https://github.com/example/demo.git")).toEqual({ name: "example/demo", url: "https://github.com/example/demo" });
+  for (const url of ["", "https://user:secret@github.com/example/demo", "https://github.com.evil.test/example/demo", "https://github.com/example/demo?token=secret", "git@github.com:example/demo.git"]) {
+    expect(githubOriginLink(url)).toBeNull();
+  }
+});
 it("accepts GitHub repositories only without embedded credentials", () => {
   expect(githubRepository("https://github.com/example/demo.git")).toBe("example/demo");
   expect(() => githubRepository("https://user:secret@github.com/example/demo")).toThrow();
