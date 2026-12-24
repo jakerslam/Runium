@@ -283,3 +283,39 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 - **Correction:** Added an optional Website Starter, a confirmed-URL sitemap action that preserves an existing sitemap, and `public/`/binary static-file copies into `dist/` build archives.
 - **Regression coverage:** `website-essentials.spec.ts` uses visible template, sitemap, source ZIP and build ZIP controls; `websiteSitemap.test.ts` covers HTTPS/path/404 validation; template tests preserve Vanilla and Blank choices.
 - **Verification:** Focused UI replay passed 1/1 with source/build archive inspection. The full candidate browser suite passed 107 tests with one credential-gated skip; all 334 unit tests across 75 files passed, typecheck and production build passed, and `pnpm audit --prod` reported no known vulnerabilities. Exact production replay remains release-gated.
+
+### R22 — ZIP imports discarded root application files when `src/` existed (candidate fix)
+
+- **Project/workflow:** Import the exact Dogfood IV React dashboard archive with a root `index.html`, `App.tsx`, stylesheet and package manifest plus nested `src/` modules.
+- **Reproduction:** Import `docs/quality/dogfood-iv-evidence/dashboard.zip`; its root document references `./App.tsx`, which imports `src/components/Metric.tsx` and `src/data.ts`.
+- **Expected:** Preserve all supported files and original paths, select the actual document-referenced entry point, compile it, render it, and retain source through save/export/reimport.
+- **Actual:** A generic `src/` heuristic removed root application files and flattened nested source paths, leaving the entry references broken and the dashboard preview blank.
+- **Impact/frequency/severity:** Real multi-file projects with mixed root and nested files could not render after import; P1 release blocker.
+- **Root cause:** Import eligibility and path rewriting were inferred from the presence of a `src/` directory rather than archive format and document references.
+- **Correction:** Preserve project paths, detect the CodePen source form explicitly for entry selection, and resolve script entry points from HTML references for both lockfile and browser projects.
+- **Regression coverage:** Exact dashboard ZIP manifest, dependency, path and entry assertions; lockfile project path/entry regression; browser rendering and filtering; save, reload, source export and reimport.
+- **Verification:** 13 focused importer tests pass; all 20 preview-layout checks pass locally. Complete browser suite and release checks are running.
+
+### R23 — Terminal host fell below its minimum after layout proportion changes (candidate fix)
+
+- **Project/workflow:** Open the terminal inside Advanced Dev after applying the default panel proportions used to preserve preview expansion.
+- **Reproduction:** Start at 1440×900 and open the Terminal panel; CI measured a 71.86px host against the existing greater-than-80px requirement.
+- **Expected:** Keep preview expansion while retaining a usable terminal host.
+- **Actual:** The terminal host rendered too short for practical commands and output.
+- **Impact/frequency/severity:** Advanced development terminal unusable after workspace restore; P1 release blocker.
+- **Root cause:** The changed default height proportion and minimum were too small for the Dockview group and terminal chrome.
+- **Correction:** Restore the prior default sizing rule with a 280px minimum while keeping the preview expansion behavior.
+- **Regression coverage:** Existing `terminal-quality.spec.ts` height assertion remains unchanged and is exercised with realistic command, paste, session and file workflows.
+- **Verification:** `terminal-quality.spec.ts` passes locally with the original greater-than-80px assertion.
+
+### R24 — Bulk conflict checkbox automation locator timed out (candidate fix)
+
+- **Project/workflow:** Import a repository ZIP containing many files that already exist in the open project and apply one decision to the remaining conflicts.
+- **Reproduction:** Open the Resolve import conflict dialog and check “Apply this choice to all remaining conflicts.”
+- **Expected:** The visible checkbox is found, checked and applies the selected resolution to subsequent collisions.
+- **Actual:** The CI run found the dialog but timed out while resolving the checkbox by accessible role and label.
+- **Impact/frequency/severity:** Blocks automated validation of a core archive conflict workflow; product control remained visible; P2 test reliability.
+- **Root cause:** The Playwright role locator failed to resolve the custom dialog label reliably in the CI replay.
+- **Correction:** Target the checkbox inside its dedicated `.runium-dialog-apply` wrapper, assert it is visible, then check and assert state.
+- **Regression coverage:** `e2e/runium-in-runium.spec.ts` replays the repository import and verifies the bulk-choice control.
+- **Verification:** Focused local replay passes; updated PR #83 release workflow is running.

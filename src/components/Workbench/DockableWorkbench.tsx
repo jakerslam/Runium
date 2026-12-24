@@ -309,7 +309,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         if (width < 700 || height < 300) return;
         api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
         api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .45) });
-        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.min(Math.round(height * .35), Math.max(180, Math.round(height * .26))) });
+        api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(280, Math.round(height * .23)) });
       };
       requestAnimationFrame(sizeDefault);
     }

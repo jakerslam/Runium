@@ -11,6 +11,19 @@ function language(name: string): "html" | "css" | "js" {
   return "js";
 }
 
+function selectDocumentEntry(files: SandboxProject["files"], documentFile: SandboxProject["files"][number] | undefined) {
+  if (!documentFile) return undefined;
+  for (const match of documentFile.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+    try {
+      const url = new URL(match[1]!, "https://project.invalid/" + documentFile.name);
+      if (url.origin !== "https://project.invalid") continue;
+      const script = files.find(file => file.name === decodeURIComponent(url.pathname.slice(1)) && /\.[cm]?[jt]sx?$/i.test(file.name));
+      if (script) return script.name;
+    } catch { /* Ignore malformed references and try the next one. */ }
+  }
+  return undefined;
+}
+
 /** Import local files only. No remote source is fetched during import. */
 export async function importPlayground(file: File, profile: "full" | "source" = "full"): Promise<SandboxProject> {
   if (file.size > (profile === "source" ? MAX_SOURCE_ARCHIVE_BYTES : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Import exceeds the 10 MiB limit.");
@@ -32,17 +45,23 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
         files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path),
           content: isStudioTextFile(path) && !/\.svg$/i.test(path) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
       }
-      return { id: crypto.randomUUID(), name, files, packages: [], playground: config,
-        entryFile: files.find(f => /^src\/main\.[cm]?[jt]sx?$/i.test(f.name))?.name };
+      const documentFile = files.find(file => file.name === "index.html") ?? files.find(file => /\.(html?|md|markdown|pug)$/i.test(file.name));
+      const entryFile = selectDocumentEntry(files, documentFile) ??
+        files.find(f => /^src\/main\.[cm]?[jt]sx?$/i.test(f.name))?.name ??
+        files.find(f => /^main\.[cm]?[jt]sx?$/i.test(f.name))?.name;
+      return { id: crypto.randomUUID(), name, files, packages: [], playground: config, entryFile };
     }
     const names = Object.keys(archive);
-    const hasSrc = profile === "full" && names.some(n => /^src\/.*\.(html?|md|markdown|pug|css|scss|sass|less|styl|[cm]?js|tsx?|jsx|coffee)$/i.test(n));
+    // CodePen source exports have a source document and a package manifest,
+    // without a lockfile or executable package-manager project contract.
+    // Detect that format explicitly for entry selection. Keep every path intact.
+    const isCodePenSourceArchive = profile === "full" && names.includes("src/index.html") &&
+      names.includes("package.json") && !names.includes("package-lock.json") && !names.includes("pnpm-lock.yaml");
     const importedPaths = new Set<string>();
     for (const [raw, bytes] of Object.entries(archive)) {
       if (raw.endsWith("/") || raw.startsWith("/") || raw.split(/[\\/]/).some(part => part === "..")) continue;
       const path = raw.replace(/\\/g, "/");
-      if (hasSrc && !path.startsWith("src/") && !path.startsWith("public/") && path !== "package.json") continue;
-      const clean = hasSrc && path.startsWith("src/") ? path.slice(4) : path;
+      const clean = path;
       const textFile = isStudioTextFile(clean) || /\.markdown$/i.test(clean);
       if (!textFile && !/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|mp3|wav|ogg|mp4|webm|pdf)$/i.test(clean)) continue;
       const normalized = clean.toLowerCase();
@@ -59,17 +78,10 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
     if (htmlFile && /\.pug$/i.test(htmlFile.name)) config.html = "pug";
     const jsFile = files.find(f => /\.(tsx?|jsx)$/i.test(f.name));
     if (jsFile) entryFile = jsFile.name;
-    const documentFile = files.find(f => f.name === "index.html") ?? htmlFile;
-    if (documentFile) {
-      for (const match of documentFile.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
-        try {
-          const url = new URL(match[1]!, "https://project.invalid/" + documentFile.name);
-          if (url.origin !== "https://project.invalid") continue;
-          const script = files.find(f => f.name === decodeURIComponent(url.pathname.slice(1)) && /\.[cm]?[jt]sx?$/i.test(f.name));
-          if (script) { entryFile = script.name; break; }
-        } catch { /* Ignore malformed references; keep the default entry. */ }
-      }
-    }
+    const documentFile = isCodePenSourceArchive
+      ? files.find(f => f.name === "src/index.html")
+      : files.find(f => f.name === "index.html") ?? htmlFile;
+    entryFile = selectDocumentEntry(files, documentFile) ?? entryFile;
     const coffeeFile = files.find(f => /\.coffee$/i.test(f.name));
     if (coffeeFile) config.javascript = "coffee";
     const manifest = files.find(f => f.name === "package.json");
