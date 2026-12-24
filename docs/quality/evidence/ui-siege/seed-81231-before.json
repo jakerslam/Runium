@@ -1,0 +1,17 @@
+{
+  "seed": 81231,
+  "fixture": 1,
+  "log": [
+    {
+      "step": 0,
+      "action": "project-menu:escape",
+      "view": "Advanced Dev"
+    },
+    {
+      "step": 1,
+      "action": "file:script.js",
+      "view": "Advanced Dev"
+    }
+  ],
+  "errors": []
+}
