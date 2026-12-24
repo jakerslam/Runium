@@ -13,32 +13,30 @@ function summary(values) {
 }
 try {
   for (const count of [0, 1, 5, 20, 50, 100, 250, 500, 1000]) {
+    console.log("Benchmarking", count, "projects");
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto(base + "/#/home/library");
     await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await page.evaluate(async count => {
+    if (count) {
+      // Exercise the supported backup importer in a disposable browser profile.
       const projects = Array.from({ length: count }, (_, i) => ({
         id: "bench-" + i, name: "Project " + String(i).padStart(4, "0") + (i % 7 === 0 ? " café" : ""),
         packages: i % 3 === 0 ? ["react"] : [],
-        files: [{ id: "f" + i, name: i % 5 === 0 ? "main.py" : "src/App.tsx", lang: "js", content: "<h1>Fixture</h1>" }]
+        files: [{ id: "f" + i, name: i % 5 === 0 ? "index.html" : "src/App.tsx", lang: i % 5 === 0 ? "html" : "js", content: "<h1>Fixture</h1>" }]
       }));
-      await new Promise((resolve, reject) => {
-        const req = indexedDB.open("lycium-code-studio", 3);
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const db = req.result, tx = db.transaction("project-records", "readwrite");
-          for (const p of projects) tx.objectStore("project-records").put(p);
-          tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => reject(tx.error);
-        };
-      });
-      localStorage.setItem("runium:project-library:index:v1", JSON.stringify(projects.map(p => ({ ...p, files: p.files.map(f => ({ ...f, content: "" })) }))));
-      localStorage.setItem("runium:library:metadata:v1", JSON.stringify({ projects: Object.fromEntries(projects.map((p, i) => [p.id, {
+      const library = { projects: Object.fromEntries(projects.map((p, i) => [p.id, {
         description: "fixture", tags: ["demo"], collection: i % 2 ? "Work" : "", favorite: i % 4 === 0,
         archived: false, deleted: false, created: 1700000000000 + i, modified: 1700000000000 + i, opened: 1700000000000 + i
-      }])), collections: ["Work"] }));
-    }, count);
-    await page.reload();
+      }])), collections: ["Work"] };
+      const backup = Buffer.from(JSON.stringify({ format: "runium-workspace", version: 1, createdAt: new Date().toISOString(), projects, library }));
+      await page.getByRole("button", { name: "Import", exact: true }).click();
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("button", { name: "Choose backup" }).click();
+      await (await chooser).setFiles({ name: "benchmark.runium.json", mimeType: "application/json", buffer: backup });
+      await page.getByRole("dialog").getByRole("button", { name: "Import", exact: true }).click();
+      await page.getByText(new RegExp(`^${count} projects?$`)).waitFor({ timeout: 120_000 });
+    }
     const timings = { home: [], library: [], search: [], sort: [], filter: [], layout: [], folder: [], menu: [], scroll: [] };
     for (let i = 0; i < repetitions; i++) {
       timings.home.push(await timed(async () => { await page.goto(base + "/#/home/overview"); await page.getByRole("heading", { name: /Overview|Your workspace/ }).first().waitFor(); }));
@@ -50,7 +48,7 @@ try {
       timings.filter.push(await timed(() => page.getByLabel("Filter technology").selectOption({ index: count ? 1 : 0 })));
       await page.getByLabel("Filter technology").selectOption("");
       timings.layout.push(await timed(() => page.getByRole("button", { name: "List view" }).click()));
-      timings.folder.push(await timed(() => page.getByLabel("Filter folder").selectOption("Work")));
+      timings.folder.push(await timed(() => page.getByLabel("Filter folder").selectOption(count ? "Work" : "")));
       await page.getByLabel("Filter folder").selectOption("");
       await page.getByRole("button", { name: "Grid view" }).click();
       if (count) {
@@ -61,7 +59,6 @@ try {
     }
     const memory = await page.evaluate(async () => ({
       heapBytes: performance.memory?.usedJSHeapSize ?? null,
-      indexBytes: (localStorage.getItem("runium:project-library:index:v1") || "").length * 2,
       storage: await navigator.storage.estimate()
     }));
     results.push({ count, timings: Object.fromEntries(Object.entries(timings).map(([key, value]) => [key, summary(value)])),

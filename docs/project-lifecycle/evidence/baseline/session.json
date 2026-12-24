@@ -1,0 +1,6 @@
+{
+  "phase": "baseline",
+  "fixtureProjects": 10,
+  "desktop": "1440x900",
+  "mobile": "390x844"
+}
