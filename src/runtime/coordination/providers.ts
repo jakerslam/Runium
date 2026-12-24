@@ -205,6 +205,14 @@ interface GitHubCheckRuns {
   check_runs?: { status: string; conclusion: string | null }[];
 }
 
+interface GitHubCompare {
+  ahead_by: number;
+  behind_by: number;
+  status: string;
+}
+
+const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
+
 function summarizeChecks(payload: GitHubCheckRuns | null): CheckConclusion {
   const runs = payload?.check_runs;
   if (!runs || runs.length === 0) return "unknown";
@@ -304,27 +312,40 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
       });
     }
 
-    // Fetch detail, check runs, and changed files for up to 10 most-recently-updated open PRs.
+    // Fetch detail, check runs, compare (ahead/behind), and changed files for up to 10 most-recently-updated open PRs.
     const detailedPrs = await Promise.all(
       prs.slice(0, 10).map(async pr => {
-        const [detail, checks, files] = await Promise.all([
+        const compareRef = `${encodeURIComponent(pr.base.ref)}...${encodeURIComponent(pr.head.ref)}`;
+        const [detail, checks, files, compare] = await Promise.all([
           this.get<GitHubPrDetail>(`${prefix}/pulls/${pr.number}`).catch(() => null),
           this.get<GitHubCheckRuns>(`${prefix}/commits/${pr.head.sha}/check-runs?per_page=30`).catch(() => null),
-          this.get<{ filename: string }[]>(`${prefix}/pulls/${pr.number}/files?per_page=50`).catch(() => []),
+          this.get<{ filename: string; status?: string }[]>(`${prefix}/pulls/${pr.number}/files?per_page=50`).catch(() => []),
+          this.get<GitHubCompare>(`${prefix}/compare/${compareRef}`).catch(() => null),
         ]);
-        return { pr, detail, checks, files };
+        return { pr, detail, checks, files, compare };
       }),
     );
 
-    for (const { pr, detail, checks, files } of detailedPrs) {
+    for (const { pr, detail, checks, files, compare } of detailedPrs) {
       const changedFiles = files.map(f => f.filename);
+      const testFilesChanged = files.filter(f => TEST_FILE_PATTERN.test(f.filename)).map(f => f.filename);
+      const testFilesDeleted = files.filter(f => f.status === "removed" && TEST_FILE_PATTERN.test(f.filename)).map(f => f.filename);
       const checkSummary = summarizeChecks(checks);
+      const aheadBy = compare?.ahead_by ?? 0;
+      const behindBy = compare?.behind_by ?? 0;
       const blockers: TaskBlocker[] = [];
       if (detail?.mergeable === false) {
         blockers.push({ id: `conflict-${pr.number}`, kind: "conflict", summary: `Merge conflict with ${pr.base.ref}` });
       }
       if (checkSummary === "failure" || checkSummary === "cancelled") {
         blockers.push({ id: `ci-${pr.number}`, kind: "ci", summary: "One or more CI check runs failed" });
+      }
+      if (testFilesDeleted.length > 0) {
+        blockers.push({
+          id: `tests-removed-${pr.number}`,
+          kind: "other",
+          summary: `Removed ${testFilesDeleted.length} test file${testFilesDeleted.length === 1 ? "" : "s"} — verify coverage was preserved`,
+        });
       }
 
       const taskStatus: TaskStatus = blockers.length > 0
@@ -351,7 +372,13 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
             }
           : undefined,
         intendedScope: { files: [], directories: [], domains: [], excluded: [] },
-        observedScope: { files: changedFiles, source: "pull_request", observedAt: fetchedAt },
+        observedScope: {
+          files: changedFiles,
+          source: "pull_request",
+          observedAt: fetchedAt,
+          testFilesChanged,
+          testFilesDeleted,
+        },
         baseBranch: pr.base.ref,
         baseCommit: pr.base.sha,
         workingBranch: pr.head.ref,
@@ -379,6 +406,8 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
         mergeableState: detail?.mergeable_state,
         checks: checkSummary,
         draft: Boolean(pr.draft),
+        aheadBy: compare ? aheadBy : undefined,
+        behindBy: compare ? behindBy : undefined,
         changedFiles,
         author: pr.user
           ? {
@@ -392,13 +421,23 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
         blockers,
       });
 
+      const branchStatus: BranchStatus["status"] = detail?.mergeable === false
+        ? "diverged"
+        : compare
+          ? behindBy === 0
+            ? "current"
+            : aheadBy > 0
+              ? "diverged"
+              : "behind"
+          : "unknown";
+
       branches.push({
         name: pr.head.ref,
         baseBranch: pr.base.ref || defaultBranch,
         headSha: pr.head.sha,
-        aheadBy: 0,
-        behindBy: 0,
-        status: detail?.mergeable === false ? "diverged" : "unknown",
+        aheadBy,
+        behindBy,
+        status: branchStatus,
         lastCheckedAt: fetchedAt,
       });
     }
