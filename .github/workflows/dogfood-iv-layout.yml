@@ -7,6 +7,7 @@ on:
       - 'src/components/Utilities/CodeStudioPreviewSurface.tsx'
       - 'src/components/Workbench/**'
       - 'e2e/dogfood-iv-layout.spec.ts'
+      - 'docs/quality/dogfood-iv-evidence/*.zip'
 permissions:
   contents: read
 jobs:
