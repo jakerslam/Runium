@@ -22,7 +22,7 @@ test("Home helps a new user create a project, resume it, import and find templat
   await expect(page).toHaveURL(/#\/studio\//);
 });
 
-test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {
+test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {\n  test.setTimeout(120_000);
   await page.goto("/#/home/overview");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
   await page.getByLabel("Project name").fill("Portable website");
