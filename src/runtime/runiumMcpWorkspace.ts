@@ -4,7 +4,7 @@ import { isProtectedVibePath, safeContextFile } from "../components/Utilities/co
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
 import { studioProjectRevisionId } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
-import { discoverStudioTests } from "./codeStudioTestDiscovery";
+import { discoverStudioTests, studioTestConventions } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
 import { findCodeStudioDefinition, queryCodeStudioLanguage } from "../components/Utilities/codeStudioTypecheckClient";
 import { studioArchive, studioArchiveBase64 } from "./codeStudioExport";
@@ -100,7 +100,14 @@ export class RuniumMcpWorkspace {
       case "get_project_structure": case "list_files":
         return { files: files.map(f => f.name) };
       case "get_active_file": return { path: files.find(f => f.id === this.host.activeFile())?.name ?? null };
-      case "get_runtime_capabilities": return inspectStudioRuntimeEnvironment();
+      case "get_runtime_capabilities": return {
+        ...inspectStudioRuntimeEnvironment(), runtime: "browser", mode: this.mode,
+        testConventions: studioTestConventions,
+        packageImports: "Declared browser-compatible npm packages use the browser resolver. Node APIs and arbitrary build scripts are unavailable.",
+        previewInspection: this.mode === "development",
+        approval: this.mode === "review" ? "File changes require explicit user approval." : "Permissions are limited to the paired mode.",
+        allowedTools: Object.entries(registry).filter(([, tool]) => tool.modes.includes(this.mode)).map(([name]) => name),
+      };
       case "read_file": {
         const file = files.find(f => f.name === safePath(args.path));
         if (!file) throw new Error("Safe source file not found.");
@@ -203,8 +210,11 @@ export class RuniumMcpWorkspace {
       case "discover_tests": return discoverStudioTests({ ...project, files });
       case "run_tests": {
         const path = safePath(args.path);
-        if (!discoverStudioTests({ ...project, files }).some(t => t.path === path)) throw new Error("Test file not found.");
-        return redact(await execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)]))));
+        if (!discoverStudioTests({ ...project, files }).some(t => t.path === path))
+          throw new Error("No supported test file at this path. Use discover_tests and name files *.test.ts or *.spec.js.");
+        const results = await execute(signal => runStudioTests({ ...project, files }, path, AbortSignal.any([signal, AbortSignal.timeout(20000)])));
+        if (!results.length) throw new Error("No tests ran. Register tests with test(name, callback) or it(name, callback).");
+        return redact(results);
       }
       case "get_diagnostics": return redact(await this.host.diagnostics());
       case "get_preview_status": return redact(this.host.preview());
