@@ -40,7 +40,7 @@ Until these owner-controlled prerequisites exist, no client-side OAuth secret or
 
 The companion now issues separate client credentials within one paired project. New clients have no access until explicitly granted a permission in AI Connections. Each grant is capped by the workspace permission. Independent revocation cancels pending requests for that client, while other clients remain connected. The client-reported name is advisory. See [the security design](agent-sessions.md) for limits and the local OS trust boundary.
 
-The private 0.4.0 companion provides `runium-mcp setup` for a read-only preview and `setup --apply` for interactive approval. It uses supported client commands, skips existing or uncertain entries, and verifies configuration. It never launches an agent or grants project access. Install the packaged release and follow [package setup](../architecture/mcp-package.md). Configuration checks and actual connected sessions are separate verification steps.
+The private 0.4.0 companion provides `runium-mcp setup` for a read-only preview and `setup --apply` for interactive approval. It uses supported client commands, skips existing or uncertain entries, and verifies configuration. It never launches an agent or grants project access. Install the packaged release and follow [package setup](../architecture/mcp-package.md). An isolated interactive setup run configured and verified both Codex and Claude entries while preserving unrelated entries. Claude configuration verification does not establish a valid provider login. Configuration checks and actual connected sessions are separate verification steps.
 
 ## Integration answers
 
