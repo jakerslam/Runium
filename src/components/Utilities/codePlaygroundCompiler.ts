@@ -82,6 +82,28 @@ function cleanPath(path: string) {
   return parts.join("/");
 }
 
+/** Resolve the same initial entry used by the browser compiler, including HTML references. */
+export function selectStudioEntry(project: SandboxProject, explicitEntry?: string) {
+  const entries = project.files.filter(file => !file.content.startsWith("data:") && jsLike.test(file.name)
+    && Boolean(loaders[file.name.split(".").at(-1)?.toLowerCase() ?? ""]));
+  const previewPage = project.files.find(file => file.name === project.previewDocument && file.lang === "html");
+  const htmlEntry = project.files
+    .filter(file => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
+    .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
+      .map(match => ({ html: file.name, src: match[1]! })))
+    .find(({ src }) => !/^(?:[a-z]+:|\/\/)/i.test(src));
+  let declared = "";
+  if (htmlEntry) {
+    try { declared = cleanPath(new URL(htmlEntry.src, "https://project.invalid/" + cleanPath(htmlEntry.html)).pathname.slice(1)); }
+    catch { /* Invalid document references are reported by the compiler. */ }
+  }
+  return entries.find(file => explicitEntry && cleanPath(file.name) === cleanPath(explicitEntry))
+    ?? entries.find(file => cleanPath(file.name) === declared)
+    ?? entries.find(file => cleanPath(file.name) === cleanPath(project.entryFile ?? ""))
+    ?? entries.find(file => ["index.tsx", "index.ts", "index.jsx", "index.js"].includes(cleanPath(file.name)))
+    ?? entries[0];
+}
+
 function packageName(specifier: string) {
   if (specifier.startsWith("@")) {
     const [scope, packagePart = ""] = specifier.split("/");
@@ -215,17 +237,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
     if (!entries.some(file => cleanPath(file.name) === script)) throw new Error("HTML script not found or unsupported: " + script);
   }
   if (!entries.length && !inlineModules.length) return completeDocumentBuild(project, started);
-  const htmlEntry = project.files
-    .filter((file) => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
-    .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
-      .map(match => ({ html: file.name, src: match[1]! })))
-    .find(({ src }) => !/^(?:[a-z]+:|\/\/)/i.test(src));
-  const declaredHtmlEntry = htmlEntry ? cleanPath(new URL(htmlEntry.src, "https://project.invalid/" + cleanPath(htmlEntry.html)).pathname.slice(1)) : "";
-  let entry = entries.find(file => explicitEntry && cleanPath(file.name) === cleanPath(explicitEntry))
-    ?? entries.find((file) => cleanPath(file.name) === declaredHtmlEntry)
-    ?? entries.find((file) => cleanPath(file.name) === cleanPath(project.entryFile ?? ""))
-    ?? entries.find((file) => ["index.tsx", "index.ts", "index.jsx", "index.js"].includes(cleanPath(file.name)))
-    ?? entries[0];
+  let entry = selectStudioEntry(project, explicitEntry);
   const filesByPath = new Map(sourceFiles.map((file) => [cleanPath(file.name), file]));
   if (!explicitEntry && page) {
     if (scripts.length > 1 || inlineModules.length) {

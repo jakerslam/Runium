@@ -323,3 +323,17 @@ Dogfood and verification notes, updated 2026-12-22. Severity: P1 blocks an impor
 ### Release verification
 
 PR #82 merged as `b7466ac`. Its release and layout workflows passed. On the GitHub Pages deployment of that revision, the exact dashboard archive rendered and the metric search filtered correctly without runtime exceptions. Vercel production deployment was blocked by the free daily deployment quota (HTTP 402); the Vercel production deployment remained on `df48daa` at verification time. Native execution remains private, the original native installation failure remains unconfirmed, and production feedback configuration remains a separate owner action.
+
+### R25 — Preview failures lacked a complete local report
+
+- **Workflow:** Diagnose an imported project that fails to compile or throws in the preview.
+- **Cause:** Build output and console logs were available separately, but the workspace did not retain the file manifest, selected entry and rendered document together.
+- **Correction:** Capture a bounded local report on failure. Preview tools can download the last report with compiler and dependency errors, console messages, runtime exceptions and the rendered iframe. A previous preview is marked as such; scripts, styles and password values are excluded from the document snapshot.
+- **Coverage:** Browser regressions import a missing module and a throwing application, then inspect the downloaded reports.
+
+### R26 — A manual run could replace a live preview
+
+- **Workflow:** Import a project, run it, and interact with its controls immediately.
+- **Cause:** A pending automatic build could replace the manually started iframe with the same source, losing input state.
+- **Correction:** Skip the redundant build and disregard automatic updates superseded by a manual run. Preserve newer editor changes when React commits an earlier keystroke.
+- **Coverage:** The dashboard replay checks document and filter continuity across the debounce window; the editor continuity replay checks the edit before and after switching files.

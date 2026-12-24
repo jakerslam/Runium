@@ -133,6 +133,8 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const pendingValues = useRef<string[]>([]);
+  const syncingValue = useRef(false);
   const [tabFocus, setTabFocus] = useState(false);
   const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles });
   const compartments = useMemo(() => {
@@ -164,6 +166,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
 
   useEffect(() => {
     if (!hostRef.current) return;
+    pendingValues.current = [];
     const cacheKey = `${fileId}:${editorName.split(".").at(-1)?.toLowerCase()}`;
     const savedState = editorStates.get(cacheKey);
     let signatureTimer: ReturnType<typeof setTimeout> | undefined;
@@ -296,7 +299,12 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
         } }, ...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...completionKeymap, ...foldKeymap]),
         EditorView.updateListener.of((update) => {
           editorStates.set(cacheKey, update.state);
-          if (update.docChanged) callbacks.current.onChange(update.state.doc.toString());
+          if (update.docChanged && !syncingValue.current) {
+            const next = update.state.doc.toString();
+            pendingValues.current = [...pendingValues.current.slice(-31), next];
+            while (pendingValues.current.length > 1 && pendingValues.current.reduce((size, item) => size + item.length, 0) > 4_000_000) pendingValues.current.shift();
+            callbacks.current.onChange(next);
+          }
           if (update.selectionSet) {
             const cursor = update.state.doc.lineAt(update.state.selection.main.head);
             callbacks.current.onCursor(cursor.number, update.state.selection.main.head - cursor.from + 1);
@@ -325,7 +333,15 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
 
   useEffect(() => {
     const view = viewRef.current;
-    if (view && view.state.doc.toString() !== value) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+    const acknowledged = pendingValues.current.lastIndexOf(value);
+    // React may commit an earlier keystroke after the editor has advanced.
+    if (acknowledged >= 0) { pendingValues.current.splice(0, acknowledged + 1); return; }
+    if (view && view.state.doc.toString() !== value) {
+      pendingValues.current = [];
+      syncingValue.current = true;
+      try { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } }); }
+      finally { syncingValue.current = false; }
+    }
   }, [value]);
 
   useEffect(() => {

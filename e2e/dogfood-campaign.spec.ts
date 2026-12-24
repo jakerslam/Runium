@@ -906,6 +906,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await html.click();
   await html.press("ControlOrMeta+End");
   await html.pressSequentially("\n<!-- ten-file continuity marker -->"); interactions++;
+  await expect(html).toContainText("ten-file continuity marker");
   await styleTab.click(); interactions++;
   await expect(page.getByRole("textbox", { name: "Code editor styles.css" })).toBeVisible();
   await tabs.getByRole("button", { name: "index.html", exact: true }).click(); interactions++;

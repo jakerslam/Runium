@@ -505,11 +505,18 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       addEventListener("hashchange", reportLocation);
       reportLocation();
       ["log","info","debug","warn","error"].forEach(l => { const orig = console[l]; console[l] = (...a) => { send(l, a); orig.apply(console, a); }; });
-      window.onerror = (msg, src, line, column, error) => parent.postMessage({ source: "lycium-playground", token, level: "error", text: String(error && error.stack || msg).slice(0, 16000), line, column, fileName: src }, "*");
-      window.addEventListener("unhandledrejection", ev => { const stack = String(ev.reason && ev.reason.stack || ""); const location = stack.match(/lycium-sandbox\\/([^:]+):(\\d+):/); send("error", [stack || ev.reason || "Unhandled promise rejection"], location ? Number(location[2]) : undefined, location ? decodeURIComponent(location[1]) : undefined); });
+      window.onerror = (msg, src, line, column, error) => parent.postMessage({ source: "lycium-playground", token, level: "error", exception: true, text: String(error && error.stack || msg).slice(0, 16000), line, column, fileName: src }, "*");
+      window.addEventListener("unhandledrejection", ev => { const stack = String(ev.reason && ev.reason.stack || ""); const location = stack.match(/lycium-sandbox\\/([^:]+):(\\d+):/); parent.postMessage({ source: "lycium-playground", token, level: "error", exception: true, text: String(stack || ev.reason || "Unhandled promise rejection").slice(0, 16000), line: location ? Number(location[2]) : undefined, fileName: location ? decodeURIComponent(location[1]) : undefined }, "*"); });
       window.addEventListener("error", (ev) => { if (ev.target && ev.target !== window && (ev.target.src || ev.target.href)) send("error", ["Resource failed to load: " + (ev.target.src || ev.target.href)]); }, true);
       window.addEventListener("message", (ev) => {
         if (ev.source !== parent) return;
+        if (ev.data && ev.data.token === token && ev.data.type === "lycium-preview-diagnostics") {
+          const root = document.documentElement.cloneNode(true);
+          root.querySelectorAll("script, style").forEach(node => node.remove());
+          root.querySelectorAll('input[type="password"]').forEach(node => node.removeAttribute("value"));
+          parent.postMessage({ source: "lycium-playground", token, type: "diagnostics-html", requestId: ev.data.requestId, html: root.outerHTML.slice(0, 65536) }, "*");
+          return;
+        }
         if (ev.data && ev.data.token === token && ev.data.type === "lycium-preview-style") { const style = document.getElementById("lycium-project-style"); if (style) style.textContent = String(ev.data.css); }
         if (hotEnabled && ev.data && ev.data.token === token && ev.data.type === "lycium-preview-hot" && typeof ev.data.code === "string") {
           const revision = ++hotRevision;
