@@ -38,45 +38,69 @@ export async function freePort() {
   await new Promise(resolve => server.close(resolve));
   return port;
 }
+
+const LIMIT = 16000;
+export function sanitizeOutput(text) {
+  return String(text).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "")
+    .replace(/(https?:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1[redacted]@")
+    .replace(/\b(Bearer|Basic)\s+[a-z0-9+/=._-]+/gi, "$1 [redacted]")
+    .replace(/((?:["']?)(?:[\w.-]*(?:token|password|secret|api[_-]?key|authorization|_auth)[\w.-]*)(?:["']?)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1[redacted]")
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{16,}|sk-[A-Za-z0-9_-]{16,})\b/g, "[redacted]")
+    .slice(-LIMIT);
+}
 export class OwnedProcesses {
-  constructor() { this.items = new Map(); }
-  async start(id, command, args, cwd, home, env = {}) {
+  constructor({ timeoutMs = 600000 } = {}) { this.items = new Map(); this.timeoutMs = timeoutMs; }
+  async start(id, command, args, cwd, home, env = {}, kind) {
     if (process.platform === "win32") throw new Error("Process groups are only supported on POSIX in this experiment.");
-    for (const [key, value] of this.items) if (value.state !== "running" && this.items.size >= 8) this.items.delete(key);
-    if (this.items.size >= 8) throw new Error("Process limit reached.");
+    if (this.items.has(id)) throw new Error("Operation identifier already exists.");
+    for (const [key, value] of this.items) if (value.state !== "running" && this.items.size >= 32) this.items.delete(key);
+    if (this.items.size >= 32 || [...this.items.values()].filter(p => p.state === "running").length >= 8) throw new Error("Process limit reached.");
     await mkdir(home, { recursive: true, mode: 0o700 });
     const child = spawn(command, args, { cwd, env: cleanEnv(home, env), detached: true, stdio: ["ignore", "pipe", "pipe"] });
-    const item = { id, child, state: "running", output: "", stdout: "", stderr: "", started: Date.now(), exitCode: null };
+    const item = { id, kind, child, state: "running", output: "", stdout: "", stderr: "", started: Date.now(), exitCode: null };
     this.items.set(id, item);
-    const append = chunk => { item.output = (item.output + chunk.toString()).slice(-64000); };
-    child.stdout.on("data", chunk => { item.stdout = (item.stdout + chunk.toString()).slice(-64000); append(chunk); });
-    child.stderr.on("data", chunk => { item.stderr = (item.stderr + chunk.toString()).slice(-64000); append(chunk); });
-    child.on("error", e => { append(String(e.message)); item.state = "failed"; });
+    const append = chunk => { item.output = (item.output + chunk.toString()).slice(-LIMIT); };
+    child.stdout.on("data", chunk => { item.stdout = (item.stdout + chunk.toString()).slice(-LIMIT); append(chunk); });
+    child.stderr.on("data", chunk => { item.stderr = (item.stderr + chunk.toString()).slice(-LIMIT); append(chunk); });
+    if (!["server", "dev"].includes(kind) && this.timeoutMs > 0) {
+      item.timer = setTimeout(() => { void this.stop(id, "timeout"); }, this.timeoutMs);
+      item.timer.unref();
+    }
+    child.on("error", e => {
+      append(String(e.message)); item.stderr = (item.stderr + String(e.message)).slice(-LIMIT);
+      item.state = "failed"; item.finished = Date.now(); item.reason = "spawn-error"; clearTimeout(item.timer);
+    });
     child.on("exit", (code, signal) => {
-      item.exitCode = code; item.state = item.stopping ? "stopped" : code === 0 ? "exited" : "failed";
+      clearTimeout(item.timer); item.exitCode = code; item.finished = Date.now();
+      item.state = item.reason === "timeout" ? "failed" : item.stopping ? "stopped" : code === 0 ? "exited" : "failed";
       item.signal = signal;
-      // Clean up descendants still in the owned group when the leader exits.
       if (child.pid) { try { process.kill(-child.pid, "SIGKILL"); } catch {} }
     });
     return item;
   }
-  async stop(id) {
+  async stop(id, reason = "cancelled") {
     const item = this.items.get(id);
     if (!item) throw new Error("Unknown owned process.");
-    if (item.state !== "running") return;
-    item.stopping = true;
+    if (item.state !== "running" || item.stopping) return;
+    item.stopping = true; item.reason = reason;
     if (item.child.pid) {
       try { process.kill(-item.child.pid, "SIGTERM"); } catch {}
       await new Promise(resolve => setTimeout(resolve, 400));
-      try { process.kill(-item.child.pid, "SIGKILL"); } catch {}
+      if (item.state === "running") {
+        try { process.kill(-item.child.pid, "SIGKILL"); } catch {}
+        await new Promise(resolve => {
+          const timer = setTimeout(resolve, 1000);
+          const done = () => { clearTimeout(timer); resolve(); };
+          item.child.once("exit", done); item.child.once("error", done);
+        });
+      }
     }
   }
-  async stopAll() { await Promise.all([...this.items.keys()].map(id => this.stop(id))); }
+  async stopAll() { await Promise.all([...this.items.keys()].map(id => this.stop(id, "session-ended"))); }
   snapshot() {
-    const redact = text => text.replace(/(token|password|authorization|api[_-]?key)\s*[:=]\s*[^\s]+/gi, "$1=[redacted]");
-    return [...this.items.values()].map(({ id, state, output, stdout, stderr, started, exitCode, preview, kind, ready }) => ({
-      id, state, output: redact(output), stdout: redact(stdout), stderr: redact(stderr), started, exitCode,
-      preview: ready && state === "running" ? preview : undefined, kind, ready
+    return [...this.items.values()].map(({ id, state, output, stdout, stderr, started, finished, exitCode, signal, reason, preview, kind, ready }) => ({
+      id, state, output: sanitizeOutput(output), stdout: sanitizeOutput(stdout), stderr: sanitizeOutput(stderr), started, finished,
+      exitCode, signal, reason, preview: ready && state === "running" ? preview : undefined, kind, ready
     }));
   }
 }
