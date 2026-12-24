@@ -11,12 +11,13 @@ import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, wr
 import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
+import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import "./projectLibrary.css";
 
-const pages = ["overview", "library", "import", "templates", "trash", "settings"] as const;
+const pages = ["overview", "library", "development", "import", "templates", "trash", "settings"] as const;
 type Page = typeof pages[number] | "github";
-const labels: Record<Page, string> = { overview: "Home", library: "Library", import: "Import", github: "Import from GitHub", templates: "Templates", trash: "Trash", settings: "Settings" };
-const icons = { overview: Home, library: BookOpen, import: ArrowDownToLine, templates: Files, trash: Trash2, settings: Settings };
+const labels: Record<Page, string> = { overview: "Home", library: "Library", development: "Development", import: "Import", github: "Import from GitHub", templates: "Templates", trash: "Trash", settings: "Settings" };
+const icons = { overview: Home, library: BookOpen, development: GitBranch, import: ArrowDownToLine, templates: Files, trash: Trash2, settings: Settings };
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
   if (name === "github") return "github";
@@ -410,6 +411,7 @@ export function ProjectLibrary() {
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}
+        {page === "development" && <DevelopmentCoordination />}
         {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace.</p><section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
           <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p><button disabled={!projects.length} onClick={async () => {
           try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }
