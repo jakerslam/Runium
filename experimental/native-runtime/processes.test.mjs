@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { OwnedProcesses } from "./processes.mjs";
+import { OwnedProcesses, sanitizeOutput } from "./processes.mjs";
 
 const execute = promisify(execFile);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -44,6 +44,30 @@ describe.skipIf(process.platform === "win32")("owned process groups", () => {
       };
       for (let i = 0; i < 50 && await alive(); i++) await delay(30);
       expect(await alive()).toBe(false);
+    } finally { await owned.stopAll(); await rm(home, { recursive: true, force: true }); }
+  });
+});
+
+describe("native operation diagnostics", () => {
+  it("redacts credentials and bounds output", () => {
+    const output = sanitizeOutput("x".repeat(20000) + '\nAuthorization: Bearer abcdef123\napi_key="private value"\nhttps://user:pass@example.com');
+    expect(output.length).toBeLessThanOrEqual(16000);
+    expect(output).not.toContain("abcdef123");
+    expect(output).not.toContain("private value");
+    expect(output).not.toContain("user:pass");
+  });
+  it.skipIf(process.platform === "win32")("retains failed and timed-out operation metadata", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "runium-diagnostics-"));
+    const owned = new OwnedProcesses({ timeoutMs: 150 });
+    try {
+      await owned.start("missing", "/runium-nonexistent-command", [], home, home, {}, "install");
+      await owned.start("slow", process.execPath, ["-e", "setInterval(()=>{},1000)"], home, home, {}, "test");
+      for (let i = 0; i < 100 && owned.snapshot().some(p => p.state === "running"); i++) await delay(30);
+      const [missing, slow] = owned.snapshot();
+      expect(missing).toMatchObject({ id: "missing", kind: "install", state: "failed", reason: "spawn-error" });
+      expect(missing.stderr).toContain("ENOENT");
+      expect(slow).toMatchObject({ id: "slow", kind: "test", state: "failed", reason: "timeout" });
+      expect(slow.finished).toBeGreaterThanOrEqual(slow.started);
     } finally { await owned.stopAll(); await rm(home, { recursive: true, force: true }); }
   });
 });
