@@ -471,6 +471,7 @@ export function CodeStudioWorkspace() {
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
+  const pendingEditorFileRef = useRef<string | null>(null);
   const editorActiveFileIdsRef = useRef(new Map<string, string>());
   const editorNavigationSequenceRef = useRef(0);
   const runtimeLimitRef = useRef<number | null>(null);
@@ -1173,6 +1174,10 @@ export function CodeStudioWorkspace() {
     editorInstancesRef.current.add(instanceId);
     editorActiveFileIdsRef.current.set(instanceId, fileId);
     activeEditorInstanceRef.current ??= instanceId;
+    if (pendingEditorFileRef.current) {
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: pendingEditorFileRef.current, targetInstanceId: instanceId });
+      pendingEditorFileRef.current = null;
+    }
   }, []);
   const unregisterEditor = useCallback((instanceId: string) => {
     editorInstancesRef.current.delete(instanceId);
@@ -1211,7 +1216,14 @@ export function CodeStudioWorkspace() {
   const openFile = (id: string) => {
     selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
-    if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+    if (targetInstanceId) {
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+    } else if (!playgroundMode && !vibeMode) {
+      pendingEditorFileRef.current = id;
+    }
+    if (!playgroundMode && !vibeMode) {
+      window.dispatchEvent(new CustomEvent("runium-reveal-editor", { detail: targetInstanceId }));
+    }
   };
 
   const triggerRun = () => {

@@ -123,6 +123,13 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const activityViewKey = `${layoutStorageKey}:activity-view`;
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
+  const catalogSearchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!catalogOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    catalogSearchRef.current?.focus();
+    return () => { if (previous?.isConnected) previous.focus(); };
+  }, [catalogOpen]);
   const [presetId, setPresetIdState] = useState(defaultPresetId);
   const [activeType, setActiveType] = useState(() => {
     if (typeof window !== "undefined") {
@@ -464,6 +471,22 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (definition) openDefinition(definition);
     };
     window.addEventListener("lycium-workbench-open-panel", onOpenPanel);
+    const onRevealEditor = (event: Event) => {
+      const api = apiRef.current;
+      if (!api) return;
+      const target = (event as CustomEvent<string | undefined>).detail;
+      const editor = api.panels.find(panel => panel.id === target && (panel.params as WorkbenchPanelParams).type === "editor")
+        ?? api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "editor");
+      if (editor) editor.api.setActive();
+      else {
+        const reference = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "problems" && !panel.group.element.classList.contains("ly-workbench-sidebar-group"))
+          ?? api.panels.find(panel => !panel.group.element.classList.contains("ly-workbench-sidebar-group"))
+          ?? api.panels[0];
+        setPanel({ id: makeWorkbenchPanelId("editor", ++panelSequence.current), type: "editor", title: "Editor",
+          ...(reference ? { referencePanelId: reference.id, direction: "left" as const } : {}) });
+      }
+    };
+    window.addEventListener("runium-reveal-editor", onRevealEditor);
     const onSplitEditor = (event: Event) => {
       const detail = (event as CustomEvent<unknown>).detail;
       if (!detail || typeof detail !== "object") return;
@@ -476,6 +499,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     window.addEventListener("lycium-workbench-split-editor", onSplitEditor);
     return () => {
       window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
+      window.removeEventListener("runium-reveal-editor", onRevealEditor);
       window.removeEventListener("lycium-workbench-split-editor", onSplitEditor);
     };
   }, [definitions, openDefinition, setPanel]);
@@ -642,9 +666,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         </div>
       </div>
       {catalogOpen && <div className="ly-workbench-catalog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCatalogOpen(false); }}>
-        <section className="ly-workbench-catalog" role="dialog" aria-modal="true" aria-label="Add a workspace panel">
+        <section className="ly-workbench-catalog" role="dialog" aria-modal="true" aria-label="Add a workspace panel" onKeyDown={(event) => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCatalogOpen(false); return; }
+          if (event.key !== "Tab") return;
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)"));
+          const first = controls[0], last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        }}>
           <header><div><strong>Add panel</strong><span>Open another view in this workspace.</span></div><button type="button" aria-label="Close panel catalog" onClick={() => setCatalogOpen(false)}><X size={16} /></button></header>
-          <label className="ly-workbench-catalog-search"><Search size={15} /><input autoFocus type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search panels…" aria-label="Search panels" /></label>
+          <label className="ly-workbench-catalog-search"><Search size={15} /><input ref={catalogSearchRef} type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search panels…" aria-label="Search panels" /></label>
           <div className="ly-workbench-catalog-list">{filteredDefinitions.map((definition) => <button type="button" key={definition.id} onClick={() => openDefinition(definition)}><span><strong>{definition.title}</strong><small>{definition.description}</small></span><Plus size={15} /></button>)}{!filteredDefinitions.length && <p>No matching panels.</p>}</div>
         </section>
       </div>}
