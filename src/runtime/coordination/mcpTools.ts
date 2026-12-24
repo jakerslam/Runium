@@ -25,6 +25,28 @@ export const coordinationToolSchemas = {
   get_merge_readiness: z.object({
     pullRequestNumber: z.number().int().positive().optional(),
   }).strict(),
+  claim_task: z.object({
+    id: z.string().min(1).max(200),
+    expectedRevision: z.number().int().positive(),
+    actor: z.object({
+      id: z.string().min(1).max(120),
+      displayName: z.string().min(1).max(120),
+      kind: z.enum(["human", "codex", "claude", "gemini", "agent"]),
+      sessionId: z.string().min(1).max(120).optional(),
+    }).strict(),
+    workingBranch: z.string().min(1).max(200).optional(),
+  }).strict(),
+  release_task: z.object({
+    id: z.string().min(1).max(200),
+    expectedRevision: z.number().int().positive(),
+  }).strict(),
+  update_scope: z.object({
+    id: z.string().min(1).max(200),
+    expectedRevision: z.number().int().positive(),
+    files: z.array(z.string().min(1).max(500)).max(100),
+    directories: z.array(z.string().min(1).max(500)).max(50).optional(),
+    excluded: z.array(z.string().min(1).max(500)).max(50).optional(),
+  }).strict(),
 } as const;
 
 export type CoordinationToolName = keyof typeof coordinationToolSchemas;
@@ -123,6 +145,70 @@ export async function invokeCoordinationTool(
           baseBranch: c.baseBranch,
           readiness: evaluateMergeReadiness(c),
         })),
+      };
+    }
+
+    case "claim_task": {
+      if (!context.permissions.has("claim")) {
+        throw new Error("Permission denied: coordination claim access is required.");
+      }
+      if (!context.provider.updateTask) {
+        throw new Error("This coordination provider is read-only and does not support claiming tasks.");
+      }
+      const { id, expectedRevision, actor, workingBranch } = args as z.infer<typeof coordinationToolSchemas.claim_task>;
+      const updated = await context.provider.updateTask(id, {
+        expectedRevision,
+        status: "claimed",
+        assignee: { ...actor, verification: "self_reported" },
+        workingBranch,
+      });
+      return {
+        mode: snapshot.mode,
+        claimingGuarantee: context.provider.claimingGuarantee,
+        advisory: context.provider.claimingGuarantee !== "exclusive_backend",
+        task: updated,
+      };
+    }
+
+    case "release_task": {
+      if (!context.permissions.has("claim")) {
+        throw new Error("Permission denied: coordination claim access is required.");
+      }
+      if (!context.provider.updateTask) {
+        throw new Error("This coordination provider is read-only and does not support releasing tasks.");
+      }
+      const { id, expectedRevision } = args as z.infer<typeof coordinationToolSchemas.release_task>;
+      const updated = await context.provider.updateTask(id, {
+        expectedRevision,
+        status: "ready",
+        assignee: undefined,
+      });
+      return {
+        mode: snapshot.mode,
+        claimingGuarantee: context.provider.claimingGuarantee,
+        task: updated,
+      };
+    }
+
+    case "update_scope": {
+      if (!context.permissions.has("scope")) {
+        throw new Error("Permission denied: coordination scope access is required.");
+      }
+      if (!context.provider.updateTask) {
+        throw new Error("This coordination provider is read-only and does not support scope updates.");
+      }
+      const { id, expectedRevision, files, directories, excluded } = args as z.infer<typeof coordinationToolSchemas.update_scope>;
+      const updated = await context.provider.updateTask(id, {
+        expectedRevision,
+        intendedScope: { files, directories, excluded },
+      });
+      const overlaps = detectScopeOverlaps([updated, ...snapshot.tasks.filter(t => t.id !== id)]).filter(o => o.taskIds.includes(id));
+      return {
+        mode: snapshot.mode,
+        claimingGuarantee: context.provider.claimingGuarantee,
+        overlapCount: overlaps.length,
+        overlaps,
+        task: updated,
       };
     }
   }

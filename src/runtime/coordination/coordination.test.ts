@@ -180,4 +180,51 @@ describe("invokeCoordinationTool", () => {
     ) as { overlapCount: number };
     expect(overlap.overlapCount).toBeGreaterThanOrEqual(1);
   });
+
+  it("enforces claim and scope permissions and updates task revisions safely", async () => {
+    const provider = new LocalCoordinationProvider("p1");
+    const task = await provider.createTask({ projectId: "p1", title: "Scope task", status: "ready" });
+
+    await expect(
+      invokeCoordinationTool(
+        "claim_task",
+        {
+          id: task.id,
+          expectedRevision: 1,
+          actor: { id: "codex-1", displayName: "Codex Session 1", kind: "codex" },
+        },
+        { provider, permissions: new Set(["read"]) },
+      ),
+    ).rejects.toThrow(/claim access/i);
+
+    const claimed = await invokeCoordinationTool(
+      "claim_task",
+      {
+        id: task.id,
+        expectedRevision: 1,
+        actor: { id: "codex-1", displayName: "Codex Session 1", kind: "codex" },
+        workingBranch: "feat/scope-task",
+      },
+      { provider, permissions: new Set(["read", "claim"]) },
+    ) as { task: DevelopmentTask; advisory: boolean };
+    expect(claimed.task.status).toBe("claimed");
+    expect(claimed.task.revision).toBe(2);
+    expect(claimed.advisory).toBe(true);
+
+    const scoped = await invokeCoordinationTool(
+      "update_scope",
+      { id: task.id, expectedRevision: 2, files: ["src/components/ProjectLibrary.tsx"] },
+      { provider, permissions: new Set(["read", "scope"]) },
+    ) as { task: DevelopmentTask; overlapCount: number };
+    expect(scoped.task.revision).toBe(3);
+    expect(scoped.overlapCount).toBeGreaterThanOrEqual(1);
+
+    const released = await invokeCoordinationTool(
+      "release_task",
+      { id: task.id, expectedRevision: 3 },
+      { provider, permissions: new Set(["read", "claim"]) },
+    ) as { task: DevelopmentTask };
+    expect(released.task.status).toBe("ready");
+    expect(released.task.assignee).toBeUndefined();
+  });
 });

@@ -6,6 +6,7 @@ import {
   type CheckConclusion,
   type CoordinationProvider,
   type CoordinationSnapshot,
+  type DeploymentInfo,
   type DevelopmentTask,
   type MergeCandidate,
   type TaskBlocker,
@@ -143,7 +144,7 @@ export class LocalCoordinationProvider implements CoordinationProvider {
       description: input.description !== undefined ? input.description : existing.description,
       priority: input.priority ?? existing.priority,
       status: input.status ?? existing.status,
-      assignee: input.assignee !== undefined ? input.assignee : existing.assignee,
+      assignee: "assignee" in input ? input.assignee : existing.assignee,
       intendedScope: input.intendedScope
         ? {
             files: input.intendedScope.files ?? existing.intendedScope.files,
@@ -152,7 +153,7 @@ export class LocalCoordinationProvider implements CoordinationProvider {
             excluded: input.intendedScope.excluded ?? existing.intendedScope.excluded,
           }
         : existing.intendedScope,
-      workingBranch: input.workingBranch !== undefined ? input.workingBranch : existing.workingBranch,
+      workingBranch: "workingBranch" in input ? input.workingBranch : existing.workingBranch,
       pullRequestNumber: input.pullRequestNumber !== undefined ? input.pullRequestNumber : existing.pullRequestNumber,
       pullRequestUrl: input.pullRequestUrl !== undefined ? input.pullRequestUrl : existing.pullRequestUrl,
       dependencies: input.dependencies ?? existing.dependencies,
@@ -209,6 +210,29 @@ interface GitHubCompare {
   ahead_by: number;
   behind_by: number;
   status: string;
+}
+
+interface GitHubDeployment {
+  id: number;
+  sha: string;
+  environment: string;
+  created_at: string;
+}
+
+interface GitHubDeploymentStatus {
+  state: string;
+  environment_url?: string;
+  target_url?: string;
+  description?: string;
+  updated_at: string;
+}
+
+function mapDeploymentStatus(state?: string): DeploymentInfo["status"] {
+  if (!state) return "unknown";
+  if (state === "success") return "ready";
+  if (state === "pending" || state === "in_progress" || state === "queued") return "building";
+  if (state === "failure" || state === "error") return "error";
+  return "unknown";
 }
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
@@ -272,10 +296,11 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
   async loadSnapshot(): Promise<CoordinationSnapshot> {
     const prefix = "/repos/" + this.repository;
     const fetchedAt = new Date().toISOString();
-    const [prs, issues, repoInfo] = await Promise.all([
+    const [prs, issues, repoInfo, rawDeployments] = await Promise.all([
       this.get<GitHubPrSummary[]>(`${prefix}/pulls?state=open&per_page=20&sort=updated`),
       this.get<GitHubIssueSummary[]>(`${prefix}/issues?state=open&per_page=25&sort=updated`),
       this.get<{ default_branch: string }>(`${prefix}`),
+      this.get<GitHubDeployment[]>(`${prefix}/deployments?per_page=10`).catch(() => [] as GitHubDeployment[]),
     ]);
     const defaultBranch = repoInfo.default_branch || "main";
 
@@ -442,6 +467,22 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
       });
     }
 
+    const deployments: DeploymentInfo[] = await Promise.all(
+      rawDeployments.slice(0, 5).map(async dep => {
+        const statuses = await this.get<GitHubDeploymentStatus[]>(`${prefix}/deployments/${dep.id}/statuses?per_page=1`).catch(() => []);
+        const latest = statuses[0];
+        const env: DeploymentInfo["environment"] = /prod/i.test(dep.environment) ? "production" : "preview";
+        return {
+          environment: env,
+          commitSha: dep.sha,
+          status: mapDeploymentStatus(latest?.state),
+          url: latest?.environment_url || latest?.target_url,
+          checkedAt: latest?.updated_at || dep.created_at,
+          note: latest?.description || `GitHub environment: ${dep.environment}. Smoke-test before marking verified.`,
+        };
+      }),
+    );
+
     return {
       mode: "github",
       repository: this.repository,
@@ -452,7 +493,7 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
       branches,
       mergeCandidates,
       overlaps: detectScopeOverlaps(tasks),
-      deployments: [],
+      deployments,
       notice: "Read-only GitHub view. Task claiming via GitHub labels is advisory — Runium does not enforce distributed atomic locks.",
     };
   }

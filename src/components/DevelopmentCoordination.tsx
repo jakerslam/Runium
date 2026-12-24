@@ -443,6 +443,24 @@ export function DevelopmentCoordination() {
                   ))}
                 </ul>
               )}
+              {(snapshot?.deployments ?? []).length > 0 && (
+                <>
+                  <h3>Recent deployments</h3>
+                  <ul className="dc-hotspot-list">
+                    {snapshot!.deployments.map(dep => (
+                      <li key={`${dep.environment}-${dep.commitSha ?? dep.checkedAt}`}>
+                        <strong>{dep.environment}</strong>{" "}
+                        <span className={`dc-pill dc-readiness-${dep.status === "ready" ? "ready" : dep.status === "error" ? "blocked" : "pending"}`}>
+                          {dep.status}
+                        </span>{" "}
+                        {dep.commitSha && <code>{dep.commitSha.slice(0, 7)}</code>}{" "}
+                        {dep.url && <a href={dep.url} target="_blank" rel="noreferrer">Open <ExternalLink size={11} aria-hidden="true" /></a>}
+                        {dep.note && <div className="dc-muted">{dep.note}</div>}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           )}
 
