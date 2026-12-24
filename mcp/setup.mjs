@@ -8,7 +8,7 @@ export function clientPlan(run, executable = "runium-mcp") {
     const existing = run(client, ["mcp", "get", "runium"]);
     if (existing.ok) return { client, state: "exists" };
     // Only a documented not-found response permits adding a new entry.
-    if (!/not found|does not exist|no (?:mcp )?server|not configured/i.test(existing.output))
+    if (!/no (?:mcp )?server(?: named| found| with name)|(?:mcp )?server ['"]?runium['"]? (?:was )?not found/i.test(existing.output))
       return { client, state: "unknown" };
     const args = client === "codex"
       ? ["mcp", "add", "runium", "--", executable, "stdio"]
