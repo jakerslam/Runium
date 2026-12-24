@@ -3,6 +3,8 @@ import { strToU8, zipSync } from "fflate";
 import { importPlayground } from "./playgroundImport";
 import { preparePlaygroundProject } from "./playgroundPipeline";
 import { DEFAULT_PLAYGROUND_CONFIG } from "./playgroundPipeline";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 function archive(files: Record<string, string>) {
   const bytes = zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));
@@ -55,33 +57,65 @@ describe("portable playground imports", () => {
     await expect(importPlayground(archive({ "playground.json": JSON.stringify({ ...safe, browserTypeFiles: { "../index.d.ts": "export {}" } }) }))).rejects.toThrow("type snapshot");
     await expect(importPlayground(archive({ "playground.json": JSON.stringify({ ...safe, playground: { ...DEFAULT_PLAYGROUND_CONFIG, resources: [{ id: "x", kind: "script", enabled: true, url: "javascript:alert(1)" }] } }) }))).rejects.toThrow("resource");
   });
-  it("preserves root package dependencies alongside CodePen src without installing packages", async () => {
+  it("preserves root package dependencies and CodePen source paths without installing packages", async () => {
     const project = await importPlayground(archive({
       "src/index.html": "<main>Example</main>", "src/main.tsx": "export const value = 1;",
       "dist/index.html": "<p>Built</p>",
       "package.json": JSON.stringify({ dependencies: { react: "^18.3.1", "@scope/widget": "1.2.0", unsafe: "file:../private" } }),
     }));
     expect(project.packages).toEqual(["react@^18.3.1", "@scope/widget@1.2.0"]);
-    expect(project.files.some(f => f.name === "dist/index.html")).toBe(false);
-    expect(project.entryFile).toBe("main.tsx");
+    expect(project.files.some(f => f.name === "dist/index.html")).toBe(true);
+    expect(project.files.map(f => f.name)).toContain("src/index.html");
+    expect(project.files.map(f => f.name)).toContain("src/main.tsx");
+    expect(project.files.map(f => f.name)).toContain("dist/index.html");
+    expect(project.files.map(f => f.name)).toContain("styles.css");
+    expect(project.entryFile).toBe("src/main.tsx");
+  });
+  it("preserves and selects the entry from the exact Dogfood IV dashboard archive", async () => {
+    const bytes = await readFile(resolve(process.cwd(), "docs/quality/dogfood-iv-evidence/dashboard.zip"));
+    const project = await importPlayground(new File([new Uint8Array(bytes)], "dashboard.zip"));
+    expect(project.files.map(file => file.name)).toEqual([
+      "index.html", "styles.css", "App.tsx", "src/components/Metric.tsx", "src/data.ts", "package.json",
+    ]);
+    expect(project.entryFile).toBe("App.tsx");
+    expect(project.packages).toEqual(["react@19.0.0", "react-dom@19.0.0"]);
+    expect(project.files.find(file => file.name === "index.html")?.content).toContain('src="./App.tsx"');
+    expect(project.files.find(file => file.name === "App.tsx")?.content).toContain("createRoot");
+    expect(project.files.find(file => file.name === "src/components/Metric.tsx")?.content).toContain("Metric");
+    expect(project.files.find(file => file.name === "src/data.ts")?.content).toContain("export");
+  });
+  it("keeps lockfile project paths and selects the script referenced by root HTML", async () => {
+    const project = await importPlayground(archive({
+      "index.html": '<main id="root"></main><script type="module" src="./App.tsx"></script>',
+      "App.tsx": "import {Metric} from './src/Metric';",
+      "src/Metric.tsx": "export const Metric = () => null;",
+      "src/data.ts": "export const value = 1;",
+      "package.json": JSON.stringify({ dependencies: { react: "19.0.0" } }),
+      "pnpm-lock.yaml": "lockfileVersion: '9.0'",
+      "vite.config.ts": "export default {};",
+    }));
+    expect(project.files.map(file => file.name)).toEqual(expect.arrayContaining([
+      "index.html", "App.tsx", "src/Metric.tsx", "src/data.ts", "package.json", "pnpm-lock.yaml", "vite.config.ts",
+    ]));
+    expect(project.entryFile).toBe("App.tsx");
   });
   it("recognizes Stylus source without changing its content", async () => {
     const project = await importPlayground(archive({ "src/styles.styl": "accent = red\nbody\n  color accent" }));
     expect(project.playground?.css).toBe("stylus");
-    expect(project.files.find(f => f.name === "styles.styl")?.content).toContain("color accent");
+    expect(project.files.find(f => f.name === "src/styles.styl")?.content).toContain("color accent");
   });
   it("recognizes Pug source without parsing it as HTML", async () => {
     const project = await importPlayground(archive({ "src/index.pug": "h1 Hello\n  span world" }));
     expect(project.playground?.html).toBe("pug");
-    expect(project.files.find(f => f.name === "index.pug")?.content).toBe("h1 Hello\n  span world");
+    expect(project.files.find(f => f.name === "src/index.pug")?.content).toBe("h1 Hello\n  span world");
   });
   it("preserves authored Markdown and CoffeeScript while compiling a preview", async () => {
     const project = await importPlayground(archive({ "src/index.md": "# Hello", "src/main.coffee": "square = (x) -> x * x" }));
     expect(project.playground?.html).toBe("markdown");
     expect(project.playground?.javascript).toBe("coffee");
     const preview = await preparePlaygroundProject(project);
-    expect(preview.files.find(f => f.name === "main.js")?.content).toContain("function");
-    expect(project.files.find(f => f.name === "main.coffee")?.content).toContain("->");
+    expect(preview.files.find(f => f.name === "src/main.js")?.content).toContain("function");
+    expect(project.files.find(f => f.name === "src/main.coffee")?.content).toContain("->");
   });
   it("rejects case-insensitive conflicts", async () => {
     await expect(importPlayground(archive({ "src/index.html": "a", "src/INDEX.html": "b" }))).rejects.toThrow("Conflicting");
