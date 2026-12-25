@@ -14,7 +14,7 @@ import { ActionMenu } from "./Utilities/ActionMenu";
 import { RuniumSpinner } from "./Utilities/RuniumSpinner";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
-import { SettingsPage } from "./SettingsPage";
+import { SettingsPage, SETTINGS_TABS, type SettingsTab } from "./SettingsPage";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
 import "./projectLibrary.css";
 
@@ -88,6 +88,7 @@ export function ProjectLibrary() {
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("preferences");
   const [themePrefs, setThemePrefs] = useState<ThemePreferences>(loadThemePreferences);
   function updateTheme(patchPrefs: Partial<ThemePreferences>) {
     const next = { ...themePrefs, ...patchPrefs };
@@ -332,8 +333,22 @@ export function ProjectLibrary() {
         </div>
         <button type="button" className="home-new home-sidebar-new" onClick={() => newProject()} disabled={!loaded} title="New project"><Plus size={16} /><span>New project</span></button>
         <div className="home-sidebar-scroll">
-          <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} /><span>{labels[p]}</span></button>; })}</nav>
-          {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} type="button" title={p.name} onClick={() => openProject(p.id)}><Folder size={14} /><span>{p.name}</span></button>)}</div>}
+          {page === "settings" ? (
+            <nav aria-label="Settings navigation">
+              <button type="button" onClick={() => navigate("overview")}><span>← Back to app</span></button>
+              <span className="home-nav-heading" aria-hidden="true">Settings</span>
+              {SETTINGS_TABS.map(([id, label]) => (
+                <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => setSettingsTab(id)}>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <>
+              <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} /><span>{labels[p]}</span></button>; })}</nav>
+              {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} type="button" title={p.name} onClick={() => openProject(p.id)}><Folder size={14} /><span>{p.name}</span></button>)}</div>}
+            </>
+          )}
         </div>
         <div className="home-sidebar-footer">
           <span className="home-profile"><User size={15} aria-hidden="true" /><span>Local profile</span></span>
@@ -481,6 +496,7 @@ export function ProjectLibrary() {
         {page === "development" && <DevelopmentCoordination />}
         {page === "integrations" && <IntegrationsPage onNavigate={navigate} />}
         {page === "settings" && <SettingsPage
+          tab={settingsTab}
           themePrefs={themePrefs}
           onUpdateTheme={updateTheme}
           storage={storage}

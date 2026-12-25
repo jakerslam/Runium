@@ -1,9 +1,9 @@
-import { useState } from "react";
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
 
-type SettingsTab = "preferences" | "connections" | "workspace" | "application";
+export type SettingsTab = "preferences" | "connections" | "workspace" | "application";
 
 interface SettingsPageProps {
+  tab: SettingsTab;
   themePrefs: ThemePreferences;
   onUpdateTheme: (patch: Partial<ThemePreferences>) => void;
   storage: string;
@@ -15,7 +15,7 @@ interface SettingsPageProps {
   onOpenIntegrations: () => void;
 }
 
-const TABS: [SettingsTab, string][] = [
+export const SETTINGS_TABS: [SettingsTab, string][] = [
   ["preferences", "Preferences"],
   ["connections", "Connections"],
   ["workspace", "Workspace"],
@@ -23,6 +23,7 @@ const TABS: [SettingsTab, string][] = [
 ];
 
 export function SettingsPage({
+  tab,
   themePrefs,
   onUpdateTheme,
   storage,
@@ -33,27 +34,11 @@ export function SettingsPage({
   onRequestPersist,
   onOpenIntegrations,
 }: SettingsPageProps) {
-  const [tab, setTab] = useState<SettingsTab>("preferences");
-
   return (
     <section aria-label="Settings">
       <h1>Settings</h1>
       <p className="home-subtitle">Manage appearance, connections, and local workspace storage.</p>
-      <div className="home-settings-layout">
-        <nav className="home-settings-nav" aria-label="Settings categories">
-          {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="home-settings-panel">
+      <div className="home-settings-panel">
           {tab === "preferences" && (
             <section className="home-settings" aria-label="Appearance">
               <h2>Appearance</h2>
@@ -116,7 +101,6 @@ export function SettingsPage({
             </section>
           )}
         </div>
-      </div>
     </section>
   );
 }
