@@ -27,10 +27,12 @@ const normalize = (value: string) => {
 };
 const extensionFor = (ts: typeof TypeScript, path: string) => path.endsWith(".tsx") ? ts.Extension.Tsx : path.endsWith(".jsx") ? ts.Extension.Jsx : path.endsWith(".js") ? ts.Extension.Js : path.endsWith(".json") ? ts.Extension.Json : ts.Extension.Ts;
 
+const DEFAULT_EXTERNAL_DECLARATIONS = `declare module "*";\ndeclare namespace JSX { interface IntrinsicElements { [name: string]: any } }\ndeclare module "react/jsx-runtime" { export const jsx: any; export const jsxs: any; export const Fragment: any; }\ndeclare module "react" { export type ReactNode = any; export type CSSProperties = Record<string, unknown>; export function useState<T>(initial: T | (() => T)): [T, (next: T | ((current: T) => T)) => void]; export function useEffect(effect: () => void | (() => void), deps?: unknown[]): void; export function useMemo<T>(factory: () => T, deps: unknown[]): T; export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: unknown[]): T; export function useRef<T>(initial: T): { current: T }; export function createElement(...args: any[]): any; const React: any; export default React; }\n`;
+
 export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standardLibraries: Record<string, string>) {
   const sourceFiles = new Map<string, TypeScriptProjectFile>();
   const scriptNames = new Map<string, string>();
-  let externalDeclarations = `declare module "*";\ndeclare namespace JSX { interface IntrinsicElements { [name: string]: any } }\ndeclare module "react/jsx-runtime" { export const jsx: any; export const jsxs: any; export const Fragment: any; }\ndeclare module "react" { export type ReactNode = any; export type CSSProperties = Record<string, unknown>; export function useState<T>(initial: T | (() => T)): [T, (next: T | ((current: T) => T)) => void]; export function useEffect(effect: () => void | (() => void), deps?: unknown[]): void; export function useMemo<T>(factory: () => T, deps: unknown[]): T; export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: unknown[]): T; export function useRef<T>(initial: T): { current: T }; export function createElement(...args: any[]): any; const React: any; export default React; }\n`;
+  let externalDeclarations = DEFAULT_EXTERNAL_DECLARATIONS;
   const virtualFiles = new Map<string, string>();
   const versions = new Map<string, number>();
   let buildConfig = studioBuildConfig({ files: [] });
@@ -143,7 +145,7 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       scriptNames.delete(path); sourceFiles.delete(file.name);
       virtualFiles.set(path, file.content);
     }
-    externalDeclarations = `declare module "*";\ndeclare namespace JSX { interface IntrinsicElements { [name: string]: any } }\ndeclare module "react/jsx-runtime" { export const jsx: any; export const jsxs: any; export const Fragment: any; }\ndeclare module "react" { export type ReactNode = any; export type CSSProperties = Record<string, unknown>; export function useState<T>(initial: T | (() => T)): [T, (next: T | ((current: T) => T)) => void]; export function useEffect(effect: () => void | (() => void), deps?: unknown[]): void; export function useMemo<T>(factory: () => T, deps: unknown[]): T; export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: unknown[]): T; export function useRef<T>(initial: T): { current: T }; export function createElement(...args: any[]): any; const React: any; export default React; }\n`;
+    externalDeclarations = DEFAULT_EXTERNAL_DECLARATIONS;
     virtualFiles.set("/project/__code_studio_external_modules.d.ts", externalDeclarations);
     const current = new Map([...virtualFiles, ...[...sourceFiles.values()].map(file => [projectPath(file.name), file.content] as const)]);
     const configChanged = previousConfig !== JSON.stringify(buildConfig);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bot,
@@ -73,29 +73,34 @@ export function DevelopmentCoordination() {
   const [error, setError] = useState("");
   const [selectedTask, setSelectedTask] = useState<DevelopmentTask | null>(null);
   const [creating, setCreating] = useState(false);
+  const refreshGeneration = useRef(0);
   const [newTitle, setNewTitle] = useState("");
   const [newPriority, setNewPriority] = useState<TaskPriority>("medium");
   const [newScopeFiles, setNewScopeFiles] = useState("");
   const [newAssignee, setNewAssignee] = useState("");
 
   async function refresh(targetMode = mode, repo = repoInput) {
+    const generation = ++refreshGeneration.current;
     setLoading(true);
     setError("");
     try {
       if (targetMode === "github") {
         const provider = new GitHubCoordinationProvider(repo, token.trim());
         const next = await provider.loadSnapshot();
+        if (generation !== refreshGeneration.current) return;
         try { localStorage.setItem(REPO_PREF_KEY, provider.repository); } catch { /* optional */ }
         setSnapshot(next);
       } else {
         const provider = new LocalCoordinationProvider("*");
         const next = await provider.loadSnapshot();
+        if (generation !== refreshGeneration.current) return;
         setSnapshot(next);
       }
     } catch (reason) {
+      if (generation !== refreshGeneration.current) return;
       setError(reason instanceof Error ? reason.message : "Could not load coordination data.");
     } finally {
-      setLoading(false);
+      if (generation === refreshGeneration.current) setLoading(false);
     }
   }
 

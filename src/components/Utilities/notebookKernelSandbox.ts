@@ -135,7 +135,7 @@ const WORKER_TEMPLATE = String.raw`(() => {
   const writeFiles = async files => {
     currentFiles = Array.isArray(files) ? files : currentFiles;
     if (!pyodide) return;
-    try { pyodide.FS.rmTree("/home/pyodide/data"); } catch {}
+    try { pyodide.FS.rmTree("/home/pyodide/data"); } catch { /* directory may not exist yet */ }
     pyodide.FS.mkdirTree("/home/pyodide/data");
     let totalBytes = 0;
     const fileNames = new Set();
