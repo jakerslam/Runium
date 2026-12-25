@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  Bot,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -11,13 +10,11 @@ import {
   Plus,
   RefreshCw,
   ShieldAlert,
-  User,
   X,
 } from "lucide-react";
 import {
   RUNIUM_HOTSPOTS,
   TASK_STATUS_LABELS,
-  type ActorKind,
   type CoordinationSnapshot,
   type DevelopmentTask,
   type MergeCandidate,
@@ -26,32 +23,18 @@ import {
 } from "../runtime/coordination/model";
 import { evaluateMergeReadiness } from "../runtime/coordination/overlap";
 import { GitHubCoordinationProvider, LocalCoordinationProvider } from "../runtime/coordination/providers";
+import { CoordinationBoard } from "./coordination/CoordinationBoard";
+import { CoordinationOverview } from "./coordination/CoordinationOverview";
+import { ActorBadge } from "./coordination/CoordinationActorBadge";
+import { formatTaskPresentation } from "../runtime/coordination/taskPresentation";
 import "./developmentCoordination.css";
 
 type CoordTab = "overview" | "tasks" | "branches" | "queue" | "overlaps";
-
-const COLUMNS: { key: string; label: string; statuses: TaskStatus[] }[] = [
-  { key: "backlog", label: "Backlog", statuses: ["backlog", "ready", "deferred"] },
-  { key: "active", label: "In Progress", statuses: ["claimed", "in_progress", "blocked", "reopened"] },
-  { key: "review", label: "Review", statuses: ["review", "ready_to_merge"] },
-  { key: "done", label: "Done", statuses: ["merged", "verified_in_production", "cancelled"] },
-];
 
 const REPO_PREF_KEY = "runium:coordination:repo:v1";
 
 function loadSavedRepo(): string {
   try { return localStorage.getItem(REPO_PREF_KEY) || "jakerslam/Runium"; } catch { return "jakerslam/Runium"; }
-}
-
-function ActorBadge({ kind, name }: { kind?: ActorKind; name?: string }) {
-  if (!name) return <span className="dc-muted">Unassigned</span>;
-  const Icon = kind === "human" ? User : Bot;
-  return (
-    <span className={`dc-actor dc-actor-${kind ?? "agent"}`}>
-      <Icon size={12} aria-hidden="true" />
-      <span>{name}</span>
-    </span>
-  );
 }
 
 function readinessLabel(state: ReturnType<typeof evaluateMergeReadiness>["state"]) {
@@ -278,12 +261,24 @@ export function DevelopmentCoordination() {
         ))}
       </nav>
 
-      <div className="dc-summary-strip" role="region" aria-label="Coordination summary">
-        <div className="dc-metric"><strong>{metrics.active}</strong><span>Active tasks</span></div>
-        <div className="dc-metric"><strong>{metrics.readyToMerge}</strong><span>Ready to merge</span></div>
-        <div className="dc-metric"><strong>{metrics.blocked}</strong><span>Blocked</span></div>
-        <div className="dc-metric"><strong>{metrics.overlaps}</strong><span>Overlap warnings</span></div>
+      <div className={`dc-summary-strip ${loading && snapshot ? "is-refreshing" : ""}`} role="region" aria-label="Coordination summary">
+        <button type="button" className="dc-metric" onClick={() => setTab("tasks")}>
+          <strong>{snapshot ? metrics.active : "—"}</strong><span>Active tasks</span>
+        </button>
+        <button type="button" className="dc-metric" onClick={() => setTab("queue")}>
+          <strong>{snapshot ? metrics.readyToMerge : "—"}</strong><span>Ready to merge</span>
+        </button>
+        <button type="button" className="dc-metric" onClick={() => setTab("tasks")}>
+          <strong>{snapshot ? metrics.blocked : "—"}</strong><span>Blocked</span>
+        </button>
+        <button type="button" className="dc-metric" onClick={() => setTab("overlaps")}>
+          <strong>{snapshot ? metrics.overlaps : "—"}</strong><span>Overlap warnings</span>
+        </button>
       </div>
+
+      {!snapshot && loading && (
+        <p className="dc-loading" role="status">Loading coordination data…</p>
+      )}
 
       {creating && mode === "local" && (
         <form className="dc-create-card" onSubmit={handleCreateLocalTask}>
@@ -325,58 +320,35 @@ export function DevelopmentCoordination() {
 
       <div className="dc-body">
         <div className="dc-main">
-          {(tab === "overview" || tab === "tasks") && (
-            <div className="dc-board" aria-label="Task board">
-              {COLUMNS.map(column => {
-                const items = (snapshot?.tasks ?? []).filter(t => column.statuses.includes(t.status));
-                return (
-                  <div key={column.key} className="dc-column">
-                    <div className="dc-column-head">
-                      <h2>{column.label}</h2>
-                      <span>{items.length}</span>
-                    </div>
-                    {items.length === 0 ? (
-                      <p className="dc-empty">No tasks</p>
-                    ) : (
-                      <ul className="dc-card-list">
-                        {items.map(task => {
-                          const hasOverlap = (snapshot?.overlaps ?? []).some(o => o.kind !== "hotspot" && o.taskIds.includes(task.id));
-                          return (
-                            <li key={task.id}>
-                              <button
-                                type="button"
-                                className={`dc-card ${selectedTask?.id === task.id ? "selected" : ""}`}
-                                onClick={() => setSelectedTask(task)}
-                              >
-                                <span className="dc-card-title">{task.title}</span>
-                                <div className="dc-card-meta">
-                                  <ActorBadge kind={task.assignee?.kind} name={task.assignee?.displayName} />
-                                  <span className={`dc-pill dc-status-${task.status}`}>{TASK_STATUS_LABELS[task.status]}</span>
-                                </div>
-                                {(advanced || hasOverlap) && (
-                                  <div className="dc-card-flags">
-                                    {hasOverlap && (
-                                      <span className="dc-flag dc-flag-warn">
-                                        <AlertTriangle size={11} aria-hidden="true" /> Scope overlap
-                                      </span>
-                                    )}
-                                    {advanced && task.workingBranch && (
-                                      <span className="dc-flag">
-                                        <GitBranch size={11} aria-hidden="true" /> {task.workingBranch}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+          {tab === "overview" && snapshot && (
+            <CoordinationOverview
+              snapshot={snapshot}
+              onOpenTasks={() => setTab("tasks")}
+              onOpenQueue={() => setTab("queue")}
+              onOpenOverlaps={() => setTab("overlaps")}
+              onSelectTask={task => {
+                setSelectedTask(task);
+                setTab("tasks");
+              }}
+            />
+          )}
+
+          {tab === "tasks" && snapshot && (
+            <CoordinationBoard
+              tasks={snapshot.tasks}
+              overlaps={snapshot.overlaps}
+              advanced={advanced}
+              selectedTaskId={selectedTask?.id}
+              onSelectTask={setSelectedTask}
+            />
+          )}
+
+          {(tab === "overview" || tab === "tasks") && !snapshot && !loading && (
+            <p className="dc-empty">
+              {mode === "github"
+                ? "Enter a repository and choose Load to fetch open issues and pull requests."
+                : "Switch to Local only and create a task to populate the board."}
+            </p>
           )}
 
           {tab === "branches" && (
@@ -504,7 +476,18 @@ export function DevelopmentCoordination() {
         {selectedTask && (
           <aside className="dc-detail" aria-label="Task details">
             <div className="dc-detail-head">
-              <h2>{selectedTask.title}</h2>
+              {(() => {
+                const pres = formatTaskPresentation(selectedTask);
+                return (
+                  <div>
+                    <div className="dc-card-head">
+                      {pres.identifier && <span className="dc-card-id">{pres.identifier}</span>}
+                      {pres.commitPrefix && <span className="dc-card-prefix">{pres.commitPrefix}</span>}
+                    </div>
+                    <h2>{pres.title}</h2>
+                  </div>
+                );
+              })()}
               <button type="button" className="dc-icon-btn" onClick={() => setSelectedTask(null)} aria-label="Close task details">
                 <X size={16} />
               </button>
@@ -542,6 +525,12 @@ export function DevelopmentCoordination() {
                 </>
               )}
             </dl>
+            {selectedTask.description.trim() && (
+              <div className="dc-detail-section">
+                <h3>Description</h3>
+                <p className="dc-detail-description">{selectedTask.description}</p>
+              </div>
+            )}
             {selectedTask.blockers.length > 0 && (
               <div className="dc-detail-section">
                 <h3>Blockers</h3>
