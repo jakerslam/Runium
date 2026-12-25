@@ -151,7 +151,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {
     const lowerName = editorName.toLowerCase();
-    return lowerName.endsWith(".py") ? python() : lowerName.endsWith(".pug") ? StreamLanguage.define(pug) : lowerName.endsWith(".styl") ? StreamLanguage.define(stylus) : /\.(md|markdown)$/.test(lowerName) ? markdown() : lowerName.endsWith(".html") || lowerName.endsWith(".htm") ? html() : /\.(css|scss|sass|less)$/.test(lowerName) ? css() : javascript({ jsx: /\.[jt]sx$/.test(lowerName), typescript: /\.[cm]?tsx?$/.test(lowerName) });
+    return lowerName.endsWith(".py") ? python() : lowerName.endsWith(".pug") ? StreamLanguage.define(pug) : lowerName.endsWith(".styl") ? StreamLanguage.define(stylus) : /\.(md|markdown)$/.test(lowerName) ? markdown() : lowerName.endsWith(".html") || lowerName.endsWith(".htm") ? html() : /\.(css|scss|sass|less)$/.test(lowerName) ? css() : /\.[cm]?[jt]sx?$/.test(lowerName) ? javascript({ jsx: /\.[jt]sx$/.test(lowerName), typescript: /\.[cm]?tsx?$/.test(lowerName) }) : [];
   }, [editorName]);
   const snippetOptions = (context: CompletionContext) => {
     const word = context.matchBefore(/[\w$-]*/);
