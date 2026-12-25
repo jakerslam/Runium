@@ -395,11 +395,21 @@ export function ProjectLibrary() {
             <button type="button" onClick={() => navigate("templates")}><Files size={15} aria-hidden="true" /><span>Create from template</span><ChevronRight size={15} aria-hidden="true" /></button>
           </div>
         </>}
-        {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a supported project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
-          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => <article key={key}>
-            {key === "python" ? <Terminal size={23} /> : <Code2 size={23} />}<h2>{PRESETS[key]!.label}</h2>
-            <p>{PRESETS[key]!.description || (key === "python" ? "Python starter with main.py" : "Starter for " + PRESETS[key]!.label)}</p>
-            <button onClick={() => newProject(key)}>Create project</button></article>)}</div></section>)}
+        {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a curated project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
+          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => {
+            const preset = PRESETS[key]!;
+            const desc = preset.description || (
+              key === "python" ? "Python script environment with main.py and browser execution." :
+              key === "vanilla" ? "HTML, CSS, and JavaScript setup with live preview." :
+              key === "blank" ? "Minimal empty workspace ready for your own files." :
+              `${preset.label} project scaffold with preconfigured entry files.`
+            );
+            const Icon = key === "python" ? Terminal : key === "vanilla" || key === "blank" ? Grid2X2 : Code2;
+            return <article key={key}>
+              <Icon size={20} aria-hidden="true" /><h2>{preset.label}</h2>
+              <p>{desc}</p>
+              <button type="button" onClick={() => newProject(key)}>Create project</button></article>;
+          })}</div></section>)}
           <section aria-label="Custom templates"><h2>Custom templates</h2><div className="home-template-grid">
           {templates.map(t => <article key={t.id}><Files size={23} /><h2>{t.name}</h2><p>{t.description || "Custom template"}</p>
             <button onClick={() => void addProject(instantiateProjectFromTemplate(t, t.name + " Project"))}>Use template</button>
