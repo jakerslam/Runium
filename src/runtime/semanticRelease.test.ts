@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bumpVersion,
+  expandCommitsForRelease,
   planRelease,
   renderChangelogSection,
   upsertChangelog,
@@ -57,6 +58,19 @@ describe("semantic release planning", () => {
       latestTagVersion: "0.1.0",
       commits: [commit("chore(release): 0.2.0")],
     })).toMatchObject({ action: "resume", nextVersion: "0.2.0" });
+  });
+
+  it("counts conventional commits inside merge commit bodies", () => {
+    const merge = {
+      sha: "merge123",
+      parentCount: 2,
+      message: "Merge pull request #137 from jakerslam/fix/remove-activity-left-border\n\nfix(workbench): remove left border indicator on selected activity bar items",
+    };
+    expect(planRelease({
+      currentVersion: "0.1.1",
+      latestTagVersion: "0.1.1",
+      commits: expandCommitsForRelease([merge]),
+    })).toMatchObject({ action: "release", nextVersion: "0.1.2", level: "patch" });
   });
 
   it("writes a changelog section once", () => {
