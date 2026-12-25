@@ -1,5 +1,8 @@
-import { Blocks, Bot, ExternalLink, GitBranch, Globe, Server } from "lucide-react";
+import { useState } from "react";
+import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Server } from "lucide-react";
 import { GithubMark } from "./Utilities/GithubMark";
+import { loadSupabaseConnections } from "../runtime/supabaseConnections";
+import { SupabaseConnectionDialog } from "./SupabaseConnectionDialog";
 
 interface IntegrationsPageProps {
   onNavigate: (page: "github" | "development" | "settings") => void;
@@ -15,7 +18,7 @@ interface IntegrationItem {
   actionLabel: string;
   onAction?: () => void;
   href?: string;
-  icon: "github" | "ai" | "mcp" | "pages" | "coord";
+  icon: "github" | "ai" | "mcp" | "pages" | "coord" | "supabase";
 }
 
 function renderIcon(icon: IntegrationItem["icon"]) {
@@ -23,11 +26,25 @@ function renderIcon(icon: IntegrationItem["icon"]) {
   if (icon === "ai") return <Bot size={18} aria-hidden="true" />;
   if (icon === "mcp") return <Server size={18} aria-hidden="true" />;
   if (icon === "pages") return <Globe size={18} aria-hidden="true" />;
+  if (icon === "supabase") return <Database size={18} aria-hidden="true" />;
   return <GitBranch size={18} aria-hidden="true" />;
 }
 
 export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
+  const [supabaseConnections, setSupabaseConnections] = useState(loadSupabaseConnections);
+  const [supabaseOpen, setSupabaseOpen] = useState(false);
   const items: IntegrationItem[] = [
+    {
+      id: "supabase",
+      name: "Supabase",
+      category: "Backend & Database",
+      purpose: "Connect PostgreSQL databases, authentication, storage and backend services to your projects.",
+      status: supabaseConnections.length ? `Connected (${supabaseConnections.length})` : "Not connected",
+      statusTone: supabaseConnections.length ? "ready" : "optional",
+      actionLabel: supabaseConnections.length ? "Manage" : "Connect",
+      onAction: () => setSupabaseOpen(true),
+      icon: "supabase",
+    },
     {
       id: "github",
       name: "GitHub Repositories",
@@ -118,6 +135,13 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       <p className="home-integration-note">
         <Blocks size={14} aria-hidden="true" /> Only genuinely implemented integrations are listed. Credentials are never written to project files or task metadata.
       </p>
+      {supabaseOpen && (
+        <SupabaseConnectionDialog
+          connections={supabaseConnections}
+          onChange={setSupabaseConnections}
+          onClose={() => setSupabaseOpen(false)}
+        />
+      )}
     </section>
   );
 }
