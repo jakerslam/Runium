@@ -391,8 +391,8 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
   };
 
   return <section className="cs-terminal" aria-label="Terminal">
-    <div className="cs-terminal-sessionbar">
-      <div className="cs-terminal-sessions" role="tablist" aria-label="Terminal sessions">
+    <div className={`cs-terminal-sessionbar${sessions.length <= 1 ? " is-single-session" : ""}`}>
+      {sessions.length > 1 && <div className="cs-terminal-sessions" role="tablist" aria-label="Terminal sessions">
         {sessions.map((session) => <div className="cs-terminal-session" key={session.id}>
           <button type="button" role="tab" tabIndex={session.id === activeId ? 0 : -1} aria-selected={session.id === activeId} onClick={() => setActiveId(session.id)} onKeyDown={(event) => {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
@@ -408,7 +408,7 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
           </button>
           <button type="button" aria-label={`Close ${session.name}`} title={`Close ${session.name}`} onClick={() => closeSession(session.id)}><X size={11} /></button>
         </div>)}
-      </div>
+      </div>}
       <div className="cs-terminal-session-actions">
         <PanelIconButton label="New terminal session" onClick={createSession}><Plus size={14} /></PanelIconButton>
         <PanelIconButton label={split ? "Unsplit terminals" : "Split terminal"} onClick={() => { if (!split && sessions.length < 2) createSession(); setSplit((value) => !value); }} pressed={split}><Split size={14} /></PanelIconButton>
