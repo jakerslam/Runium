@@ -1471,19 +1471,25 @@ export function CodeStudioWorkspace() {
     }).catch(() => setSaveState("error"));
   };
 
+  const addFileWithPath = (rawPath: string) => {
+    const trimmed = rawPath.trim();
+    if (!trimmed || trimmed.endsWith("/")) return;
+    const name = projectPath(trimmed.split("/").at(-1)?.includes(".") ? trimmed : `${trimmed}.js`).slice(1);
+    if (activeProject.files.some(file => file.name === name)) throw new Error("File already exists.");
+    const parent = name.split("/").slice(0, -1).join("/");
+    const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
+    const next = writeProjectText(prepared, name, "");
+    updateProject(() => next);
+    setCollapsedFolders({});
+    setCollapsedExplorerSections({});
+    openFile(next.files.find(file => file.name === name)!.id);
+  };
+
   const commitNewFile = () => {
     const trimmed = newFileName.trim();
     if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
     try {
-      const name = projectPath(trimmed.split("/").at(-1)?.includes(".") ? trimmed : trimmed + ".js").slice(1);
-      if (activeProject.files.some(file => file.name === name)) throw new Error("File already exists.");
-      const parent = name.split("/").slice(0, -1).join("/");
-      const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
-      const next = writeProjectText(prepared, name, "");
-      updateProject(() => next);
-      setCollapsedFolders({});
-      setCollapsedExplorerSections({});
-      openFile(next.files.find(file => file.name === name)!.id);
+      addFileWithPath(trimmed);
       setCreatingFile(false);
       setNewFileName("");
     } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid file path."); }
