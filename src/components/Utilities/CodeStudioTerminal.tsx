@@ -30,9 +30,10 @@ interface TerminalSurfaceProps {
   session: TerminalSessionRecord;
   service: TerminalSessionService<BrowserTerminalContext>;
   onProjectChange: (project: SandboxProject) => void;
+  registerSearch: (sessionId: string, api: { find: (query: string, backwards?: boolean) => void } | null) => void;
 }
 
-function TerminalSurface({ project, session, service, onProjectChange }: TerminalSurfaceProps) {
+function TerminalSurface({ project, session, service, onProjectChange, registerSearch }: TerminalSurfaceProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const projectRef = useRef(project);
@@ -46,10 +47,6 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
   const historyIndexRef = useRef(-1);
   const commandSequenceRef = useRef(0);
   const searchRef = useRef<SearchAddon | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   projectRef.current = project;
   sessionRef.current = session;
   onProjectChangeRef.current = onProjectChange;
@@ -91,6 +88,13 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     });
     terminalRef.current = terminal;
     searchRef.current = search;
+    registerSearch(session.id, {
+      find: (query, backwards = false) => {
+        if (!query.trim()) return;
+        if (backwards) searchRef.current?.findPrevious(query);
+        else searchRef.current?.findNext(query);
+      },
+    });
     const sessionAtMount = service.list().find((candidate) => candidate.id === session.id);
     if (sessionAtMount?.output.length) terminal.write(`${sessionAtMount.output.join("\r\n")}\r\n`);
     const promptText = () => `${projectRef.current.name}:${sessionRef.current.cwd} $ `;
@@ -294,8 +298,9 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
       terminal.dispose();
       terminalRef.current = null;
       searchRef.current = null;
+      registerSearch(session.id, null);
     };
-  }, [project.id, session.id, service]);
+  }, [project.id, session.id, service, registerSearch]);
 
   useEffect(() => {
     const terminal = terminalRef.current;
@@ -325,34 +330,7 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
     if (terminal && terminal.cols > 0) terminal.options.fontSize = project.name.length > 90 ? 11 : 12;
   }, [project.name]);
 
-  const find = (query: string, backwards = false) => {
-    if (!query.trim()) return;
-    if (backwards) searchRef.current?.findPrevious(query);
-    else searchRef.current?.findNext(query);
-  };
-
   return <div className="cs-terminal-surface">
-    <PanelToolbar label={`${session.name} controls`} className={`cs-terminal-toolbar${searchOpen ? " is-search-open" : ""}`}>
-      <span className="cs-terminal-runtime-state">{session.status === "running" ? "Command running" : ""}</span>
-      <div className={`cs-panel-search cs-terminal-search${searchOpen ? " is-open" : ""}`}><input ref={searchInputRef} aria-label="Search terminal output" type="search" disabled={!searchOpen} placeholder="Find in output" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); find(event.target.value); }} onKeyDown={(event) => {
-        if (event.key === "Enter") find(event.currentTarget.value, event.shiftKey);
-        if (event.key === "Escape") {
-          event.preventDefault();
-          setSearchOpen(false);
-          window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
-        }
-      }} /></div>
-      <button ref={searchTriggerRef} type="button" className="cs-panel-icon-button" aria-label={searchOpen ? "Close terminal search" : "Search terminal output"} title={searchOpen ? "Close terminal search" : "Search terminal output"} aria-expanded={searchOpen} onClick={() => {
-        if (searchOpen) {
-          setSearchOpen(false);
-          window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
-        } else {
-          setSearchOpen(true);
-          window.requestAnimationFrame(() => searchInputRef.current?.focus());
-        }
-      }}><Search size={14} /></button>
-      {searchOpen && <><PanelIconButton label="Find previous" onClick={() => find(searchQuery, true)} disabled={!searchQuery.trim()}><span aria-hidden="true">↑</span></PanelIconButton><PanelIconButton label="Find next" onClick={() => find(searchQuery)} disabled={!searchQuery.trim()}><span aria-hidden="true">↓</span></PanelIconButton></>}
-    </PanelToolbar>
     <div className="cs-terminal-host" ref={hostRef} role="application" aria-label={`Terminal session ${session.name}`} />
   </div>;
 }
@@ -362,6 +340,19 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
   const [sessions, setSessions] = useState<readonly TerminalSessionRecord[]>(() => service.list());
   const [activeId, setActiveId] = useState("");
   const [split, setSplit] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const searchApisRef = useRef(new Map<string, { find: (query: string, backwards?: boolean) => void }>());
+  const registerSearch = React.useCallback((sessionId: string, api: { find: (query: string, backwards?: boolean) => void } | null) => {
+    if (api) searchApisRef.current.set(sessionId, api);
+    else searchApisRef.current.delete(sessionId);
+  }, []);
+  const find = (query: string, backwards = false) => {
+    const targetId = activeId || sessions[0]?.id;
+    if (targetId) searchApisRef.current.get(targetId)?.find(query, backwards);
+  };
   useEffect(() => {
     const unsubscribe = service.subscribe((next) => {
       setSessions(next);
@@ -410,6 +401,24 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
         </div>)}
       </div>}
       <div className="cs-terminal-session-actions">
+        <div className={`cs-panel-search cs-terminal-search${searchOpen ? " is-open" : ""}`}><input ref={searchInputRef} aria-label="Search terminal output" type="search" disabled={!searchOpen} placeholder="Find in output" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); find(event.target.value); }} onKeyDown={(event) => {
+          if (event.key === "Enter") find(event.currentTarget.value, event.shiftKey);
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setSearchOpen(false);
+            window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
+          }
+        }} /></div>
+        {searchOpen && <><PanelIconButton label="Find previous" onClick={() => find(searchQuery, true)} disabled={!searchQuery.trim()}><span aria-hidden="true">↑</span></PanelIconButton><PanelIconButton label="Find next" onClick={() => find(searchQuery)} disabled={!searchQuery.trim()}><span aria-hidden="true">↓</span></PanelIconButton></>}
+        <button ref={searchTriggerRef} type="button" className="cs-panel-icon-button" aria-label={searchOpen ? "Close terminal search" : "Search terminal output"} title={searchOpen ? "Close terminal search" : "Search terminal output"} aria-expanded={searchOpen} onClick={() => {
+          if (searchOpen) {
+            setSearchOpen(false);
+            window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
+          } else {
+            setSearchOpen(true);
+            window.requestAnimationFrame(() => searchInputRef.current?.focus());
+          }
+        }}><Search size={14} /></button>
         <PanelIconButton label="New terminal session" onClick={createSession}><Plus size={14} /></PanelIconButton>
         <PanelIconButton label={split ? "Unsplit terminals" : "Split terminal"} onClick={() => { if (!split && sessions.length < 2) createSession(); setSplit((value) => !value); }} pressed={split}><Split size={14} /></PanelIconButton>
         <PanelOverflowMenu label="Terminal session actions">
@@ -419,7 +428,7 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
       </div>
     </div>
     <div className={`cs-terminal-surface-grid${splitPeer ? " is-split" : ""}`}>
-      {visibleSessions.map((session) => <TerminalSurface key={session.id} project={project} session={session} service={service} onProjectChange={onProjectChange} />)}
+      {visibleSessions.map((session) => <TerminalSurface key={session.id} project={project} session={session} service={service} onProjectChange={onProjectChange} registerSearch={registerSearch} />)}
       {!active && <div className="cs-terminal-empty">No terminal sessions. Create a session to begin.</div>}
     </div>
   </section>;
