@@ -71,6 +71,17 @@ export function CoordinationTaskToolbar({
         ))}
       </select>
       <select
+        aria-label="Filter by identity verification"
+        value={filters.identityVerification}
+        onChange={e => onFiltersChange({ ...filters, identityVerification: e.target.value as TaskListFilters["identityVerification"] })}
+      >
+        <option value="all">Any identity confidence</option>
+        <option value="unassigned">Unassigned</option>
+        <option value="verified_provider">Verified provider</option>
+        <option value="local_session">Local session claim</option>
+        <option value="self_reported">Self-reported</option>
+      </select>
+      <select
         aria-label="Filter by merge readiness"
         value={filters.mergeReadiness}
         onChange={e => onFiltersChange({ ...filters, mergeReadiness: e.target.value as TaskListFilters["mergeReadiness"] })}

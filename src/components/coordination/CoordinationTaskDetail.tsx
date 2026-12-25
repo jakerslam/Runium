@@ -66,11 +66,7 @@ export function CoordinationTaskDetail({
         <dd className="dc-capitalize">{task.priority}</dd>
         <dt>Assignee</dt>
         <dd>
-          <ActorBadge
-            kind={task.assignee?.kind}
-            name={task.assignee?.displayName}
-            verification={task.assignee?.verification}
-          />
+          <ActorBadge assignee={task.assignee} />
         </dd>
         <dt>Source</dt>
         <dd>{task.source === "github" ? "GitHub (read-only)" : "Local only (browser)"}</dd>

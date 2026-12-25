@@ -36,6 +36,20 @@
   opacity: 0.72;
 }
 
+.dc-freshness {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--home-muted, inherit);
+}
+
+.dc-freshness.is-stale {
+  color: #d97706;
+}
+
+.dc-freshness.is-refreshing {
+  opacity: 0.75;
+}
+
 .dc-header-actions {
   display: flex;
   flex-wrap: wrap;

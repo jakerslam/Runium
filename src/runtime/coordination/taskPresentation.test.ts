@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTaskPresentation, primaryUnresolvedBlocker } from "./taskPresentation";
+import { formatAssigneeLabel, formatTaskPresentation, primaryUnresolvedBlocker } from "./taskPresentation";
 import type { DevelopmentTask } from "./model";
 
 function baseTask(overrides: Partial<DevelopmentTask> = {}): DevelopmentTask {
@@ -42,6 +42,18 @@ describe("formatTaskPresentation", () => {
     );
     expect(p.identifier).toBe("PR #120");
     expect(p.commitPrefix).toBe("fix(coord)");
+  });
+});
+
+describe("formatAssigneeLabel", () => {
+  it("prefixes self-reported agent kinds", () => {
+    const label = formatAssigneeLabel({
+      id: "c1",
+      displayName: "cursoragent",
+      kind: "codex",
+      verification: "self_reported",
+    });
+    expect(label).toBe("Codex · cursoragent");
   });
 });
 
