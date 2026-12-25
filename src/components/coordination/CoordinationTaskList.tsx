@@ -73,7 +73,7 @@ export function CoordinationTaskList({
                 </td>
                 <td><span className={`dc-pill dc-status-${task.status}`}>{TASK_STATUS_LABELS[task.status]}</span></td>
                 <td className="dc-muted">{task.priority}</td>
-                <td><ActorBadge kind={task.assignee?.kind} name={task.assignee?.displayName} verification={task.assignee?.verification} /></td>
+                <td><ActorBadge assignee={task.assignee} /></td>
                 <td><code>{task.workingBranch ?? "—"}</code></td>
                 <td>
                   {blocker ? (

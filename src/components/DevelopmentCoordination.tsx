@@ -202,6 +202,17 @@ export function DevelopmentCoordination() {
           <p className="dc-subtitle">
             Coordinate parallel human and agent work, surface scope overlaps, and verify merge readiness.
           </p>
+          {snapshot && (
+            <p
+              className={`dc-freshness ${loading ? "is-refreshing" : ""} ${
+                Date.now() - new Date(snapshot.fetchedAt).getTime() > 5 * 60 * 1000 ? "is-stale" : ""
+              }`}
+              aria-live="polite"
+            >
+              {loading ? "Refreshing snapshot…" : `Snapshot ${new Date(snapshot.fetchedAt).toLocaleString()}`}
+              {snapshot.repository ? ` · ${snapshot.repository}` : mode === "local" ? " · Local only" : ""}
+            </p>
+          )}
         </div>
         <div className="dc-header-actions">
           <div className="dc-mode-switch" role="group" aria-label="Coordination source">

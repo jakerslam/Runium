@@ -8,7 +8,7 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   await expect(page.getByRole("heading", { name: "Development Coordination" })).toBeVisible();
 
   await page.getByRole("button", { name: "Local only", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(/Local-only mode/i);
+  await expect(page.getByText(/Local-only mode/i)).toBeVisible();
 
   const createTask = async (title: string, assignee: string, scopeFiles: string) => {
     await page.getByRole("button", { name: "New task", exact: true }).click();

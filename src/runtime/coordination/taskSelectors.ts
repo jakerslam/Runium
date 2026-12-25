@@ -2,6 +2,7 @@ import { BOARD_COLUMNS, columnForStatus, type BoardColumn } from "./boardModel";
 import type {
   ActorKind,
   DevelopmentTask,
+  IdentityVerification,
   MergeCandidate,
   ScopeOverlap,
   TaskBlocker,
@@ -23,6 +24,7 @@ export interface TaskListFilters {
   actorKind: "all" | ActorKind;
   blockerKind: "all" | TaskBlocker["kind"] | "none";
   mergeReadiness: "all" | MergeReadinessResult["state"];
+  identityVerification: "all" | IdentityVerification | "unassigned";
 }
 
 export const DEFAULT_TASK_FILTERS: TaskListFilters = {
@@ -32,6 +34,7 @@ export const DEFAULT_TASK_FILTERS: TaskListFilters = {
   actorKind: "all",
   blockerKind: "all",
   mergeReadiness: "all",
+  identityVerification: "all",
 };
 
 export function mergeCandidateForTask(
@@ -100,6 +103,13 @@ export function filterTasks(
     if (filters.mergeReadiness !== "all") {
       const readiness = readinessForTask(task, context.mergeCandidates);
       if (!readiness || readiness.state !== filters.mergeReadiness) return false;
+    }
+    if (filters.identityVerification !== "all") {
+      if (filters.identityVerification === "unassigned") {
+        if (task.assignee) return false;
+      } else if (task.assignee?.verification !== filters.identityVerification) {
+        return false;
+      }
     }
     return true;
   });

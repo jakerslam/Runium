@@ -65,7 +65,7 @@ export function CoordinationBoard({
                           </div>
                           <span className="dc-card-title">{presentation.title}</span>
                           <div className="dc-card-meta">
-                            <ActorBadge kind={task.assignee?.kind} name={task.assignee?.displayName} />
+                            <ActorBadge assignee={task.assignee} />
                             {task.status !== "blocked" && column.key !== "done" && (
                               <span className={`dc-pill dc-status-${task.status}`}>
                                 {TASK_STATUS_LABELS[task.status]}

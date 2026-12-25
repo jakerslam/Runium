@@ -1,4 +1,4 @@
-import type { DevelopmentTask, TaskBlocker } from "./model";
+import type { ActorReference, DevelopmentTask, TaskBlocker } from "./model";
 
 const CONVENTIONAL_PREFIX =
   /^(feat|fix|perf|refactor|test|docs|style|ci|build|chore|revert)(\([^)]+\))?(!)?:\s*/i;
@@ -64,6 +64,26 @@ export function primaryUnresolvedBlocker(task: DevelopmentTask): TaskBlocker | u
     if (hit) return hit;
   }
   return open[0];
+}
+
+const ACTOR_KIND_LABEL: Record<ActorReference["kind"], string> = {
+  human: "Human",
+  codex: "Codex",
+  claude: "Claude",
+  gemini: "Gemini",
+  agent: "Agent",
+};
+
+/** Prefer explicit agent kind in UI when identity is self-reported (shared GitHub credentials). */
+export function formatAssigneeLabel(assignee?: ActorReference): string | undefined {
+  if (!assignee?.displayName) return undefined;
+  if (assignee.verification === "self_reported" && assignee.kind !== "human") {
+    return `${ACTOR_KIND_LABEL[assignee.kind]} · ${assignee.displayName}`;
+  }
+  if (assignee.verification === "verified_provider" && assignee.kind !== "human") {
+    return `${assignee.displayName} (${ACTOR_KIND_LABEL[assignee.kind]})`;
+  }
+  return assignee.displayName;
 }
 
 export function blockerSummary(blocker: TaskBlocker): string {
