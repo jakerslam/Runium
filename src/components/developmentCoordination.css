@@ -809,6 +809,22 @@
   font-size: 11px;
 }
 
+.dc-queue-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.dc-queue-draft {
+  border-color: rgba(148, 163, 184, 0.6);
+  color: var(--home-muted, inherit);
+}
+
+.dc-overlap-attention {
+  font-size: 10px;
+}
+
 @media (max-width: 900px) {
   .dc-body {
     flex-direction: column;

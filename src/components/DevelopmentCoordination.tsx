@@ -27,6 +27,10 @@ import { CoordinationTaskDetail } from "./coordination/CoordinationTaskDetail";
 import { CoordinationTaskList } from "./coordination/CoordinationTaskList";
 import { CoordinationTaskToolbar } from "./coordination/CoordinationTaskToolbar";
 import {
+  overlapAttentionLabel,
+  overlapKindLabel,
+} from "../runtime/coordination/overlapPresentation";
+import {
   DEFAULT_TASK_FILTERS,
   filterTasks,
   overlapsForTask,
@@ -400,6 +404,7 @@ export function DevelopmentCoordination() {
               {taskPresentation === "board" ? (
                 <CoordinationBoard
                   tasks={filteredTasks}
+                  tasksById={tasksById}
                   overlaps={snapshot.overlaps}
                   advanced={advanced}
                   selectedTaskId={selectedTask?.id}
@@ -480,9 +485,12 @@ export function DevelopmentCoordination() {
                             )}
                           </div>
                         </div>
-                        <span className={`dc-pill dc-readiness-${readiness.state}`}>
-                          {readinessLabel(readiness.state)}
-                        </span>
+                        <div className="dc-queue-badges">
+                          {candidate.draft && <span className="dc-pill dc-queue-draft">Draft</span>}
+                          <span className={`dc-pill dc-readiness-${readiness.state}`}>
+                            {readinessLabel(readiness.state)}
+                          </span>
+                        </div>
                       </div>
                       {advanced && (
                         <ul className="dc-check-list">
@@ -531,7 +539,10 @@ export function DevelopmentCoordination() {
                       <div className="dc-overlap-head">
                         <Layers size={14} aria-hidden="true" />
                         <code>{overlap.path}</code>
-                        <span className="dc-pill">{overlap.kind.replace(/_/g, " ")}</span>
+                        <span className="dc-pill">{overlapKindLabel(overlap.kind)}</span>
+                        <span className="dc-pill dc-overlap-attention">
+                          {overlapAttentionLabel(overlap, tasksById)}
+                        </span>
                       </div>
                       <p>{overlap.explanation}</p>
                       <small>Tasks: {overlap.taskTitles.join(" · ")}</small>
