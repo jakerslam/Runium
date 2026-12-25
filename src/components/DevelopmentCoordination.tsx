@@ -173,8 +173,7 @@ export function DevelopmentCoordination() {
     <section className="dc-root" aria-label="Development Coordination">
       <header className="dc-header">
         <div>
-          <p className="dc-eyebrow">Runium / Development</p>
-          <h1>Development Coordination</h1>
+          <h1>Development</h1>
           <p className="dc-subtitle">
             Coordinate parallel human and agent work, surface scope overlaps, and verify merge readiness.
           </p>

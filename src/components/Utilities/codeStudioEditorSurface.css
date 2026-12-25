@@ -24,3 +24,12 @@
   overscroll-behavior: contain;
   min-height: 0;
 }
+.cs-editor-surface .cm-editor {
+  background: var(--rn-editor-bg);
+  color: var(--rn-editor-text);
+}
+.cs-editor-surface .cm-gutters {
+  background: var(--rn-editor-gutter);
+  color: var(--rn-text-muted);
+  border-right-color: var(--rn-border);
+}
