@@ -16,6 +16,7 @@ import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
 import { SettingsPage, SETTINGS_TABS, type SettingsTab } from "./SettingsPage";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
+import { loadLocalProfile, profileInitials, saveLocalProfile, type LocalProfile } from "../runtime/localProfile";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "development", "import", "templates", "integrations", "trash", "settings"] as const;
@@ -88,7 +89,12 @@ export function ProjectLibrary() {
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("preferences");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
+  const [profile, setProfile] = useState<LocalProfile>(loadLocalProfile);
+  function updateProfile(next: LocalProfile) {
+    setProfile(next);
+    saveLocalProfile(next);
+  }
   const [themePrefs, setThemePrefs] = useState<ThemePreferences>(loadThemePreferences);
   function updateTheme(patchPrefs: Partial<ThemePreferences>) {
     const next = { ...themePrefs, ...patchPrefs };
@@ -351,7 +357,12 @@ export function ProjectLibrary() {
           )}
         </div>
         <div className="home-sidebar-footer">
-          <span className="home-profile"><User size={15} aria-hidden="true" /><span>Local profile</span></span>
+          <button type="button" className="home-profile" onClick={() => { setSettingsTab("profile"); navigate("settings"); }} title={`${profile.displayName} (Local profile)`}>
+            <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, display: "grid", placeItems: "center", overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-accent)", fontSize: 10, fontWeight: 600, flex: "none" }}>
+              {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : profileInitials(profile.displayName)}
+            </span>
+            <span>{profile.displayName}</span>
+          </button>
           <div className="home-footer-actions">
             <FeedbackDialog />
             <button type="button" className="home-icon-button" aria-label="Open settings" title="Settings" onClick={() => navigate("settings")}><Settings size={15} /></button>
@@ -497,6 +508,8 @@ export function ProjectLibrary() {
         {page === "integrations" && <IntegrationsPage onNavigate={navigate} />}
         {page === "settings" && <SettingsPage
           tab={settingsTab}
+          profile={profile}
+          onUpdateProfile={updateProfile}
           themePrefs={themePrefs}
           onUpdateTheme={updateTheme}
           storage={storage}
