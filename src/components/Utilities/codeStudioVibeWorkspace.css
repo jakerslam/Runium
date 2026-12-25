@@ -183,7 +183,7 @@
 .rn-vibe-error > svg { flex: 0 0 auto; }.rn-vibe-error > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .rn-vibe-error button { padding: 4px 6px; color: inherit; border: 1px solid #815056; border-radius: 4px; background: #43262c; font-size: 10px; cursor: pointer; }
 .rn-vibe-error button[aria-label] { display: grid; width: 23px; height: 23px; place-items: center; padding: 0; border: 0; background: transparent; }
-.rn-vibe-composer { position: relative; z-index: 5; margin: 0 10px 10px; padding: 7px 8px 6px; border: 1px solid #3a4654; border-radius: 8px; background: #10151b; box-shadow: 0 5px 15px #0002; }
+.rn-vibe-composer { position: relative; z-index: 5; width: min(calc(100% - 20px), 720px); box-sizing: border-box; margin: 0 auto 10px; padding: 7px 8px 6px; border: 1px solid #3a4654; border-radius: 8px; background: #10151b; box-shadow: 0 5px 15px #0002; }
 .rn-vibe-context-empty { margin: 0 2px 4px; color: #73808e; font-size: 9px; }
 .rn-vibe-context-chips { display: flex; min-width: 0; max-height: 51px; flex-wrap: wrap; gap: 4px; overflow: auto; padding: 0 1px 4px; }
 .rn-vibe-context-chips button { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; overflow: hidden; padding: 3px 6px; color: #b9c8dc; border: 1px solid #34465b; border-radius: 4px; background: #1b2838; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
