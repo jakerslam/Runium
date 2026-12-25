@@ -13,7 +13,7 @@ import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPre
 interface WorkbenchPanelContentProps { type: string; instanceId: string; visible: boolean; onClose: () => void }
 export interface WorkbenchActivityItem { type: string; label: string; icon: React.ReactNode; tooltip?: string }
 interface SavedWorkbenchLayout { id: string; label: string; layout: ReturnType<DockviewApi["toJSON"]> }
-interface WorkbenchContextValue { renderPanel: (panel: WorkbenchPanelContentProps) => React.ReactNode; addPanelToGroup: (groupId: string) => void }
+interface WorkbenchContextValue { renderPanel: (panel: WorkbenchPanelContentProps) => React.ReactNode; addPanelToGroup: (groupId: string) => void; renderGroupActions?: (activeType: string | undefined) => React.ReactNode }
 
 const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
 const CUSTOM_LAYOUT = "custom";
@@ -79,8 +79,10 @@ function GroupPanelActions({ group }: IDockviewHeaderActionsProps) {
   }, [group]);
   const collapsed = group.api.isCollapsed();
   const canCollapse = group.api.location.type === "edge";
+  const activeType = (group.activePanel?.params as WorkbenchPanelParams | undefined)?.type;
   return <div className="ly-workbench-group-actions">
     <span className="ly-workbench-group-active-title">{group.activePanel?.title}</span>
+    {context?.renderGroupActions?.(activeType)}
     {canCollapse && <button type="button" className="ly-workbench-group-tool" aria-label={collapsed ? `Expand group ${group.id}` : `Collapse edge group ${group.id}`} title={collapsed ? "Expand group" : "Collapse edge group"} onClick={() => collapsed ? group.api.expand() : group.api.collapse()}><PanelLeftClose size={13} /></button>}
     <button type="button" className="ly-workbench-group-tool" aria-label={`Add panel to group ${group.id}`} title="Add panel to this group" onClick={() => context?.addPanelToGroup(group.id)}><Plus size={14} /></button>
     {group.activePanel && <button type="button" className="ly-workbench-group-tool" aria-label={`Close ${group.activePanel.title}`} title={`Close ${group.activePanel.title}`} onClick={() => group.activePanel?.api.close()}><X size={13} /></button>}
@@ -107,11 +109,12 @@ export interface DockableWorkbenchProps {
   activityItems?: WorkbenchActivityItem[];
   toolbarActions?: React.ReactNode;
   renderPanel: (panel: WorkbenchPanelContentProps) => React.ReactNode;
+  renderGroupActions?: (activeType: string | undefined) => React.ReactNode;
   onLayoutRestored?: () => void;
   onActivePanelChange?: (panelId: string | null, type: string | null) => void;
 }
 
-export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], toolbarActions, renderPanel, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
+export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStorageKey, layoutVersion = 1, definitions, presets, defaultPresetId, popoutUrl, className, activityItems = [], toolbarActions, renderPanel, renderGroupActions, onLayoutRestored, onActivePanelChange }: DockableWorkbenchProps) {
   const apiRef = useRef<DockviewApi | null>(null);
   const [dockviewApi, setDockviewApi] = useState<DockviewApi | null>(null);
   const panelSequence = useRef(0);
@@ -165,8 +168,9 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
 
   const contextValue = useMemo<WorkbenchContextValue>(() => ({
     renderPanel,
+    renderGroupActions,
     addPanelToGroup: (groupId) => { catalogTargetGroup.current = groupId; setCatalogQuery(""); setCatalogOpen(true); },
-  }), [renderPanel]);
+  }), [renderPanel, renderGroupActions]);
 
   const setPanel = useCallback((placement: WorkbenchPanelPlacement, referenceGroup?: string, viewportDefault = false) => {
     const api = apiRef.current;
