@@ -18,7 +18,8 @@ export async function readCodeArchive(file: File, profile: "full" | "source" = "
   let metadataBytes = 0;
   const names = new Set<string>();
   return unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: entry => {
-    if (++count > (profile === "source" ? 5000 : MAX_ARCHIVE_ENTRIES)) throw new Error("Archive exceeds the 512 entry limit.");
+    const maxEntries = profile === "source" ? 5000 : MAX_ARCHIVE_ENTRIES;
+    if (++count > maxEntries) throw new Error(`Archive contains more than ${maxEntries} entries (limit for ${profile} import).`);
     const name = entry.name.replace(/\\/g, "/");
     if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === ".." || part === ".")) {
       throw new Error(`Unsafe archive path: ${entry.name}`);
@@ -30,9 +31,11 @@ export async function readCodeArchive(file: File, profile: "full" | "source" = "
     metadataBytes += entry.originalSize;
     if (profile === "source" && metadataBytes > 128 * 1024 * 1024) throw new Error("Archive metadata exceeds the safety limit.");
     if (profile === "source" && (name.endsWith("/") || !sourceProfilePath(name))) return false;
-    if (++selected > (profile === "source" ? 2000 : MAX_ARCHIVE_ENTRIES)) throw new Error("Too many selected files.");
+    const maxSelected = profile === "source" ? 2000 : MAX_ARCHIVE_ENTRIES;
+    if (++selected > maxSelected) throw new Error(`Archive selects more than ${maxSelected} files (limit for ${profile} import).`);
     total += entry.originalSize;
-    if (!Number.isSafeInteger(total) || total > (profile === "source" ? 16 * 1024 * 1024 : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Expanded archive exceeds the 10 MiB limit.");
+    const maxExpandedBytes = profile === "source" ? 16 * 1024 * 1024 : MAX_CODE_ARCHIVE_BYTES;
+    if (!Number.isSafeInteger(total) || total > maxExpandedBytes) throw new Error(`Expanded archive exceeds the ${Math.round(maxExpandedBytes / (1024 * 1024))} MiB limit (for ${profile} import).`);
     return true;
   } });
 }
