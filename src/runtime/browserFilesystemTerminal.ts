@@ -31,7 +31,7 @@ function tokenize(command: string): string[] {
 
 export const resolveProjectPath = projectPath;
 
-const terminalCommands = ["help", "pwd", "clear", "ls", "cd", "mkdir", "touch", "cat", "echo", "find", "grep", "head", "tail", "cp", "mv", "rm"];
+const terminalCommands = ["help", "pwd", "clear", "ls", "cd", "mkdir", "touch", "cat", "echo", "find", "grep", "head", "tail", "wc", "sort", "uniq", "cp", "mv", "rm"];
 
 /** Complete the current unquoted token using only the project filesystem. */
 export function completeBrowserTerminal(input: string, cwd: string, project: SandboxProject): { prefix: string; matches: string[] } {
@@ -88,7 +88,8 @@ function executeSingleCommand(command: string, session: Readonly<TerminalSession
         "Browser project commands (operate only on this project's virtual files):",
         "  ls [path] · pwd · cd [path] · mkdir [-p] path · touch path",
         "  cat path · cp source destination · mv source destination · rm [-r] path",
-        "  find [path] · grep text [file] · head/tail [-n count] [file] · echo text",
+        "  find [path] · grep [-i] [-n] text [file] · head/tail [-n count] [file] · wc [-l|-w|-c] [file]",
+        "  sort [-r] [file] · uniq [-c] [file] · echo text · clear · help",
         "  Text pipes (|), output redirection (> or >>), clear · help",
         "This is not an operating-system shell. npm, network, and process commands are not available.",
       ]);
@@ -155,11 +156,78 @@ function executeSingleCommand(command: string, session: Readonly<TerminalSession
       return output(paths.filter(path => path === root || path.startsWith(root === "/" ? "/" : root + "/")).sort());
     }
     case "grep": {
-      if (parameters.length < 1 || parameters.length > 2) throw new Error("grep: expected text and optional file.");
-      const file = parameters[1] ? fileAt(target(parameters[1])) : undefined;
-      if (parameters[1] && !file) throw new Error("grep: file does not exist.");
+      const rest = [...parameters];
+      let ignoreCase = false, lineNumbers = false;
+      while (rest[0]?.startsWith("-")) {
+        const flag = rest.shift()!;
+        if (flag === "-i") ignoreCase = true;
+        else if (flag === "-n") lineNumbers = true;
+        else if (flag === "-in" || flag === "-ni") { ignoreCase = true; lineNumbers = true; }
+        else throw new Error(`grep: unsupported flag: ${flag}`);
+      }
+      if (rest.length < 1 || rest.length > 2) throw new Error("grep: expected text and optional file.");
+      const file = rest[1] ? fileAt(target(rest[1])) : undefined;
+      if (rest[1] && !file) throw new Error("grep: file does not exist.");
       if (file?.content.startsWith("data:")) throw new Error("grep: binary file.");
-      return output((file ? file.content.split("\n") : stdin).filter(line => line.includes(parameters[0])));
+      const needle = ignoreCase ? rest[0].toLowerCase() : rest[0];
+      const source = file ? file.content.split("\n") : stdin;
+      const matches: string[] = [];
+      source.forEach((line, idx) => {
+        const hay = ignoreCase ? line.toLowerCase() : line;
+        if (hay.includes(needle)) matches.push(lineNumbers ? `${idx + 1}:${line}` : line);
+      });
+      return output(matches);
+    }
+    case "wc": {
+      const rest = [...parameters];
+      let flag = "";
+      if (rest[0]?.startsWith("-")) {
+        flag = rest.shift()!;
+        if (!["-l", "-w", "-c"].includes(flag)) throw new Error(`wc: unsupported flag: ${flag}`);
+      }
+      if (rest.length > 1) throw new Error("wc: expected at most one file.");
+      const file = rest[0] ? fileAt(target(rest[0])) : undefined;
+      if (rest[0] && !file) throw new Error("wc: file does not exist.");
+      if (file?.content.startsWith("data:")) throw new Error("wc: binary file.");
+      const text = file ? file.content : stdin.join("\n");
+      const linesCount = file ? file.content.split("\n").length : stdin.length;
+      const wordsCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+      const bytesCount = text.length;
+      const label = rest[0] ? ` ${rest[0]}` : "";
+      if (flag === "-l") return output([`${linesCount}${label}`]);
+      if (flag === "-w") return output([`${wordsCount}${label}`]);
+      if (flag === "-c") return output([`${bytesCount}${label}`]);
+      return output([`${linesCount} ${wordsCount} ${bytesCount}${label}`]);
+    }
+    case "sort": {
+      const rest = [...parameters];
+      const reverse = rest[0] === "-r" && (rest.shift(), true);
+      if (rest[0]?.startsWith("-")) throw new Error(`sort: unsupported flag: ${rest[0]}`);
+      if (rest.length > 1) throw new Error("sort: expected at most one file.");
+      const file = rest[0] ? fileAt(target(rest[0])) : undefined;
+      if (rest[0] && !file) throw new Error("sort: file does not exist.");
+      if (file?.content.startsWith("data:")) throw new Error("sort: binary file.");
+      const lines = [...(file ? file.content.split("\n") : stdin)].sort((a, b) => a.localeCompare(b));
+      if (reverse) lines.reverse();
+      return output(lines);
+    }
+    case "uniq": {
+      const rest = [...parameters];
+      const withCount = rest[0] === "-c" && (rest.shift(), true);
+      if (rest[0]?.startsWith("-")) throw new Error(`uniq: unsupported flag: ${rest[0]}`);
+      if (rest.length > 1) throw new Error("uniq: expected at most one file.");
+      const file = rest[0] ? fileAt(target(rest[0])) : undefined;
+      if (rest[0] && !file) throw new Error("uniq: file does not exist.");
+      if (file?.content.startsWith("data:")) throw new Error("uniq: binary file.");
+      const source = file ? file.content.split("\n") : stdin;
+      const result: string[] = [];
+      for (let i = 0; i < source.length; ) {
+        let j = i + 1;
+        while (j < source.length && source[j] === source[i]) j++;
+        result.push(withCount ? `${j - i} ${source[i]}` : source[i]);
+        i = j;
+      }
+      return output(result);
     }
     case "head":
     case "tail": {
@@ -241,7 +309,7 @@ export function executeBrowserFilesystemCommand(command: string, session: Readon
       lines = [];
       break;
     }
-    if ((operators[i] === "|" || previous === "|") && !/^(echo|cat|grep|head|tail|find)(?:\s|$)/.test(segments[i])) {
+    if ((operators[i] === "|" || previous === "|") && !/^(echo|cat|grep|head|tail|find|wc|sort|uniq)(?:\s|$)/.test(segments[i])) {
       throw new Error("Only text commands can be piped.");
     }
     const result = executeSingleCommand(segments[i], { ...session, cwd }, { project }, lines);
