@@ -52,7 +52,7 @@ function terminalRequest(text: string): string | undefined {
 }
 const safePath = (path: string) => !isProtectedVibePath(path);
 
-export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
+export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
   connection: VibeConnections;
   agentStatus: string;
   onConnections: (kind: "local" | "model" | "agent") => void;
@@ -60,6 +60,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   update: (fn: (p: SandboxProject) => SandboxProject) => void;
   renderEditor: (file: SandboxProject["files"][number], id: string, active: boolean) => React.ReactNode;
   preview: React.ReactNode;
+  explorer?: React.ReactNode;
   activeFileId: string;
   onSelectFile: (id: string) => void;
   saveCheckpoint: () => Promise<unknown>;
@@ -607,7 +608,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
       </nav>
       {surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
-      {surface === "source" && <div className="rn-vibe-source"><nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav><section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
+      {surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
       {surface === "changes" && <section className="rn-vibe-changes">
         <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
         {proposals.length ? proposals.map((proposal, index) => {
