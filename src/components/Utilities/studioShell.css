@@ -1,5 +1,5 @@
-.cp-ide { --studio-bar-bg: #161b22; --studio-line: #303640; --studio-text: #e1e7ef; --studio-muted: #a0acba; --studio-hover: #252d38; }
-.cp-ide[data-theme="light"] { --studio-bar-bg: #f5f7fa; --studio-line: #d4dae3; --studio-text: #263244; --studio-muted: #536276; --studio-hover: #e3e9f1; }
+.cp-ide { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-hover: var(--rn-surface-hover); }
+.cp-ide[data-theme="light"] { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-hover: var(--rn-surface-hover); }
 .cp-ide .cp-toolbar.rn-project-header {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center; gap: 8px; min-height: 46px; height: 46px; box-sizing: border-box;
@@ -33,10 +33,10 @@
 }
 .cp-ide .rn-toolbar-icon:hover, .cp-ide .rn-feedback-tool .runium-feedback-trigger:hover,
 .cp-ide .rn-project-identity > button:hover { background: var(--studio-hover); color: var(--studio-text); }
-.cp-ide .rn-toolbar-icon.is-error { color: #f87171; background: #7f1d1d55; }
-.cp-ide .rn-toolbar-icon.is-unsaved { position: relative; color: #d99b35; }
+.cp-ide .rn-toolbar-icon.is-error { color: var(--rn-danger); background: var(--rn-danger-soft); }
+.cp-ide .rn-toolbar-icon.is-unsaved { position: relative; color: var(--rn-warning); }
 .cp-ide .rn-toolbar-icon.is-unsaved::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.rn-save-error { color: #f87171; font-size: 11px; white-space: nowrap; }
+.rn-save-error { color: var(--rn-danger); font-size: 11px; white-space: nowrap; }
 .cp-ide .rn-project-actions { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 2px; }
 .cp-ide .rn-run-button { min-height: 32px; padding: 0 11px; margin-left: 4px; gap: 5px; }
 .rn-toolbar-overflow { position: relative; display: flex; }
