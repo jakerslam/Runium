@@ -38,7 +38,7 @@ function formatBytes(n: number) {
   return (n / 1024 ** unit).toFixed(1) + " " + ["B", "KB", "MB", "GB", "TB"][unit];
 }
 function dateLabel(value: number) {
-  if (!value) return "Date unknown";
+  if (!value) return "Recently";
   const d = new Date(value), today = new Date();
   return d.toDateString() === today.toDateString() ? "Today" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
 }
@@ -374,9 +374,12 @@ export function ProjectLibrary() {
           </section>
           <div className="home-section-heading">
             <h2>Continue working</h2>
-            <div className="home-view-toggle">
-              <button type="button" aria-label="Grid view" aria-pressed={layout === "grid"} onClick={() => { setLayout("grid"); setPref("layout", "grid"); }}><Grid2X2 size={16} /></button>
-              <button type="button" aria-label="List view" aria-pressed={layout === "list"} onClick={() => { setLayout("list"); setPref("layout", "list"); }}><List size={16} /></button>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {recent.length > 0 && <button type="button" onClick={() => navigate("library")}>View library</button>}
+              <div className="home-view-toggle">
+                <button type="button" aria-label="Grid view" aria-pressed={layout === "grid"} onClick={() => { setLayout("grid"); setPref("layout", "grid"); }}><Grid2X2 size={16} /></button>
+                <button type="button" aria-label="List view" aria-pressed={layout === "list"} onClick={() => { setLayout("list"); setPref("layout", "list"); }}><List size={16} /></button>
+              </div>
             </div>
           </div>
           {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}

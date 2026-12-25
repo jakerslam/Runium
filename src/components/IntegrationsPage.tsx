@@ -32,7 +32,7 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       id: "github",
       name: "GitHub Repositories",
       category: "Source control",
-      purpose: "Import repositories with branch selection, push changes through /api/git, and inspect open pull requests.",
+      purpose: "Import repositories with branch selection, push changes, and inspect open pull requests.",
       status: "Available (token in memory only)",
       statusTone: "ready",
       actionLabel: "Import from GitHub",
