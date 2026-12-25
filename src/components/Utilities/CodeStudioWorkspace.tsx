@@ -70,6 +70,7 @@ import { runStudioTests } from "./codeStudioTests";
 import { CodeStudioTestsPanel } from "./CodeStudioTestsPanel";
 import { CodeStudioPythonAgentHost, type PythonAgentHandle } from "./CodeStudioPythonAgent";
 import { CodeStudioAssetsPanel } from "./CodeStudioAssetsPanel";
+import { CodeStudioBuildExtras } from "./CodeStudioBuildExtras";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import { CodeStudioEditorGroup, type EditorNavigationRequest } from "./CodeStudioEditorGroup";
 import { lintSqlProject, lintStyleProject } from "./codeStudioFormatting";
@@ -1997,6 +1998,7 @@ export function CodeStudioWorkspace() {
       {isOpen && createPortal(<div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
         <button type="button" onClick={() => beginRenameFile(file)}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); void navigator.clipboard?.writeText(file.name); }}><Copy size={13} />Copy path</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); downloadFile(file); }}><Download size={13} />Download</button>
         <button type="button" disabled={files.length <= 1} title={files.length <= 1 ? "A project must keep at least one file." : `Delete ${file.name}`} onClick={() => { setOpenFileActionsId(null); removeFile(file.id); }}><Trash2 size={13} />Delete</button>
       </div>, document.body)}
@@ -2392,52 +2394,7 @@ export function CodeStudioWorkspace() {
     if (type === "debug-console") return <CodeStudioDebugConsole entries={logs} clearOnRun={clearOnRun} onClearOnRunChange={setClearOnRun} onClear={() => { logsRef.current = []; setLogs([]); }} onOpenLocation={openConsoleLocation} onCommand={submitDebugCommand} />;
 
     if (type === "build-output") return <section className="cp-build-workspace" aria-label="Build workspace">{nativeRuntime.active && <NativeProcessOutput runtime={nativeRuntime}/>}<CodeStudioBuildOutput entries={buildOutput} buildState={buildState} onClear={() => setBuildOutput([])} onOpenLocation={(entry) => openConsoleLocation({ ...entry, level: "error" })} />
-      <details className="cp-history-panel"><summary>Inspect build dependency graph</summary>
-        <button type="button" onClick={() => {
-          setInspectedBuildGraph(null);
-          void import("../../runtime/codeStudioBuild").then(({ buildStudioProject }) => buildStudioProject(activeProject))
-            .then(result => { if (result.status === "complete") setInspectedBuildGraph(result.dependencyGraph); else setFormatStatus(result.diagnostics.join("; ")); })
-            .catch((error: unknown) => setFormatStatus(String(error)));
-        }}>Inspect current build</button>
-        {inspectedBuildGraph && <><p>{inspectedBuildGraph.inputs.length} bundled inputs</p>
-          {inspectedBuildGraph.inputs.map(input => <details key={input.path}><summary>{input.path} · {input.bytes} bytes</summary>
-            {input.imports.map((item, index) => <p key={index}>{item.path} · {item.external ? "external" : item.kind}</p>)}
-          </details>)}
-          {inspectedBuildGraph.outputs.map(output => <p key={output.path}>Output: {output.path} · {output.bytes} bytes</p>)}
-        </>}
-      </details>
-      <details className="cp-history-panel"><summary>Multiple entry builds</summary>
-        {activeProject.files.filter(file => /\.[cm]?[jt]sx?$/.test(file.name) && !file.content.startsWith("data:")).map(file => <label key={file.id}>
-          <input type="checkbox" checked={selectedBuildEntries.includes(file.name)} onChange={event => {
-            const checked = event.target.checked;
-            setSelectedBuildEntries(previous => checked ? [...previous, file.name] : previous.filter(name => name !== file.name));
-          }} />{file.name}
-        </label>)}
-        <button type="button" disabled={buildingEntries || !selectedBuildEntries.length || selectedBuildEntries.length > 12} onClick={() => {
-          entryBuildController.current?.abort();
-          const controller = new AbortController();
-          entryBuildController.current = controller;
-          setBuildingEntries(true); setEntryBuildResults([]); setEntryBuildNotice("");
-          void import("../../runtime/codeStudioBuild").then(({ buildStudioEntries }) => buildStudioEntries(activeProject, selectedBuildEntries, controller.signal))
-            .then(results => { if (!controller.signal.aborted) setEntryBuildResults(results); })
-            .catch((error: unknown) => { if (!controller.signal.aborted) setEntryBuildResults([{ entry: "Build", status: "failed", durationMs: 0, diagnostics: [String(error)] }]); })
-            .finally(() => { if (entryBuildController.current === controller) { entryBuildController.current = null; setBuildingEntries(false); } });
-        }}>Build selected entries</button>
-        {buildingEntries && <button type="button" onClick={() => { entryBuildController.current?.abort(); setEntryBuildNotice("Build cancelled."); }}>Cancel entry builds</button>}
-        {entryBuildNotice && <p role="status">{entryBuildNotice}</p>}
-        {entryBuildResults.map(result => <p key={result.entry}>{result.entry} · {result.status} · {result.durationMs} ms {result.diagnostics.join("; ")}
-          {result.status === "complete" && <button type="button" onClick={() => {
-            setRunProject({ ...activeProject, entryFile: result.entry });
-            setPreviewStopped(false); setRunKey(key => key + 1);
-          }}>Preview {result.entry}</button>}
-        </p>)}
-      </details>
-      <details className="cp-history-panel"><summary>Execution history ({executions.length})</summary>
-        {executions.map(record => <details key={record.id}><summary>{new Date(record.startedAt).toLocaleTimeString()} · {record.entryPoint} · {record.state}</summary>
-          <p>{record.id} · {record.reason ?? record.environment}</p>{record.error && <p>{record.error}</p>}
-          {record.output.map((entry, index) => <pre key={index}>{entry.level}: {entry.text}</pre>)}
-        </details>)}
-      </details></section>;
+      <CodeStudioBuildExtras activeProject={activeProject} inspectedBuildGraph={inspectedBuildGraph} setInspectedBuildGraph={setInspectedBuildGraph} setFormatStatus={setFormatStatus} selectedBuildEntries={selectedBuildEntries} setSelectedBuildEntries={setSelectedBuildEntries} buildingEntries={buildingEntries} setBuildingEntries={setBuildingEntries} entryBuildResults={entryBuildResults} setEntryBuildResults={setEntryBuildResults} entryBuildNotice={entryBuildNotice} setEntryBuildNotice={setEntryBuildNotice} entryBuildController={entryBuildController} executions={executions} onPreviewEntry={entry => { setRunProject({ ...activeProject, entryFile: entry }); setPreviewStopped(false); setRunKey(key => key + 1); }} /></section>;
 
     if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
 
@@ -2459,7 +2416,7 @@ export function CodeStudioWorkspace() {
       openFile(file.id);
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
-    }} />;
+    }} onCreateTestFile={() => void addFileWithPath("example.test.ts")} />;
     if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);

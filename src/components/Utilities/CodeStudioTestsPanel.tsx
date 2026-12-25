@@ -8,7 +8,7 @@ import { discoverStudioTests } from "../../runtime/codeStudioTestDiscovery";
 import { CircleStop, Play, RotateCw } from "lucide-react";
 import { PanelIconButton, PanelToolbar } from "./CodeStudioPanelPrimitives";
 
-export function CodeStudioTestsPanel({ project, onLocation }: { project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void }) {
+export function CodeStudioTestsPanel({ project, onLocation, onCreateTestFile }: { project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void; onCreateTestFile?: () => void }) {
   const entries = discoverStudioTests(project);
   const [entry, setEntry] = useState("");
   const [results, setResults] = useState<StudioTestResult[] | null>(null);
@@ -63,8 +63,8 @@ export function CodeStudioTestsPanel({ project, onLocation }: { project: Sandbox
       {entries.map(file => <option key={file.fileId} value={file.path}>{file.path}</option>)}
     </RuniumSelect></label>
     <input type="search" aria-label="Filter tests" placeholder="Filter tests" value={testFilter} onChange={event => setTestFilter(event.target.value)} disabled={!entries.length} />
-    <p className="cp-tests-help">Runs local JavaScript and TypeScript tests in isolation. Wrap assertions in test(name, callback) or it(name, callback). Network access is disabled.</p>
-    {!entries.length && <p className="cp-tests-empty">No supported test files found. Add a <code>.test.ts</code> or <code>.spec.js</code> file to this project.</p>}
+    {entries.length > 0 && <p className="cp-tests-help">Runs local JavaScript and TypeScript tests in isolation. Network access is disabled.</p>}
+    {!entries.length && <div className="cp-tests-empty"><p>No test files found. Add a <code>.test.ts</code> or <code>.spec.js</code> file to this project.</p>{onCreateTestFile && <button type="button" className="cp-btn" onClick={onCreateTestFile}>Create test file</button>}</div>}
     {busy && <p role="status">{progress ? `Running ${progress.completed} of ${progress.total}${progress.latest ? ` · ${progress.latest}` : ""}` : "Preparing tests…"}</p>}
     {error && <p role="alert">{error}</p>}
     {results && <><p role="status">{results.filter(item => item.passed && !item.skipped).length} passed · {results.filter(item => !item.passed && !item.skipped).length} failed{results.some(item => item.skipped) ? ` · ${results.filter(item => item.skipped).length} skipped` : ""}</p>

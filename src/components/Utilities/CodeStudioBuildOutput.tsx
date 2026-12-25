@@ -31,14 +31,14 @@ export function CodeStudioBuildOutput({ entries, buildState, onClear, onOpenLoca
   const errors = entries.filter((entry) => entry.level === "error").length;
   const warnings = entries.filter((entry) => entry.level === "warning").length;
 
-  return <section className="cp-build-output cp-dock-panel" aria-label="Build Output">
-    <PanelToolbar label="Build output controls" className={`cp-build-toolbar${searchOpen ? " is-search-open" : ""}`}>
+  return <section className="cp-build-output cp-dock-panel" aria-label="Output">
+    <PanelToolbar label="Output controls" className={`cp-build-toolbar${searchOpen ? " is-search-open" : ""}`}>
       <span className={`cp-build-state is-${buildState}`}><i aria-hidden="true" />{buildState === "building" ? "Building" : buildState === "failed" ? "Failed" : buildState === "complete" ? "Ready" : "Idle"}</span>
-      <div className={`cs-panel-search cp-build-search${searchOpen ? " is-open" : ""}`}><input ref={searchRef} type="search" aria-label="Search build output" placeholder="Filter output" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <PanelIconButton label={searchOpen ? "Close build search" : "Search build output"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }} className="cp-build-search-toggle"><Search size={14} /></PanelIconButton>
-      <PanelIconButton label="Copy build output" onClick={copy} disabled={!entries.length} className="cp-build-copy"><Copy size={14} /></PanelIconButton>
-      <PanelIconButton label="Clear build output" onClick={onClear} disabled={!entries.length}><Trash2 size={14} /></PanelIconButton>
-      <PanelOverflowMenu label="Build output settings and actions">
+      <div className={`cs-panel-search cp-build-search${searchOpen ? " is-open" : ""}`}><input ref={searchRef} type="search" aria-label="Search output" placeholder="Filter output" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      <PanelIconButton label={searchOpen ? "Close output search" : "Search output"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }} className="cp-build-search-toggle"><Search size={14} /></PanelIconButton>
+      <PanelIconButton label="Copy output" onClick={copy} disabled={!entries.length} className="cp-build-copy"><Copy size={14} /></PanelIconButton>
+      <PanelIconButton label="Clear output" onClick={onClear} disabled={!entries.length}><Trash2 size={14} /></PanelIconButton>
+      <PanelOverflowMenu label="Output settings and actions">
         <label className="cs-panel-overflow-item"><input type="checkbox" checked={autoScroll} onChange={(event) => setAutoScroll(event.target.checked)} />Auto-scroll</label>
         <button type="button" className="cs-panel-overflow-item" onClick={copy} disabled={!entries.length}><Copy size={13} />Copy output</button>
         <button type="button" className="cs-panel-overflow-item" onClick={onClear} disabled={!entries.length}><Trash2 size={13} />Clear output</button>

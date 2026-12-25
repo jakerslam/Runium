@@ -17,6 +17,7 @@ import {
   type SimpleDevPreset,
 } from "../../runtime/simpleDevLayout";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
+import { SimpleDevLayoutPicker } from "./SimpleDevLayoutPicker";
 import { RuniumSelect } from "./RuniumSelect";
 import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -142,12 +143,11 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
-      <label><RuniumSelect aria-label="Workspace layout" value={panelLayout.preset} onChange={e => {
-        const preset = e.target.value as SimpleDevPreset;
+      <SimpleDevLayoutPicker value={panelLayout.preset} onChange={preset => {
         updatePanelLayout(setSimpleDevPreset(panelLayout, preset, project.files));
         setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
         setMaximized(null);
-      }}>{SIMPLE_DEV_PRESETS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
+      }} />
       {!locked && textFiles.length > 0 && <button type="button" onClick={() => updatePanelLayout(addSimpleDevPanel(panelLayout, activeFileId && textFiles.some(f => f.id === activeFileId) ? activeFileId : textFiles[0]!.id))} title="Add editor panel" aria-label="Add editor panel"><Plus size={14} /></button>}
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); updatePanelLayout(createDefaultSimpleDevLayout(project.files, "classic")); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-label="Settings" title="Settings" aria-expanded={settings}><Settings size={16}/></button>}
@@ -269,8 +269,10 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
               <RuniumSelect className="cs-simple-file-picker" aria-label={`Select file for panel ${index + 1}`} value={file?.id ?? ""} onChange={event => { updatePanelLayout(assignSimpleDevPanelFile(panelLayout, panel.id, event.target.value)); onSelectFile?.(event.target.value); }}>
                 {textFiles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </RuniumSelect>
-              <button type="button" aria-label={maximized === panel.id ? "Restore editor panel" : "Maximize editor panel"} onClick={() => { setMaximized(maximized === panel.id ? null : panel.id); setCollapsed(old => old.filter(v => v !== panel.id)); }}>{maximized === panel.id ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
-              {!locked && activePanels.length > 1 && <button type="button" aria-label={`Close ${file?.name ?? "panel"}`} title="Close panel (keeps file)" onClick={() => { updatePanelLayout(removeSimpleDevPanel(panelLayout, panel.id)); if (maximized === panel.id) setMaximized(null); }}><X size={13} /></button>}
+              <div className="cs-playground-panel-actions" style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <button type="button" aria-label={maximized === panel.id ? "Restore editor panel" : "Maximize editor panel"} onClick={() => { setMaximized(maximized === panel.id ? null : panel.id); setCollapsed(old => old.filter(v => v !== panel.id)); }}>{maximized === panel.id ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
+                {!locked && activePanels.length > 1 && <button type="button" aria-label={`Close ${file?.name ?? "panel"}`} title="Close panel (keeps file)" onClick={() => { updatePanelLayout(removeSimpleDevPanel(panelLayout, panel.id)); if (maximized === panel.id) setMaximized(null); }}><X size={13} /></button>}
+              </div>
             </header>
             {!isCollapsed && <div className="cs-playground-editor-body">{file ? <CodeStudioEditorSurface>{renderEditor(file, `${project.id}:playground:${panel.id}:${file.id}`, true)}</CodeStudioEditorSurface> : !locked ? <button type="button" onClick={() => onAddFile("js")}>Add file</button> : <p>No source file</p>}</div>}
           </section>{index < activePanels.length - 1 && !maximized && !isCollapsed && <div className="cs-editor-divider" role="separator" tabIndex={0} aria-label={`Resize panel ${index + 1}`} aria-orientation={vertical ? "horizontal" : "vertical"}
