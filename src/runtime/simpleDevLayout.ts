@@ -40,32 +40,42 @@ function textFiles(files: SandboxProject["files"]): SandboxProject["files"] {
   return files.filter(f => !f.content.startsWith("data:"));
 }
 
+function isDeprioritizedConfigFile(name: string): boolean {
+  const leaf = name.split("/").at(-1) ?? name;
+  return leaf.startsWith(".")
+    || /\.(?:md|markdown|txt|sql|lock|jsonc?|ya?ml|toml|ini|cfg|conf|env|ps1|sh|csv|tsv)$/i.test(leaf)
+    || /^(?:Dockerfile|Containerfile|Makefile|LICENSE|README|CHANGELOG|CONTRIBUTING)$/i.test(leaf);
+}
+
 /** Builds the default CodePen-style Classic layout (HTML, CSS, JS when available). */
 export function createDefaultSimpleDevLayout(
   files: SandboxProject["files"],
   preset: SimpleDevPreset = "classic",
 ): SimpleDevLayoutState {
   const candidates = textFiles(files);
+  const preferred = candidates.filter(f => !isDeprioritizedConfigFile(f.name));
   const picked: SandboxProject["files"] = [];
   const take = (predicate: (f: SandboxProject["files"][number]) => boolean) => {
-    const match = candidates.find(f => !picked.includes(f) && predicate(f));
+    const match = preferred.find(f => !picked.includes(f) && predicate(f))
+      ?? candidates.find(f => !picked.includes(f) && predicate(f));
     if (match) picked.push(match);
   };
 
   if (preset === "focused") {
     take(f => f.lang === "html");
-    if (!picked.length && candidates[0]) picked.push(candidates[0]);
+    if (!picked.length && (preferred[0] ?? candidates[0])) picked.push((preferred[0] ?? candidates[0])!);
   } else {
     take(f => f.lang === "html");
     take(f => f.lang === "css");
-    take(f => f.lang === "js");
+    take(f => /\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(f.name));
+    if (!picked.some(f => f.lang === "js")) take(f => f.lang === "js");
     if (preset === "quad") {
-      for (const f of candidates) {
+      for (const f of [...preferred, ...candidates]) {
         if (picked.length >= 4) break;
         if (!picked.includes(f)) picked.push(f);
       }
     }
-    if (!picked.length && candidates[0]) picked.push(candidates[0]);
+    if (!picked.length && (preferred[0] ?? candidates[0])) picked.push((preferred[0] ?? candidates[0])!);
   }
 
   return {
