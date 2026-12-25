@@ -33,6 +33,12 @@ export const coordinationRegistry = {
     coordinationTool: "check_scope_overlap",
     permissions: ["read"],
   },
+  coordination_github_snapshot: {
+    description: "Load a read-only GitHub coordination snapshot for owner/repo via the browser (no token unless user configured elsewhere).",
+    modes: readModes,
+    schema: z.object({ repository: z.string().min(3).max(200) }).strict(),
+    githubSnapshot: true,
+  },
   coordination_check_branch_status: {
     description: "List cached branch freshness records from the coordination snapshot.",
     modes: readModes,

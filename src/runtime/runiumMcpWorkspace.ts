@@ -1,6 +1,6 @@
 import { registry, type ConnectionMode } from "../../mcp/registry.mjs";
 import { invokeCoordinationTool, type CoordinationPermission, type CoordinationToolName } from "./coordination/mcpTools";
-import { LocalCoordinationProvider } from "./coordination/providers";
+import { GitHubCoordinationProvider, LocalCoordinationProvider } from "./coordination/providers";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
@@ -76,6 +76,28 @@ export class RuniumMcpWorkspace {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!tool || !tool.modes.includes(this.mode)) throw new Error("Permission denied.");
   const parsedInput = tool.schema.parse(input);
+    if ((tool as { githubSnapshot?: boolean }).githubSnapshot) {
+      const { repository } = parsedInput as { repository: string };
+      const provider = new GitHubCoordinationProvider(repository, "");
+      const snapshot = await provider.loadSnapshot();
+      return {
+        repository: snapshot.repository,
+        fetchedAt: snapshot.fetchedAt,
+        authoritative: snapshot.authoritative,
+        notice: snapshot.notice,
+        error: snapshot.error,
+        taskCount: snapshot.tasks.length,
+        mergeCandidateCount: snapshot.mergeCandidates.length,
+        overlapCount: snapshot.overlaps.filter(o => o.kind !== "hotspot").length,
+        tasks: snapshot.tasks.map(t => ({
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          pullRequestNumber: t.pullRequestNumber,
+          blockerCount: t.blockers.filter(b => !b.resolved).length,
+        })),
+      };
+    }
     const coordinationName = (tool as { coordinationTool?: CoordinationToolName }).coordinationTool;
     if (coordinationName) {
       const permissions = new Set(

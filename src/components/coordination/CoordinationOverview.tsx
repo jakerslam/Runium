@@ -6,12 +6,14 @@ import { formatTaskPresentation, primaryUnresolvedBlocker } from "../../runtime/
 export function CoordinationOverview({
   snapshot,
   onOpenTasks,
+  onOpenBlockedTasks,
   onOpenQueue,
   onOpenOverlaps,
   onSelectTask,
 }: {
   snapshot: CoordinationSnapshot;
   onOpenTasks: () => void;
+  onOpenBlockedTasks?: () => void;
   onOpenQueue: () => void;
   onOpenOverlaps: () => void;
   onSelectTask: (task: DevelopmentTask) => void;
@@ -33,8 +35,8 @@ export function CoordinationOverview({
             <h2>
               <AlertTriangle size={16} aria-hidden="true" /> Blocked work
             </h2>
-            <button type="button" className="dc-link-btn" onClick={onOpenTasks}>
-              Open board
+            <button type="button" className="dc-link-btn" onClick={onOpenBlockedTasks ?? onOpenTasks}>
+              View filtered list
             </button>
           </header>
           {blockedTasks.length === 0 ? (

@@ -372,6 +372,13 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
           summary: `Removed ${testFilesDeleted.length} test file${testFilesDeleted.length === 1 ? "" : "s"} — verify coverage was preserved`,
         });
       }
+      if (behindBy > 0) {
+        blockers.push({
+          id: `behind-${pr.number}`,
+          kind: "branch_behind",
+          summary: `Branch is ${behindBy} commit${behindBy === 1 ? "" : "s"} behind ${pr.base.ref}`,
+        });
+      }
 
       const taskStatus: TaskStatus = blockers.length > 0
         ? "blocked"

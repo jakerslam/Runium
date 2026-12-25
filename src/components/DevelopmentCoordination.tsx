@@ -3,14 +3,12 @@ import {
   AlertTriangle,
   ExternalLink,
   GitBranch,
-  Layers,
   Plus,
   RefreshCw,
   ShieldAlert,
   X,
 } from "lucide-react";
 import {
-  RUNIUM_HOTSPOTS,
   type CoordinationSnapshot,
   type DevelopmentTask,
   type TaskPriority,
@@ -19,15 +17,14 @@ import {
 import { evaluateMergeReadiness } from "../runtime/coordination/overlap";
 import { GitHubCoordinationProvider, LocalCoordinationProvider } from "../runtime/coordination/providers";
 import { CoordinationBoard } from "./coordination/CoordinationBoard";
+import { CoordinationBoardSkeleton } from "./coordination/CoordinationBoardSkeleton";
+import { CoordinationBranchesPanel } from "./coordination/CoordinationBranchesPanel";
+import { CoordinationOverlapsPanel } from "./coordination/CoordinationOverlapsPanel";
 import { CoordinationOverview } from "./coordination/CoordinationOverview";
 import { CoordinationTaskDetail } from "./coordination/CoordinationTaskDetail";
 import { CoordinationTaskList } from "./coordination/CoordinationTaskList";
 import { CoordinationTaskToolbar } from "./coordination/CoordinationTaskToolbar";
 import { CoordinationMergeQueue } from "./coordination/CoordinationMergeQueue";
-import {
-  overlapAttentionLabel,
-  overlapKindLabel,
-} from "../runtime/coordination/overlapPresentation";
 import {
   DEFAULT_TASK_FILTERS,
   filterTasks,
@@ -193,6 +190,12 @@ export function DevelopmentCoordination() {
     try { localStorage.setItem(TASKS_VIEW_PREF_KEY, next); } catch { /* optional */ }
   }
 
+  function openTasksWith(patch: Partial<TaskListFilters>) {
+    updateTaskFilters({ ...DEFAULT_TASK_FILTERS, ...patch });
+    setTaskPresentation("list");
+    setTab("tasks");
+  }
+
   return (
     <section className="dc-root" aria-label="Development Coordination">
       <header className="dc-header">
@@ -315,13 +318,17 @@ export function DevelopmentCoordination() {
       </nav>
 
       <div className={`dc-summary-strip ${loading && snapshot ? "is-refreshing" : ""}`} role="region" aria-label="Coordination summary">
-        <button type="button" className="dc-metric" onClick={() => setTab("tasks")}>
+        <button type="button" className="dc-metric" onClick={() => openTasksWith({ lifecycle: "active" })}>
           <strong>{snapshot ? metrics.active : "—"}</strong><span>Active tasks</span>
         </button>
         <button type="button" className="dc-metric" onClick={() => setTab("queue")}>
           <strong>{snapshot ? metrics.readyToMerge : "—"}</strong><span>Ready to merge</span>
         </button>
-        <button type="button" className="dc-metric" onClick={() => setTab("tasks")}>
+        <button
+          type="button"
+          className="dc-metric"
+          onClick={() => openTasksWith({ lifecycle: "blocked_attention", column: "blocked" })}
+        >
           <strong>{snapshot ? metrics.blocked : "—"}</strong><span>Blocked</span>
         </button>
         <button type="button" className="dc-metric" onClick={() => setTab("overlaps")}>
@@ -379,6 +386,7 @@ export function DevelopmentCoordination() {
             <CoordinationOverview
               snapshot={snapshot}
               onOpenTasks={() => setTab("tasks")}
+              onOpenBlockedTasks={() => openTasksWith({ lifecycle: "blocked_attention" })}
               onOpenQueue={() => setTab("queue")}
               onOpenOverlaps={() => setTab("overlaps")}
               onSelectTask={task => {
@@ -387,6 +395,8 @@ export function DevelopmentCoordination() {
               }}
             />
           )}
+
+          {tab === "tasks" && loading && !snapshot && <CoordinationBoardSkeleton />}
 
           {tab === "tasks" && snapshot && (
             <>
@@ -404,6 +414,8 @@ export function DevelopmentCoordination() {
                   advanced={advanced}
                   selectedTaskId={selectedTask?.id}
                   onSelectTask={setSelectedTask}
+                  allowLocalDragDrop={mode === "local"}
+                  onMoveTask={(task, status) => void handleLocalStatusChange(task, status)}
                 />
               ) : (
                 <CoordinationTaskList
@@ -424,31 +436,10 @@ export function DevelopmentCoordination() {
             </p>
           )}
 
-          {tab === "branches" && (
+          {tab === "branches" && snapshot && (
             <div className="dc-list-panel">
               <h2>Active branches</h2>
-              {!snapshot?.branches.length ? (
-                <p className="dc-empty">No open pull request branches loaded. Connect a GitHub repository to inspect active branches.</p>
-              ) : (
-                <table className="dc-table">
-                  <thead>
-                    <tr><th>Branch</th><th>Base</th><th>Ahead</th><th>Behind</th><th>Head SHA</th><th>Status</th><th>Checked</th></tr>
-                  </thead>
-                  <tbody>
-                    {snapshot.branches.map(branch => (
-                      <tr key={branch.name}>
-                        <td><code>{branch.name}</code></td>
-                        <td><code>{branch.baseBranch}</code></td>
-                        <td>{branch.status === "unknown" ? "—" : `+${branch.aheadBy}`}</td>
-                        <td>{branch.status === "unknown" ? "—" : `-${branch.behindBy}`}</td>
-                        <td><code>{branch.headSha.slice(0, 7)}</code></td>
-                        <td><span className={`dc-pill dc-branch-${branch.status}`}>{branch.status}</span></td>
-                        <td>{new Date(branch.lastCheckedAt).toLocaleTimeString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <CoordinationBranchesPanel branches={snapshot.branches} />
             </div>
           )}
 
@@ -483,38 +474,10 @@ export function DevelopmentCoordination() {
             </div>
           )}
 
-          {tab === "overlaps" && (
+          {tab === "overlaps" && snapshot && (
             <div className="dc-list-panel">
               <h2>Detected Scope Overlaps</h2>
-              {!snapshot?.overlaps.length ? (
-                <p className="dc-empty">No overlapping scopes or hotspot hits detected across active tasks.</p>
-              ) : (
-                <ul className="dc-overlap-list">
-                  {snapshot.overlaps.map(overlap => (
-                    <li key={overlap.id} className={`dc-overlap dc-sev-${overlap.severity}`}>
-                      <div className="dc-overlap-head">
-                        <Layers size={14} aria-hidden="true" />
-                        <code>{overlap.path}</code>
-                        <span className="dc-pill">{overlapKindLabel(overlap.kind)}</span>
-                        <span className="dc-pill dc-overlap-attention">
-                          {overlapAttentionLabel(overlap, tasksById)}
-                        </span>
-                      </div>
-                      <p>{overlap.explanation}</p>
-                      <small>Tasks: {overlap.taskTitles.join(" · ")}</small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <h3>Known repository merge hotspots</h3>
-              <ul className="dc-hotspot-list">
-                {RUNIUM_HOTSPOTS.map(hotspot => (
-                  <li key={hotspot.path}>
-                    <code>{hotspot.path}</code>
-                    <span className="dc-muted">{hotspot.commitsInWindow} commits / 100 — {hotspot.reason}</span>
-                  </li>
-                ))}
-              </ul>
+              <CoordinationOverlapsPanel snapshot={snapshot} tasksById={tasksById} />
             </div>
           )}
         </div>

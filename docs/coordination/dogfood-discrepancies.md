@@ -35,7 +35,7 @@
 
 1. **Shared credentials:** Multiple agents using one GitHub user appear as one assignee until a **local claim** or verified provider session is used (MCP `coordination_claim_task` on local tasks only).
 2. **Rate limits / 403:** Unauthenticated API may truncate or fail; UI should surface `snapshot.error` / connection errors (not silent empty boards).
-3. **Behind main:** `branch_behind` blocker kind exists in the model but is not always synthesized on GitHub sync — queue row shows `behindBy` when present on `MergeCandidate`.
+3. **Behind main:** PR sync now adds `branch_behind` blockers when compare reports `behind_by > 0`; queue row still shows `behindBy` on `MergeCandidate`.
 4. **“Local Profile” sidebar label:** Not present in this repository; if seen in product, likely another shell build or truncated **Settings / workspace** copy — Home sidebar uses `text-overflow: ellipsis` on nav labels when collapsed.
 
 ## Regression harness

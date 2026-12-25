@@ -25,6 +25,8 @@ export interface TaskListFilters {
   blockerKind: "all" | TaskBlocker["kind"] | "none";
   mergeReadiness: "all" | MergeReadinessResult["state"];
   identityVerification: "all" | IdentityVerification | "unassigned";
+  /** Active = excluding done lifecycle statuses. */
+  lifecycle: "all" | "active" | "blocked_attention" | "done";
 }
 
 export const DEFAULT_TASK_FILTERS: TaskListFilters = {
@@ -35,7 +37,20 @@ export const DEFAULT_TASK_FILTERS: TaskListFilters = {
   blockerKind: "all",
   mergeReadiness: "all",
   identityVerification: "all",
+  lifecycle: "all",
 };
+
+const DONE_STATUSES: TaskStatus[] = ["merged", "verified_in_production", "cancelled"];
+
+function matchesLifecycle(task: DevelopmentTask, lifecycle: TaskListFilters["lifecycle"]): boolean {
+  if (lifecycle === "all") return true;
+  if (lifecycle === "done") return DONE_STATUSES.includes(task.status);
+  if (lifecycle === "active") return !DONE_STATUSES.includes(task.status) && task.status !== "deferred";
+  if (lifecycle === "blocked_attention") {
+    return task.status === "blocked" || task.blockers.some(b => !b.resolved);
+  }
+  return true;
+}
 
 export function mergeCandidateForTask(
   task: DevelopmentTask,
@@ -111,6 +126,7 @@ export function filterTasks(
         return false;
       }
     }
+    if (!matchesLifecycle(task, filters.lifecycle)) return false;
     return true;
   });
 }
