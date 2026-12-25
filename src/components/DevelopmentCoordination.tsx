@@ -5,7 +5,6 @@ import {
   Clock,
   ExternalLink,
   GitBranch,
-  GitMerge,
   Layers,
   Plus,
   RefreshCw,
@@ -14,7 +13,6 @@ import {
 } from "lucide-react";
 import {
   RUNIUM_HOTSPOTS,
-  TASK_STATUS_LABELS,
   type CoordinationSnapshot,
   type DevelopmentTask,
   type MergeCandidate,
@@ -25,13 +23,43 @@ import { evaluateMergeReadiness } from "../runtime/coordination/overlap";
 import { GitHubCoordinationProvider, LocalCoordinationProvider } from "../runtime/coordination/providers";
 import { CoordinationBoard } from "./coordination/CoordinationBoard";
 import { CoordinationOverview } from "./coordination/CoordinationOverview";
-import { ActorBadge } from "./coordination/CoordinationActorBadge";
-import { formatTaskPresentation } from "../runtime/coordination/taskPresentation";
+import { CoordinationTaskDetail } from "./coordination/CoordinationTaskDetail";
+import { CoordinationTaskList } from "./coordination/CoordinationTaskList";
+import { CoordinationTaskToolbar } from "./coordination/CoordinationTaskToolbar";
+import {
+  DEFAULT_TASK_FILTERS,
+  filterTasks,
+  overlapsForTask,
+  readinessForTask,
+  sortTasksForList,
+  type TaskListFilters,
+  type TaskPresentationMode,
+} from "../runtime/coordination/taskSelectors";
 import "./developmentCoordination.css";
 
 type CoordTab = "overview" | "tasks" | "branches" | "queue" | "overlaps";
 
 const REPO_PREF_KEY = "runium:coordination:repo:v1";
+const TASKS_VIEW_PREF_KEY = "runium:coordination:tasks-view:v1";
+const FILTER_PREF_KEY = "runium:coordination:filters:v1";
+
+function loadTasksView(): TaskPresentationMode {
+  try {
+    return localStorage.getItem(TASKS_VIEW_PREF_KEY) === "list" ? "list" : "board";
+  } catch {
+    return "board";
+  }
+}
+
+function loadSavedFilters(): TaskListFilters {
+  try {
+    const raw = localStorage.getItem(FILTER_PREF_KEY);
+    if (!raw) return DEFAULT_TASK_FILTERS;
+    return { ...DEFAULT_TASK_FILTERS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_TASK_FILTERS;
+  }
+}
 
 function loadSavedRepo(): string {
   try { return localStorage.getItem(REPO_PREF_KEY) || "jakerslam/Runium"; } catch { return "jakerslam/Runium"; }
@@ -61,6 +89,8 @@ export function DevelopmentCoordination() {
   const [newPriority, setNewPriority] = useState<TaskPriority>("medium");
   const [newScopeFiles, setNewScopeFiles] = useState("");
   const [newAssignee, setNewAssignee] = useState("");
+  const [taskPresentation, setTaskPresentation] = useState<TaskPresentationMode>(loadTasksView);
+  const [taskFilters, setTaskFilters] = useState<TaskListFilters>(loadSavedFilters);
 
   async function refresh(targetMode = mode, repo = repoInput) {
     const generation = ++refreshGeneration.current;
@@ -151,6 +181,29 @@ export function DevelopmentCoordination() {
       readiness: evaluateMergeReadiness(candidate),
     }));
   }, [snapshot]);
+
+  const tasksById = useMemo(() => {
+    const map = new Map<string, DevelopmentTask>();
+    for (const task of snapshot?.tasks ?? []) map.set(task.id, task);
+    return map;
+  }, [snapshot?.tasks]);
+
+  const filteredTasks = useMemo(() => {
+    if (!snapshot) return [];
+    const context = { mergeCandidates: snapshot.mergeCandidates };
+    const filtered = filterTasks(snapshot.tasks, taskFilters, context);
+    return taskPresentation === "list" ? sortTasksForList(filtered) : filtered;
+  }, [snapshot, taskFilters, taskPresentation]);
+
+  function updateTaskFilters(next: TaskListFilters) {
+    setTaskFilters(next);
+    try { localStorage.setItem(FILTER_PREF_KEY, JSON.stringify(next)); } catch { /* optional */ }
+  }
+
+  function updateTaskPresentation(next: TaskPresentationMode) {
+    setTaskPresentation(next);
+    try { localStorage.setItem(TASKS_VIEW_PREF_KEY, next); } catch { /* optional */ }
+  }
 
   return (
     <section className="dc-root" aria-label="Development Coordination">
@@ -278,7 +331,9 @@ export function DevelopmentCoordination() {
       </div>
 
       {!snapshot && loading && (
-        <p className="dc-loading" role="status">Loading coordination data…</p>
+        <p className="dc-loading" role="status">
+          <RefreshCw size={18} className="dc-spin" aria-hidden="true" /> Loading coordination data…
+        </p>
       )}
 
       {creating && mode === "local" && (
@@ -335,13 +390,30 @@ export function DevelopmentCoordination() {
           )}
 
           {tab === "tasks" && snapshot && (
-            <CoordinationBoard
-              tasks={snapshot.tasks}
-              overlaps={snapshot.overlaps}
-              advanced={advanced}
-              selectedTaskId={selectedTask?.id}
-              onSelectTask={setSelectedTask}
-            />
+            <>
+              <CoordinationTaskToolbar
+                presentation={taskPresentation}
+                onPresentationChange={updateTaskPresentation}
+                filters={taskFilters}
+                onFiltersChange={updateTaskFilters}
+              />
+              {taskPresentation === "board" ? (
+                <CoordinationBoard
+                  tasks={filteredTasks}
+                  overlaps={snapshot.overlaps}
+                  advanced={advanced}
+                  selectedTaskId={selectedTask?.id}
+                  onSelectTask={setSelectedTask}
+                />
+              ) : (
+                <CoordinationTaskList
+                  tasks={filteredTasks}
+                  mergeCandidates={snapshot.mergeCandidates}
+                  selectedTaskId={selectedTask?.id}
+                  onSelectTask={setSelectedTask}
+                />
+              )}
+            </>
           )}
 
           {(tab === "overview" || tab === "tasks") && !snapshot && !loading && (
@@ -400,6 +472,12 @@ export function DevelopmentCoordination() {
                           </a>
                           <div className="dc-queue-sub">
                             <code>{candidate.headBranch}</code> → <code>{candidate.baseBranch}</code>
+                            {(candidate.aheadBy !== undefined || candidate.behindBy !== undefined) && (
+                              <span className="dc-queue-divergence">
+                                {candidate.aheadBy !== undefined && ` · +${candidate.aheadBy}`}
+                                {candidate.behindBy !== undefined && ` · −${candidate.behindBy} behind`}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <span className={`dc-pill dc-readiness-${readiness.state}`}>
@@ -475,92 +553,15 @@ export function DevelopmentCoordination() {
         </div>
 
         {selectedTask && (
-          <aside className="dc-detail" aria-label="Task details">
-            <div className="dc-detail-head">
-              {(() => {
-                const pres = formatTaskPresentation(selectedTask);
-                return (
-                  <div>
-                    <div className="dc-card-head">
-                      {pres.identifier && <span className="dc-card-id">{pres.identifier}</span>}
-                      {pres.commitPrefix && <span className="dc-card-prefix">{pres.commitPrefix}</span>}
-                    </div>
-                    <h2>{pres.title}</h2>
-                  </div>
-                );
-              })()}
-              <button type="button" className="dc-icon-btn" onClick={() => setSelectedTask(null)} aria-label="Close task details">
-                <X size={16} />
-              </button>
-            </div>
-            <dl className="dc-detail-grid">
-              <dt>Status</dt>
-              <dd>
-                {selectedTask.source === "local" ? (
-                  <select
-                    value={selectedTask.status}
-                    onChange={e => void handleLocalStatusChange(selectedTask, e.target.value as TaskStatus)}
-                    aria-label="Task status"
-                  >
-                    {Object.entries(TASK_STATUS_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>{label}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className={`dc-pill dc-status-${selectedTask.status}`}>{TASK_STATUS_LABELS[selectedTask.status]}</span>
-                )}
-              </dd>
-              <dt>Assignee</dt>
-              <dd><ActorBadge kind={selectedTask.assignee?.kind} name={selectedTask.assignee?.displayName} /></dd>
-              <dt>Source</dt>
-              <dd>{selectedTask.source === "github" ? "GitHub (authoritative)" : "Local only (browser)"}</dd>
-              {selectedTask.workingBranch && (<><dt>Branch</dt><dd><code>{selectedTask.workingBranch}</code></dd></>)}
-              {selectedTask.pullRequestUrl && (
-                <>
-                  <dt>Pull Request</dt>
-                  <dd>
-                    <a href={selectedTask.pullRequestUrl} target="_blank" rel="noreferrer">
-                      <GitMerge size={12} aria-hidden="true" /> #{selectedTask.pullRequestNumber}
-                    </a>
-                  </dd>
-                </>
-              )}
-            </dl>
-            {selectedTask.description.trim() && (
-              <div className="dc-detail-section">
-                <h3>Description</h3>
-                <p className="dc-detail-description">{selectedTask.description}</p>
-              </div>
-            )}
-            {selectedTask.blockers.length > 0 && (
-              <div className="dc-detail-section">
-                <h3>Blockers</h3>
-                <ul className="dc-check-list">
-                  {selectedTask.blockers.map(b => (
-                    <li key={b.id} className="dc-check dc-check-fail">
-                      <AlertTriangle size={13} /> <span>{b.summary}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {selectedTask.intendedScope.files.length > 0 && (
-              <div className="dc-detail-section">
-                <h3>Intended scope</h3>
-                <ul className="dc-file-list">
-                  {selectedTask.intendedScope.files.map(file => <li key={file}><code>{file}</code></li>)}
-                </ul>
-              </div>
-            )}
-            {selectedTask.observedScope && selectedTask.observedScope.files.length > 0 && (
-              <div className="dc-detail-section">
-                <h3>Observed changed files ({selectedTask.observedScope.files.length})</h3>
-                <ul className="dc-file-list">
-                  {selectedTask.observedScope.files.slice(0, 20).map(file => <li key={file}><code>{file}</code></li>)}
-                </ul>
-              </div>
-            )}
-          </aside>
+          <CoordinationTaskDetail
+            task={selectedTask}
+            repository={snapshot?.repository}
+            relatedTasksById={tasksById}
+            overlaps={overlapsForTask(selectedTask.id, snapshot?.overlaps ?? [])}
+            mergeReadiness={readinessForTask(selectedTask, snapshot?.mergeCandidates ?? [])}
+            onClose={() => setSelectedTask(null)}
+            onLocalStatusChange={(task, status) => void handleLocalStatusChange(task, status)}
+          />
         )}
       </div>
     </section>
