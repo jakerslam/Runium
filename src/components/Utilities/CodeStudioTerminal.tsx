@@ -333,7 +333,7 @@ function TerminalSurface({ project, session, service, onProjectChange }: Termina
 
   return <div className="cs-terminal-surface">
     <PanelToolbar label={`${session.name} controls`} className={`cs-terminal-toolbar${searchOpen ? " is-search-open" : ""}`}>
-      <span className="cs-terminal-runtime-state">{session.status === "running" ? "Command running" : "Browser filesystem"}</span>
+      <span className="cs-terminal-runtime-state">{session.status === "running" ? "Command running" : ""}</span>
       <div className={`cs-panel-search cs-terminal-search${searchOpen ? " is-open" : ""}`}><input ref={searchInputRef} aria-label="Search terminal output" type="search" disabled={!searchOpen} placeholder="Find in output" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); find(event.target.value); }} onKeyDown={(event) => {
         if (event.key === "Enter") find(event.currentTarget.value, event.shiftKey);
         if (event.key === "Escape") {
@@ -422,6 +422,5 @@ export function CodeStudioTerminal({ project, onProjectChange }: { project: Sand
       {visibleSessions.map((session) => <TerminalSurface key={session.id} project={project} session={session} service={service} onProjectChange={onProjectChange} />)}
       {!active && <div className="cs-terminal-empty">No terminal sessions. Create a session to begin.</div>}
     </div>
-    <footer>Commands run only against this project’s browser-based virtual filesystem. No operating-system shell or package installation is available.</footer>
   </section>;
 }
