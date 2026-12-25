@@ -18,7 +18,7 @@
 | Task detail drawer | Partial | Status, assignee, branch, PR link, blockers, scope lists; description added in polish PR 1 |
 | Advanced toggle | Shipped | Extra branch flags, overlap tab emphasis |
 | ActorReference model | Shipped | Kinds + `verification` in model |
-| MCP coordination tools | Code only | `mcpTools.ts` — **not** registered in `mcp/registry.mjs` |
+| MCP coordination tools | Shipped (local) | `coordination_*` tools in `mcp/coordinationRegistry.mjs` → `RuniumMcpWorkspace` + `invokeCoordinationTool` |
 
 ## 2. Backend-only or thin UI
 
@@ -82,4 +82,11 @@ Tasks with **unresolved `blockers[]` but non-blocked status** remain in their wo
 - Overlap attention labels (expected dependency vs potential conflict); board flags for expected overlap.
 - Merge queue draft badge.
 
-**Remaining:** stacked PR grouping, MCP/agent claims, light theme, live GitHub dogfood screenshot pass.
+### Cycle 3 (continued)
+
+- **Merge queue stacks** when `baseBranch` matches another open PR `headBranch`.
+- **MCP:** `coordination_*` tools registered and wired to local provider via paired workspace.
+- **Dogfood e2e:** public `jakerslam/Runium` load + screenshot `coordination-github-1440.png`.
+- Tab accent uses `--home-accent` (light/dark).
+
+**Remaining:** agent claims surfaced in UI beyond verification badge, full live discrepancy log, sidebar footer audit if reproduced.

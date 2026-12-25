@@ -1,4 +1,6 @@
 import { registry, type ConnectionMode } from "../../mcp/registry.mjs";
+import { invokeCoordinationTool, type CoordinationPermission, type CoordinationToolName } from "./coordination/mcpTools";
+import { LocalCoordinationProvider } from "./coordination/providers";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
@@ -73,7 +75,18 @@ export class RuniumMcpWorkspace {
   async invoke(name: string, input: unknown, requestId = crypto.randomUUID()): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!tool || !tool.modes.includes(this.mode)) throw new Error("Permission denied.");
-    const args = tool.schema.parse(input) as Record<string, any>;
+  const parsedInput = tool.schema.parse(input);
+    const coordinationName = (tool as { coordinationTool?: CoordinationToolName }).coordinationTool;
+    if (coordinationName) {
+      const permissions = new Set(
+        (tool as { permissions?: CoordinationPermission[] }).permissions ?? ["read"],
+      ) as Set<CoordinationPermission>;
+      return invokeCoordinationTool(coordinationName, parsedInput, {
+        provider: new LocalCoordinationProvider(this.projectId),
+        permissions,
+      });
+    }
+    const args = parsedInput as Record<string, any>;
     const project = this.current();
     const files = project.files.filter(file => {
       try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }

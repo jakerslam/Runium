@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coordinationRegistry } from "./coordinationRegistry.mjs";
 
 const path = z.string().min(1).max(1024);
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
@@ -48,4 +49,5 @@ export const registry = {
   create_checkpoint: { description: "Save a recovery checkpoint.", modes: editing, schema: z.object({}).strict() },
   restore_checkpoint: { description: "Prepare a checkpoint restoration for explicit user approval.", modes: editing, schema: z.object({ id: z.string().min(1).max(200), revision }).strict() },
   list_checkpoints: { description: "List project recovery checkpoints.", modes: all, schema: z.object({}).strict() },
+  ...coordinationRegistry,
 };
