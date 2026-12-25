@@ -2459,7 +2459,7 @@ export function CodeStudioWorkspace() {
       openFile(file.id);
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
-    }} />;
+    }} onCreateTestFile={() => void addFileWithPath("example.test.ts")} />;
     if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
