@@ -78,8 +78,11 @@ bundle, the version manifest, and GitHub's automatic source archives. Tags
 identify the exact pushed commit. Reruns replace the release assets for the same
 version. Publishing requires Actions write permission for repository contents.
 
-Stable versions are computed only on `main`, after that validation succeeds, from
-Conventional Commits merged since the previous stable `vMAJOR.MINOR.PATCH` tag.
+Stable versions are computed only on `main`, after unit tests pass in the Version
+and release workflow, from Conventional Commits merged since the previous stable
+`vMAJOR.MINOR.PATCH` tag. Merge commits contribute the conventional subject lines
+from their bodies. Browser acceptance tests and production archives still run in
+the same workflow but no longer block the stable semver bump.
 Breaking changes bump major, features bump minor, and fixes, performance
 improvements, and reverts bump patch. Documentation, tests, refactors, and other
 maintenance commits do not publish a stable release unless a commit includes

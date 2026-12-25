@@ -9,11 +9,14 @@ on:
         type: choice
         options: [none, patch, minor, major]
         default: none
+concurrency:
+  group: version-release-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
   actions: write
 jobs:
-  validate:
+  test:
     if: github.event.deleted == false
     runs-on: ubuntu-latest
     steps:
@@ -34,10 +37,42 @@ jobs:
         run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
       - name: Test
         run: pnpm test
+  browser:
+    needs: test
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser acceptance tests
         run: pnpm test:browser
+  package:
+    needs: browser
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Build versioned production archive
         env:
           RUNIUM_BUILD_NUMBER: ${{ github.run_number }}
@@ -53,7 +88,7 @@ jobs:
             src/version.generated.json
           if-no-files-found: error
   publish-build:
-    needs: validate
+    needs: package
     if: github.event_name == 'push' && github.event.deleted == false
     runs-on: ubuntu-latest
     concurrency:
@@ -87,12 +122,12 @@ jobs:
               --title "Runium $version" --generate-notes --prerelease
           fi
   semantic-release:
-    needs: validate
+    needs: test
     if: github.ref == 'refs/heads/main' && github.event.deleted == false
     runs-on: ubuntu-latest
     concurrency:
       group: runium-semantic-release
-      cancel-in-progress: false
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,6 +146,7 @@ jobs:
             echo "Main moved to $tip after $GITHUB_SHA was validated. The newer run will aggregate the release."
             echo "current=false" >> "$GITHUB_OUTPUT"
           else
+            git checkout -B main "$tip"
             echo "current=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Plan semantic release
@@ -129,7 +165,8 @@ jobs:
             echo "Baseline tag $tag already exists."
             exit 0
           fi
-          git tag "$tag" "$GITHUB_SHA"
+          target=$(git rev-parse HEAD)
+          git tag "$tag" "$target"
           git push origin "refs/tags/$tag"
       - name: Apply version, changelog, and release commit
         id: apply

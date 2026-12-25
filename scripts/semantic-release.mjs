@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   isExcludedCommit,
+  isMergeCommitMessage,
   isReleaseCommitMessage,
   parseConventionalCommit,
   releaseLevelForCommit,
@@ -160,6 +161,25 @@ function readCommits(range) {
   }).reverse();
 }
 
+/** GitHub merge commits hide PR titles in the body; expand them for semver planning. */
+export function expandCommitsForRelease(commits) {
+  const expanded = [];
+  for (const commit of commits) {
+    if (isReleaseCommitMessage(commit.message)) continue;
+    if (commit.parentCount > 1 || isMergeCommitMessage(commit.message)) {
+      const lines = commit.message.split("\n").map(line => line.trim()).filter(Boolean);
+      const bodyStart = lines.length && isMergeCommitMessage(lines[0]) ? 1 : 0;
+      for (const line of lines.slice(bodyStart)) {
+        if (!line || isReleaseCommitMessage(line)) continue;
+        expanded.push({ ...commit, message: line, parentCount: 1 });
+      }
+      continue;
+    }
+    expanded.push(commit);
+  }
+  return expanded;
+}
+
 export function latestStableTag(tags) {
   return tags
     .map(tag => STABLE_TAG.exec(tag))
@@ -186,7 +206,7 @@ export function collectReleasePlan({ forceLevel = null, cwd = process.cwd() } = 
     };
   }
   const range = latestTag ? `${latestTag}..HEAD` : "HEAD";
-  const commits = readCommits(range);
+  const commits = expandCommitsForRelease(readCommits(range));
   const plan = planRelease({
     currentVersion: pkg.version,
     latestTagVersion: latestTag ? latestTag.slice(1) : null,
