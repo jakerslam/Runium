@@ -182,6 +182,11 @@ jobs:
           git add package.json CHANGELOG.md
           git commit -m "chore(release): ${{ steps.plan.outputs.version }}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Push release version commit
+        if: steps.tip.outputs.current == 'true' && steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push origin HEAD:main
       - uses: pnpm/action-setup@v4
         if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
         with:
@@ -205,9 +210,6 @@ jobs:
         run: |
           version="${{ steps.plan.outputs.version }}"
           tag="v$version"
-          if [ "${{ steps.apply.outputs.changed }}" = "true" ]; then
-            git push origin HEAD:main
-          fi
           target=$(git rev-parse HEAD)
           existing=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
           if [ -n "$existing" ]; then

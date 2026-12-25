@@ -2,11 +2,9 @@
 
 import React from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 
-interface BuildGraph {
-  inputs: Array<{ path: string; bytes: number; imports: Array<{ path: string; external?: boolean; kind: string }> }>;
-  outputs: Array<{ path: string; bytes: number }>;
-}
+type BuildGraph = StudioBuildGraph;
 
 interface EntryBuildResult {
   entry: string;
