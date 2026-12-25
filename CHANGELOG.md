@@ -3,6 +3,81 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.2.0 (2026-12-25)
+
+### Features
+
+- **design:** add semantic light/dark theme tokens and preference store (0b3d17b)
+- **design:** migrate primitive UI styles to tokens and add Appearance settings (bfb2bbb)
+- **home:** align neutral palette tokens and streamline Overview layout (2c91307)
+- **home:** add Integrations page, categorized Settings, and sidebar footer (546d593)
+- **ui:** replace loading text with shared theme-aware RuniumSpinner (7287c5c)
+- **home:** unify desktop shell into full-height sidebar and refine nav focus (7f78ab3)
+- **home:** redesign Import page as compact actionable rows (4e8c59d)
+- **home:** refine Templates descriptions and icons (a7db191)
+- **settings:** replace nested Settings nav with dedicated sidebar shell (c0203de)
+- **design:** bind Studio shell and editor surface to semantic theme tokens (3bc16dc)
+- **design:** add semantic light/dark theme tokens and preference store (3041799)
+- **design:** bind Studio shell and editor surface to semantic theme tokens (93ee50a)
+- **profile:** add local developer profile, Git identity, view prefs, and export (83d2d51)
+- **profile:** add local developer profile, Git identity, view prefs, and export (2e4bae8)
+- **vibe:** reuse Advanced Dev Explorer panel in Source tab (167340a)
+- **vibe:** allow 75% chat panel width and center composer with 720px max width (ae06efb)
+- **simple-dev:** add configurable panel layout model and persistence (Stage 1) (907242b)
+- **simple-dev:** wire dynamic configurable editor panels and file picker (Stage 2) (c2cdb8b)
+- **simple-dev:** wire layout preset switcher (Stage 3) (080edb5)
+- **profile:** add sidebar profile dropdown menu and polish Settings inputs (48071ea)
+- **toolbar:** add hamburger menu inside mode switcher to toggle visible views (b9f63d2)
+- **vibe:** reuse Advanced Dev Explorer panel in Source tab (5811a8a)
+- **simple-dev:** add configurable panel layout model and persistence (Stage 1) (e71bbe8)
+- **profile:** add sidebar profile dropdown menu and polish Settings inputs (0aa6444)
+- **toolbar:** add hamburger menu inside mode switcher to toggle visible views (194a653)
+- **coord:** Development Coordination board and overview polish (cycle 1) (#120) (89d98b6)
+- **studio:** unify bottom panel labels and tighten Console/Tests chrome (#138) (d372679)
+- **terminal:** merge search bar into session actions row (#139) (8048850)
+- **integrations:** add Supabase connection manager and Home card (#145) (83938e9)
+- **import:** add unified import policy and metadata scanner (#152) (a7018b2)
+- **import:** filter disposable caches before checking folder import limits (#153) (f0312c9)
+
+### Fixes
+
+- **home:** align Development heading, polish Integrations copy, and restore View library (1b80603)
+- **home:** show mobile menu toggle and prevent sidebar footer truncation (ff22503)
+- **ui:** replace remaining plain-text loading states with RuniumSpinner (a6a5044)
+- **editor:** keep tab close button inside cell and lighten glyph only on hover (7a0cb5b)
+- **toolbar:** remove redundant Save button from dev view header (0abbcf1)
+- **ui:** replace remaining plain-text loading states with RuniumSpinner (2885c7d)
+- **toolbar:** remove redundant Save button from dev view header (5fe7033)
+- **vibe:** force composer alignment centered in flex and grid chat layouts (c90e07e)
+- **toolbar:** move viewPrefs state out of useEffect in CodeStudioProjectControls (05cc88d)
+- **toolbar:** move viewPrefs state out of useEffect in CodeStudioProjectControls (72c4b17)
+- **vibe:** pass explorer panel type instead of files to renderWorkbenchPanel (1fc25c0)
+- **vibe:** pass explorer panel type instead of files to renderWorkbenchPanel (550f08a)
+- **workbench:** remove redundant Save layout button (e85753f)
+- **workbench:** remove redundant Save layout button (b2cb6b7)
+- **terminal:** remove permanent footer banner and idle runtime label (684c084)
+- **terminal:** remove permanent footer banner and idle runtime label (ceb7650)
+- **workbench:** remove left border indicator on selected activity bar items (844d97a)
+- **workbench:** remove left border indicator on selected activity bar items (64ef380)
+- **workbench:** bump layoutVersion so new default bottom panel height applies (#140) (1bc9a36)
+- **studio:** read latest projectsRef snapshot when clicking Run (#141) (fe7f1f1)
+- **studio:** close views menu on outside click or Escape (#142) (a68da58)
+- **ci:** unblock stable semver when browser validation fails (#148) (c32ff95)
+- **import:** classify dotfiles, env variants, and repo metadata as text (#147) (b96e520)
+- **editor:** stop falling back to JavaScript mode for unknown text files (#150) (79344ab)
+- **import:** report actual file counts, sizes, and profile limits in errors (#151) (ca3d8b6)
+- **ci:** unblock semantic-release when production typecheck fails (#149) (60287b0)
+
+### Maintenance
+
+- **ci:** add 2000 LOC source-file ceiling ratchet script (02dfa76)
+- **ci:** run file-size ratchet check in validate workflow (10f3574)
+- **design:** add Advanced Dev UX capability matrix and terminal audit (60a419f)
+- **ci:** add 2000 LOC source-file ceiling ratchet script (88e0761)
+- **parity:** add local parity closure report for fe7f1f1 (#143) (1ac5538)
+- **terminal:** add browser CLI compatibility matrix (#144) (b3109ee)
+- **quality:** add Alpha to Private Beta product maturity register (#146) (06949ac)
+
 ## 0.1.1 (2026-12-25)
 
 ### Fixes
