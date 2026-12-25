@@ -2801,7 +2801,7 @@ export function CodeStudioWorkspace() {
         projectId={activeProject.id}
         openPanelRequest={workbenchPanelRequest}
         layoutStorageKey={`lycium.code-studio.workbench.v1:${activeProject.id}`}
-        layoutVersion={3}
+        layoutVersion={4}
         definitions={CODE_STUDIO_PANEL_DEFINITIONS}
         presets={CODE_STUDIO_WORKBENCH_PRESETS}
         defaultPresetId={DEFAULT_CODE_STUDIO_WORKBENCH_PRESET}
