@@ -102,7 +102,9 @@ export function CodeStudioProjectControls(props: Props) {
       setShowPublish(false);
     };
     document.addEventListener("pointerdown", dismissOutside);
-    const [viewPrefs, setViewPrefs] = React.useState<DeveloperViewPreferences>(loadViewPreferences);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [showProjectMenu, showPublish, setShowProjectMenu]);
+  const [viewPrefs, setViewPrefs] = React.useState<DeveloperViewPreferences>(loadViewPreferences);
   const [viewMenuOpen, setViewMenuOpen] = React.useState(false);
   const toggleVisibleView = (id: DevViewId) => {
     const shown = viewPrefs.visibleViews.includes(id);
@@ -117,8 +119,6 @@ export function CodeStudioProjectControls(props: Props) {
       else { setVibeMode(false); setPlaygroundMode(fallback === "simple"); }
     }
   };
-  return () => document.removeEventListener("pointerdown", dismissOutside);
-  }, [showProjectMenu, showPublish, setShowProjectMenu]);
   React.useEffect(() => { setPubConfirm(false); setPubResult(null); setPubHistory(loadProjectPublicationHistory(activeProject.id)); }, [activeProject]);
   const shareSnapshot = async () => {
     let encoded: string;
