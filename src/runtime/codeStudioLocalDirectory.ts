@@ -27,13 +27,10 @@ export interface StudioDirectoryChanges {
   removedInRunium: string[];
 }
 
-const TEXT_EXTENSIONS = new Set([
-  "c", "cc", "cpp", "css", "csv", "go", "h", "html", "htm", "java", "js", "json", "jsx", "md", "markdown", "mjml", "mjs", "mts", "njk", "nunjucks", "pug", "py", "rs", "sass", "scss", "sh", "sql", "styl", "stylus", "svelte", "toml", "ts", "tsx", "txt", "vue", "xml", "yaml", "yml",
-]);
+import { isStudioTextFile } from "./codeStudioFileContent";
 
 function isTextFile(file: File): boolean {
-  const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
-  return TEXT_EXTENSIONS.has(extension) || file.type.startsWith("text/") || /(?:json|javascript|xml|yaml)/i.test(file.type);
+  return isStudioTextFile(file.name) || file.type.startsWith("text/") || /(?:json|javascript|xml|yaml)/i.test(file.type);
 }
 
 function encodeBase64(bytes: Uint8Array): string {
