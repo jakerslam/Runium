@@ -17,6 +17,7 @@ import {
   type SimpleDevPreset,
 } from "../../runtime/simpleDevLayout";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
+import { SimpleDevLayoutPicker } from "./SimpleDevLayoutPicker";
 import { RuniumSelect } from "./RuniumSelect";
 import { CodeStudioSimpleFiles, type SimpleFileOperation } from "./CodeStudioSimpleFiles";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -142,12 +143,11 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
-      <label><RuniumSelect aria-label="Workspace layout" value={panelLayout.preset} onChange={e => {
-        const preset = e.target.value as SimpleDevPreset;
+      <SimpleDevLayoutPicker value={panelLayout.preset} onChange={preset => {
         updatePanelLayout(setSimpleDevPreset(panelLayout, preset, project.files));
         setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
         setMaximized(null);
-      }}>{SIMPLE_DEV_PRESETS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
+      }} />
       {!locked && textFiles.length > 0 && <button type="button" onClick={() => updatePanelLayout(addSimpleDevPanel(panelLayout, activeFileId && textFiles.some(f => f.id === activeFileId) ? activeFileId : textFiles[0]!.id))} title="Add editor panel" aria-label="Add editor panel"><Plus size={14} /></button>}
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); updatePanelLayout(createDefaultSimpleDevLayout(project.files, "classic")); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-label="Settings" title="Settings" aria-expanded={settings}><Settings size={16}/></button>}
