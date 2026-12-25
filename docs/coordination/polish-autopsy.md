@@ -89,4 +89,18 @@ Tasks with **unresolved `blockers[]` but non-blocked status** remain in their wo
 - **Dogfood e2e:** public `jakerslam/Runium` load + screenshot `coordination-github-1440.png`.
 - Tab accent uses `--home-accent` (light/dark).
 
-**Remaining:** agent claims surfaced in UI beyond verification badge, full live discrepancy log, sidebar footer audit if reproduced.
+### Cycle 4
+
+- **Dogfood discrepancies** doc (`dogfood-discrepancies.md`).
+- **Identity:** assignee labels + verification filter; snapshot freshness + stale hint.
+- **CI fix:** `coordination-refresh-race` + Tasks tab navigation; distinct `status` roles for notices vs freshness.
+
+### Cycle 5 (mission completion pass)
+
+- Local **drag-and-drop**; board **skeleton**; **sticky** column headers; semantic status CSS vars.
+- **Metric / overview deep links** → filtered list (`lifecycle`, blocked).
+- **`coordination_github_snapshot`** MCP tool; **`branch_behind`** blockers on GitHub PR sync.
+- **Merge queue** test-deletion warnings; overlap **risk taxonomy**; extracted branches/overlaps panels.
+- **`polish-cycle-log.md`** (formal A–C review table).
+
+**Residual:** Trusted GitHub agent claims without local/MCP session; live deployment polling; split monolith further if LOC ratchet tightens.

@@ -23,6 +23,7 @@ function MergeQueueRow({
   stacked?: boolean;
 }) {
   const readiness = evaluateMergeReadiness(candidate);
+  const testRemoval = candidate.blockers.find(b => b.id.startsWith("tests-removed"));
   return (
     <li className={`dc-queue-item ${stacked ? "dc-queue-stacked-member" : ""}`}>
       <div className="dc-queue-head">
@@ -47,6 +48,11 @@ function MergeQueueRow({
           <span className={`dc-pill dc-readiness-${readiness.state}`}>{readinessLabel(readiness.state)}</span>
         </div>
       </div>
+      {testRemoval && (
+        <p className="dc-queue-test-warn">
+          <AlertTriangle size={12} aria-hidden="true" /> {testRemoval.summary}
+        </p>
+      )}
       {advanced && (
         <ul className="dc-check-list">
           {readiness.checks.map(check => (

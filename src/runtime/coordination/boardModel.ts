@@ -19,3 +19,12 @@ export const BOARD_COLUMNS: BoardColumn[] = [
 export function columnForStatus(status: TaskStatus): BoardColumn {
   return BOARD_COLUMNS.find(c => c.statuses.includes(status)) ?? BOARD_COLUMNS[0]!;
 }
+
+/** Default status applied when a local task is dropped on a column (drag-and-drop). */
+export const COLUMN_DROP_STATUS: Record<BoardColumn["key"], TaskStatus> = {
+  backlog: "ready",
+  active: "in_progress",
+  blocked: "blocked",
+  review: "review",
+  done: "cancelled",
+};
