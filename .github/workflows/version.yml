@@ -28,6 +28,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: File-size ratchet
+        run: node scripts/check-file-size.mjs
       - name: Companion setup tests
         run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
       - name: Test
