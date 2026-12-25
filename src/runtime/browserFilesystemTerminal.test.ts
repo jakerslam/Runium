@@ -6,6 +6,7 @@ import type { TerminalSessionRecord } from "./terminalSessionService";
 const project: SandboxProject = {
   id: "p1",
   name: "Demo",
+  packages: [],
   files: [
     { id: "f1", name: "items.txt", lang: "js", content: "banana\napple\nbanana\ncherry" },
   ],

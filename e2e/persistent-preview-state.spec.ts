@@ -14,6 +14,7 @@ test("app state stored in localStorage survives preview and Runium reloads", asy
   <h1>Saved count: <output id="count"></output></h1>
   <button id="increment">Increment</button>
 </main>`);
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Select file for panel 1" }), "script.js");
   await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`const count = document.querySelector("#count");
 let value = Number(localStorage.getItem("count") ?? 0);
 count.textContent = String(value);

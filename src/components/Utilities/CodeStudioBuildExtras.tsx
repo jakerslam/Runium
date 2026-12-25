@@ -4,7 +4,7 @@ import React from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 interface BuildGraph {
-  inputs: Array<{ path: string; bytes: number; imports: Array<{ path: string; external?: boolean; kind: string }> }>;
+  inputs: Array<{ path: string; bytes: number; imports: Array<{ path: string; external: boolean; kind: string }> }>;
   outputs: Array<{ path: string; bytes: number }>;
 }
 

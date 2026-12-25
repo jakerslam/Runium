@@ -1481,8 +1481,14 @@ export function CodeStudioWorkspace() {
       const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
       const next = writeProjectText(prepared, name, "");
       updateProject(() => next);
-      setCollapsedFolders({});
-      setCollapsedExplorerSections({});
+      if (parent) {
+        const parts = parent.split("/");
+        setCollapsedFolders(old => {
+          const copy = { ...old };
+          for (let i = 0; i < parts.length; i++) delete copy[parts.slice(0, i + 1).join("/")];
+          return copy;
+        });
+      }
       openFile(next.files.find(file => file.name === name)!.id);
       setCreatingFile(false);
       setNewFileName("");
@@ -1492,10 +1498,15 @@ export function CodeStudioWorkspace() {
   const commitNewFolder = () => {
     if (!newFolderName.trim() || newFolderName.trim().endsWith("/")) { setCreatingFolder(false); setNewFolderName(""); return; }
     try {
-      const next = createProjectDirectory(activeProject, newFolderName.trim(), true);
+      const folderPath = projectPath(newFolderName.trim()).slice(1);
+      const next = createProjectDirectory(activeProject, folderPath, true);
       updateProject(() => next);
-      setCollapsedFolders({});
-      setCollapsedExplorerSections({});
+      const parts = folderPath.split("/");
+      setCollapsedFolders(old => {
+        const copy = { ...old };
+        for (let i = 0; i < parts.length; i++) delete copy[parts.slice(0, i + 1).join("/")];
+        return copy;
+      });
       setCreatingFolder(false);
       setNewFolderName("");
     } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid folder path."); }
@@ -2417,7 +2428,17 @@ export function CodeStudioWorkspace() {
       openFile(file.id);
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
-    }} onCreateTestFile={() => void addFileWithPath("example.test.ts")} />;
+    }} onCreateTestFile={() => {
+      const base = "example.test.ts";
+      if (activeProject.files.some(file => file.name === base)) {
+        openFile(activeProject.files.find(file => file.name === base)!.id);
+        return;
+      }
+      const next = writeProjectText(activeProject, base, "");
+      updateProject(() => next);
+      const created = next.files.find(file => file.name === base);
+      if (created) openFile(created.id);
+    }} />;
     if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);

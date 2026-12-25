@@ -1,6 +1,6 @@
 # Runium — Product Maturity Register (Alpha → Private Beta)
 
-- **Source commit:** `83938e9` (`origin/main`)
+- **Source commit:** `a7018b2` (`origin/main`, plus local Fluidity & Micro-Polish fixes)
 - **Open PRs at snapshot:** 0
 - **Related records:** [Local parity closure report](../parity/local-parity-closure-report.md), [Terminal CLI matrix](../parity/terminal-cli-matrix.md), [Technical debt register](../architecture/technical-debt-register.md), [Native Runtime I](../native-runtime/architecture.md)
 
@@ -17,7 +17,7 @@
 | Area | Level | Evidence | Remaining gap for Private Beta |
 | --- | --- | --- | --- |
 | **Simple Dev** | L2–L3 | Configurable editor panels, visual layout preset picker (`SimpleDevLayoutPicker.tsx`), right-aligned `⤢ ×` header actions, P0 `triggerRun()` snapshot fix (#141). | Full edit → immediate Run → preview DOM Playwright matrix. |
-| **Advanced Dev** | L3 | Dockable workbench, unified bottom panel labels (`Console`, `Output`, `Tests`), merged terminal row (#139), halved default height (`layoutStorageKey` v2, #142), `CodeStudioBuildExtras.tsx` extraction (#138), `Copy path` in Explorer. | Shared inline tab-bar actions wired via `renderGroupActions`. |
+| **Advanced Dev** | L3 | Dockable workbench, unified bottom panel labels (`Console`, `Output`, `Tests`), merged terminal row (#139), halved default height (`layoutStorageKey` v2, #142), `CodeStudioBuildExtras.tsx` extraction (#138), `Copy path` in Explorer, Tests panel `onCreateTestFile` fix, Explorer folder collapse state continuity on file/folder creation. | Shared inline tab-bar actions wired via `renderGroupActions`. |
 | **Terminal CLI** | L3 | `e2e/terminal-quality.spec.ts` (1/1, 9.4s), `browserFilesystemTerminal.test.ts` (3/3), `terminalSessionService.test.ts` (3/3), `terminalInput.test.ts` (2/2), `wc`/`sort`/`uniq`/`grep -i/-n` (#144). | `find -name`, `grep -r`, `&&` chaining, browser `git` CLI in terminal. |
 | **Vibe Code** | L2 | Shared Explorer panel, 75% chat width, centered composer, provider connections. | End-to-end streaming + diff-apply/undo acceptance test. |
 | **Supabase Integration I** | L2–L3 | Stage 1 merged (#145): connection manager, URL/key validation rejecting `sb_secret_`/`service_role`/`postgres://` (`supabaseConnections.test.ts` 4/4), Home card. | Stage 2–5: `@supabase/supabase-js` resolver check, starter template + RLS SQL, live disposable-project dogfood. |
