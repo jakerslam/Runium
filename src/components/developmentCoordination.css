@@ -92,9 +92,9 @@
 }
 
 .dc-btn-primary {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
+  background: var(--rn-accent);
+  border-color: var(--rn-accent);
+  color: var(--rn-accent-contrast);
 }
 
 .dc-icon-btn {
@@ -146,13 +146,13 @@
 }
 
 .dc-notice {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: var(--rn-accent-soft);
+  border: 1px solid var(--rn-accent);
 }
 
 .dc-error {
-  background: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: var(--rn-danger-soft);
+  border: 1px solid var(--rn-danger);
 }
 
 .dc-tabs {
@@ -176,7 +176,7 @@
 .dc-tabs button.active {
   opacity: 1;
   font-weight: 600;
-  border-bottom-color: #2563eb;
+  border-bottom-color: var(--rn-accent);
 }
 
 .dc-summary-strip {
@@ -268,7 +268,7 @@
 
 .dc-card:hover,
 .dc-card.selected {
-  border-color: #2563eb;
+  border-color: var(--rn-accent);
 }
 
 .dc-card-title {
@@ -305,16 +305,16 @@
 .dc-status-blocked,
 .dc-readiness-blocked,
 .dc-branch-diverged {
-  border-color: rgba(220, 38, 38, 0.5);
-  color: #dc2626;
+  border-color: var(--rn-danger);
+  color: var(--rn-danger);
 }
 
 .dc-status-ready_to_merge,
 .dc-readiness-ready,
 .dc-status-merged,
 .dc-status-verified_in_production {
-  border-color: rgba(22, 163, 74, 0.5);
-  color: #16a34a;
+  border-color: var(--rn-success);
+  color: var(--rn-success);
 }
 
 .dc-flag {
@@ -325,7 +325,7 @@
 }
 
 .dc-flag-warn {
-  color: #d97706;
+  color: var(--rn-warning);
   opacity: 1;
 }
 
@@ -397,9 +397,9 @@
   gap: 6px;
 }
 
-.dc-check-pass { color: #16a34a; }
-.dc-check-fail { color: #dc2626; }
-.dc-check-warn { color: #d97706; }
+.dc-check-pass { color: var(--rn-success); }
+.dc-check-fail { color: var(--rn-danger); }
+.dc-check-warn { color: var(--rn-warning); }
 
 .dc-list-panel {
   border: 1px solid rgba(128, 128, 128, 0.22);

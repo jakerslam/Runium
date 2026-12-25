@@ -1,0 +1,132 @@
+/* Runium shared semantic design tokens.
+ * Default theme preserves the existing restrained dark palette until light mode
+ * is explicitly selected or system preference resolves to light.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --rn-bg: #0f1216;
+  --rn-surface: #161b22;
+  --rn-surface-elevated: #1c222b;
+  --rn-surface-hover: rgba(255, 255, 255, 0.05);
+  --rn-surface-selected: rgba(59, 130, 246, 0.14);
+
+  /* Editor & terminal surfaces (follow app theme by default) */
+  --rn-editor-bg: #0d1117;
+  --rn-editor-gutter: #0d1117;
+  --rn-editor-text: #e6edf3;
+  --rn-terminal-bg: #0d1117;
+  --rn-terminal-text: #e6edf3;
+
+  /* Borders */
+  --rn-border: #2a313c;
+  --rn-border-subtle: rgba(255, 255, 255, 0.08);
+  --rn-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Text hierarchy */
+  --rn-text: #e6edf3;
+  --rn-text-secondary: #aeb7c5;
+  --rn-text-muted: #8b949e;
+
+  /* Brand & semantic status */
+  --rn-accent: #3b82f6;
+  --rn-accent-hover: #2563eb;
+  --rn-accent-contrast: #ffffff;
+  --rn-accent-soft: rgba(59, 130, 246, 0.14);
+  --rn-success: #22c55e;
+  --rn-success-soft: rgba(34, 197, 94, 0.14);
+  --rn-warning: #f59e0b;
+  --rn-warning-soft: rgba(245, 158, 11, 0.14);
+  --rn-danger: #ef4444;
+  --rn-danger-soft: rgba(239, 68, 68, 0.14);
+
+  /* Development mode identity accents (use sparingly) */
+  --rn-mode-simple: #22c55e;
+  --rn-mode-advanced: #3b82f6;
+  --rn-mode-vibe: #a855f7;
+
+  /* Shape, spacing, typography, elevation */
+  --rn-radius-sm: 4px;
+  --rn-radius-md: 6px;
+  --rn-radius-lg: 8px;
+  --rn-radius-pill: 999px;
+  --rn-space-1: 4px;
+  --rn-space-2: 8px;
+  --rn-space-3: 12px;
+  --rn-space-4: 16px;
+  --rn-space-5: 20px;
+  --rn-space-6: 24px;
+  --rn-icon-sm: 14px;
+  --rn-icon-md: 16px;
+  --rn-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --rn-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --rn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --rn-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --rn-bg: #f6f8fa;
+  --rn-surface: #ffffff;
+  --rn-surface-elevated: #f0f3f6;
+  --rn-surface-hover: rgba(15, 23, 42, 0.045);
+  --rn-surface-selected: rgba(37, 99, 235, 0.1);
+
+  --rn-editor-bg: #ffffff;
+  --rn-editor-gutter: #f6f8fa;
+  --rn-editor-text: #1f2328;
+  --rn-terminal-bg: #f6f8fa;
+  --rn-terminal-text: #1f2328;
+
+  --rn-border: #d0d7de;
+  --rn-border-subtle: rgba(15, 23, 42, 0.08);
+  --rn-border-strong: rgba(15, 23, 42, 0.2);
+
+  --rn-text: #1f2328;
+  --rn-text-secondary: #4b5563;
+  --rn-text-muted: #656d76;
+
+  --rn-accent: #2563eb;
+  --rn-accent-hover: #1d4ed8;
+  --rn-accent-contrast: #ffffff;
+  --rn-accent-soft: rgba(37, 99, 235, 0.09);
+  --rn-success: #16a34a;
+  --rn-success-soft: rgba(22, 163, 74, 0.1);
+  --rn-warning: #d97706;
+  --rn-warning-soft: rgba(217, 119, 6, 0.1);
+  --rn-danger: #dc2626;
+  --rn-danger-soft: rgba(220, 38, 38, 0.09);
+
+  --rn-mode-simple: #16a34a;
+  --rn-mode-advanced: #2563eb;
+  --rn-mode-vibe: #9333ea;
+
+  --rn-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --rn-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+/* Independent editor theme overrides (never reset editor state) */
+:root[data-editor-theme="light"] {
+  --rn-editor-bg: #ffffff;
+  --rn-editor-gutter: #f6f8fa;
+  --rn-editor-text: #1f2328;
+}
+
+:root[data-editor-theme="dark"] {
+  --rn-editor-bg: #0d1117;
+  --rn-editor-gutter: #0d1117;
+  --rn-editor-text: #e6edf3;
+}
+
+/* Independent terminal theme overrides (never reset terminal sessions) */
+:root[data-terminal-theme="light"] {
+  --rn-terminal-bg: #f6f8fa;
+  --rn-terminal-text: #1f2328;
+}
+
+:root[data-terminal-theme="dark"] {
+  --rn-terminal-bg: #0d1117;
+  --rn-terminal-text: #e6edf3;
+}
