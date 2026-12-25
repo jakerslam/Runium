@@ -160,4 +160,24 @@ describe("project filesystem", () => {
     const deletedFolder = removeProjectPath(deleted, "app", true);
     expect(deletedFolder.playground?.filePlugins?.["app/main.ts"]).toBeUndefined();
   });
+  it("overwrites normalized paths without creating duplicates and infers preprocessor languages", () => {
+    const legacy: SandboxProject = {
+      id: "legacy",
+      name: "Legacy",
+      packages: [],
+      folders: ["src"],
+      files: [{ id: "m1", name: "./src/main.ts", lang: "js", content: "export const a = 1;" }],
+    };
+    const updated = writeProjectText(legacy, "src/main.ts", "export const a = 2;");
+    expect(updated.files).toHaveLength(1);
+    expect(updated.files[0]?.id).toBe("m1");
+    expect(updated.files[0]?.content).toBe("export const a = 2;");
+
+    const withLess = writeProjectText(updated, "src/theme.less", "@color: red;");
+    expect(withLess.files.find(f => f.name === "src/theme.less")?.lang).toBe("css");
+  });
+  it("treats dragging a file onto its own parent folder as a no-op reference", () => {
+    const same = editProjectSelection(project, ["src/main.ts"], "move", "src");
+    expect(same).toBe(project);
+  });
 });
