@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
-  Clock,
   ExternalLink,
   GitBranch,
   Layers,
@@ -15,7 +13,6 @@ import {
   RUNIUM_HOTSPOTS,
   type CoordinationSnapshot,
   type DevelopmentTask,
-  type MergeCandidate,
   type TaskPriority,
   type TaskStatus,
 } from "../runtime/coordination/model";
@@ -26,6 +23,7 @@ import { CoordinationOverview } from "./coordination/CoordinationOverview";
 import { CoordinationTaskDetail } from "./coordination/CoordinationTaskDetail";
 import { CoordinationTaskList } from "./coordination/CoordinationTaskList";
 import { CoordinationTaskToolbar } from "./coordination/CoordinationTaskToolbar";
+import { CoordinationMergeQueue } from "./coordination/CoordinationMergeQueue";
 import {
   overlapAttentionLabel,
   overlapKindLabel,
@@ -67,14 +65,6 @@ function loadSavedFilters(): TaskListFilters {
 
 function loadSavedRepo(): string {
   try { return localStorage.getItem(REPO_PREF_KEY) || "jakerslam/Runium"; } catch { return "jakerslam/Runium"; }
-}
-
-function readinessLabel(state: ReturnType<typeof evaluateMergeReadiness>["state"]) {
-  if (state === "ready") return "Ready to merge";
-  if (state === "pending") return "Checks running";
-  if (state === "blocked") return "Blocked";
-  if (state === "requires_authorization") return "Needs sync";
-  return "Unknown";
 }
 
 export function DevelopmentCoordination() {
@@ -179,12 +169,6 @@ export function DevelopmentCoordination() {
     return { active, readyToMerge, blocked, overlaps };
   }, [snapshot]);
 
-  const queueItems = useMemo(() => {
-    return (snapshot?.mergeCandidates ?? []).map(candidate => ({
-      candidate,
-      readiness: evaluateMergeReadiness(candidate),
-    }));
-  }, [snapshot]);
 
   const tasksById = useMemo(() => {
     const map = new Map<string, DevelopmentTask>();
@@ -463,49 +447,10 @@ export function DevelopmentCoordination() {
               <p className="dc-muted">
                 Readiness is derived from live GitHub mergeability and check-run status. Merging requires repository authorization.
               </p>
-              {queueItems.length === 0 ? (
-                <p className="dc-empty">No open pull requests in the queue.</p>
-              ) : (
-                <ul className="dc-queue-list">
-                  {queueItems.map(({ candidate, readiness }, index) => (
-                    <li key={candidate.id} className="dc-queue-item">
-                      <div className="dc-queue-head">
-                        <span className="dc-queue-order">{index + 1}</span>
-                        <div>
-                          <a href={candidate.url} target="_blank" rel="noreferrer" className="dc-queue-title">
-                            PR #{candidate.pullRequestNumber} {candidate.title} <ExternalLink size={12} aria-hidden="true" />
-                          </a>
-                          <div className="dc-queue-sub">
-                            <code>{candidate.headBranch}</code> → <code>{candidate.baseBranch}</code>
-                            {(candidate.aheadBy !== undefined || candidate.behindBy !== undefined) && (
-                              <span className="dc-queue-divergence">
-                                {candidate.aheadBy !== undefined && ` · +${candidate.aheadBy}`}
-                                {candidate.behindBy !== undefined && ` · −${candidate.behindBy} behind`}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="dc-queue-badges">
-                          {candidate.draft && <span className="dc-pill dc-queue-draft">Draft</span>}
-                          <span className={`dc-pill dc-readiness-${readiness.state}`}>
-                            {readinessLabel(readiness.state)}
-                          </span>
-                        </div>
-                      </div>
-                      {advanced && (
-                        <ul className="dc-check-list">
-                          {readiness.checks.map(check => (
-                            <li key={check.label} className={`dc-check dc-check-${check.status}`}>
-                              {check.status === "pass" ? <CheckCircle2 size={13} /> : check.status === "pending" ? <Clock size={13} /> : <AlertTriangle size={13} />}
-                              <span>{check.label}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <CoordinationMergeQueue
+                candidates={snapshot?.mergeCandidates ?? []}
+                advanced={advanced}
+              />
               {(snapshot?.deployments ?? []).length > 0 && (
                 <>
                   <h3>Recent deployments</h3>
