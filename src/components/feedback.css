@@ -25,5 +25,5 @@
 .feedback-submit { background: var(--rn-accent); color: white; border: 0; padding: 10px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .feedback-submit:disabled { opacity: .55; cursor: not-allowed; }
 .feedback-note, .feedback-error { margin: 0; }
-.feedback-error { color: #ff9b94; }
+.feedback-error { color: var(--rn-danger); }
 @media (max-width: 600px) { .runium-feedback-trigger { font-size: 11px; gap: 3px; } .runium-feedback-dialog { padding: 16px; } }

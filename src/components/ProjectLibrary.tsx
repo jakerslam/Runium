@@ -12,6 +12,7 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
+import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type AppAppearance, type SurfaceThemeOverride, type ThemePreferences } from "../runtime/themePreferences";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "development", "import", "templates", "trash", "settings"] as const;
@@ -84,6 +85,13 @@ export function ProjectLibrary() {
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [themePrefs, setThemePrefs] = useState<ThemePreferences>(loadThemePreferences);
+  function updateTheme(patchPrefs: Partial<ThemePreferences>) {
+    const next = { ...themePrefs, ...patchPrefs };
+    setThemePrefs(next);
+    saveThemePreferences(next);
+    applyThemePreferences(next);
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const importKind = useRef<"zip" | "folder" | "files" | "backup" | "templates">("zip");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -412,7 +420,27 @@ export function ProjectLibrary() {
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}
         {page === "development" && <DevelopmentCoordination />}
-        {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace.</p><section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
+        {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace and appearance.</p>
+          <section className="home-settings" aria-label="Appearance"><h2>Appearance</h2><p>Editor and terminal match the application theme by default. Changing appearance never resets open files or terminal sessions.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
+              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Application</span>
+                <select value={themePrefs.app} onChange={e => updateTheme({ app: e.target.value as AppAppearance })} aria-label="Application appearance">
+                  <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Editor</span>
+                <select value={themePrefs.editor} onChange={e => updateTheme({ editor: e.target.value as SurfaceThemeOverride })} aria-label="Editor theme override">
+                  <option value="match">Match application</option><option value="light">Light</option><option value="dark">Dark</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Terminal</span>
+                <select value={themePrefs.terminal} onChange={e => updateTheme({ terminal: e.target.value as SurfaceThemeOverride })} aria-label="Terminal theme override">
+                  <option value="match">Match application</option><option value="light">Light</option><option value="dark">Dark</option>
+                </select>
+              </label>
+            </div>
+          </section>
+          <section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
           <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p><button disabled={!projects.length} onClick={async () => {
           try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }
           catch { setError("Could not create workspace backup."); }

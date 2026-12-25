@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { installFeedbackErrorContext, setFeedbackView } from "./components/FeedbackDialog";
 import "./shell.css";
 import { RuniumDialogHost } from "./components/Utilities/RuniumDialog";
+import { applyThemePreferences, loadThemePreferences } from "./runtime/themePreferences";
 const Workspace = lazy(() => import("./components/Utilities/CodeStudioWorkspace").then(m => ({ default: m.CodeStudioWorkspace })));
 const ProjectLibrary = lazy(() => import("./components/ProjectLibrary").then(m => ({ default: m.ProjectLibrary })));
 const CodeStudioEmbed = lazy(() => import("./components/Utilities/CodeStudioEmbed").then(m => ({ default: m.CodeStudioEmbed })));
@@ -27,6 +28,14 @@ export default function App() {
   const previousUrl = useRef(location.href);
   useEffect(installFeedbackErrorContext, []);
   useEffect(() => { canonicalizeHome(); }, []);
+  useEffect(() => {
+    const apply = () => applyThemePreferences(loadThemePreferences());
+    apply();
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   useEffect(() => {
     const change = async () => {
       const next = route();
