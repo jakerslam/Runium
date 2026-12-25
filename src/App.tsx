@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { installFeedbackErrorContext, setFeedbackView } from "./components/FeedbackDialog";
 import "./shell.css";
 import { RuniumDialogHost } from "./components/Utilities/RuniumDialog";
+import { RuniumSpinner } from "./components/Utilities/RuniumSpinner";
 import { applyThemePreferences, loadThemePreferences } from "./runtime/themePreferences";
 const Workspace = lazy(() => import("./components/Utilities/CodeStudioWorkspace").then(m => ({ default: m.CodeStudioWorkspace })));
 const ProjectLibrary = lazy(() => import("./components/ProjectLibrary").then(m => ({ default: m.ProjectLibrary })));
@@ -57,7 +58,7 @@ export default function App() {
   }, [current]);
   useEffect(() => { if (current.home) setFeedbackView("Projects"); }, [current.home]);
   return <main className="runium-shell">
-    <Suspense fallback={<p role="status">Loading Runium…</p>}>{current.home ? <ProjectLibrary /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
+    <Suspense fallback={<RuniumSpinner fullHeight label="Loading Runium…" />}>{current.home ? <ProjectLibrary /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
     <RuniumDialogHost />
   </main>;
 }

@@ -1,0 +1,62 @@
+.runium-spinner-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  min-height: 160px;
+  color: var(--rn-text-muted);
+  font-size: 13px;
+  animation: runium-spinner-reveal 180ms ease 150ms both;
+}
+
+.runium-spinner-wrap.is-full {
+  flex: 1;
+  min-height: 100%;
+  width: 100%;
+}
+
+.runium-spinner {
+  display: inline-block;
+  border-radius: 999px;
+  border: 2px solid var(--rn-border);
+  border-top-color: var(--rn-accent);
+  animation: runium-spin 700ms linear infinite;
+}
+
+.runium-spinner.is-sm {
+  width: 16px;
+  height: 16px;
+}
+
+.runium-spinner.is-md {
+  width: 24px;
+  height: 24px;
+}
+
+.runium-spinner-label {
+  color: var(--rn-text-muted);
+  font-size: 12px;
+}
+
+@keyframes runium-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes runium-spinner-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runium-spinner {
+    animation: none;
+    border-top-color: var(--rn-accent);
+    border-right-color: var(--rn-accent);
+  }
+  .runium-spinner-wrap {
+    animation-duration: 1ms;
+  }
+}

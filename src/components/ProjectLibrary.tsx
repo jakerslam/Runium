@@ -11,6 +11,7 @@ import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, wr
 import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
+import { RuniumSpinner } from "./Utilities/RuniumSpinner";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
 import { SettingsPage } from "./SettingsPage";
@@ -335,7 +336,7 @@ export function ProjectLibrary() {
       </aside>
       <div className="home-content">
         {error && <p role="alert" className="home-alert">{error}</p>}{notice && <p role="status" className="home-notice">{notice}</p>}
-        {!loaded && <p role="status">Loading projects…</p>}
+        {!loaded && <RuniumSpinner label="Loading projects…" />}
         {(page === "library" || page === "trash") && <>
           <h1>{page === "trash" ? "Trash" : "Library"}</h1>
           {page === "library" && <><div className="home-tabs" aria-label="Project categories">{[["all","Projects"],["favorites","Favorites"],["archived","Archived"]].map(([id,label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id!)}>{label}</button>)}</div>
