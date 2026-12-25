@@ -71,12 +71,18 @@ jobs:
           existing=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
           if [ -n "$existing" ]; then
             [ "$existing" = "$GITHUB_SHA" ] || { echo "Version tag points elsewhere"; exit 1; }
+          else
+            # Push the tag first. Asking the Releases API to create a tag with
+            # --target fails with HTTP 403 when this commit changes workflow
+            # files, because GITHUB_TOKEN cannot grant workflows: write.
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" runium-web.zip src/version.generated.json --clobber
           else
             gh release create "$tag" runium-web.zip src/version.generated.json \
-              --target "$GITHUB_SHA" --title "Runium $version" --generate-notes --prerelease
+              --title "Runium $version" --generate-notes --prerelease
           fi
   semantic-release:
     needs: validate
@@ -178,7 +184,7 @@ jobs:
             gh release edit "$tag" --notes-file "$notes" --title "Runium $version"
           else
             gh release create "$tag" runium-web.zip src/version.generated.json \
-              --target "$target" --title "Runium $version" --notes-file "$notes"
+              --title "Runium $version" --notes-file "$notes"
           fi
       - name: Redeploy Pages from the release commit
         if: steps.tip.outputs.current == 'true' && steps.apply.outputs.changed == 'true'
