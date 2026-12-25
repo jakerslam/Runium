@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, BookOpen, Check, ChevronDown, Code2, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, List, Menu, MoreHorizontal, Plus, Search, Settings, Star, Terminal, Trash2, X } from "lucide-react";
+import { Archive, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, Code2, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, List, Menu, MoreHorizontal, Plus, Search, Settings, Star, Terminal, Trash2, X } from "lucide-react";
 import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots } from "./Utilities/codePlaygroundStorage";
 import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
@@ -350,24 +350,31 @@ export function ProjectLibrary() {
           {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>Clear filters</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
         {page === "overview" && <>
-          <section className="home-welcome" aria-label="Get started">
-            <div><span className="home-eyebrow">LOCAL WORKSPACE</span><h1>Your workspace</h1>
-              <p>Build and manage projects in your browser. No account or installation needed.</p>
-              <div className="home-overview-actions">
-                <button className="home-new" onClick={() => newProject()}><Plus size={18} /> Create project</button>
-                <button onClick={() => navigate("github")}><GithubMark /> Import from GitHub</button>
-                <button onClick={() => navigate("import")}><ArrowDownToLine size={18} /> Import files</button>
-                <button onClick={() => navigate("templates")}><Files size={18} /> Browse templates</button>
-              </div>
-            </div>
-            <div className="home-welcome-mark" aria-hidden="true"><Code2 size={52} strokeWidth={1.3}/></div>
+          <h1>Overview</h1>
+          <h2 className="home-overview-sub">Needs attention</h2>
+          <section className="home-attention" aria-label="Needs attention">
+            <span className="home-attention-main"><GitBranch size={15} aria-hidden="true" /><span>Development status isn't loaded yet — open Development to check live PRs, checks, and overlaps.</span></span>
+            <button type="button" className="home-attention-link" onClick={() => navigate("development")}>Open Development</button>
           </section>
-          <div className="home-section-heading"><h2>Continue working</h2>{recent.length > 0 && <button onClick={() => navigate("library")}>View library</button>}</div>
-          {recent.length ? grid(recent.slice(0, 3)) : <div className="home-empty home-home-empty"><Folder size={26}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}
+          <div className="home-section-heading">
+            <h2>Continue working</h2>
+            <div className="home-view-toggle">
+              <button type="button" aria-label="Grid view" aria-pressed={layout === "grid"} onClick={() => { setLayout("grid"); setPref("layout", "grid"); }}><Grid2X2 size={16} /></button>
+              <button type="button" aria-label="List view" aria-pressed={layout === "list"} onClick={() => { setLayout("list"); setPref("layout", "list"); }}><List size={16} /></button>
+            </div>
+          </div>
+          {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}
           {projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
             <div className="home-section-heading"><h2>Favorites</h2></div>
             {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
           </>}
+          <div className="home-section-heading"><h2>Quick start</h2></div>
+          <div className="home-quickstart" role="group" aria-label="Quick start actions">
+            <button type="button" onClick={() => newProject()}><Plus size={15} aria-hidden="true" /><span>Create a project</span><ChevronRight size={15} aria-hidden="true" /></button>
+            <button type="button" onClick={() => navigate("github")}><GithubMark size={15} /><span>Clone Git repository</span><ChevronRight size={15} aria-hidden="true" /></button>
+            <button type="button" onClick={() => navigate("import")}><ArrowDownToLine size={15} aria-hidden="true" /><span>Open local project</span><ChevronRight size={15} aria-hidden="true" /></button>
+            <button type="button" onClick={() => navigate("templates")}><Files size={15} aria-hidden="true" /><span>Create from template</span><ChevronRight size={15} aria-hidden="true" /></button>
+          </div>
         </>}
         {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a supported project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
           <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => <article key={key}>

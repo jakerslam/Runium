@@ -1,9 +1,9 @@
 .runium-home {
-  --home-bg:#15181d; --home-side:#1a1e24; --home-surface:#20242b; --home-art:#242830;
-  --home-line:#343943; --home-text:#eef0f4; --home-muted:#a7afbd; --home-accent:#c5adff;
-  --home-active:#302d3d; --home-hover:#292e37;
+  --home-bg:var(--rn-bg); --home-side:var(--rn-sidebar); --home-surface:var(--rn-surface); --home-art:var(--rn-surface-elevated);
+  --home-line:var(--rn-border); --home-text:var(--rn-text); --home-muted:var(--rn-text-muted); --home-accent:var(--rn-accent);
+  --home-active:var(--rn-accent-soft); --home-hover:var(--rn-surface-hover);
   display:flex; flex:1; min-height:0; flex-direction:column; background:var(--home-bg); color:var(--home-text);
-  font-family:Inter,ui-sans-serif,system-ui,sans-serif; font-size:14px;
+  font-family:var(--rn-font-sans); font-size:14px;
 }
 .runium-home * { box-sizing:border-box }
 .runium-home button,.runium-home input,.runium-home select { font:inherit; color:inherit }
@@ -85,10 +85,7 @@
 .is-collapsed .home-sidebar { width:58px; padding-inline:7px }
 .is-collapsed .home-sidebar span,.is-collapsed .home-recent h2 { display:none }
 .is-collapsed .home-sidebar button { justify-content:center; padding-inline:6px }
-@media (prefers-color-scheme:light) {
-  .runium-home { --home-bg:#fafbfc; --home-side:#f1f3f6; --home-surface:#fff; --home-art:#e9ecf1; --home-line:#d5d9e0; --home-text:#20242d; --home-muted:#596272; --home-accent:#6344a7; --home-active:#e9e2f8; --home-hover:#e5e8ee }
-  .runium-home .home-new { border-color:var(--home-line) }
-}
+/* Light/dark appearance now flows from root --rn-* tokens in src/styles/tokens.css */
 @media (max-width:760px) {
   .home-header { height:54px; padding:0 12px; gap:10px }
   .home-brand { flex:1; font-size:18px }
@@ -140,4 +137,14 @@
 .home-favorite-toggle{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:29px;height:29px;border:0;border-radius:7px;background:var(--home-surface);color:var(--home-muted);cursor:pointer}.home-favorite-toggle:hover,.home-favorite-toggle.is-favorite{color:#c89535}.home-card-list .home-favorite-toggle{top:5px;right:39px;background:transparent}.home-card-list .home-card-info{padding-right:75px}.home-card-list .home-card-info span{min-width:125px}.home-card-list .home-card-info small{min-width:105px}
 .home-toolbar{margin-bottom:4px}.home-toolbar select{cursor:pointer}.home-folder-tools{align-items:center}.action-menu-heading{color:var(--home-muted,#8993a3);font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:8px 9px 3px}.runium-action-menu .action-menu-heading{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent)}
 @media(max-width:760px){.home-welcome{padding:18px;gap:8px}.home-welcome-mark{display:none}.home-welcome .home-overview-actions{gap:4px}.home-welcome .home-overview-actions button{padding:8px;font-size:13px}.home-card-list .home-card-info strong{flex:1}}
+.home-attention { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--home-line); border-radius:var(--rn-radius-lg); background:var(--home-surface); margin:8px 0 22px; font-size:13px; color:var(--home-muted) }
+.home-attention-main { display:flex; align-items:center; gap:9px; min-width:0 }
+.home-attention-link { border:0; background:transparent; color:var(--home-accent); font-size:12px; font-weight:500; padding:4px 8px; border-radius:var(--rn-radius-sm); white-space:nowrap }
+.home-attention-link:hover { background:var(--home-hover) }
+.home-quickstart { display:grid; border:1px solid var(--home-line); border-radius:var(--rn-radius-lg); overflow:hidden; background:var(--home-surface) }
+.home-quickstart button { display:flex; align-items:center; gap:11px; width:100%; padding:11px 14px; border:0; border-bottom:1px solid var(--home-line); background:transparent; color:var(--home-text); text-align:left; font-size:13px }
+.home-quickstart button:last-child { border-bottom:0 }
+.home-quickstart button:hover { background:var(--home-hover) }
+.home-quickstart button svg:last-child { margin-left:auto; color:var(--home-muted) }
+.home-overview-sub { font-size:13px; font-weight:600; color:var(--home-muted); margin:0 0 8px }
 @media(prefers-reduced-motion:reduce){.home-card{transition:none}}
