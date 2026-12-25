@@ -319,19 +319,28 @@ export function ProjectLibrary() {
   }
   const grid = (items: SandboxProject[]) => <div className={"home-projects " + (layout === "list" ? "is-list" : "")}>{items.map(card)}</div>;
   return <section className={"runium-home " + (collapsed ? "is-collapsed" : "")} aria-label="Runium Home">
-    <header className="home-header">
-      <button className="home-icon-button home-mobile-toggle" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Menu size={20} /></button>
-      <a className="home-brand" href="#/home/overview"><Code2 size={23} /> <span>Runium</span></a>
-      <div className="home-header-actions"><a className="home-studio-link" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a><FeedbackDialog /><button className="home-new" onClick={() => newProject()} disabled={!loaded}><Plus size={17} /> New project</button></div>
+    <header className="home-mobile-bar">
+      <button type="button" className="home-icon-button home-mobile-toggle" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Menu size={18} /></button>
+      <a className="home-brand" href="#/home/overview"><Code2 size={19} /> <span>Runium</span></a>
+      <button type="button" className="home-new" onClick={() => newProject()} disabled={!loaded}><Plus size={15} /> New</button>
     </header>
     <div className="home-body">
       <aside className={"home-sidebar " + (mobileNav ? "mobile-open" : "")}>
-        <button className="home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>{collapsed ? "»" : "«"}</button>
-        <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a><span className="home-nav-heading" aria-hidden="true">Workspace</span>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
-        {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} title={p.name} onClick={() => openProject(p.id)}><Folder size={15} /><span>{p.name}</span></button>)}</div>}
+        <div className="home-sidebar-top">
+          <a className="home-brand" href="#/home/overview" title="Runium Overview"><Code2 size={19} /><span>Runium</span></a>
+          <button type="button" className="home-icon-button home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? "»" : "«"}</button>
+        </div>
+        <button type="button" className="home-new home-sidebar-new" onClick={() => newProject()} disabled={!loaded} title="New project"><Plus size={16} /><span>New project</span></button>
+        <div className="home-sidebar-scroll">
+          <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} /><span>{labels[p]}</span></button>; })}</nav>
+          {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} type="button" title={p.name} onClick={() => openProject(p.id)}><Folder size={14} /><span>{p.name}</span></button>)}</div>}
+        </div>
         <div className="home-sidebar-footer">
           <span className="home-profile"><User size={15} aria-hidden="true" /><span>Local profile</span></span>
-          <button type="button" className="home-icon-button" aria-label="Open settings" title="Settings" onClick={() => navigate("settings")}><Settings size={15} /></button>
+          <div className="home-footer-actions">
+            <FeedbackDialog />
+            <button type="button" className="home-icon-button" aria-label="Open settings" title="Settings" onClick={() => navigate("settings")}><Settings size={15} /></button>
+          </div>
         </div>
       </aside>
       <div className="home-content">
