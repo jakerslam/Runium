@@ -1,3 +1,4 @@
+import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { useVibeConnections } from "./useVibeConnections";
@@ -288,7 +289,24 @@ export function CodeStudioWorkspace() {
   const [fontSize, setFontSize] = useState(13);
   const [indentSize, setIndentSize] = useState(2);
   const [indentStyle, setIndentStyle] = useState<"spaces" | "tabs">("spaces");
-  const [editorTheme, setEditorTheme] = useState<"dark" | "light">("dark");
+  const [resolvedThemes, setResolvedThemes] = useState(() => applyThemePreferences(loadThemePreferences()));
+  const editorTheme = resolvedThemes.editor;
+  const setEditorTheme = useCallback((nextEditor: "dark" | "light") => {
+    const current = loadThemePreferences();
+    const updated = { ...current, editor: nextEditor };
+    saveThemePreferences(updated);
+    setResolvedThemes(applyThemePreferences(updated));
+  }, []);
+  useEffect(() => {
+    const sync = () => setResolvedThemes(applyThemePreferences(loadThemePreferences()));
+    const onThemeChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ app: "light" | "dark"; editor: "light" | "dark"; terminal: "light" | "dark" }>).detail;
+      if (detail) setResolvedThemes(detail);
+      else sync();
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
   const lastPreviewProject = useRef<SandboxProject | null>(null);
   const manuallyRunProject = useRef<SandboxProject | null>(null);
   const manualRunSequence = useRef(0);
@@ -305,13 +323,12 @@ export function CodeStudioWorkspace() {
       if ([12, 13, 14, 16].includes(prefs.fontSize)) setFontSize(prefs.fontSize);
       if (prefs.indentStyle === "tabs") setIndentStyle("tabs");
       if ([2, 4, 8].includes(prefs.indentSize)) setIndentSize(prefs.indentSize);
-      if (prefs.editorTheme === "light" || prefs.editorTheme === "dark") setEditorTheme(prefs.editorTheme);
     } catch { /* use defaults */ }
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
-  }, [modeLoaded, defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle }));
+  }, [modeLoaded, defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle]);
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
     const update = () => setPhoneViewport(query.matches);
@@ -2626,7 +2643,7 @@ export function CodeStudioWorkspace() {
   };
 
   return (
-    <div className="cp-ide" data-theme={editorTheme} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
+    <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       {saveState === "error" && <div className="cp-toolbar" role="alert">
         <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : "Changes could not be saved. Another tab may have changed this project, or storage may be full."}</span>
