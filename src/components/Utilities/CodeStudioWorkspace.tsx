@@ -8,6 +8,7 @@ import { NativeProcessOutput } from "./NativeProcessOutput";
 import { useNativeRuntime, type NativeRuntimeController } from "./useNativeRuntime";
 import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
+import { RuniumSpinner } from "./RuniumSpinner";
 import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
@@ -2459,7 +2460,7 @@ export function CodeStudioWorkspace() {
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
     }} />;
-    if (type === "git") return <Suspense fallback={<div role="status">Loading Git…</div>}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
+    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} onCheckout={async next => {
@@ -2467,7 +2468,7 @@ export function CodeStudioWorkspace() {
       updateProject(() => next); setActiveFileId(next.files[0].id); setRunProject(next);
       setPreviewStopped(false); setRunKey(key => key + 1);
     }} /></Suspense>;
-    if (type === "python") return <Suspense fallback={<div role="status">Loading Python tools…</div>}><CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} /></Suspense>;
+    if (type === "python") return <Suspense fallback={<RuniumSpinner label="Loading Python tools…" />}><CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} /></Suspense>;
     if (type === "dependencies") return <section className="cp-dependencies cp-dock-panel" aria-label="Dependencies"><header><strong>Preview dependencies</strong><span>{activeProject.packages.length}</span></header>
       <details><summary>Resolution report</summary>
         {inspectStudioDependencies(activeProject).packages.map(item => <p key={item.name}>{item.name} · {item.requested} · {item.resolution} · {item.source}</p>)}
@@ -2610,7 +2611,7 @@ export function CodeStudioWorkspace() {
       </fieldset>
     </section>;
 
-    if (type === "step-debugger") return <Suspense fallback={<span>Loading debugger…</span>}><CodeStudioStepperPanel key={activeProject.id} project={activeProject} onLocation={location => {
+    if (type === "step-debugger") return <Suspense fallback={<RuniumSpinner size="sm" label="Loading debugger…" />}><CodeStudioStepperPanel key={activeProject.id} project={activeProject} onLocation={location => {
       const file = activeProject.files.find(item => item.name === location.fileName);
       if (file) { setActiveFileId(file.id); openWorkbenchPanel("editor"); }
     }} /></Suspense>;
@@ -2635,7 +2636,7 @@ export function CodeStudioWorkspace() {
     return <section className="cp-empty-panel cp-dock-panel" aria-label="Workspace panel"><span>Panel is unavailable.</span><button type="button" onClick={onClose}>Close</button></section>;
   };
 
-  if (!projectsLoaded) return <div role="status" className="cp-loading">Loading local projects…</div>;
+  if (!projectsLoaded) return <RuniumSpinner fullHeight label="Loading local projects…" />;
 
   const openQuickOpen = (mode: "files" | "commands", trigger: HTMLButtonElement) => {
     quickOpenReturnFocusRef.current = trigger;
@@ -2808,7 +2809,7 @@ export function CodeStudioWorkspace() {
           return adapters.git(operation, args);
         },
       }} />
-      <Suspense fallback={<div role="status">Loading development view…</div>}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         onFileOperation={(operation, path, destination) => {
@@ -2837,7 +2838,7 @@ export function CodeStudioWorkspace() {
         onAddFile={lang => {
           const base = { html: "index.html", css: "styles.css", js: "script.js" }[lang];
           updateProject(p => ({ ...p, files: [...p.files, { id: crypto.randomUUID(), name: p.files.some(f => f.name === base) ? `new-${base}` : base, lang, content: "" }] }));
-        }} /> : <Suspense fallback={<div role="status">Loading workspace…</div>}><DockableWorkbench
+        }} /> : <Suspense fallback={<RuniumSpinner fullHeight label="Loading workspace…" />}><DockableWorkbench
         key={activeProject.id}
         id="code-studio"
         projectId={activeProject.id}
