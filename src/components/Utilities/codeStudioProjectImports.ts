@@ -2,6 +2,7 @@ import { strFromU8 } from "fflate";
 import { readCodeArchive } from "./codeStudioArchive";
 import { inferLang, type SandboxProject } from "./codePlaygroundHelpers";
 import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
+import { IMPORT_LIMITS, scanImportEntries } from "../../runtime/codeStudioImportPolicy";
 
 export { studioMimeType as mimeTypeForFile };
 
@@ -10,17 +11,22 @@ type Imported = SandboxProject["files"][number];
 export type ImportChoice = "replace" | "skip" | "keep-both";
 
 export async function readStudioUploads(uploaded: FileList | File[]): Promise<Imported[]> {
-  const selected = Array.from(uploaded);
-  const firstPath = selected[0]?.webkitRelativePath;
+  const raw = Array.from(uploaded);
+  const firstPath = raw[0]?.webkitRelativePath;
   const root = firstPath ? firstPath.split("/")[0] : "";
-  const totalBytes = selected.reduce((sum, file) => sum + file.size, 0);
-  if (selected.length > 512 || totalBytes > 10 * 1024 * 1024) {
-    const mb = (totalBytes / (1024 * 1024)).toFixed(1);
-    throw new Error(`Folder import contains ${selected.length} files (${mb} MiB), exceeding the 512-file / 10 MiB limit. Exclude dependency/cache directories (such as node_modules, .venv, dist, build) or import a smaller subset.`);
-  }
-  return Promise.all(selected.map(async file => {
+  const entries = raw.map(file => {
     const relative = (file.webkitRelativePath || file.name).replace(/^\/+/, "");
-    const name = root && relative.startsWith(root + "/") ? relative.slice(root.length + 1) : relative;
+    const path = root && relative.startsWith(root + "/") ? relative.slice(root.length + 1) : relative;
+    return { path, size: file.size, file };
+  });
+  const summary = scanImportEntries(entries);
+  const { maxFiles, maxBytes } = IMPORT_LIMITS.folder;
+  if (summary.selected.length > maxFiles || summary.selectedBytes > maxBytes) {
+    const selMb = (summary.selectedBytes / (1024 * 1024)).toFixed(1);
+    const excMb = (summary.excludedBytes / (1024 * 1024)).toFixed(1);
+    throw new Error(`Folder import retains ${summary.selected.length} files (${selMb} MiB) after excluding ${summary.excluded.length} dependency/cache files (${excMb} MiB), exceeding the ${maxFiles}-file / ${Math.round(maxBytes / (1024 * 1024))} MiB limit.`);
+  }
+  return Promise.all(summary.selected.map(async ({ path: name, file }) => {
     if (name.split("/").some(part => !part || part === "." || part === ".." || part.includes("\\"))) throw new Error("Unsafe import path.");
     const isText = file.type.startsWith("text/") || isStudioTextFile(name);
     const content = isText ? await file.text() : await new Promise<string>((resolve, reject) => {
