@@ -58,11 +58,11 @@ export function CodeStudioDebugConsole({
   const warnings = entries.filter((entry) => entry.level === "warn").length;
   const errors = entries.filter((entry) => entry.level === "error").length;
 
-  return <section className="cp-debug-console cp-dock-panel" aria-label="Debug Console">
-    <PanelToolbar label="Debug Console controls" className={`cp-console-toolbar${searchOpen ? " is-search-open" : ""}`}>
+  return <section className="cp-debug-console cp-dock-panel" aria-label="Console">
+    <PanelToolbar label="Console controls" className={`cp-console-toolbar${searchOpen ? " is-search-open" : ""}`}>
       <PanelIconButton label="Clear console" onClick={onClear} disabled={!entries.length}><Trash2 size={14} /></PanelIconButton>
       <div className={`cs-panel-search cp-console-search${searchOpen ? " is-open" : ""}`}>
-        <input ref={searchRef} type="search" aria-label="Search debug console" placeholder="Filter output" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input ref={searchRef} type="search" aria-label="Search console" placeholder="Filter output" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       <PanelIconButton label={searchOpen ? "Close console search" : "Search console"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }} className="cp-console-search-toggle"><Search size={14} /></PanelIconButton>
       <RuniumSelect aria-label="Filter console severity" value={level} onChange={(event) => setLevel(event.target.value as typeof level)}>
@@ -98,8 +98,7 @@ export function CodeStudioDebugConsole({
       <input ref={inputRef} type="text" value={command} onChange={(event) => setCommand(event.target.value)} onKeyDown={(event) => {
         if (event.key === "ArrowUp" && history.length) { event.preventDefault(); const next = Math.min(history.length - 1, historyIndex + 1); setHistoryIndex(next); setCommand(history[next]); }
         else if (event.key === "ArrowDown") { event.preventDefault(); const next = historyIndex - 1; setHistoryIndex(next); setCommand(next >= 0 ? history[next] : ""); }
-      }} placeholder="Evaluate JavaScript in the preview" aria-label="Debug Console input" autoComplete="off" spellCheck={false} />
-      <span className="cp-console-repl-hint">Enter to evaluate</span>
+      }} placeholder="Evaluate JavaScript in the preview" aria-label="Console input" autoComplete="off" spellCheck={false} />
     </form>
     <PanelStatusStrip className="cp-console-status"><span>{entries.length} message{entries.length === 1 ? "" : "s"}</span><span>{warnings} warning{warnings === 1 ? "" : "s"}</span><span>{errors} error{errors === 1 ? "" : "s"}</span><span className="cp-console-autoscroll">{autoScroll ? "Auto-scroll" : "Paused"}</span></PanelStatusStrip>
   </section>;
