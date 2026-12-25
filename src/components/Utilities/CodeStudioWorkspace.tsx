@@ -1998,6 +1998,7 @@ export function CodeStudioWorkspace() {
       {isOpen && createPortal(<div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
         <button type="button" onClick={() => beginRenameFile(file)}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); void navigator.clipboard?.writeText(file.name); }}><Copy size={13} />Copy path</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); downloadFile(file); }}><Download size={13} />Download</button>
         <button type="button" disabled={files.length <= 1} title={files.length <= 1 ? "A project must keep at least one file." : `Delete ${file.name}`} onClick={() => { setOpenFileActionsId(null); removeFile(file.id); }}><Trash2 size={13} />Delete</button>
       </div>, document.body)}
