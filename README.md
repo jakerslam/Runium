@@ -50,13 +50,24 @@ The former Lycium lecture handoff remains an optional local artifact contract fo
 
 Extracted from protheuslabs/Lycium main at bcaeff01. Existing source attribution and vendored JS-Interpreter license and notices are in `src/runtime/vendor`. Lycium remains independently maintained; this repository does not depend on its packages.
 
+## Commit messages
+
+Contributor commits and squash-merge pull request titles must use Conventional Commits:
+
+```text
+<type>(<optional-scope>): <description>
+<type>(<optional-scope>)!: <description>
+```
+
+Supported types are `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `style`, `ci`, `build`, `chore`, and `revert`. Mark a breaking change with `!` before the colon or a `BREAKING CHANGE:` footer. The Conventional commits check reports the rejected message, the expected format, and an example. Legitimate merge commits and automated `chore(release): <version>` commits are excluded. Existing history is not rewritten.
+
 ## Version tracking
 
 Every branch push creates an immutable `v<package-version>-build.<workflow-run-number>`
 tag pointing to the pushed commit. The workflow also uploads a version manifest
 with the full SHA. Reruns reuse the same tag; tags never trigger the workflow.
 The app shows its version in the header. Local builds use `<package-version>-dev`
-and the current Git SHA. Change `package.json` to advance the release baseline.
+and the current Git SHA. Stable releases use the package version itself.
 CI must have permission to create tags. Tags do not imply a production deployment.
 
 ### GitHub Releases
@@ -66,3 +77,19 @@ branch push. Releases include generated notes, a `runium-web.zip` production
 bundle, the version manifest, and GitHub's automatic source archives. Tags
 identify the exact pushed commit. Reruns replace the release assets for the same
 version. Publishing requires Actions write permission for repository contents.
+
+Stable versions are computed only on `main`, after that validation succeeds, from
+Conventional Commits merged since the previous stable `vMAJOR.MINOR.PATCH` tag.
+Breaking changes bump major, features bump minor, and fixes, performance
+improvements, and reverts bump patch. Documentation, tests, refactors, and other
+maintenance commits do not publish a stable release unless a commit includes
+`Release-As: patch`, `Release-As: minor`, or `Release-As: major`, or the Version
+and release workflow is dispatched with an explicit release level.
+
+The first successful `main` run records the current package version as a baseline
+tag and does not republish earlier history. Later stable releases update
+`package.json`, prepend `CHANGELOG.md`, create the matching Git tag and GitHub
+Release, and attach the rebuilt archive. Release jobs are serialized, skip a
+commit when `main` has already moved, and ignore the automated release commit so
+the version bump cannot publish itself again. Failed or unmerged pull requests
+do not change the package version. The local MCP companion keeps its own version.

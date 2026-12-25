@@ -12,6 +12,8 @@
     "build": "node scripts/version.mjs && node scripts/prepare.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "check:commits": "node scripts/check-conventional-commits.mjs",
+    "release:plan": "node scripts/semantic-release.mjs --dry-run",
     "typecheck": "node scripts/version.mjs && tsc --noEmit",
     "test:browser": "playwright test"
   },
