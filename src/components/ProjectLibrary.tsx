@@ -415,9 +415,32 @@ export function ProjectLibrary() {
             {previewTemplate === t.id && <section aria-label={"Preview of " + t.name}>{t.project.files.map(f => <details key={f.id}><summary>{f.name}</summary><pre>{f.content.startsWith("data:") ? "Binary asset" : f.content}</pre></details>)}</section>}
           </article>)}</div></section>
           <div className="home-folder-tools"><button onClick={() => chooseFile("templates")}>Import templates</button><button disabled={!templates.length} onClick={() => downloadJson("runium-templates.json", JSON.parse(serializeCustomTemplates(templates)))}>Export templates</button></div></>}
-        {page === "import" && <><h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-template-grid">
-          {([["zip","ZIP archive","Import source files from a ZIP archive."],["backup","Project backup","Restore a Runium workspace or project backup."],["folder","Local folder","Choose a folder in browsers that support directory selection."],["files","Individual files","Select source files from your device."]] as const).map(([kind,title,desc]) => <article key={kind}><FileArchive size={23} /><h2>{title}</h2><p>{desc}</p><button disabled={busy} onClick={() => chooseFile(kind)}>Choose {kind === "zip" ? "ZIP" : kind === "backup" ? "backup" : kind === "folder" ? "folder" : "files"}</button></article>)}
-          <article><GithubMark size={23} /><h2>GitHub repository</h2><p>Clone a public or private GitHub repository.</p><button onClick={() => navigate("github")}>Import from GitHub</button></article>
+        {page === "import" && <><h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-import-grid">
+          <button type="button" className="home-import-row" onClick={() => navigate("github")}>
+            <span className="home-import-icon"><GithubMark size={18} /></span>
+            <span className="home-import-text"><strong>GitHub repository</strong><small>Clone a public or private repository with optional branch selection.</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="home-import-row" disabled={busy} onClick={() => chooseFile("folder")}>
+            <span className="home-import-icon"><FolderPlus size={18} aria-hidden="true" /></span>
+            <span className="home-import-text"><strong>Local folder</strong><small>Import an entire project directory from your device.</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="home-import-row" disabled={busy} onClick={() => chooseFile("zip")}>
+            <span className="home-import-icon"><FileArchive size={18} aria-hidden="true" /></span>
+            <span className="home-import-text"><strong>ZIP archive</strong><small>Extract source files from a compressed ZIP archive.</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="home-import-row" disabled={busy} onClick={() => chooseFile("backup")}>
+            <span className="home-import-icon"><Archive size={18} aria-hidden="true" /></span>
+            <span className="home-import-text"><strong>Project backup</strong><small>Restore a Runium workspace or project backup file.</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="home-import-row" disabled={busy} onClick={() => chooseFile("files")}>
+            <span className="home-import-icon"><FilePlus size={18} aria-hidden="true" /></span>
+            <span className="home-import-text"><strong>Individual files</strong><small>Select one or more source files from your device.</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
         </div></>}
         {page === "github" && <div className="home-template-grid home-github-page"><article><GithubMark size={23} /><h1>Import from GitHub</h1><p>Import a public repository without signing in. For private repositories, use a fine-grained token with repository contents access. Tokens stay in this browser tab.</p>
           <form onSubmit={async e => {

@@ -184,5 +184,13 @@
 .home-setting-row select { background:var(--home-bg); border:1px solid var(--home-line); border-radius:var(--rn-radius-md); padding:6px 10px; font-size:13px }
 .home-settings-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
 .home-muted { color:var(--home-muted); font-size:12px }
+.home-import-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:10px; margin-top:16px }
+.home-import-row { display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px; border:1px solid var(--home-line); border-radius:var(--rn-radius-lg); background:var(--home-surface); color:var(--home-text); text-align:left }
+.home-import-row:hover { background:var(--home-hover); border-color:var(--rn-border-strong) }
+.home-import-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:var(--rn-radius-md); background:var(--home-art); color:var(--home-accent); flex:none }
+.home-import-text { display:grid; gap:2px; flex:1; min-width:0 }
+.home-import-text strong { font-size:14px; font-weight:550 }
+.home-import-text small { font-size:12px; color:var(--home-muted); line-height:1.35 }
+.home-import-row > svg:last-child { color:var(--home-muted); flex:none }
 @media(max-width:760px){ .home-settings-layout { grid-template-columns:1fr } }
 @media(prefers-reduced-motion:reduce){.home-card{transition:none}}
