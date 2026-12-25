@@ -42,6 +42,7 @@ const timeLabel = (time: number) => {
   if (elapsed < 86_400_000) return Math.floor(elapsed / 3_600_000) + "h ago";
   return new Date(time).toLocaleDateString();
 };
+const maxChatWidth = () => typeof window !== "undefined" ? Math.max(620, Math.round(window.innerWidth * 0.75)) : 1080;
 const displayResponse = (text: string) => text.replace(/\n?\{\s*"changes"\s*:\s*\[[\s\S]*?\]\s*\}\s*$/, "").trim();
 function terminalRequest(text: string): string | undefined {
   const raw = text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
@@ -52,7 +53,7 @@ function terminalRequest(text: string): string | undefined {
 }
 const safePath = (path: string) => !isProtectedVibePath(path);
 
-export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
+export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
   connection: VibeConnections;
   agentStatus: string;
   onConnections: (kind: "local" | "model" | "agent") => void;
@@ -60,6 +61,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   update: (fn: (p: SandboxProject) => SandboxProject) => void;
   renderEditor: (file: SandboxProject["files"][number], id: string, active: boolean) => React.ReactNode;
   preview: React.ReactNode;
+  explorer?: React.ReactNode;
   activeFileId: string;
   onSelectFile: (id: string) => void;
   saveCheckpoint: () => Promise<unknown>;
@@ -93,7 +95,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [historySearch, setHistorySearch] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [chatSize, setChatSize] = useState(() => {
-    try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number }; if (typeof value.width === "number") return Math.max(280, Math.min(620, value.width)); } catch { /* Use a responsive default. */ }
+    try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number }; if (typeof value.width === "number") return Math.max(280, Math.min(maxChatWidth(), value.width)); } catch { /* Use a responsive default. */ }
     return Math.round((typeof window === "undefined" ? 1200 : window.innerWidth) * 0.3);
   });
   const [collapsed, setCollapsed] = useState(() => {
@@ -148,7 +150,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       }
       setPrompt(localStorage.getItem(draftKey(project.id)) ?? "");
       const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; collapsed?: boolean };
-      if (typeof layout.width === "number") setChatSize(Math.max(280, Math.min(620, layout.width)));
+      if (typeof layout.width === "number") setChatSize(Math.max(280, Math.min(maxChatWidth(), layout.width)));
       setCollapsed(Boolean(layout.collapsed));
     } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
     setProposals([]); setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
@@ -590,11 +592,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
 
-    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" aria-valuemin={280} aria-valuemax={620} aria-valuenow={chatSize} aria-valuetext={chatSize + " pixels"} tabIndex={0}
+    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" aria-valuemin={280} aria-valuemax={maxChatWidth()} aria-valuenow={chatSize} aria-valuetext={chatSize + " pixels"} tabIndex={0}
       onPointerDown={event => { const root = event.currentTarget.parentElement?.getBoundingClientRect(); resizeStart.current = { rootLeft: root?.left ?? 0 }; event.currentTarget.setPointerCapture(event.pointerId); }}
-      onPointerMove={event => { if (!resizeStart.current) return; setChatSize(Math.max(280, Math.min(620, event.clientX - resizeStart.current.rootLeft))); }}
+      onPointerMove={event => { if (!resizeStart.current) return; setChatSize(Math.max(280, Math.min(maxChatWidth(), event.clientX - resizeStart.current.rootLeft))); }}
       onPointerUp={() => { resizeStart.current = null; }}
-      onKeyDown={event => { if (event.key === "ArrowLeft") setChatSize(value => Math.max(280, value - (event.shiftKey ? 48 : 16))); if (event.key === "ArrowRight") setChatSize(value => Math.min(620, value + (event.shiftKey ? 48 : 16))); }}/>
+      onKeyDown={event => { if (event.key === "ArrowLeft") setChatSize(value => Math.max(280, value - (event.shiftKey ? 48 : 16))); if (event.key === "ArrowRight") setChatSize(value => Math.min(maxChatWidth(), value + (event.shiftKey ? 48 : 16))); }}/>
     }
 
     <main className="rn-vibe-workspace" aria-label="Development workspace">
@@ -607,7 +609,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
       </nav>
       {surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
-      {surface === "source" && <div className="rn-vibe-source"><nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav><section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
+      {surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
       {surface === "changes" && <section className="rn-vibe-changes">
         <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
         {proposals.length ? proposals.map((proposal, index) => {
