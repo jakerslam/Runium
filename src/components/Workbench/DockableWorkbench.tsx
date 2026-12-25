@@ -168,14 +168,14 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     addPanelToGroup: (groupId) => { catalogTargetGroup.current = groupId; setCatalogQuery(""); setCatalogOpen(true); },
   }), [renderPanel]);
 
-  const setPanel = useCallback((placement: WorkbenchPanelPlacement, referenceGroup?: string) => {
+  const setPanel = useCallback((placement: WorkbenchPanelPlacement, referenceGroup?: string, viewportDefault = false) => {
     const api = apiRef.current;
     if (!api || !supportedTypes.has(placement.type)) return;
     const position = referenceGroup
       ? { referenceGroup, direction: "within" as const }
       : placement.referencePanelId
         ? { referencePanel: placement.referencePanelId, direction: placement.direction === "within" ? "within" as const : placement.direction ?? "right" }
-        : undefined;
+        : viewportDefault ? { direction: "right" as const } : undefined;
     const panelId = placement.id || makeWorkbenchPanelId(placement.type, ++panelSequence.current);
     const numericSuffix = Number(panelId.split("-").at(-1));
     if (Number.isFinite(numericSuffix)) panelSequence.current = Math.max(panelSequence.current, numericSuffix);
@@ -205,10 +205,44 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       if (existing) { existing.api.setActive(); setCatalogOpen(false); return; }
     }
     const panelId = makeWorkbenchPanelId(definition.id, ++panelSequence.current);
-    setPanel({ id: panelId, type: definition.id, title: definition.title }, catalogTargetGroup.current ?? undefined);
+    const targetGroup = catalogTargetGroup.current;
     catalogTargetGroup.current = null;
+    const target = targetGroup ? api.groups.find(group => group.id === targetGroup) : undefined;
+    const targetIsViewport = Boolean(target && target.api.location.type === "grid" && !target.element.classList.contains("ly-workbench-sidebar-group"));
+    if (targetIsViewport && targetGroup) {
+      setPanel({ id: panelId, type: definition.id, title: definition.title }, targetGroup);
+      setCatalogOpen(false);
+      return;
+    }
+    // Toolbar and sidebar catalog additions belong in the viewport. Dockview
+    // otherwise inserts the new panel into the active Explorer edge group.
+    const explorer = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "explorer");
+    const auxiliaryTypes = new Set(definitions.filter(item => item.activityDock === "bottom").map(item => item.id));
+    const auxiliaryIds = new Set<string>();
+    for (const placement of presetById.get(defaultPresetId)?.placements ?? []) {
+      if (placement.direction === "below" || (placement.referencePanelId && auxiliaryIds.has(placement.referencePanelId))) {
+        auxiliaryIds.add(placement.id);
+        auxiliaryTypes.add(placement.type);
+      }
+    }
+    const isViewport = (panel: typeof api.panels[number]) => panel.group.api.location.type === "grid"
+      && panel.group.id !== explorer?.group.id
+      && !panel.group.element.classList.contains("ly-workbench-sidebar-group")
+      && panel.group.panels.some(item => !auxiliaryTypes.has((item.params as WorkbenchPanelParams).type));
+    const candidates = api.panels.filter(isViewport);
+    const reference = candidates.find(panel => panel.id === api.activePanel?.id && panel.group.panels.some(item =>
+      ["editor", "preview"].includes((item.params as WorkbenchPanelParams).type)))
+      ?? candidates.find(panel => ["editor", "preview"].includes((panel.params as WorkbenchPanelParams).type))
+      ?? candidates.find(panel => panel.id === api.activePanel?.id)
+      ?? candidates[0];
+    setPanel({
+      id: panelId,
+      type: definition.id,
+      title: definition.title,
+      ...(reference ? { referencePanelId: reference.id, direction: "within" as const } : {}),
+    }, undefined, true);
     setCatalogOpen(false);
-  }, [setPanel]);
+  }, [defaultPresetId, definitions, presetById, setPanel]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;

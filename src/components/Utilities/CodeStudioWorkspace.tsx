@@ -2020,7 +2020,8 @@ export function CodeStudioWorkspace() {
     const isRenaming = renamingFileId === file.id;
     const dirtyMark = isFileDirty(file) ? " •" : "";
     return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`} onClick={(event) => {
-      if (!isRenaming && (event.target as HTMLElement).closest(".cp-file-extension")) openFile(file.id);
+      // The icon and row padding should open the file too. Rename and extension controls stay independent.
+      if (!isRenaming && !(event.target as Element).closest("button, input")) openFile(file.id);
     }}>
       <FileIcon name={file.name} />
       {isRenaming
