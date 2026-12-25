@@ -86,7 +86,7 @@ export function CoordinationTaskToolbar({
         <button
           type="button"
           aria-pressed={presentation === "board"}
-          title="Board view"
+          aria-label="Board view"
           onClick={() => onPresentationChange("board")}
         >
           <LayoutGrid size={16} aria-hidden="true" /> Board
@@ -94,7 +94,7 @@ export function CoordinationTaskToolbar({
         <button
           type="button"
           aria-pressed={presentation === "list"}
-          title="List view"
+          aria-label="List view"
           onClick={() => onPresentationChange("list")}
         >
           <List size={17} aria-hidden="true" /> List

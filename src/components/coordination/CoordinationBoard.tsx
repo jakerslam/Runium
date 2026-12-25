@@ -1,6 +1,7 @@
 import { AlertTriangle, GitBranch } from "lucide-react";
 import { BOARD_COLUMNS } from "../../runtime/coordination/boardModel";
 import { TASK_STATUS_LABELS, type DevelopmentTask, type ScopeOverlap } from "../../runtime/coordination/model";
+import { isExpectedOverlap } from "../../runtime/coordination/overlapPresentation";
 import {
   blockerSummary,
   formatTaskPresentation,
@@ -10,12 +11,14 @@ import { ActorBadge } from "./CoordinationActorBadge";
 
 export function CoordinationBoard({
   tasks,
+  tasksById,
   overlaps,
   advanced,
   selectedTaskId,
   onSelectTask,
 }: {
   tasks: DevelopmentTask[];
+  tasksById: Map<string, DevelopmentTask>;
   overlaps: ScopeOverlap[];
   advanced: boolean;
   selectedTaskId?: string;
@@ -82,8 +85,15 @@ export function CoordinationBoard({
                                 </span>
                               )}
                               {!blocker && showOverlap && overlapFinding && (
-                                <span className="dc-flag dc-flag-warn">
-                                  <AlertTriangle size={11} aria-hidden="true" /> Scope overlap
+                                <span
+                                  className={`dc-flag ${
+                                    isExpectedOverlap(overlapFinding, tasksById) ? "dc-flag-muted" : "dc-flag-warn"
+                                  }`}
+                                >
+                                  <AlertTriangle size={11} aria-hidden="true" />
+                                  {isExpectedOverlap(overlapFinding, tasksById)
+                                    ? "Expected overlap"
+                                    : "Scope overlap"}
                                 </span>
                               )}
                               {advanced && task.workingBranch && (

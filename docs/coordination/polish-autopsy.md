@@ -77,4 +77,9 @@ Tasks with **unresolved `blockers[]` but non-blocked status** remain in their wo
 - Expanded task drawer (dependencies, scope drift, overlaps, merge readiness, verification hints).
 - Merge queue ahead/behind on each row.
 
-**Remaining after cycle 2:** merge-queue stacking UI, overlap taxonomy copy, agent claims/MCP, light theme, live dogfood + cycle 3.
+### Cycle 3 (partial)
+
+- Overlap attention labels (expected dependency vs potential conflict); board flags for expected overlap.
+- Merge queue draft badge.
+
+**Remaining:** stacked PR grouping, MCP/agent claims, light theme, live GitHub dogfood screenshot pass.
