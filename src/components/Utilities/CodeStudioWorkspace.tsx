@@ -2428,7 +2428,7 @@ export function CodeStudioWorkspace() {
     if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
 
     if (type === "network") return <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "auto" }}><CodeStudioNetworkPanel entries={networkEntries} onClear={() => setNetworkEntries([])} />
-      <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "#14161a", color: "#d5d8de", padding: 6 }}>
+      <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "var(--rn-surface)", color: "var(--rn-text)", borderTop: "1px solid var(--rn-border)", padding: 6 }}>
       <details><summary>Runtime performance events ({performanceEntries.length})</summary>
         <p>Browser-observed navigation, paint and long tasks where supported. Not a CPU profiler.</p>
         <button type="button" onClick={() => setPerformanceEntries([])}>Clear events</button>
@@ -2662,7 +2662,7 @@ export function CodeStudioWorkspace() {
       )}
       <CodeStudioPreviewSurface expanded={previewFullscreen} frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
-        <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
+        <div className="cp-toolbar" style={{ background: "var(--rn-surface-elevated)", borderBottom: "1px solid var(--rn-mode-advanced)" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>
           <div className="cp-toolbar-group">
             <button type="button" onClick={() => { void previewSharedProject(); }} className="cp-btn">Preview read-only</button>
