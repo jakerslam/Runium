@@ -7,8 +7,9 @@ export function studioMimeType(name: string): string {
 
 export function isStudioTextFile(name: string): boolean {
   const leaf = name.split("/").at(-1) ?? name;
-  return /\.(?:html?|css|scss|sass|less|styl|pug|coffee|[cm]?js|jsx|tsx?|jsonc?|md|txt|csv|svg|xml|ya?ml|toml|py|sh|sql|vue|svelte|graphql|gql|ini|env)$/i.test(leaf)
-    || /^(?:Dockerfile|Makefile|LICENSE|README|\.gitignore|\.npmrc|\.editorconfig)$/i.test(leaf);
+  return /\.(?:html?|css|scss|sass|less|styl|stylus|pug|coffee|[cm]?[jt]sx?|jsonc?|md|markdown|txt|csv|tsv|svg|xml|ya?ml|toml|py|sh|bash|zsh|ps1|sql|vue|svelte|graphql|gql|ini|cfg|conf|env|env\..+|lock|prisma|astro|rs|go|java|c|cc|cpp|h|hpp|rb|php|njk|nunjucks|mjml)$/i.test(leaf)
+    || /^\.env(?:\.[\w.-]+)?$/i.test(leaf)
+    || /^(?:Dockerfile|Containerfile|Makefile|LICENSE|README|CHANGELOG|CONTRIBUTING|\.gitignore|\.gitattributes|\.dockerignore|\.npmrc|\.nvmrc|\.node-version|\.editorconfig|\.prettierrc(?:\..+)?|\.eslintrc(?:\..+)?|\.babelrc(?:\..+)?)$/i.test(leaf);
 }
 
 export function studioBytesToDataUrl(bytes: Uint8Array, mime = "application/octet-stream"): string {

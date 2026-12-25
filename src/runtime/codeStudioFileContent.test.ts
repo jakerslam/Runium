@@ -11,6 +11,34 @@ describe("project file content", () => {
     expect(isStudioTextFile("src/App.vue")).toBe(true);
     expect(isStudioTextFile(".gitignore")).toBe(true);
   });
+  it("classifies config dotfiles, env variants, and repo metadata as text", () => {
+    for (const file of [
+      ".env",
+      ".env.example",
+      ".env.local",
+      ".env.production",
+      ".gitignore",
+      ".gitattributes",
+      ".dockerignore",
+      ".npmrc",
+      ".nvmrc",
+      ".editorconfig",
+      ".prettierrc",
+      ".eslintrc.json",
+      "Containerfile",
+      "Dockerfile",
+      "Makefile",
+      "CHANGELOG",
+      "CONTRIBUTING",
+      "scripts/setup.ps1",
+      "data/report.tsv",
+      "migrations/001_init.sql",
+    ]) {
+      expect(isStudioTextFile(file), file).toBe(true);
+    }
+    expect(isStudioTextFile("assets/logo.png")).toBe(false);
+    expect(isStudioTextFile("assets/model.glb")).toBe(false);
+  });
   it("rejects non-base64 data URLs instead of silently writing empty files", () => {
     expect(() => studioDataUrlToBytes("data:text/plain,hello")).toThrow();
   });
