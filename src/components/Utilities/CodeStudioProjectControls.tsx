@@ -165,7 +165,6 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
-          <ToolbarIconButton label="Save" title={`Save project · ${props.saveLabel}`} onClick={() => { void saveNow(); }} className={`rn-toolbar-icon ${props.saveLabel === "Save failed" ? "is-error" : props.saveLabel === "Unsaved changes" ? "is-unsaved" : ""}`}><Save size={16}/></ToolbarIconButton>
           <span role="status" className="rn-save-state rn-save-announcement">{props.saveLabel}</span>
           {props.saveLabel === "Save failed" && <span className="rn-save-error" role="alert">Save failed</span>}
           <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon rn-desktop-utility"><CloudUpload size={16}/></button>
