@@ -71,4 +71,10 @@ Tasks with **unresolved `blockers[]` but non-blocked status** remain in their wo
 - Clickable summary metrics; initial loading state.
 - Unit tests for `taskPresentation`.
 
-**Remaining after cycle 1:** list view, filter bar, merge queue visual stack, MCP wiring, three-theme dogfood on live `jakerslam/Runium` PR set, light mode audit.
+### Cycle 2
+
+- List view + persisted Board/List toggle; shared filter bar (search, column, priority, contributor, blocker, merge readiness).
+- Expanded task drawer (dependencies, scope drift, overlaps, merge readiness, verification hints).
+- Merge queue ahead/behind on each row.
+
+**Remaining after cycle 2:** merge-queue stacking UI, overlap taxonomy copy, agent claims/MCP, light theme, live dogfood + cycle 3.

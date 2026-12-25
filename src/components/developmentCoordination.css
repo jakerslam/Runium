@@ -217,6 +217,10 @@
 }
 
 .dc-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   text-align: center;
   padding: 28px 16px;
   color: var(--home-muted, inherit);
@@ -684,6 +688,125 @@
 @keyframes dc-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+.dc-task-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dc-task-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 180px;
+  border: 1px solid var(--home-line, rgba(128, 128, 128, 0.3));
+  border-radius: 7px;
+  padding: 6px 10px;
+  background: var(--home-bg, transparent);
+}
+
+.dc-task-search input {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+}
+
+.dc-task-toolbar select {
+  font-size: 12px;
+  border: 1px solid var(--home-line, rgba(128, 128, 128, 0.3));
+  border-radius: 7px;
+  padding: 6px 8px;
+  background: var(--home-surface, transparent);
+  color: inherit;
+}
+
+.dc-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--home-line, rgba(128, 128, 128, 0.3));
+  border-radius: 7px;
+  overflow: hidden;
+  margin-left: auto;
+}
+
+.dc-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.dc-view-toggle button[aria-pressed="true"] {
+  background: var(--home-active, rgba(59, 130, 246, 0.16));
+  font-weight: 600;
+}
+
+.dc-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--home-line, rgba(128, 128, 128, 0.22));
+  border-radius: 8px;
+}
+
+.dc-task-table tbody tr {
+  cursor: pointer;
+}
+
+.dc-task-table tbody tr:hover,
+.dc-task-table tbody tr.selected {
+  background: color-mix(in srgb, var(--home-hover, #292e37) 55%, transparent);
+}
+
+.dc-list-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dc-list-flag {
+  font-size: 11px;
+}
+
+.dc-actor-unverified {
+  font-size: 10px;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+
+.dc-capitalize {
+  text-transform: capitalize;
+}
+
+.dc-scope-drift {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.dc-unexpected-file {
+  color: #d97706;
+}
+
+.dc-overlap-compact .dc-overlap {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--home-line, rgba(128, 128, 128, 0.15));
+}
+
+.dc-queue-divergence {
+  opacity: 0.8;
+  font-size: 11px;
 }
 
 @media (max-width: 900px) {

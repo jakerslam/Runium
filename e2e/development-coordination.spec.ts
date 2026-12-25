@@ -22,6 +22,8 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   await createTask("Automatic formatting polish", "Gemini", "src/components/Utilities/CodeStudioWorkspace.tsx");
 
   await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await page.getByRole("button", { name: /^List/ }).click();
+  await page.getByRole("button", { name: /^Board/ }).click();
   const board = page.getByLabel("Task board");
   await expect(board.getByRole("button", { name: /Command registry integration/ })).toBeVisible();
   await expect(board.getByRole("button", { name: /Automatic formatting polish/ })).toBeVisible();
