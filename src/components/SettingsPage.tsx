@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Check, Copy, Download, Folder, Info, Plug, SlidersHorizontal, Upload, User } from "lucide-react";
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
 import {
   applyImportedProfileBundle,
@@ -67,6 +68,7 @@ export function SettingsPage({
   const [viewPrefs, setViewPrefs] = useState<DeveloperViewPreferences>(loadViewPreferences);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [copiedId, setCopiedId] = useState(false);
 
   function handleAvatarUpload(file: File | undefined) {
     if (!file) return;
@@ -140,14 +142,14 @@ export function SettingsPage({
         {tab === "profile" && (
           <section className="home-settings" aria-label="Local profile">
             <h2>Local profile</h2>
-            <p>Stored only in this browser — not an authenticated cloud account. Email and username are optional.</p>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "12px 0" }}>
+            <p>Stored only in this browser — not an authenticated cloud account. Changes save automatically.</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "16px 0" }}>
               <span
                 aria-hidden="true"
                 style={{
-                  width: 44, height: 44, borderRadius: 999, display: "grid", placeItems: "center",
+                  width: 64, height: 64, borderRadius: 999, display: "grid", placeItems: "center",
                   overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-accent)",
-                  fontWeight: 600, fontSize: 15, flex: "none",
+                  fontWeight: 600, fontSize: 22, flex: "none",
                 }}
               >
                 {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : profileInitials(profile.displayName)}
@@ -160,27 +162,35 @@ export function SettingsPage({
             </div>
             <div className="home-settings-rows">
               <label className="home-setting-row">
-                <span><strong>Display name</strong><small>Shown in the sidebar footer and local coordination.</small></span>
-                <input type="text" value={profile.displayName} onChange={e => onUpdateProfile({ ...profile, displayName: e.target.value })} placeholder="Local developer" />
+                <span><strong>Display name</strong><small>Shown in the sidebar and local coordination.</small></span>
+                <input className="home-setting-input" type="text" value={profile.displayName} onChange={e => onUpdateProfile({ ...profile, displayName: e.target.value })} placeholder="Local developer" />
               </label>
               <label className="home-setting-row">
                 <span><strong>Username (optional)</strong><small>Local handle only.</small></span>
-                <input type="text" value={profile.username ?? ""} onChange={e => onUpdateProfile({ ...profile, username: e.target.value || undefined })} placeholder="Optional" />
+                <input className="home-setting-input" type="text" value={profile.username ?? ""} onChange={e => onUpdateProfile({ ...profile, username: e.target.value || undefined })} placeholder="Optional" />
               </label>
               <label className="home-setting-row">
                 <span><strong>Email (optional)</strong><small>Never sent to Runium servers.</small></span>
-                <input type="email" value={profile.email ?? ""} onChange={e => onUpdateProfile({ ...profile, email: e.target.value || undefined })} placeholder="Optional" />
+                <input className="home-setting-input" type="email" value={profile.email ?? ""} onChange={e => onUpdateProfile({ ...profile, email: e.target.value || undefined })} placeholder="Optional" />
               </label>
-              <div className="home-setting-row">
-                <span><strong>Local developer ID</strong><small>Stable identifier for this browser profile.</small></span>
-                <code>{profile.localId}</code>
-              </div>
             </div>
-            <div className="home-settings-actions">
-              <button type="button" onClick={handleExportProfile}>Export profile JSON</button>
-              <button type="button" onClick={() => importInput.current?.click()}>Import profile JSON</button>
+            <div className="home-settings-actions" style={{ marginTop: 14 }}>
+              <button type="button" onClick={handleExportProfile}><Download size={14} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "-2px" }} />Export profile</button>
+              <button type="button" onClick={() => importInput.current?.click()}><Upload size={14} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "-2px" }} />Import profile</button>
               <input ref={importInput} hidden type="file" accept="application/json" onChange={e => { handleImportProfile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
             </div>
+            <details style={{ marginTop: 16 }}>
+              <summary style={{ cursor: "pointer", fontSize: 12, color: "var(--home-muted)" }}>Advanced</summary>
+              <div className="home-setting-row" style={{ marginTop: 8 }}>
+                <span><strong>Developer ID</strong><small>Stable local identifier for this browser profile.</small></span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <code>{profile.localId}</code>
+                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(profile.localId).then(() => { setCopiedId(true); setTimeout(() => setCopiedId(false), 1500); }); }} aria-label="Copy developer ID">
+                    {copiedId ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </span>
+              </div>
+            </details>
           </section>
         )}
 
@@ -247,11 +257,11 @@ export function SettingsPage({
               <div className="home-settings-rows">
                 <label className="home-setting-row">
                   <span><strong>Author name</strong></span>
-                  <input type="text" value={gitIdentity.authorName} onChange={e => { const next = { ...gitIdentity, authorName: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="Your Name" />
+                  <input className="home-setting-input" type="text" value={gitIdentity.authorName} onChange={e => { const next = { ...gitIdentity, authorName: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="Your Name" />
                 </label>
                 <label className="home-setting-row">
                   <span><strong>Author email</strong></span>
-                  <input type="email" value={gitIdentity.authorEmail} onChange={e => { const next = { ...gitIdentity, authorEmail: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="you@example.com" />
+                  <input className="home-setting-input" type="email" value={gitIdentity.authorEmail} onChange={e => { const next = { ...gitIdentity, authorEmail: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="you@example.com" />
                 </label>
               </div>
             </section>

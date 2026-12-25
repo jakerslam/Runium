@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, Code2, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, List, Menu, MoreHorizontal, Plus, Search, Settings, Star, Terminal, Trash2, User, X } from "lucide-react";
+import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Download, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, Info, List, Menu, MoreHorizontal, Plug, Plus, Search, Settings, SlidersHorizontal, Star, SunMoon, Terminal, Trash2, User, X } from "lucide-react";
 import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots } from "./Utilities/codePlaygroundStorage";
 import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
@@ -16,7 +16,7 @@ import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
 import { SettingsPage, SETTINGS_TABS, type SettingsTab } from "./SettingsPage";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
-import { loadLocalProfile, profileInitials, saveLocalProfile, type LocalProfile } from "../runtime/localProfile";
+import { exportProfileBundle, loadLocalProfile, profileInitials, saveLocalProfile, type LocalProfile } from "../runtime/localProfile";
 import "./projectLibrary.css";
 
 const pages = ["overview", "library", "development", "import", "templates", "integrations", "trash", "settings"] as const;
@@ -90,6 +90,7 @@ export function ProjectLibrary() {
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profile, setProfile] = useState<LocalProfile>(loadLocalProfile);
   function updateProfile(next: LocalProfile) {
     setProfile(next);
@@ -337,17 +338,20 @@ export function ProjectLibrary() {
           <a className="home-brand" href="#/home/overview" title="Runium Overview"><Code2 size={19} /><span>Runium</span></a>
           <button type="button" className="home-icon-button home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? "»" : "«"}</button>
         </div>
-        <button type="button" className="home-new home-sidebar-new" onClick={() => newProject()} disabled={!loaded} title="New project"><Plus size={16} /><span>New project</span></button>
+        {page !== "settings" && <button type="button" className="home-new home-sidebar-new" onClick={() => newProject()} disabled={!loaded} title="New project"><Plus size={16} /><span>New project</span></button>}
         <div className="home-sidebar-scroll">
           {page === "settings" ? (
             <nav aria-label="Settings navigation">
               <button type="button" onClick={() => navigate("overview")}><span>← Back to app</span></button>
               <span className="home-nav-heading" aria-hidden="true">Settings</span>
-              {SETTINGS_TABS.map(([id, label]) => (
-                <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => setSettingsTab(id)}>
-                  <span>{label}</span>
-                </button>
-              ))}
+              {SETTINGS_TABS.map(([id, label]) => {
+                const Icon = id === "profile" ? User : id === "preferences" ? SlidersHorizontal : id === "connections" ? Plug : id === "workspace" ? Folder : Info;
+                return (
+                  <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => setSettingsTab(id)}>
+                    <Icon size={16} aria-hidden="true" /><span>{label}</span>
+                  </button>
+                );
+              })}
             </nav>
           ) : (
             <>
@@ -357,16 +361,31 @@ export function ProjectLibrary() {
           )}
         </div>
         <div className="home-sidebar-footer">
-          <button type="button" className="home-profile" onClick={() => { setSettingsTab("profile"); navigate("settings"); }} title={`${profile.displayName} (Local profile)`}>
-            <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, display: "grid", placeItems: "center", overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-accent)", fontSize: 10, fontWeight: 600, flex: "none" }}>
-              {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : profileInitials(profile.displayName)}
+          {profileMenuOpen && (
+            <div className="home-profile-menu" role="menu" aria-label="Local profile menu">
+              <div className="home-profile-menu-head">
+                <span className="home-avatar" aria-hidden="true">
+                  {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
+                </span>
+                <div>
+                  <strong>{profile.displayName}</strong>
+                  <small>Local profile</small>
+                </div>
+              </div>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("profile"); navigate("settings"); }}><User size={15} /><span>Edit profile</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("preferences"); navigate("settings"); }}><Settings size={15} /><span>Settings</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("connections"); navigate("settings"); }}><Plug size={15} /><span>Connections</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("preferences"); navigate("settings"); }}><SunMoon size={15} /><span>Appearance</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); downloadJson("runium-profile.json", exportProfileBundle()); }}><Download size={15} /><span>Export profile</span></button>
+            </div>
+          )}
+          <button type="button" className="home-profile-trigger" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} title={`${profile.displayName} (Local profile)`}>
+            <span className="home-avatar is-sm" aria-hidden="true">
+              {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
             </span>
-            <span>{profile.displayName}</span>
+            <span className="home-profile-name">{profile.displayName}</span>
+            <ChevronsUpDown size={14} aria-hidden="true" />
           </button>
-          <div className="home-footer-actions">
-            <FeedbackDialog />
-            <button type="button" className="home-icon-button" aria-label="Open settings" title="Settings" onClick={() => navigate("settings")}><Settings size={15} /></button>
-          </div>
         </div>
       </aside>
       <div className="home-content">
