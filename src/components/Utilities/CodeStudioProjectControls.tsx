@@ -6,7 +6,8 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2, Workflow } from "lucide-react";
+import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2, Workflow } from "lucide-react";
+import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
 import version from "../../version.generated.json";
@@ -101,7 +102,22 @@ export function CodeStudioProjectControls(props: Props) {
       setShowPublish(false);
     };
     document.addEventListener("pointerdown", dismissOutside);
-    return () => document.removeEventListener("pointerdown", dismissOutside);
+    const [viewPrefs, setViewPrefs] = React.useState<DeveloperViewPreferences>(loadViewPreferences);
+  const [viewMenuOpen, setViewMenuOpen] = React.useState(false);
+  const toggleVisibleView = (id: DevViewId) => {
+    const shown = viewPrefs.visibleViews.includes(id);
+    if (shown && viewPrefs.visibleViews.length <= 1) return;
+    const visibleViews = shown ? viewPrefs.visibleViews.filter(v => v !== id) : [...viewPrefs.visibleViews, id];
+    const next = saveViewPreferences({ visibleViews, defaultView: viewPrefs.defaultView });
+    setViewPrefs(next);
+    const active: DevViewId = vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced";
+    if (!next.visibleViews.includes(active)) {
+      const fallback = next.visibleViews[0]!;
+      if (fallback === "vibe") setVibeMode(true);
+      else { setVibeMode(false); setPlaygroundMode(fallback === "simple"); }
+    }
+  };
+  return () => document.removeEventListener("pointerdown", dismissOutside);
   }, [showProjectMenu, showPublish, setShowProjectMenu]);
   React.useEffect(() => { setPubConfirm(false); setPubResult(null); setPubHistory(loadProjectPublicationHistory(activeProject.id)); }, [activeProject]);
   const shareSnapshot = async () => {
@@ -159,9 +175,28 @@ export function CodeStudioProjectControls(props: Props) {
 
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-              <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>
-              <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>
-              <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>
+              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
+              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>}
+              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
+              <div className="rn-view-menu-wrap">
+                <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
+                  <Menu size={14} aria-hidden="true" />
+                </button>
+                {viewMenuOpen && (
+                  <div className="rn-toolbar-popover rn-view-menu" role="menu" aria-label="Visible workspace views">
+                    {([["simple", "Simple Dev"], ["advanced", "Advanced Dev"], ["vibe", "Vibe Code"]] as [DevViewId, string][]).map(([id, label]) => {
+                      const shown = viewPrefs.visibleViews.includes(id);
+                      const isOnly = shown && viewPrefs.visibleViews.length <= 1;
+                      return (
+                        <button key={id} type="button" role="menuitemcheckbox" aria-checked={shown} disabled={isOnly} onClick={() => toggleVisibleView(id)}>
+                          <span className="rn-view-check" aria-hidden="true">{shown ? <Check size={13} /> : null}</span>
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">

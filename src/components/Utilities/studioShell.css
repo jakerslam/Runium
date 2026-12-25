@@ -26,6 +26,10 @@
 .cp-ide .rn-mode-switch button[data-view="simple"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-simple) 18%, var(--studio-bar-bg)); }
 .cp-ide .rn-mode-switch button[data-view="advanced"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-advanced) 18%, var(--studio-bar-bg)); }
 .cp-ide .rn-mode-switch button[data-view="vibe"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-vibe) 18%, var(--studio-bar-bg)); }
+.rn-view-menu-wrap { position: relative; display: flex; border-left: 1px solid var(--studio-line); margin-left: 2px; padding-left: 2px; }
+.cp-ide .rn-mode-switch .rn-view-menu-trigger { width: 28px; min-width: 28px; padding: 0; justify-content: center; }
+.rn-view-menu { right: 0; left: auto; min-width: 155px; }
+.rn-view-check { display: inline-flex; width: 14px; justify-content: center; color: var(--rn-accent); flex: none; }
 .cp-ide[data-theme="light"] .cs-playground-editor header { background: var(--studio-bar-bg); color: var(--studio-text); border-color: var(--studio-line); }
 .rn-toolbar-icon, .cp-ide .rn-toolbar-icon, .cp-ide .rn-feedback-tool .runium-feedback-trigger {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
