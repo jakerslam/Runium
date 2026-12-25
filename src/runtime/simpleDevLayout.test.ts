@@ -8,6 +8,7 @@ import {
   reconcileSimpleDevLayout,
   removeSimpleDevPanel,
   saveSimpleDevLayout,
+  setSimpleDevPreset,
 } from "./simpleDevLayout";
 
 const files: SandboxProject["files"] = [
@@ -75,5 +76,18 @@ describe("simpleDevLayout", () => {
     const restoredB = loadSimpleDevLayout("proj-b", files);
     expect(restoredA.panels).toHaveLength(4);
     expect(restoredB.panels).toHaveLength(3);
+  });
+
+  it("switches layout presets cleanly without losing files", () => {
+    const base = createDefaultSimpleDevLayout(files);
+    const quad = setSimpleDevPreset(base, "quad", files);
+    expect(quad.preset).toBe("quad");
+    expect(quad.panels).toHaveLength(4);
+    expect(quad.previewVisible).toBe(true);
+
+    const focused = setSimpleDevPreset(quad, "focused", files);
+    expect(focused.preset).toBe("focused");
+    expect(focused.panels).toHaveLength(1);
+    expect(focused.previewVisible).toBe(false);
   });
 });

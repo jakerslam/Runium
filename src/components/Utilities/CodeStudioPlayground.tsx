@@ -4,6 +4,7 @@ import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import React, { useEffect, useState } from "react";
 import { ChevronDown, GitBranch, Maximize2, Minimize2, Plus, RotateCcw, Settings, X } from "lucide-react";
 import {
+  SIMPLE_DEV_PRESETS,
   addSimpleDevPanel,
   assignSimpleDevPanelFile,
   createDefaultSimpleDevLayout,
@@ -11,7 +12,9 @@ import {
   reconcileSimpleDevLayout,
   removeSimpleDevPanel,
   saveSimpleDevLayout,
+  setSimpleDevPreset,
   type SimpleDevLayoutState,
+  type SimpleDevPreset,
 } from "../../runtime/simpleDevLayout";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { RuniumSelect } from "./RuniumSelect";
@@ -139,7 +142,12 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   return <section className="cs-playground" aria-label="Playground">
     <header className="cs-playground-bar">
       {!locked && onSelectFile && onFileOperation && <CodeStudioSimpleFiles project={project} onSelect={onSelectFile} onOperation={onFileOperation} />}
-      <label><RuniumSelect aria-label="Workspace layout" value={layout} onChange={e => { setLayout(e.target.value as Layout); setMaximized(null); }}>{layouts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
+      <label><RuniumSelect aria-label="Workspace layout" value={panelLayout.preset} onChange={e => {
+        const preset = e.target.value as SimpleDevPreset;
+        updatePanelLayout(setSimpleDevPreset(panelLayout, preset, project.files));
+        setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
+        setMaximized(null);
+      }}>{SIMPLE_DEV_PRESETS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</RuniumSelect></label>
       {!locked && textFiles.length > 0 && <button type="button" onClick={() => updatePanelLayout(addSimpleDevPanel(panelLayout, activeFileId && textFiles.some(f => f.id === activeFileId) ? activeFileId : textFiles[0]!.id))} title="Add editor panel" aria-label="Add editor panel"><Plus size={14} /></button>}
       <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes([1, 1, 1]); setCollapsed([]); setMaximized(null); updatePanelLayout(createDefaultSimpleDevLayout(project.files, "classic")); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
       {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-label="Settings" title="Settings" aria-expanded={settings}><Settings size={16}/></button>}

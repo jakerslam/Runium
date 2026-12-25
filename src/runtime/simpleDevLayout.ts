@@ -129,6 +129,17 @@ export function assignSimpleDevPanelFile(
   };
 }
 
+/** Switches layout preset without modifying project files or unsaved document contents. */
+export function setSimpleDevPreset(
+  layout: SimpleDevLayoutState,
+  preset: SimpleDevPreset,
+  files: SandboxProject["files"],
+): SimpleDevLayoutState {
+  if (preset === "custom") return { ...layout, preset: "custom" };
+  const next = createDefaultSimpleDevLayout(files, preset);
+  return { ...next, previewVisible: preset === "focused" ? false : true };
+}
+
 export function loadDefaultSimpleDevPreset(): SimpleDevPreset {
   try {
     const raw = localStorage.getItem(DEFAULT_PRESET_KEY) as SimpleDevPreset | null;
