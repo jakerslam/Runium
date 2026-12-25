@@ -13,7 +13,11 @@ export async function readStudioUploads(uploaded: FileList | File[]): Promise<Im
   const selected = Array.from(uploaded);
   const firstPath = selected[0]?.webkitRelativePath;
   const root = firstPath ? firstPath.split("/")[0] : "";
-  if (selected.length > 512 || selected.reduce((sum, file) => sum + file.size, 0) > 10 * 1024 * 1024) throw new Error("Import exceeds the 512-file / 10 MiB limit.");
+  const totalBytes = selected.reduce((sum, file) => sum + file.size, 0);
+  if (selected.length > 512 || totalBytes > 10 * 1024 * 1024) {
+    const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+    throw new Error(`Folder import contains ${selected.length} files (${mb} MiB), exceeding the 512-file / 10 MiB limit. Exclude dependency/cache directories (such as node_modules, .venv, dist, build) or import a smaller subset.`);
+  }
   return Promise.all(selected.map(async file => {
     const relative = (file.webkitRelativePath || file.name).replace(/^\/+/, "");
     const name = root && relative.startsWith(root + "/") ? relative.slice(root.length + 1) : relative;
