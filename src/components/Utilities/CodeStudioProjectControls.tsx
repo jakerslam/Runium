@@ -175,9 +175,6 @@ export function CodeStudioProjectControls(props: Props) {
 
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
-              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>}
-              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
               <div className="rn-view-menu-wrap">
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
                   <Menu size={14} aria-hidden="true" />
@@ -197,6 +194,9 @@ export function CodeStudioProjectControls(props: Props) {
                   </div>
                 )}
               </div>
+              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
+              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>}
+              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
