@@ -2,10 +2,18 @@ name: Version and release
 on:
   push:
     branches: ["**"]
+  workflow_dispatch:
+    inputs:
+      release_as:
+        description: Force a semantic release from main when maintenance changes should ship
+        type: choice
+        options: [none, patch, minor, major]
+        default: none
 permissions:
   contents: write
+  actions: write
 jobs:
-  release:
+  validate:
     if: github.event.deleted == false
     runs-on: ubuntu-latest
     steps:
@@ -35,7 +43,26 @@ jobs:
           pnpm build
           cd dist
           zip -qr ../runium-web.zip .
-      - name: Publish GitHub release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runium-build-${{ github.run_id }}
+          path: |
+            runium-web.zip
+            src/version.generated.json
+          if-no-files-found: error
+  publish-build:
+    needs: validate
+    if: github.event_name == 'push' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    concurrency:
+      group: runium-build-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: runium-build-${{ github.run_id }}
+      - name: Publish GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,10 +71,123 @@ jobs:
           existing=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
           if [ -n "$existing" ]; then
             [ "$existing" = "$GITHUB_SHA" ] || { echo "Version tag points elsewhere"; exit 1; }
+          else
+            # Push the tag first. Asking the Releases API to create a tag with
+            # --target fails with HTTP 403 when this commit changes workflow
+            # files, because GITHUB_TOKEN cannot grant workflows: write.
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" runium-web.zip src/version.generated.json --clobber
           else
             gh release create "$tag" runium-web.zip src/version.generated.json \
-              --target "$GITHUB_SHA" --title "Runium $version" --generate-notes --prerelease
+              --title "Runium $version" --generate-notes --prerelease
           fi
+  semantic-release:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    concurrency:
+      group: runium-semantic-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Confirm this run still matches main
+        id: tip
+        run: |
+          git fetch origin main --tags
+          tip=$(git rev-parse origin/main)
+          if [ "$tip" != "$GITHUB_SHA" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "Main moved to $tip after $GITHUB_SHA was validated. The newer run will aggregate the release."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Plan semantic release
+        id: plan
+        if: steps.tip.outputs.current == 'true'
+        env:
+          RELEASE_AS: ${{ github.event.inputs.release_as || 'none' }}
+        run: node scripts/semantic-release.mjs --dry-run
+      - name: Record baseline tag
+        if: steps.tip.outputs.current == 'true' && steps.plan.outputs.action == 'baseline'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.plan.outputs.version }}"
+          if git rev-parse "$tag" >/dev/null 2>&1; then
+            echo "Baseline tag $tag already exists."
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+      - name: Apply version, changelog, and release commit
+        id: apply
+        if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
+        run: |
+          node scripts/semantic-release.mjs --apply
+          if git diff --quiet -- package.json CHANGELOG.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git commit -m "chore(release): ${{ steps.plan.outputs.version }}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Rebuild with the release version
+        if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
+        run: |
+          pnpm install --frozen-lockfile
+          RUNIUM_RELEASE=1 pnpm build
+          cd dist
+          zip -qr ../runium-web.zip .
+      - name: Publish stable tag and GitHub release
+        if: steps.tip.outputs.current == 'true' && (steps.plan.outputs.action == 'release' || steps.plan.outputs.action == 'resume')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.plan.outputs.version }}"
+          tag="v$version"
+          if [ "${{ steps.apply.outputs.changed }}" = "true" ]; then
+            git push origin HEAD:main
+          fi
+          target=$(git rev-parse HEAD)
+          existing=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
+          if [ -n "$existing" ]; then
+            [ "$existing" = "$target" ] || { echo "Stable tag $tag points elsewhere"; exit 1; }
+          else
+            git tag "$tag" "$target"
+            git push origin "refs/tags/$tag"
+          fi
+          notes=$(mktemp)
+          node --input-type=module -e "import { readFileSync } from 'node:fs'; const text = readFileSync('CHANGELOG.md','utf8'); const match = text.match(/## ${version}[\\s\\S]*?(?=\\n## |$)/); process.stdout.write(match ? match[0].trim() + '\\n' : 'Runium ${version}\\n');" > "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" runium-web.zip src/version.generated.json --clobber
+            gh release edit "$tag" --notes-file "$notes" --title "Runium $version"
+          else
+            gh release create "$tag" runium-web.zip src/version.generated.json \
+              --title "Runium $version" --notes-file "$notes"
+          fi
+      - name: Redeploy Pages from the release commit
+        if: steps.tip.outputs.current == 'true' && steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

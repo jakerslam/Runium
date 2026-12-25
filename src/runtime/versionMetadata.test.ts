@@ -18,6 +18,7 @@ it("labels local, deployed, and release builds without inventing a Vercel build 
     expect(generate({}).version).toBe("0.1.0-dev");
     expect(generate({ VERCEL: "1", VERCEL_GIT_COMMIT_SHA: "abc1234567" })).toEqual({ version: "0.1.0", commit: "abc1234567", build: null });
     expect(generate({ GITHUB_SHA: "def9876543", RUNIUM_BUILD_NUMBER: "67" })).toEqual({ version: "0.1.0-build.67", commit: "def9876543", build: "67" });
+    expect(generate({ GITHUB_SHA: "def9876543", RUNIUM_BUILD_NUMBER: "67", RUNIUM_RELEASE: "1" })).toEqual({ version: "0.1.0", commit: "def9876543", build: "67" });
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
