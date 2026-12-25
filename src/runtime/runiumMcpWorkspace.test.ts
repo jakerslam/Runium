@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { unzipSync, strFromU8 } from "fflate";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "./runiumMcpWorkspace";
@@ -109,6 +109,22 @@ describe("local MCP workspace", () => {
     workspace.approve(p.proposalId);
     await workspace.invoke("apply_file_changes", { proposalId: p.proposalId });
   });
+});
+
+it("exposes coordination_list_tasks through the paired workspace", async () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, value); },
+    removeItem: (key: string) => { store.delete(key); },
+    clear: () => { store.clear(); },
+  });
+  const f = fixture();
+  const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+  const listed = await workspace.invoke("coordination_list_tasks", {}) as { tasks: unknown[]; claimingGuarantee: string };
+  expect(Array.isArray(listed.tasks)).toBe(true);
+  expect(listed.claimingGuarantee).toBe("serialized_local");
+  workspace.close();
 });
 
 it("reports actual paired permissions and browser test conventions", async () => {

@@ -8,7 +8,7 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   await expect(page.getByRole("heading", { name: "Development Coordination" })).toBeVisible();
 
   await page.getByRole("button", { name: "Local only", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(/Local-only mode/i);
+  await expect(page.getByText(/Local-only mode/i)).toBeVisible();
 
   const createTask = async (title: string, assignee: string, scopeFiles: string) => {
     await page.getByRole("button", { name: "New task", exact: true }).click();
@@ -21,6 +21,9 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   await createTask("Command registry integration", "Codex", "src/components/Utilities/CodeStudioWorkspace.tsx");
   await createTask("Automatic formatting polish", "Gemini", "src/components/Utilities/CodeStudioWorkspace.tsx");
 
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await page.getByRole("button", { name: /^List/ }).click();
+  await page.getByRole("button", { name: /^Board/ }).click();
   const board = page.getByLabel("Task board");
   await expect(board.getByRole("button", { name: /Command registry integration/ })).toBeVisible();
   await expect(board.getByRole("button", { name: /Automatic formatting polish/ })).toBeVisible();
@@ -42,5 +45,6 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   // Reload and confirm local persistence
   await page.reload();
   await page.getByRole("button", { name: "Local only", exact: true }).click();
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
   await expect(page.getByLabel("Task board").getByRole("button", { name: /Command registry integration/ })).toBeVisible();
 });
