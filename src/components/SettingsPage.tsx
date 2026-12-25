@@ -1,9 +1,27 @@
+import { useRef, useState } from "react";
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
+import {
+  applyImportedProfileBundle,
+  exportProfileBundle,
+  loadGitIdentity,
+  loadViewPreferences,
+  parseProfileBundle,
+  profileInitials,
+  saveGitIdentity,
+  saveViewPreferences,
+  validateAvatarDataUrl,
+  type DevViewId,
+  type DeveloperViewPreferences,
+  type GitIdentityDefaults,
+  type LocalProfile,
+} from "../runtime/localProfile";
 
-export type SettingsTab = "preferences" | "connections" | "workspace" | "application";
+export type SettingsTab = "profile" | "preferences" | "connections" | "workspace" | "application";
 
 interface SettingsPageProps {
   tab: SettingsTab;
+  profile: LocalProfile;
+  onUpdateProfile: (next: LocalProfile) => void;
   themePrefs: ThemePreferences;
   onUpdateTheme: (patch: Partial<ThemePreferences>) => void;
   storage: string;
@@ -16,14 +34,23 @@ interface SettingsPageProps {
 }
 
 export const SETTINGS_TABS: [SettingsTab, string][] = [
+  ["profile", "Profile"],
   ["preferences", "Preferences"],
   ["connections", "Connections"],
   ["workspace", "Workspace"],
   ["application", "Application"],
 ];
 
+const VIEW_LABELS: [DevViewId, string][] = [
+  ["simple", "Simple Dev"],
+  ["advanced", "Advanced Dev"],
+  ["vibe", "Vibe Code"],
+];
+
 export function SettingsPage({
   tab,
+  profile,
+  onUpdateProfile,
   themePrefs,
   onUpdateTheme,
   storage,
@@ -34,12 +61,131 @@ export function SettingsPage({
   onRequestPersist,
   onOpenIntegrations,
 }: SettingsPageProps) {
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
+  const [gitIdentity, setGitIdentity] = useState<GitIdentityDefaults>(loadGitIdentity);
+  const [viewPrefs, setViewPrefs] = useState<DeveloperViewPreferences>(loadViewPreferences);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function handleAvatarUpload(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setMessage("");
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      const validation = validateAvatarDataUrl(dataUrl, file.size);
+      if (validation) { setError(validation); return; }
+      onUpdateProfile({ ...profile, avatarDataUrl: dataUrl });
+      setMessage("Avatar updated.");
+    };
+    reader.onerror = () => setError("Could not read avatar file.");
+    reader.readAsDataURL(file);
+  }
+
+  function toggleView(id: DevViewId) {
+    const exists = viewPrefs.visibleViews.includes(id);
+    if (exists && viewPrefs.visibleViews.length <= 1) {
+      setError("At least one development view must remain enabled.");
+      return;
+    }
+    setError("");
+    const visibleViews = exists
+      ? viewPrefs.visibleViews.filter(v => v !== id)
+      : [...viewPrefs.visibleViews, id];
+    const next = saveViewPreferences({ visibleViews, defaultView: viewPrefs.defaultView });
+    setViewPrefs(next);
+  }
+
+  function handleExportProfile() {
+    const bundle = exportProfileBundle();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "runium-profile.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Exported local profile (secrets and tokens excluded).");
+  }
+
+  function handleImportProfile(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setMessage("");
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const bundle = parseProfileBundle(String(reader.result ?? ""));
+        const next = applyImportedProfileBundle(bundle);
+        onUpdateProfile(next);
+        onUpdateTheme(bundle.theme);
+        setViewPrefs(bundle.views);
+        setGitIdentity(bundle.gitIdentity);
+        setMessage("Profile and preferences imported.");
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "Could not import profile.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
   return (
     <section aria-label="Settings">
       <h1>Settings</h1>
-      <p className="home-subtitle">Manage appearance, connections, and local workspace storage.</p>
+      <p className="home-subtitle">Manage your local profile, appearance, connections, and workspace.</p>
+      {error && <p role="alert" className="home-alert">{error}</p>}
+      {message && <p role="status" className="home-notice">{message}</p>}
       <div className="home-settings-panel">
-          {tab === "preferences" && (
+        {tab === "profile" && (
+          <section className="home-settings" aria-label="Local profile">
+            <h2>Local profile</h2>
+            <p>Stored only in this browser — not an authenticated cloud account. Email and username are optional.</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "12px 0" }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 44, height: 44, borderRadius: 999, display: "grid", placeItems: "center",
+                  overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-accent)",
+                  fontWeight: 600, fontSize: 15, flex: "none",
+                }}
+              >
+                {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : profileInitials(profile.displayName)}
+              </span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button type="button" onClick={() => avatarInput.current?.click()}>Upload avatar</button>
+                {profile.avatarDataUrl && <button type="button" onClick={() => onUpdateProfile({ ...profile, avatarDataUrl: undefined })}>Remove avatar</button>}
+              </div>
+              <input ref={avatarInput} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { handleAvatarUpload(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            </div>
+            <div className="home-settings-rows">
+              <label className="home-setting-row">
+                <span><strong>Display name</strong><small>Shown in the sidebar footer and local coordination.</small></span>
+                <input type="text" value={profile.displayName} onChange={e => onUpdateProfile({ ...profile, displayName: e.target.value })} placeholder="Local developer" />
+              </label>
+              <label className="home-setting-row">
+                <span><strong>Username (optional)</strong><small>Local handle only.</small></span>
+                <input type="text" value={profile.username ?? ""} onChange={e => onUpdateProfile({ ...profile, username: e.target.value || undefined })} placeholder="Optional" />
+              </label>
+              <label className="home-setting-row">
+                <span><strong>Email (optional)</strong><small>Never sent to Runium servers.</small></span>
+                <input type="email" value={profile.email ?? ""} onChange={e => onUpdateProfile({ ...profile, email: e.target.value || undefined })} placeholder="Optional" />
+              </label>
+              <div className="home-setting-row">
+                <span><strong>Local developer ID</strong><small>Stable identifier for this browser profile.</small></span>
+                <code>{profile.localId}</code>
+              </div>
+            </div>
+            <div className="home-settings-actions">
+              <button type="button" onClick={handleExportProfile}>Export profile JSON</button>
+              <button type="button" onClick={() => importInput.current?.click()}>Import profile JSON</button>
+              <input ref={importInput} hidden type="file" accept="application/json" onChange={e => { handleImportProfile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            </div>
+          </section>
+        )}
+
+        {tab === "preferences" && (
+          <>
             <section className="home-settings" aria-label="Appearance">
               <h2>Appearance</h2>
               <p>Editor and terminal match the application theme by default. Changing appearance never resets open files or terminal sessions.</p>
@@ -70,37 +216,74 @@ export function SettingsPage({
                 </label>
               </div>
             </section>
-          )}
+            <section className="home-settings" aria-label="Development views" style={{ marginTop: 14 }}>
+              <h2>Development views</h2>
+              <p>Choose which workspace modes are visible. At least one view must stay enabled.</p>
+              <div className="home-settings-rows">
+                {VIEW_LABELS.map(([id, label]) => (
+                  <label key={id} className="home-setting-row">
+                    <span><strong>{label}</strong></span>
+                    <input type="checkbox" checked={viewPrefs.visibleViews.includes(id)} onChange={() => toggleView(id)} />
+                  </label>
+                ))}
+                <label className="home-setting-row">
+                  <span><strong>Default view</strong><small>Initial mode for new sessions.</small></span>
+                  <select value={viewPrefs.defaultView} onChange={e => setViewPrefs(saveViewPreferences({ ...viewPrefs, defaultView: e.target.value as DevViewId }))} aria-label="Default development view">
+                    {VIEW_LABELS.filter(([id]) => viewPrefs.visibleViews.includes(id)).map(([id, label]) => (
+                      <option key={id} value={id}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </section>
+          </>
+        )}
 
-          {tab === "connections" && (
-            <section className="home-settings" aria-label="Connections">
-              <h2>Connections</h2>
+        {tab === "connections" && (
+          <>
+            <section className="home-settings" aria-label="Git identity">
+              <h2>Git identity defaults</h2>
+              <p>Separate from your Runium display name. Changing your display name never rewrites Git commit history.</p>
+              <div className="home-settings-rows">
+                <label className="home-setting-row">
+                  <span><strong>Author name</strong></span>
+                  <input type="text" value={gitIdentity.authorName} onChange={e => { const next = { ...gitIdentity, authorName: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="Your Name" />
+                </label>
+                <label className="home-setting-row">
+                  <span><strong>Author email</strong></span>
+                  <input type="email" value={gitIdentity.authorEmail} onChange={e => { const next = { ...gitIdentity, authorEmail: e.target.value }; setGitIdentity(next); saveGitIdentity(next); }} placeholder="you@example.com" />
+                </label>
+              </div>
+            </section>
+            <section className="home-settings" aria-label="Connections" style={{ marginTop: 14 }}>
+              <h2>Integrations</h2>
               <p>View and configure GitHub repositories, AI providers, local companion/MCP, and deployment options.</p>
               <button type="button" onClick={onOpenIntegrations}>Manage integrations</button>
             </section>
-          )}
+          </>
+        )}
 
-          {tab === "workspace" && (
-            <section className="home-settings" aria-label="Local storage and backups">
-              <h2>Local storage &amp; backups</h2>
-              <p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
-              <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p>
-              <div className="home-settings-actions">
-                <button type="button" disabled={projectCount === 0} onClick={() => void onBackup()}>Back up workspace</button>
-                <button type="button" onClick={onRestore}>Restore backup</button>
-                <button type="button" onClick={() => void onRequestPersist()}>Request persistent storage</button>
-              </div>
-            </section>
-          )}
+        {tab === "workspace" && (
+          <section className="home-settings" aria-label="Local storage and backups">
+            <h2>Local storage &amp; backups</h2>
+            <p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
+            <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p>
+            <div className="home-settings-actions">
+              <button type="button" disabled={projectCount === 0} onClick={() => void onBackup()}>Back up workspace</button>
+              <button type="button" onClick={onRestore}>Restore backup</button>
+              <button type="button" onClick={() => void onRequestPersist()}>Request persistent storage</button>
+            </div>
+          </section>
+        )}
 
-          {tab === "application" && (
-            <section className="home-settings" aria-label="About Runium">
-              <h2>About Runium</h2>
-              <p>Browser-native development workspace with Simple Dev, Advanced Dev, Vibe Code, and Development Coordination.</p>
-              <p className="home-muted">Version 0.1.0 · No account required for local projects.</p>
-            </section>
-          )}
-        </div>
+        {tab === "application" && (
+          <section className="home-settings" aria-label="About Runium">
+            <h2>About Runium</h2>
+            <p>Browser-native development workspace with Simple Dev, Advanced Dev, Vibe Code, and Development Coordination.</p>
+            <p className="home-muted">Version 0.1.0 · No account required for local projects.</p>
+          </section>
+        )}
+      </div>
     </section>
   );
 }
