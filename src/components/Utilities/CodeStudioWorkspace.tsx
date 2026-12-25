@@ -1231,12 +1231,13 @@ export function CodeStudioWorkspace() {
   const triggerRun = () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
     if (clearOnRun) { logsRef.current = []; setLogs([]); }
-    manuallyRunProject.current = structuredClone(activeProject);
+    const latest = projectsRef.current.find(candidate => candidate.id === activeProject.id) ?? activeProject;
+    manuallyRunProject.current = structuredClone(latest);
     manualRunSequence.current++;
-    const selectedPage = runProject?.id === activeProject.id ? runProject.previewDocument : undefined;
+    const selectedPage = runProject?.id === latest.id ? runProject.previewDocument : undefined;
     const selectedId = runProject?.files.find(file => file.name === selectedPage)?.id;
-    const currentPage = activeProject.files.find(file => file.id === selectedId && file.lang === "html");
-    setRunProject({ ...activeProject, previewDocument: currentPage?.name ?? activeProject.previewDocument });
+    const currentPage = latest.files.find(file => file.id === selectedId && file.lang === "html");
+    setRunProject({ ...latest, previewDocument: currentPage?.name ?? latest.previewDocument });
     setPreviewStopped(false);
     setRunKey((k) => k + 1);
     setPreviewPath("/");
