@@ -635,7 +635,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
             </RuniumSelect>
           </label>
           <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
-          <button type="button" className="ly-workbench-toolbar-button" onClick={saveNamedLayout} aria-label="Save layout" title="Save current workspace layout"><Save size={14} /></button>
         </div>
         <div className="ly-workbench-toolbar-end">
           {toolbarActions}
