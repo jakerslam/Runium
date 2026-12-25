@@ -130,7 +130,7 @@
 .rn-project-menu-danger .rn-project-menu-item svg { color: inherit; }
 .rn-project-chrome :focus-visible, .ly-workbench-activity button:focus-visible { outline: 2px solid #75a8f8; outline-offset: -2px; }
 .cp-ide .ly-workbench-activity button { position: relative; }
-.ly-workbench-activity button[aria-pressed="true"]::before { content: ""; position: absolute; inset: 7px auto 7px 0; width: 2px; border-radius: 2px; background: #75a8f8; }
+.ly-workbench-activity button[aria-pressed="true"]::before { content: none; }
 .cp-preview-toolbar .cp-custom-viewport { position: relative; flex-shrink: 0; }
 .cp-preview-toolbar .cp-custom-viewport > div { width: 175px; }
 .cp-preview-toolbar .cp-custom-viewport input { width: 100%; box-sizing: border-box; }
@@ -721,7 +721,7 @@
 .ly-workbench-activity button:hover { border-color: #303540; background: #20242b; color: #e6eaf0; }
 .ly-workbench-activity button:active { background: #29313d; color: #eaf3ff; }
 .ly-workbench-activity button[aria-pressed="true"] { border-color: #2c3644; background: #222b37; color: #dceaff; }
-.ly-workbench-activity button[aria-pressed="true"]::before { background: #75a8f8; }
+.ly-workbench-activity button[aria-pressed="true"]::before { content: none; }
 .ly-workbench-activity button:focus-visible { z-index: 1; outline: 2px solid #75a8f8; outline-offset: -2px; }
 .ly-workbench-activity button svg { display: block; }
 .ly-workbench-group-actions { display: inline-flex; align-items: center; gap: 2px; padding: 0 3px; }
