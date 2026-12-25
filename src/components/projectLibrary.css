@@ -15,7 +15,7 @@
 .home-brand svg { color:var(--home-accent) }
 .runium-home .home-new { display:inline-flex; align-items:center; gap:7px; background:var(--home-active); border:1px solid #4b415f; border-radius:8px; color:var(--home-accent); padding:9px 13px; font-weight:600 }
 .home-body { display:flex; flex:1; min-height:0 }
-.home-sidebar { width:224px; flex:none; padding:16px 12px; background:var(--home-side); border-right:1px solid var(--home-line); overflow:auto; position:relative }
+.home-sidebar { width:228px; flex:none; padding:14px 10px; background:var(--home-side); border-right:1px solid var(--home-line); overflow:auto; position:relative; display:flex; flex-direction:column }
 .home-sidebar nav,.home-recent { display:grid; gap:3px }
 .home-sidebar button,.home-folder-tools button,.home-overview-actions button { display:flex; align-items:center; gap:11px; background:transparent; border:0; text-align:left; border-radius:7px; padding:9px 11px; color:var(--home-muted); min-width:0 }
 .home-sidebar button:hover,.home-folder-tools button:hover,.home-overview-actions button:hover { background:var(--home-hover); color:var(--home-text) }
@@ -147,4 +147,36 @@
 .home-quickstart button:hover { background:var(--home-hover) }
 .home-quickstart button svg:last-child { margin-left:auto; color:var(--home-muted) }
 .home-overview-sub { font-size:13px; font-weight:600; color:var(--home-muted); margin:0 0 8px }
+.home-sidebar-footer { margin-top:auto; padding-top:12px; border-top:1px solid var(--home-line); display:flex; align-items:center; justify-content:space-between; gap:8px }
+.home-profile { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--home-muted); padding:4px 8px; min-width:0 }
+.home-profile span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.is-collapsed .home-sidebar-footer { justify-content:center }
+.is-collapsed .home-profile { display:none }
+.home-integration-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:12px; margin-top:16px }
+.home-integration-card { display:flex; flex-direction:column; gap:10px; padding:16px; border:1px solid var(--home-line); border-radius:var(--rn-radius-lg); background:var(--home-surface) }
+.home-integration-head { display:flex; align-items:center; gap:10px }
+.home-integration-head h2 { margin:0; font-size:14px }
+.home-integration-head small { color:var(--home-muted); font-size:11px }
+.home-integration-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:var(--rn-radius-md); background:var(--home-art); color:var(--home-accent); flex:none }
+.home-integration-card p { margin:0; font-size:13px; line-height:1.45; color:var(--home-muted); flex:1 }
+.home-integration-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--home-line) }
+.home-integration-foot button,.home-integration-link { border:1px solid var(--home-line); border-radius:var(--rn-radius-md); background:var(--home-bg); color:var(--home-text); padding:6px 10px; font-size:12px; text-decoration:none; display:inline-flex; align-items:center; gap:5px }
+.home-integration-foot button:hover,.home-integration-link:hover { background:var(--home-hover) }
+.home-status-pill { font-size:11px; color:var(--home-muted) }
+.home-status-pill.is-ready { color:var(--rn-success) }
+.home-status-pill.is-experimental { color:var(--rn-warning) }
+.home-integration-note { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--home-muted); margin-top:16px }
+.home-settings-layout { display:grid; grid-template-columns:180px minmax(0,1fr); gap:18px; margin-top:16px; align-items:start }
+.home-settings-nav { display:grid; gap:3px }
+.home-settings-nav button { text-align:left; border:0; background:transparent; color:var(--home-muted); padding:8px 11px; border-radius:var(--rn-radius-md); font-size:13px }
+.home-settings-nav button:hover { background:var(--home-hover); color:var(--home-text) }
+.home-settings-nav button[aria-current] { background:var(--home-active); color:var(--home-text); font-weight:600 }
+.home-settings-rows { display:grid; gap:12px; margin-top:12px }
+.home-setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 0; border-top:1px solid var(--home-line) }
+.home-setting-row span { display:grid; gap:2px }
+.home-setting-row small { color:var(--home-muted); font-size:12px }
+.home-setting-row select { background:var(--home-bg); border:1px solid var(--home-line); border-radius:var(--rn-radius-md); padding:6px 10px; font-size:13px }
+.home-settings-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.home-muted { color:var(--home-muted); font-size:12px }
+@media(max-width:760px){ .home-settings-layout { grid-template-columns:1fr } }
 @media(prefers-reduced-motion:reduce){.home-card{transition:none}}

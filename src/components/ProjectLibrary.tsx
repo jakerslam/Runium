@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, Code2, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, List, Menu, MoreHorizontal, Plus, Search, Settings, Star, Terminal, Trash2, X } from "lucide-react";
+import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, Code2, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, List, Menu, MoreHorizontal, Plus, Search, Settings, Star, Terminal, Trash2, User, X } from "lucide-react";
 import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots } from "./Utilities/codePlaygroundStorage";
 import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
@@ -12,13 +12,15 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
-import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type AppAppearance, type SurfaceThemeOverride, type ThemePreferences } from "../runtime/themePreferences";
+import { IntegrationsPage } from "./IntegrationsPage";
+import { SettingsPage } from "./SettingsPage";
+import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
 import "./projectLibrary.css";
 
-const pages = ["overview", "library", "development", "import", "templates", "trash", "settings"] as const;
+const pages = ["overview", "library", "development", "import", "templates", "integrations", "trash", "settings"] as const;
 type Page = typeof pages[number] | "github";
-const labels: Record<Page, string> = { overview: "Home", library: "Library", development: "Development", import: "Import", github: "Import from GitHub", templates: "Templates", trash: "Trash", settings: "Settings" };
-const icons = { overview: Home, library: BookOpen, development: GitBranch, import: ArrowDownToLine, templates: Files, trash: Trash2, settings: Settings };
+const labels: Record<Page, string> = { overview: "Overview", library: "Library", development: "Development", import: "Import", github: "Import from GitHub", templates: "Templates", integrations: "Integrations", trash: "Trash", settings: "Settings" };
+const icons = { overview: Home, library: BookOpen, development: GitBranch, import: ArrowDownToLine, templates: Files, integrations: Blocks, trash: Trash2, settings: Settings };
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
   if (name === "github") return "github";
@@ -326,6 +328,10 @@ export function ProjectLibrary() {
         <button className="home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>{collapsed ? "»" : "«"}</button>
         <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a><span className="home-nav-heading" aria-hidden="true">Workspace</span>{pages.map(p => { const Icon = icons[p]; return <button key={p} title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={18} /><span>{labels[p]}</span></button>; })}</nav>
         {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} title={p.name} onClick={() => openProject(p.id)}><Folder size={15} /><span>{p.name}</span></button>)}</div>}
+        <div className="home-sidebar-footer">
+          <span className="home-profile"><User size={15} aria-hidden="true" /><span>Local profile</span></span>
+          <button type="button" className="home-icon-button" aria-label="Open settings" title="Settings" onClick={() => navigate("settings")}><Settings size={15} /></button>
+        </div>
       </aside>
       <div className="home-content">
         {error && <p role="alert" className="home-alert">{error}</p>}{notice && <p role="status" className="home-notice">{notice}</p>}
@@ -427,31 +433,24 @@ export function ProjectLibrary() {
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}
         {page === "development" && <DevelopmentCoordination />}
-        {page === "settings" && <><h1>Settings</h1><p className="home-subtitle">Manage this browser's local workspace and appearance.</p>
-          <section className="home-settings" aria-label="Appearance"><h2>Appearance</h2><p>Editor and terminal match the application theme by default. Changing appearance never resets open files or terminal sessions.</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Application</span>
-                <select value={themePrefs.app} onChange={e => updateTheme({ app: e.target.value as AppAppearance })} aria-label="Application appearance">
-                  <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Editor</span>
-                <select value={themePrefs.editor} onChange={e => updateTheme({ editor: e.target.value as SurfaceThemeOverride })} aria-label="Editor theme override">
-                  <option value="match">Match application</option><option value="light">Light</option><option value="dark">Dark</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}><span>Terminal</span>
-                <select value={themePrefs.terminal} onChange={e => updateTheme({ terminal: e.target.value as SurfaceThemeOverride })} aria-label="Terminal theme override">
-                  <option value="match">Match application</option><option value="light">Light</option><option value="dark">Dark</option>
-                </select>
-              </label>
-            </div>
-          </section>
-          <section className="home-settings" aria-label="Local storage and backups"><h2>Local storage</h2><p>{storage || "Storage estimate unavailable"}. Projects are stored in this browser profile.</p>
-          <p>{persisted === true ? "Persistent storage is enabled." : "Browser storage may be cleared. Keep a downloaded backup for recovery."}</p><button disabled={!projects.length} onClick={async () => {
-          try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }
-          catch { setError("Could not create workspace backup."); }
-        }}>Back up workspace</button><button onClick={() => chooseFile("backup")}>Restore backup</button><button onClick={async () => { try { const granted = await navigator.storage?.persist?.(); setPersisted(granted ?? null); setNotice(granted ? "Persistent storage is enabled." : "Persistent storage was not granted."); } catch { setError("Could not request persistent storage."); } }}>Request persistent storage</button></section></>}
+        {page === "integrations" && <IntegrationsPage onNavigate={navigate} />}
+        {page === "settings" && <SettingsPage
+          themePrefs={themePrefs}
+          onUpdateTheme={updateTheme}
+          storage={storage}
+          persisted={persisted}
+          projectCount={projects.length}
+          onBackup={async () => {
+            try { downloadJson("runium-workspace.json", createWorkspaceBackup(await loadSandboxProjects() ?? [], readLibraryState(localStorage))); }
+            catch { setError("Could not create workspace backup."); }
+          }}
+          onRestore={() => chooseFile("backup")}
+          onRequestPersist={async () => {
+            try { const granted = await navigator.storage?.persist?.(); setPersisted(granted ?? null); setNotice(granted ? "Persistent storage is enabled." : "Persistent storage was not granted."); }
+            catch { setError("Could not request persistent storage."); }
+          }}
+          onOpenIntegrations={() => navigate("integrations")}
+        />}
         <input hidden type="file" accept="image/*" ref={thumbnailInput} onChange={async e => {
           const file = e.target.files?.[0]; e.currentTarget.value = ""; if (!file) return;
           try {
