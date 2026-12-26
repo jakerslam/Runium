@@ -189,9 +189,9 @@ export async function startLocalAi({ port = 43128, runtime = "http://127.0.0.1:1
       try {
         const response = await runtimeFetch("/api/chat", { model: data.model, messages: data.messages.map(({role,content}) => ({role,content})),
           stream: true, keep_alive: "2m", ...(selectedModel.capabilities.includes("thinking") ? { think: false } : {}),
-          ...(data.structured === true ? { format: { type: "object", properties: { changes: { type: "array", items: {
-            type: "object", properties: { op: { type: "string", enum: ["write", "delete", "rename"] }, path: { type: "string" },
-              content: { type: "string" }, to: { type: "string" } }, required: ["op", "path"] } } }, required: ["changes"] } } : {}),
+          ...(data.structured === true ? { format: { type: "object", properties: { changes: { type: "array", minItems: 1, maxItems: 20, items: {
+            type: "object", properties: { op: { type: "string", enum: ["replace", "write", "delete", "rename"] }, path: { type: "string" },
+              content: { type: "string" }, to: { type: "string" }, oldText: { type: "string" }, newText: { type: "string" } }, required: ["op", "path"] } } }, required: ["changes"] } } : {}),
           options: { num_ctx: context, num_predict: limit } }, abort.signal);
         if (!response.ok || !response.body) throw new Error("Ollama could not start inference.");
         res.writeHead(200, { "content-type": "application/x-ndjson", "cache-control": "no-store" });

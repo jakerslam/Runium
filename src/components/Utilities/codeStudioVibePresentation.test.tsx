@@ -13,6 +13,16 @@ const project: SandboxProject = {
 };
 
 describe("Vibe Code presentation helpers", () => {
+  it("converts unique attached replacements into reviewable writes and rejects ambiguous or stale targets", () => {
+    const change = (oldText: string) => JSON.stringify({ changes: [{ op: "replace", path: "index.html", oldText, newText: "Updated" }] });
+    expect(readVibeProposals(change("Old"), project, new Set(["index.html"]))[0]).toMatchObject({
+      op: "write", path: "index.html", before: project.files[0]!.content, content: project.files[0]!.content.replace("Old", "Updated"),
+    });
+    expect(() => readVibeProposals(change("missing"), project, new Set(["index.html"]))).toThrow("exactly once");
+    const repeated = { ...project, files: [{ ...project.files[0]!, content: "aaa" }] };
+    expect(() => readVibeProposals(change("aa"), repeated, new Set(["index.html"]))).toThrow("exactly once");
+    expect(() => readVibeProposals(change("Old"), project, new Set())).toThrow("Attach");
+  });
   it("keeps credentials and binary assets out of provider context", () => {
     expect(safeContextFile(project.files[0]!)).toBe(true);
     expect(safeContextFile(project.files[1]!)).toBe(false);
