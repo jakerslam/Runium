@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openTerminal(page: Page) {
@@ -9,7 +10,7 @@ async function openTerminal(page: Page) {
   await expect(page.locator(".cs-terminal")).toBeVisible();
   await expect.poll(async () => (await page.locator(".cs-terminal-host").first().boundingBox())?.height ?? 0).toBeGreaterThan(80);
   await expect(page.locator(".xterm-helper-textarea").first()).toBeAttached();
-  await expect(page.locator(".ly-workbench-sidebar-group .cs-terminal")).toHaveCount(0);
+  await expect(page.locator(".ly-workbench-sidebar-pane .cs-terminal")).toHaveCount(0);
 }
 
 async function runCommand(page: Page, command: string) {
@@ -61,8 +62,8 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   await expect.poll(async () => (await screen.innerText()).trimEnd()).toMatch(/My Sandbox:\/ \$$/);
 
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
-  await rail.getByRole("button", { name: "Files", exact: true }).click();
-  await expect.poll(() => page.locator(".ly-workbench-sidebar-group").evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(300);
+  await ensureActivityOpen(rail.getByRole("button", { name: "Files", exact: true }));
+  await expect.poll(() => page.locator(".ly-workbench-sidebar-pane").evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(300);
   const greetingFile = page.getByRole("button", { name: "greeting.js", exact: true });
   await expect(greetingFile).toBeVisible();
   await greetingFile.click();

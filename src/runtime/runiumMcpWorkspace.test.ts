@@ -137,3 +137,17 @@ it("reports actual paired permissions and browser test conventions", async () =>
   await expect(workspace.invoke("run_tests", { path: "example.test.ts" })).rejects.toThrow("Permission");
   workspace.close();
 });
+
+it("accepts equivalent project snapshots while rejecting changed revisions", async () => {
+  const f = fixture();
+  f.host.project = () => structuredClone(f.current());
+  const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+  const revision = await studioProjectRevisionId(f.current());
+  await expect(workspace.invoke("propose_file_changes", {
+    revision, changes: [{ path: "index.html", content: "<h1>Updated</h1>" }],
+  })).resolves.toMatchObject({ approvalRequired: false });
+  await expect(workspace.invoke("propose_file_changes", {
+    revision: "0".repeat(64), changes: [{ path: "index.html", content: "<h1>Updated</h1>" }],
+  })).rejects.toThrow("Revision conflict");
+  workspace.close();
+});

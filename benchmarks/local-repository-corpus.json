@@ -1,0 +1,79 @@
+{
+  "scope": "Tracked working-tree metadata only; no file contents, archive creation, browser import, or execution",
+  "node": "v24.22.1",
+  "results": [
+    {
+      "name": "Runium",
+      "tracked": 1173,
+      "unavailable": 0,
+      "bytes": 35072319,
+      "selectedFiles": 1173,
+      "selectedBytes": 35072319,
+      "excludedFiles": 0,
+      "sensitiveFiles": 0,
+      "folderWithinLimits": false,
+      "archiveSourceWithinUncompressedLimits": false,
+      "elapsedMs": 92.9
+    },
+    {
+      "name": "PsychMap",
+      "tracked": 70,
+      "unavailable": 0,
+      "bytes": 317585,
+      "selectedFiles": 70,
+      "selectedBytes": 317585,
+      "excludedFiles": 0,
+      "sensitiveFiles": 0,
+      "folderWithinLimits": true,
+      "archiveSourceWithinUncompressedLimits": true,
+      "elapsedMs": 35.89
+    },
+    {
+      "name": "Quark-LM",
+      "tracked": 22,
+      "unavailable": 0,
+      "bytes": 149405,
+      "selectedFiles": 22,
+      "selectedBytes": 149405,
+      "excludedFiles": 0,
+      "sensitiveFiles": 0,
+      "folderWithinLimits": true,
+      "archiveSourceWithinUncompressedLimits": true,
+      "elapsedMs": 27.21
+    },
+    {
+      "name": "Namespace Analyzer",
+      "tracked": 111,
+      "unavailable": 0,
+      "bytes": 5343406,
+      "selectedFiles": 111,
+      "selectedBytes": 5343406,
+      "excludedFiles": 0,
+      "sensitiveFiles": 0,
+      "folderWithinLimits": true,
+      "archiveSourceWithinUncompressedLimits": true,
+      "elapsedMs": 57.82
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "tracked": 30,
+      "unavailable": 0,
+      "bytes": 53035,
+      "selectedFiles": 30,
+      "selectedBytes": 53035,
+      "excludedFiles": 0,
+      "sensitiveFiles": 0,
+      "folderWithinLimits": true,
+      "archiveSourceWithinUncompressedLimits": true,
+      "elapsedMs": 21.28
+    },
+    {
+      "name": "HexLand",
+      "unavailable": true
+    },
+    {
+      "name": "Lycium",
+      "unavailable": true
+    }
+  ]
+}
