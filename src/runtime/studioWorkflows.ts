@@ -10,7 +10,7 @@ const path = z.string().min(1).max(1024).refine(p => !p.startsWith("/") && !p.in
 const options = { timeoutMs: z.number().int().min(100).max(120000).optional() };
 const step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("diagnostics"), ...options }).strict(),
-  z.object({ type: z.literal("build"), ...options }).strict(),
+  z.object({ type: z.literal("build"), entry: path.optional(), ...options }).strict(),
   z.object({ type: z.literal("test"), path: path.optional(), filter: z.string().max(200).optional(), ...options }).strict(),
   z.object({ type: z.literal("preview"), ...options }).strict(),
   z.object({ type: z.literal("preview-status"), ...options }).strict(),
@@ -57,10 +57,13 @@ export class StudioWorkflows {
   }
   close() { for (const controller of this.controllers.values()) controller.abort(); }
   start(project: SandboxProject, name: string) {
-    if (this.controllers.size) throw new Error("A workflow is already running.");
     const config = readWorkflows(project);
     const workflow = config.workflows[name];
     if (!workflow || !Object.hasOwn(config.workflows, name)) throw new Error("Workflow not found.");
+    return this.startDefinition(project, name, workflow);
+  }
+  startDefinition(project: SandboxProject, name: string, workflow: StudioWorkflow) {
+    if (this.controllers.size) throw new Error("A workflow is already running.");
     const id = crypto.randomUUID();
     const controller = new AbortController();
     const run: WorkflowRun = { id, name, status: "running", steps: [] };
@@ -101,7 +104,7 @@ export class StudioWorkflows {
         return { diagnostics, failed: Array.isArray(diagnostics) && diagnostics.some(d => d && (d.kind === "error" || d.severity === "error")) };
       }
       case "build": {
-        const result = await buildStudioProject(project, undefined, signal);
+        const result = await buildStudioProject(project, item.entry, signal);
         return { status: result.status, diagnostics: result.structuredDiagnostics, durationMs: result.durationMs };
       }
       case "test": {

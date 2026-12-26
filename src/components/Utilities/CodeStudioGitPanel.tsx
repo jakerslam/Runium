@@ -23,6 +23,9 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [diff, setDiff] = useState<{ path: string; before: string; after: string } | null>(null);
+  const [hunkReview, setHunkReview] = useState<Awaited<ReturnType<NonNullable<typeof repo>["hunkPlan"]>> | null>(null);
+  const [hunks, setHunks] = useState<number[]>([]);
+  const [fileHistory, setFileHistory] = useState<{ path: string; commits: { oid: string; message: string }[] } | null>(null);
   const [mergePlan, setMergePlan] = useState<StudioMergePlan | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, string>>({});
   const [remoteUrl, setRemoteUrl] = useState("");
@@ -200,7 +203,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
       })}>Pull public origin</button></>}
-      {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
+      {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" disabled={busy} checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;
         const bytes = await repo.headFile(path);
@@ -212,6 +215,42 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         <span key={index} style={{ display: "block", color: line.kind === "added" ? "#269b62" : line.kind === "removed" ? "#db5656" : "inherit" }}>
           {line.kind === "added" ? "+ " : line.kind === "removed" ? "- " : "  "}{line.text}
         </span>)}</pre></details>}
+      <div className="cp-toolbar-group">
+        <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
+          const path = selected[0]!;
+          const commits = await repo.fileHistory(path);
+          setFileHistory({ path, commits: commits.map(commit => ({ oid: commit.oid, message: commit.commit.message })) });
+        })}>File history</button>
+        {(["stage", "unstage"] as const).map(direction => <button key={direction} disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
+          const plan = await repo.hunkPlan(getProject(), selected[0]!, direction);
+          setHunkReview(plan); setHunks([]);
+        })}>Review {direction === "stage" ? "unstaged" : "staged"} hunks</button>)}
+      </div>
+      {fileHistory && <section aria-label="File commit history"><strong>{fileHistory.path}</strong>
+        {!fileHistory.commits.length && <p>No commits found.</p>}
+        {fileHistory.commits.map(commit => <button key={commit.oid} disabled={busy} onClick={() => void action(async () => {
+          const bytes = await repo.fileAtCommit(fileHistory.path, commit.oid);
+          const current = getProject().files.find(file => file.name === fileHistory.path);
+          if (current?.content.startsWith("data:")) throw new Error("Binary files cannot be displayed as text.");
+          setDiff({ path: fileHistory.path, before: new TextDecoder("utf-8", { fatal: true }).decode(bytes), after: current?.content ?? "" });
+        })}>{commit.oid.slice(0, 8)} · {commit.message.trim().split("\n")[0]}</button>)}
+        <button onClick={() => setFileHistory(null)}>Close file history</button>
+      </section>}
+      {hunkReview && <section aria-label="Git hunk review">
+        <strong>{hunkReview.direction} · {hunkReview.path}</strong>
+        {!hunkReview.hunks.length && <p>No changes in this direction.</p>}
+        {hunkReview.hunks.map((hunk, index) => <label key={index}>
+          <input type="checkbox" checked={hunks.includes(index)} onChange={() => setHunks(old => old.includes(index) ? old.filter(i => i !== index) : [...old, index])}/>
+          Change at line {hunk.start + 1}
+          <pre>{[...hunk.removed.map(line => "- " + line), ...hunk.added.map(line => "+ " + line)].join("\n")}</pre>
+        </label>)}
+        <button disabled={busy || !hunks.length} onClick={() => void action(async () => {
+          await repo.applyHunks(getProject(), hunkReview, hunks);
+          setRows(await repo.status()); setHunkReview(null); setHunks([]);
+          setNotice("Updated selected hunks in the Git index.");
+        })}>Apply selected hunks</button>
+        <button onClick={() => setHunkReview(null)}>Cancel hunk review</button>
+      </section>}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;
         const bytes = await repo.headFile(path);

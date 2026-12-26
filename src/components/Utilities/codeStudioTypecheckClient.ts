@@ -1,9 +1,10 @@
 import type { TypeScriptDefinition, TypeScriptDiagnostic, TypeScriptProjectFile, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
 import type { LintDiagnostic } from "../../compiler/browserLinter";
 import type { StudioImportScanResult } from "../../runtime/codeStudioImportScanner";
+import type { ArchitectureInspection } from "../../runtime/studioArchitecture";
 
 type Response = { id: number; result?: unknown; error?: string };
-type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
+type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports" | "architecture"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
 type Pending = { resolve: (value: Response) => void; reject: (error: Error) => void };
 let worker: Worker | null = null;
 let nextRequestId = 0;
@@ -57,4 +58,8 @@ export function lintCodeStudioProject(files: TypeScriptProjectFile[]) {
 
 export function analyzeStudioImports(files: TypeScriptProjectFile[], packages: string[]) {
   return request<StudioImportScanResult>({ action: "imports", files, packages });
+}
+
+export function inspectCodeStudioArchitecture(files: TypeScriptProjectFile[], fileName: string, librariesUrl: string) {
+  return request<ArchitectureInspection>({ action: "architecture", files, fileName, librariesUrl });
 }

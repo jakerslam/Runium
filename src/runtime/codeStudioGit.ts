@@ -4,6 +4,7 @@ import { strToU8, zipSync } from "fflate";
 import { readCodeArchive } from "../components/Utilities/codeStudioArchive";
 import { isStudioTextFile, studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType } from "./codeStudioFileContent";
 import { boundedGitHttp, publicGitUrl, githubGitHttp } from "./codeStudioGitTransport";
+import { applyStudioTextHunks, createStudioTextHunks } from "./studioGitHunks";
 
 export type StudioMergeConflict = { path: string; base: string; ours: string; theirs: string };
 export type StudioMergeResolution = { path: string; content: string };
@@ -80,6 +81,26 @@ export async function openStudioGit(project: SandboxProject) {
     for (const [path, , work] of matrix) {
       if (work !== 0 && !names.has(path)) await p.unlink(dir + "/" + path);
     }
+  };
+  const indexEntry = async (filepath: string) => {
+    const entry = await git.walk({ fs, dir, trees: [git.STAGE()], map: async (path, [item]) => {
+      if (path !== filepath || !item || await item.type() !== "blob") return undefined;
+      return { oid: await item.oid(), mode: await item.mode() };
+    } });
+    return entry.find((value: { oid: string; mode: number } | undefined): value is { oid: string; mode: number } => !!value);
+  };
+  const hunkPlan = async (current: SandboxProject, raw: string, direction: "stage" | "unstage") => {
+    const path = safePath(raw), index = await indexEntry(path);
+    const file = current.files.find(item => item.name === path);
+    if (!index || !file || file.content.startsWith("data:")) throw new Error("Hunks require an existing tracked text file.");
+    const decode = (bytes: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const before = decode((await git.readBlob({ fs, dir, oid: index.oid })).blob);
+    let after = file.content;
+    if (direction === "unstage") {
+      const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
+      after = decode((await git.readBlob({ fs, dir, oid, filepath: path })).blob);
+    }
+    return { path, direction, oid: index.oid, before, after, hunks: createStudioTextHunks(before, after) };
   };
   const validatePublicationHistory = async () => {
     const { assertPublishableGitFile } = await import("./codeStudioGitPublication");
@@ -277,6 +298,16 @@ export async function openStudioGit(project: SandboxProject) {
     },
     sync,
     status: () => git.statusMatrix({ fs, dir }),
+    hunkPlan,
+    applyHunks: async (current: SandboxProject, plan: Awaited<ReturnType<typeof hunkPlan>>, selected: number[]) => {
+      const fresh = await hunkPlan(current, plan.path, plan.direction);
+      if (fresh.oid !== plan.oid || fresh.before !== plan.before || fresh.after !== plan.after) throw new Error("File or index changed. Review hunks again.");
+      const entry = await indexEntry(plan.path);
+      if (!entry || entry.oid !== plan.oid) throw new Error("Git index changed. Review hunks again.");
+      const content = applyStudioTextHunks(plan.before, plan.after, selected);
+      const oid = await git.writeBlob({ fs, dir, blob: new TextEncoder().encode(content) });
+      await git.updateIndex({ fs, dir, filepath: plan.path, oid, mode: entry.mode });
+    },
     stage: async (paths: string[]) => {
       for (const name of paths) {
         const filepath = safePath(name);
@@ -290,6 +321,11 @@ export async function openStudioGit(project: SandboxProject) {
       return git.commit({ fs, dir, message, author });
     },
     log: () => git.log({ fs, dir }),
+    fileHistory: (name: string) => git.log({ fs, dir, filepath: safePath(name), depth: 50, follow: true }),
+    fileAtCommit: async (name: string, oid: string) => {
+      if (!/^[a-f0-9]{40}$/.test(oid)) throw new Error("Invalid commit identifier.");
+      return (await git.readBlob({ fs, dir, oid, filepath: safePath(name) })).blob;
+    },
     headEntries: async (): Promise<{ path: string; oid: string }[]> => {
       const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
       const entries = await git.walk({ fs, dir, trees: [git.TREE({ ref: oid })], map: async (path, [entry]) => {

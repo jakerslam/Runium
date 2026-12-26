@@ -12,6 +12,8 @@ import { findCodeStudioDefinition, queryCodeStudioLanguage } from "../components
 import { studioArchive, studioArchiveBase64 } from "./codeStudioExport";
 import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
+import { discoverDevelopmentTasks, planDevelopmentTask } from "./studioDevelopmentTasks";
+import type { ArchitectureInspection } from "./studioArchitecture";
 
 type Change = { path: string; content: string; before?: string };
 type FileOperation = { kind: "move" | "delete"; path: string; destination?: string };
@@ -30,6 +32,7 @@ export type McpWorkspaceHost = {
   consoleOutput(): unknown;
   python(project: SandboxProject, path: string, test: boolean, signal: AbortSignal): Promise<unknown>;
   git(operation: "gitStatus" | "gitHistory" | "gitDiff", args: Record<string, unknown>): Promise<unknown>;
+  architecture?(files: SandboxProject["files"], path: string): Promise<ArchitectureInspection>;
 };
 
 const credentialPattern = /(?:-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----|\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}|\bAIza[A-Za-z0-9_-]{30,}|\bgh[pousr]_[A-Za-z0-9_]{20,}|\b[a-f0-9]{32}\.[A-Za-z0-9]{20,}|\bBearer\s+[A-Za-z0-9._~+/-]{12,})/gi;
@@ -113,8 +116,10 @@ export class RuniumMcpWorkspace {
     const files = project.files.filter(file => {
       try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }
     });
-    if (["list_workflows", "get_workflow", "run_workflow"].includes(name) &&
+    if (["list_workflows", "get_workflow", "run_workflow", "list_development_tasks", "run_development_task"].includes(name) &&
       project.files.some(f => f.name === "runium.workflows.json" && !files.includes(f))) throw new Error("Workflow configuration is protected.");
+    if (["list_development_tasks", "run_development_task"].includes(name) &&
+      project.files.some(f => f.name === "runium.tasks.json" && !files.includes(f))) throw new Error("Task configuration is protected.");
     const revision = () => studioProjectRevisionId(project);
     const payload = ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint"].includes(name)
       ? studioProjectRevisionPayload(project) : undefined;
@@ -127,6 +132,21 @@ export class RuniumMcpWorkspace {
       finally { this.operations.delete(requestId); }
     };
     switch (name) {
+      case "list_development_tasks": return { tasks: discoverDevelopmentTasks({ ...project, files }) };
+      case "run_development_task": {
+        const tasks = discoverDevelopmentTasks({ ...project, files });
+        const plan = planDevelopmentTask(tasks, args.id);
+        const task = plan.at(-1)!;
+        const steps = plan.flatMap(item => item.workflow?.steps ?? []);
+        if (!steps.length || steps.length > 100 || task.runtime !== "browser") throw new Error("Task is unavailable in the browser.");
+        return this.workflows.startDefinition({ ...project, files }, task.label, { steps, stopOnFailure: true });
+      }
+      case "inspect_source_architecture": {
+        const path = safePath(args.path);
+        if (!files.some(file => file.name === path) || !this.host.architecture) throw new Error("Source inspection unavailable.");
+        const result = await this.host.architecture(files, path);
+        return { projectId: project.id, revision: await revision(), ...result };
+      }
       case "get_workspace_info": case "get_workspace_status":
         return { id: project.id, name: project.name, revision: await revision(), mode: this.mode,
           operations: [...this.operations.keys()] };
