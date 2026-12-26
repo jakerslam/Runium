@@ -2853,6 +2853,7 @@ export function CodeStudioWorkspace() {
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
         toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Pro Dev commands">
+          <button type="button" className="cp-btn" aria-label="Workflows" title="Development Workflows" onClick={() => setShowWorkflows(true)}><span>Workflows</span></button>
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}
