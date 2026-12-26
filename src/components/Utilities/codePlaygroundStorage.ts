@@ -5,6 +5,7 @@ const DATABASE_NAME = "lycium-code-studio";
 const STORE_NAME = "projects";
 const SNAPSHOT_STORE = "snapshots";
 const RECORD_STORE = "project-records";
+const THUMBNAIL_STORE = "project-thumbnails";
 const PROJECTS_KEY = "lycium_code_sandbox_projects_v1";
 const LIBRARY_INDEX_KEY = "runium:project-library:index:v1";
 
@@ -78,10 +79,11 @@ export function setProjectSnapshotRetention(retention: number): void {
 
 function openProjectDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, 3);
+    const request = indexedDB.open(DATABASE_NAME, 4);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
       if (!request.result.objectStoreNames.contains(SNAPSHOT_STORE)) request.result.createObjectStore(SNAPSHOT_STORE);
+      if (!request.result.objectStoreNames.contains(THUMBNAIL_STORE)) request.result.createObjectStore(THUMBNAIL_STORE, { keyPath: "id" });
       if (!request.result.objectStoreNames.contains(RECORD_STORE)) {
         const records = request.result.createObjectStore(RECORD_STORE, { keyPath: "id" });
         const legacy = request.transaction!.objectStore(STORE_NAME).get(PROJECTS_KEY);
@@ -90,9 +92,48 @@ function openProjectDatabase(): Promise<IDBDatabase> {
         };
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onblocked = () => reject(new Error("Close other Runium tabs to update local storage."));
     request.onerror = () => reject(request.error);
   });
+}
+
+export type ProjectThumbnail = { id: string; automatic: boolean; image?: string; revision?: string };
+export function isThumbnailImage(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 300000 && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/]+=*$/i.test(value);
+}
+export async function loadProjectThumbnail(id: string): Promise<ProjectThumbnail | undefined> {
+  const database = await openProjectDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(THUMBNAIL_STORE, "readonly").objectStore(THUMBNAIL_STORE).get(id);
+      request.onsuccess = () => resolve(request.result as ProjectThumbnail | undefined);
+      request.onerror = () => reject(request.error);
+    });
+  } finally { database.close(); }
+}
+/** Update one thumbnail atomically. Returning undefined removes it. */
+export async function updateProjectThumbnail(id: string, update: (previous?: ProjectThumbnail) => ProjectThumbnail | undefined): Promise<void> {
+  const database = await openProjectDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(THUMBNAIL_STORE, "readwrite");
+      const store = transaction.objectStore(THUMBNAIL_STORE);
+      const request = store.get(id);
+      request.onsuccess = () => {
+        try {
+          const next = update(request.result as ProjectThumbnail | undefined);
+          if (next) store.put({ ...next, id }); else store.delete(id);
+        } catch { transaction.abort(); }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error ?? new Error("Thumbnail storage failed."));
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally { database.close(); }
 }
 
 export async function loadSandboxProjects(): Promise<SandboxProject[] | null> {

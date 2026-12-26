@@ -111,6 +111,7 @@
   color: var(--rn-text-secondary);
 }
 
+.rn-preview-thumbnail-notice { position: fixed; right: 16px; bottom: 16px; z-index: 100; padding: 10px 14px; border: 1px solid var(--rn-border); border-radius: 8px; background: var(--rn-surface); color: var(--rn-text); box-shadow: 0 4px 16px #0004; font-size: 13px; }
 .cp-ide[data-theme="light"] .cp-preview-state,
 .cp-ide[data-theme="light"] .cp-statusbar {
   color: var(--rn-text-secondary);
