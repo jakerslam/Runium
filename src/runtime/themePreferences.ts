@@ -11,7 +11,7 @@ export const THEME_PREFS_KEY = "runium:theme:v1";
 export const THEME_CHANGE_EVENT = "runium:theme-change";
 
 export const DEFAULT_THEME_PREFERENCES: ThemePreferences = {
-  app: "dark",
+  app: "system",
   editor: "match",
   terminal: "match",
 };
