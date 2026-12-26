@@ -15,6 +15,8 @@ async function visible(page: Page, selector: string) {
   return page.locator(selector).first().isVisible();
 }
 
+test.describe.configure({ mode: "parallel" });
+
 for (let sequence = 0; sequence < 10; sequence++) {
   const seed = 81230 + sequence;
   test(`UI siege seed ${seed}`, async ({ page }, info) => {
