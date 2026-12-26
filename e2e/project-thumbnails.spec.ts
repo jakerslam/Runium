@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 
@@ -42,7 +43,7 @@ test("opt-in preview capture persists and appears in grid and list without a liv
   await expect(card.locator("img")).toBeVisible();
   await card.click();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   const files = page.getByRole("tree", { name: "Project files" });
   await files.getByRole("button", { name: "styles.css", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor styles.css" }).first().fill(
@@ -97,7 +98,7 @@ test("credential screens retain the previous thumbnail", async ({ page }) => {
   const previous = await card.locator("img").getAttribute("src");
   await card.click();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill(
     '<label>Password<input type="password"></label><p id="count">0</p><button id="dec">-</button><button id="inc">+</button>'
@@ -127,14 +128,14 @@ test("thumbnail quota failure leaves the project editable and preserves source",
   await page.getByRole("button", { name: "Enable automatic thumbnails", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Thumbnail preference could not be saved." })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Still editable</h1>");
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("Still editable");
 });

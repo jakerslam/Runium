@@ -1,3 +1,4 @@
+import { portableStudioProject } from "./codeStudioExport";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { parsePlaygroundManifest } from "../components/Utilities/playgroundManifest";
 import { emptyMetadata, type LibraryMetadata, type LibraryState } from "./projectLibraryModel";
@@ -5,7 +6,7 @@ import { emptyMetadata, type LibraryMetadata, type LibraryState } from "./projec
 export const MAX_WORKSPACE_BACKUP_BYTES = 50 * 1024 * 1024;
 export function createWorkspaceBackup(projects: SandboxProject[], library?: LibraryState) {
   const included = new Set(projects.map(project => project.id));
-  return { format: "runium-workspace", version: 1, createdAt: new Date().toISOString(), projects: structuredClone(projects),
+  return { format: "runium-workspace", version: 1, createdAt: new Date().toISOString(), projects: structuredClone(projects.map(portableStudioProject)),
     ...(library ? { library: structuredClone({ collections: library.collections,
       projects: Object.fromEntries(Object.entries(library.projects).filter(([id]) => included.has(id))) }) } : {}) };
 }

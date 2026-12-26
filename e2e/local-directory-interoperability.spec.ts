@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { test, expect } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
@@ -7,7 +8,7 @@ test("unsupported local folder access explains the portable import options", asy
   });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
   await expect(page.locator(".cp-explorer-toolbar[role='status']")).toContainText("This browser does not support local folder access. Use Upload Folder or ZIP import instead.");
@@ -46,7 +47,7 @@ test("connected local folder detects, resolves, and reloads external changes", a
 
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
   await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toHaveAttribute("aria-pressed", "true");

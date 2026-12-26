@@ -39,6 +39,18 @@ describe("browserFilesystemTerminal text commands", () => {
     expect(lines.output).toEqual(["4 items.txt"]);
   });
 
+  it("exposes only browser session metadata and supported commands", () => {
+    const run = (command: string) => executeBrowserFilesystemCommand(command, { ...session, history: ["pwd"] }, { project }).output;
+    expect(run("history")).toEqual(["  1  pwd"]);
+    expect(run("printenv PWD")).toEqual(["/"]);
+    expect(run("printenv HOME")).toEqual([]);
+    expect(run("env")).toEqual(["PWD=/", "RUNIUM_RUNTIME=browser"]);
+    expect(run("which cat node")).toEqual(["browser:cat"]);
+    expect(run("tree")).toEqual(["/", "items.txt"]);
+    expect(run("less items.txt")).toEqual(["banana", "apple", "banana", "cherry"]);
+    expect(run("printf '%s %%\\n' hello")).toEqual(["hello %"]);
+    expect(run("printf '%s' hello | grep hello")).toEqual(["hello"]);
+  });
   it("rejects unsupported flags explicitly", () => {
     expect(() => executeBrowserFilesystemCommand("grep -z foo items.txt", session, { project })).toThrow(/unsupported flag/);
     expect(() => executeBrowserFilesystemCommand("wc -z items.txt", session, { project })).toThrow(/unsupported flag/);

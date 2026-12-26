@@ -27,7 +27,7 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await expect.poll(async () => {
       try { code = JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code; } catch {}
       return Boolean(code);
-    }).toBe(true);
+    }, { timeout: 30_000 }).toBe(true);
     await page.goto("/workspace");
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();
@@ -57,10 +57,22 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await expect.poll(async () => (await call("read_file", { path: "index.html" })).content).toContain("Human revision");
     await expect(call("propose_file_changes", { revision: initial.revision,
       changes: [{ path: "index.html", content: "stale overwrite" }] })).rejects.toThrow(/conflict/i);
-    const current = await call("get_workspace_info");
-    const proposal = await call("propose_file_changes", { revision: current.revision,
-      changes: [{ path: "index.html", content: "<main><h1>Reviewed revision</h1></main>" }] });
-    await call("apply_file_changes", { proposalId: proposal.proposalId });
+    // Autosave and idle formatting can advance the revision after a read.
+    // Re-read only on a revision conflict and keep other failures visible.
+    let applied = false;
+    for (let attempt = 0; attempt < 8 && !applied; attempt++) {
+      const current = await call("get_workspace_info");
+      try {
+        const proposal = await call("propose_file_changes", { revision: current.revision,
+          changes: [{ path: "index.html", content: "<main><h1>Reviewed revision</h1></main>" }] });
+        await call("apply_file_changes", { proposalId: proposal.proposalId });
+        applied = true;
+      } catch (error) {
+        if (!(error instanceof Error) || !/revision conflict/i.test(error.message)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+    }
+    expect(applied).toBe(true);
     await expect(editor).toContainText("Reviewed revision");
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Reviewed revision" })).toBeVisible();

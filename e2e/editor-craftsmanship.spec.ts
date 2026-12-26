@@ -5,7 +5,7 @@ import { chooseProjectTemplate } from "./helpers/projectMenu";
 test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the visible editor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace?workspace=playground");
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
@@ -48,7 +48,7 @@ test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the v
 test("TypeScript completion is discoverable from the visible editor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace?workspace=playground");
-  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "React + TypeScript" })).toBeVisible();

@@ -1,10 +1,11 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 test("explorer rename preserves responsive local image references", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
 
   const html = page.locator('[aria-label="Code editor index.html"]');
   await html.fill('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');

@@ -107,16 +107,15 @@ test("Explorer edge group collapses and reopens at its saved width", async ({ pa
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  const explorer = page.locator('.dv-groupview[data-workbench-panel-types~="explorer"]');
-  const before = (await explorer.boundingBox())?.width ?? 0;
+  const explorer = page.locator(".ly-workbench-sidebar-pane");
+  await expect(explorer).toBeVisible();
+  const before = (await explorer.boundingBox())!.width;
   expect(before).toBeGreaterThan(150);
-  const collapse = explorer.getByRole("button", { name: /Collapse edge group/ });
-  await collapse.click();
-  await expect.poll(async () => (await explorer.boundingBox())?.width ?? 0).toBeLessThan(60);
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(explorer).toBeHidden();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
-  await expect.poll(async () => (await explorer.boundingBox())?.width ?? 0).toBeGreaterThan(150);
-  const after = (await explorer.boundingBox())?.width ?? 0;
-  expect(Math.abs(after - before)).toBeLessThan(3);
+  await expect(explorer).toBeVisible();
+  expect(Math.abs((await explorer.boundingBox())!.width - before)).toBeLessThan(3);
 });
 
 test("Dockview tabs reorder within a group and survive workspace reload", async ({ page }) => {
