@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("workspace sashes resize with the keyboard and expose their size", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const sash = page.getByRole("separator", { name: "Resize workspace width" }).first();
   await expect(sash).toBeVisible();
   await sash.focus();
@@ -22,7 +22,7 @@ test("workspace sashes resize with the keyboard and expose their size", async ({
 test("blocked popups retain the panel and explain recovery", async ({ page }) => {
   await page.addInitScript(() => { window.open = () => null; });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const tab = page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   await tab.click({ button: "right" });
   await page.getByRole("menuitem", { name: /open in new window/i }).click();
@@ -32,7 +32,7 @@ test("blocked popups retain the panel and explain recovery", async ({ page }) =>
 
 test("closing a workspace window rejoins its panel", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const tab = page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   await tab.click({ button: "right" });
   const popupPromise = page.waitForEvent("popup");

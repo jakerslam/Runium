@@ -7,7 +7,7 @@ test("shared Studio navigation and actions remain available across views", async
   const header = page.locator(".rn-project-header");
   const center = async () => { const box = await modes.boundingBox(); return box!.x + box!.width / 2; };
   const initialCenter = await center();
-  for (const name of ["Simple Dev", "Advanced Dev", "Vibe Code"]) {
+  for (const name of ["Simple Dev", "Pro Dev", "Vibe Code"]) {
     await modes.getByRole("button", { name }).click();
     await expect(modes.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
     expect(Math.abs(await center() - initialCenter)).toBeLessThan(2);
@@ -55,13 +55,13 @@ test("Studio toolbars fit narrow viewports and keep utilities in overflow", asyn
 test("editor theme applies to files restored after switching views", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Simple Dev" }).click();
-  await page.getByRole("button", { name: "Advanced Dev" }).click();
+  await page.getByRole("button", { name: "Pro Dev" }).click();
   await page.getByRole("button", { name: "Simple Dev" }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("combobox", { name: "Editor theme" }).click();
   await page.getByRole("option", { name: "Light", exact: true }).click();
   await expect.poll(() => page.locator(".cm-editor").first().evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
-  await page.getByRole("button", { name: "Advanced Dev" }).click();
+  await page.getByRole("button", { name: "Pro Dev" }).click();
   await page.getByRole("button", { name: "Simple Dev" }).click();
   await expect.poll(() => page.locator(".cm-editor").first().evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
 });

@@ -6,7 +6,7 @@ test("unsupported local folder access explains the portable import options", asy
     Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
   });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
@@ -45,11 +45,11 @@ test("connected local folder detects, resolves, and reloads external changes", a
   });
 
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Connect local folder" }).click();
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Connected local folder" })).toContainText("lesson-site");
   await expect(page.locator(".cm-content").first()).toContainText("Local directory starter");
 

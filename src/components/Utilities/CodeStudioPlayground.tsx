@@ -185,7 +185,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
       <header><strong>Playground settings</strong><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
       <div className="cs-playground-fields">
-        <label className="cs-wide"><input type="checkbox" checked={advancedOnSmallScreens ?? false} onChange={event => setAdvancedOnSmallScreens?.(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
+        <label className="cs-wide"><input type="checkbox" checked={advancedOnSmallScreens ?? false} onChange={event => setAdvancedOnSmallScreens?.(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
         <label className="cs-wide">Nunjucks template context<textarea aria-label="Nunjucks template context" value={contextJson} onChange={event => {
           const value = event.target.value;
           setContextJson(value);

@@ -68,7 +68,7 @@ test("Tailwind CDN configuration is editable and validates JSON in workspace set
 
 test("Tailwind build mode is available in project options", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Command palette", exact: true }).click();
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await palette.getByRole("searchbox", { name: "Filter commands" }).fill("Open Project Settings");
@@ -85,7 +85,7 @@ test("Tailwind build mode is available in project options", async ({ page }) => 
 test("build-time Tailwind applies compiled CSS in the visible workspace preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Command palette", exact: true }).click();
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await palette.getByRole("searchbox", { name: "Filter commands" }).fill("Open Project Settings");

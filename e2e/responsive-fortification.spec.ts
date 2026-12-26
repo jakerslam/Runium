@@ -15,6 +15,6 @@ test("library creation and development modes remain reachable across viewport si
     await expect(page.locator(".cm-content").first()).toBeVisible();
     await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
     await expect(page.getByLabel("Message Runium")).toBeVisible();
-    if (width <= 480) await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+    if (width <= 480) await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   }
 });

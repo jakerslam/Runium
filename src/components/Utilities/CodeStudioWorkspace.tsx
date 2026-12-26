@@ -273,7 +273,7 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
-  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"); }, [vibeMode, playgroundMode]);
+  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(false);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
@@ -2575,8 +2575,8 @@ export function CodeStudioWorkspace() {
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
       <NativeRuntimeSettings runtime={nativeRuntime}/>
       <fieldset><legend>General</legend>
-        <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
-        <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
+        <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Pro Dev</option></RuniumSelect></label>
+        <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
         <label><input type="checkbox" checked={autoSave} onChange={event => setAutoSave(event.target.checked)} /> Autosave</label>
       </fieldset>
       <fieldset><legend>Editor</legend>
@@ -2832,7 +2832,7 @@ export function CodeStudioWorkspace() {
         renderPanel={renderWorkbenchPanel}
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
-        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Advanced Dev commands">
+        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Pro Dev commands">
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}

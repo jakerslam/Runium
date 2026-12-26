@@ -1,6 +1,6 @@
 export const feedbackCategories = ["bug", "suggestion", "general"] as const;
 export type FeedbackCategory = typeof feedbackCategories[number];
-export const feedbackViews = ["Simple Dev", "Advanced Dev", "Vibe Code", "Projects", "Workspace"] as const;
+export const feedbackViews = ["Simple Dev", "Pro Dev", "Vibe Code", "Projects", "Workspace"] as const;
 export type FeedbackView = typeof feedbackViews[number];
 export const feedbackErrorCodes = ["window-error", "unhandled-rejection"] as const;
 export type FeedbackErrorCode = typeof feedbackErrorCodes[number];
@@ -35,13 +35,14 @@ export function validateFeedback(value: unknown): FeedbackSubmission | null {
   if (input.diagnostics !== undefined) {
     if (!input.diagnostics || typeof input.diagnostics !== "object") return null;
     const d = input.diagnostics as Record<string, unknown>;
+    const view = d.view === "Advanced Dev" ? "Pro Dev" : d.view;
     if (typeof d.version !== "string" || !/^[a-zA-Z0-9.+_-]{1,40}$/.test(d.version) ||
-      !member(feedbackViews, d.view) || !member(["Chrome", "Firefox", "Safari", "Edge", "Other"] as const, d.browser) ||
+      !member(feedbackViews, view) || !member(["Chrome", "Firefox", "Safari", "Edge", "Other"] as const, d.browser) ||
       !member(["Windows", "macOS", "Linux", "Android", "iOS", "Other"] as const, d.os) ||
       typeof d.viewport !== "string" || !/^\d{1,5}x\d{1,5}$/.test(d.viewport) ||
       !Array.isArray(d.errors) || d.errors.length > feedbackErrorCodes.length ||
       !d.errors.every(code => member(feedbackErrorCodes, code))) return null;
-    diagnostics = { version: d.version, view: d.view, browser: d.browser, os: d.os, viewport: d.viewport, errors: d.errors as FeedbackErrorCode[] };
+    diagnostics = { version: d.version, view, browser: d.browser, os: d.os, viewport: d.viewport, errors: d.errors as FeedbackErrorCode[] };
   }
   return { category: input.category, description, ...(typeof input.email === "string" && input.email ? { email: input.email } : {}), ...(diagnostics ? { diagnostics } : {}) };
 }

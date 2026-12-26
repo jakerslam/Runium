@@ -54,7 +54,7 @@ test("many same-language panels remain usable and file changes survive view swit
   await page.getByRole("textbox", { name: "Code editor src/module7.ts" }).fill("export const changed = 42;");
   await page.getByRole("button", { name: "Close src/module7.ts" }).click();
   await expect(page.locator("[data-simple-panel-id]")).toHaveCount(7);
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await expect(page.locator("[data-simple-panel-id]")).toHaveCount(7);
   await page.reload();

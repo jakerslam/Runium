@@ -8,7 +8,7 @@ for (const width of [1024, 1280, 1440, 1920, 2560]) {
   test("preview expansion restores the workspace at " + width + "px", async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/workspace");
-    const advanced = page.getByRole("button", { name: "Advanced Dev" });
+    const advanced = page.getByRole("button", { name: "Pro Dev" });
     if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
     const slot = page.locator("[data-runium-preview-slot]");
     await expect(slot).toBeVisible();
@@ -45,7 +45,7 @@ for (const fixture of ["portfolio.zip", "dashboard.zip", "inventory.zip"]) {
       const location = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/quality/dogfood-iv-evidence", fixture);
       await upload.setInputFiles(location);
       await expect(page.getByRole("combobox", { name: "Select project" })).toBeVisible();
-      const advanced = page.getByRole("button", { name: "Advanced Dev" });
+      const advanced = page.getByRole("button", { name: "Pro Dev" });
       if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
       await page.getByRole("button", { name: "Run", exact: true }).click();
       const title = fixture === "portfolio.zip" ? "Alex Morgan" : fixture === "dashboard.zip" ? "Signal dashboard" : "Stockroom inventory";
@@ -112,7 +112,7 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   const fixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/quality/dogfood-iv-evidence/dashboard.zip");
   await input.setInputFiles(fixture);
   await expect(page.getByRole("combobox", { name: "Select project" })).toBeVisible();
-  const advanced = page.getByRole("button", { name: "Advanced Dev" });
+  const advanced = page.getByRole("button", { name: "Pro Dev" });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const settings = await openProjectSettings(page);
   await settings.getByRole("checkbox", { name: "Auto-run preview after edits" }).uncheck();
@@ -146,7 +146,7 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
-  const reloadedAdvanced = page.getByRole("button", { name: "Advanced Dev" });
+  const reloadedAdvanced = page.getByRole("button", { name: "Pro Dev" });
   if (await reloadedAdvanced.getAttribute("aria-pressed") !== "true") await reloadedAdvanced.click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const persistedPreview = page.frameLocator('iframe[title="Runium Preview"]');

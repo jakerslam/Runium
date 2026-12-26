@@ -3,7 +3,7 @@ import { openProjectSubmenu } from "./helpers/projectMenu";
 
 async function enterAdvancedDev(page: import("@playwright/test").Page) {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
 }
 
 async function openProjectMenu(page: import("@playwright/test").Page) {

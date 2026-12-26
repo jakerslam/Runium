@@ -218,7 +218,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Packages", exact: true }).click();
   await expect(page.getByText("date-fns", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
@@ -251,10 +251,10 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Chat", exact: true }).click();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-chat-390.png", fullPage: true });
   await expect(page.getByLabel("Message Runium")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await page.setViewportSize({ width: 820, height: 844 });
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions.count++;
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions.count++;
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions.count++;
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByLabel("Message Runium")).toBeVisible();
@@ -473,7 +473,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   const started = performance.now(); let interactions = 0; const viewSwitchLatencies: number[] = [];
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  const modes = ["Simple Dev", "Advanced Dev", "Vibe Code"];
+  const modes = ["Simple Dev", "Pro Dev", "Vibe Code"];
   for (let i = 0; i < 50; i++) {
     const mode = page.getByRole("button", { name: modes[i % modes.length]!, exact: true });
     const switchStarted = performance.now();
@@ -522,7 +522,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   const targetGroup = (name: string) => page.locator(".dv-tabs-and-actions-container").filter({ hasText: name }).first();
@@ -583,7 +583,7 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
 
   await javascript.fill("throw new Error('dogfood recovery marker');"); metrics.count++;
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); metrics.count++;
   const errors = page.getByRole("list", { name: "Problem list" });
   await expect(errors).toContainText("dogfood recovery marker");
   await checkpoint(page, "javascript-error-visible", metrics);
@@ -620,7 +620,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.getByRole("button", { name: "Add", exact: true }).first().click(); metrics.count++;
   await expect(page.getByRole("button", { name: /date-fns@/ })).toBeVisible();
   await page.getByRole("button", { name: "Close settings" }).click(); metrics.count++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); metrics.count++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); metrics.count++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); metrics.count++;
 
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
@@ -712,7 +712,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const appTab = page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "App.tsx", exact: true });
@@ -769,7 +769,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const openFiles = page.getByRole("group", { name: "Open files" });
@@ -789,7 +789,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
 test("editor tabs support arrow-key navigation", async ({ page }) => {
   await page.goto("/workspace");
   await chooseProjectTemplate(page, "React + TypeScript");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   const openFiles = page.getByRole("group", { name: "Open files" });
@@ -815,7 +815,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
   await page.screenshot({ path: "test-results/editor-tabs-before.png", fullPage: true });
   const explorer = page.getByRole("tree", { name: "Project files" });
@@ -863,7 +863,7 @@ test("deliberate editor splits keep independent files in non-overlapping groups"
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const editorGroups = page.locator(".cp-editor-pane");
   const groupA = editorGroups.first();
   await groupA.getByRole("button", { name: "Split editor right", exact: true }).click();
@@ -893,7 +893,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await chooseProjectTemplate(page, "Responsive landing page"); interactions++;
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
   await page.getByRole("button", { name: "Files", exact: true }).click(); interactions++;
   const explorer = page.getByRole("tree", { name: "Project files" });
   const firstGroup = page.locator(".cp-editor-pane").first();
@@ -946,7 +946,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await page.screenshot({ path: "test-results/editor-tabs-ten-file-terminal.png", fullPage: true });
 
   await page.reload();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await expect(page.locator(".cp-editor-pane")).toHaveCount(2);
   const restoredFirst = page.locator(".cp-editor-pane").first();
@@ -962,7 +962,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
 test("editor tab context actions close, reopen, and move documents between groups", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const explorer = page.getByRole("tree", { name: "Project files" });
   for (const name of ["styles.css", "script.js"]) await explorer.getByRole("button", { name, exact: true }).click();
@@ -1019,7 +1019,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await expect(project).toBeFocused();
   await page.screenshot({ path: "test-results/dx-keyboard-template-selected.png", fullPage: true });
 
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   keyPresses += await tabTo(page, advanced);
   await page.keyboard.press("Enter"); keyPresses++;
   await page.keyboard.press("ControlOrMeta+p"); keyPresses++;
@@ -1038,7 +1038,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
 
   await expect(editor).toContainText("keyboard-only dogfood marker");
-  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, uses combobox typeahead and Enter to load the responsive landing template, switches to Advanced Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
+  test.info().annotations.push({ type: "usability", description: "Keyboard-only path opens Project Options, uses combobox typeahead and Enter to load the responsive landing template, switches to Pro Dev, uses Quick Open to find and edit a project file, then saves and runs it. No pointer actions are used after page load." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ keyPresses, elapsedMs: Date.now() - started }) });
 });
 

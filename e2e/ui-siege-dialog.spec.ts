@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 test("file selection restores a closed editor after reload", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Close Editor", exact: true }).click();
   await page.reload();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
   await page.locator(".cp-explorer").getByRole("button", { name: "script.js", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toBeVisible();
@@ -19,7 +19,7 @@ test("panel catalog dismisses with Escape and restores focus", async ({ page }) 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const trigger = page.getByRole("button", { name: "Add panel", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Add a workspace panel" });
@@ -34,7 +34,7 @@ test("panel catalog dismisses with Escape and restores focus", async ({ page }) 
 test("panel catalog traps keyboard focus and can be reopened", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const trigger = page.getByRole("button", { name: "Add panel", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Add a workspace panel" });

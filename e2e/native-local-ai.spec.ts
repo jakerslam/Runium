@@ -39,7 +39,7 @@ test("Local AI pairs separately, streams selected context and recovers on discon
   await expect(page.locator(".rn-vibe-message.is-assistant")).toHaveCount(2);
   await expect.poll(() => requests.filter(r => r.path === "/chat").length).toBe(2);
   expect(JSON.stringify(requests.filter(r => r.path === "/chat")[1]?.body.messages)).toContain("File ");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: /Local · test:1b/ }).click();
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 test("configure and run a project workflow", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Workflows", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Development workflows" });
   await expect(dialog).toBeVisible();

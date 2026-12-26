@@ -6,7 +6,7 @@ test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the v
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
 
@@ -52,7 +52,7 @@ test("TypeScript completion is discoverable from the visible editor", async ({ p
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Code editor App.tsx" });
   await editor.fill("const maximum = Math.");

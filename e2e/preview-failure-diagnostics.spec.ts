@@ -11,7 +11,7 @@ async function importProject(page: Page, source: string) {
   });
   await page.locator('input[type=file][accept=".html,.htm,.zip"]').setInputFiles({ name: "failure.zip", mimeType: "application/zip", buffer: Buffer.from(archive) });
   await expect(page.getByRole("combobox", { name: "Select project" })).toBeVisible();
-  const advanced = page.getByRole("button", { name: "Advanced Dev" });
+  const advanced = page.getByRole("button", { name: "Pro Dev" });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
 }

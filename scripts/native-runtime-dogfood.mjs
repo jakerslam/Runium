@@ -22,14 +22,14 @@ try {
  const page=await browser.newPage({viewport:{width:1920,height:1080}});
  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));
  await page.goto("http://127.0.0.1:5192/");
- await page.getByRole("button",{name:"Advanced Dev"}).click();
+ await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.getByRole("button",{name:"Project Options"}).click();
  const root=cwd+"/experimental/native-runtime/fixtures/tasks", entries={};
  async function walk(dir, prefix=""){for(const e of await readdir(dir,{withFileTypes:true})){const n=prefix+e.name;if(e.isDirectory())await walk(dir+"/"+e.name,n+"/");else entries[n]=new Uint8Array(await readFile(dir+"/"+e.name));}}
  await walk(root);
  await page.locator('input[type=file][accept*=".zip"]').first().setInputFiles({name:"tasks.zip",mimeType:"application/zip",buffer:Buffer.from(zipSync(entries))});
  await page.waitForTimeout(800);
- await page.getByRole("button",{name:"Advanced Dev"}).click();
+ await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.waitForTimeout(500);
 
  await page.getByRole("button",{name:"Project Options"}).click();
@@ -170,7 +170,7 @@ try {
  await page.getByRole("button",{name:"Close settings"}).click();
  await page.getByRole("button",{name:"Save",exact:true}).click();
  await page.waitForTimeout(800); await page.reload();
- await page.getByRole("button",{name:"Advanced Dev"}).click();
+ await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.getByRole("button",{name:"Project Options"}).waitFor();
  await page.getByRole("button",{name:"Project Options"}).click();
  check((await page.locator("body").innerText()).includes("tasks"),"Project did not reopen"); mark("browserReopen");

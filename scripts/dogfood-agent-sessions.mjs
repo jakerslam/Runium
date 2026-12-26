@@ -82,7 +82,7 @@ try {
   const stale = await call(1, "propose_file_changes", { revision: latest.revision,
     changes: [{ path: "human-conflict.js", content: "export const agent = true;" }] });
   await dialog.getByRole("button", { name: "Done" }).click();
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   const humanEditor = page.getByRole("textbox", { name: "Code editor index.html" });
