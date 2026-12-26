@@ -51,9 +51,19 @@ export function useLocalProjectPersistence({
         if (!current) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
         return true;
       } catch (error) {
+        // A broadcast or a user resolution can arrive while the write is in flight.
+        // Never reopen a conflict using an obsolete baseline.
+        const baselineChanged = () => JSON.stringify(baseline) !== JSON.stringify(
+          [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null)
+        );
+        if (conflictRef.current || baselineChanged()) {
+          if (!conflictRef.current) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
+          return false;
+        }
         if (error instanceof Error && error.message.includes("another tab")) {
           try {
             const stored = await loadSandboxProjects();
+            if (conflictRef.current || baselineChanged()) return false;
             const current = projectsRef.current.find(project => changed.some(item => item.id === project.id));
             if (current && stored) {
               conflictRef.current = true;

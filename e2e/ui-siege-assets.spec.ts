@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("binary assets open as preview tabs and survive reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
+  await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();
   const chooser = page.waitForEvent("filechooser");
