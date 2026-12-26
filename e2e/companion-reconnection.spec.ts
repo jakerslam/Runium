@@ -38,7 +38,7 @@ test("reload releases the workspace and permits fresh pairing without restarting
       return Boolean(code);
     }).toBe(true);
     await page.goto("/");
-    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await page.getByRole("button", { name: "Create a project", exact: true }).click();
     await page.getByLabel("Project name").fill("Disposable reconnect test");
     await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
     await expect(page).toHaveURL(/#\/studio\//);

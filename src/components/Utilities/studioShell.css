@@ -10,7 +10,8 @@
 .rn-studio-brand:hover { color: var(--rn-accent); }
 .cp-ide .rn-project-identity > button { min-width: 0; max-width: 200px; background: transparent; border: 0; color: var(--studio-text); padding: 0 6px; }
 .rn-project-control { display: flex; align-items: center; min-width: 0; max-width: 220px; }
-.rn-project-control .runium-select { min-width: 0; }
+.rn-project-control .runium-select { min-width: 0; flex: 0 1 auto; }
+.cp-ide .rn-project-control > button { flex: none; }
 .cp-ide .rn-project-control .runium-select-trigger { min-height: 30px; min-width: 0; max-width: 175px; border: 0; padding: 0 5px; background: transparent; color: var(--studio-text); font-weight: 600; }
 .rn-project-control .runium-select-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-ide .rn-project-control > button { min-height: 30px; padding: 0 4px; border: 0; background: transparent; color: var(--studio-muted); }

@@ -8,7 +8,7 @@
   min-height: 160px;
   color: var(--rn-text-muted);
   font-size: 13px;
-  animation: runium-spinner-reveal 180ms ease 150ms both;
+
 }
 
 .runium-spinner-wrap.is-full {
