@@ -108,3 +108,33 @@ test("credential screens retain the previous thumbnail", async ({ page }) => {
   await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Library", exact: true }).click();
   await expect(card.locator("img")).toHaveAttribute("src", previous!);
 });
+
+test("thumbnail quota failure leaves the project editable and preserves source", async ({ page }) => {
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Add panel", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Preview\b/ }).click();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (this.name === "project-thumbnails") throw new DOMException("Storage full", "QuotaExceededError");
+      return put.apply(this, args);
+    };
+  });
+  const tools = page.getByRole("button", { name: "Preview tools and settings" }).first();
+  await tools.click();
+  await page.getByRole("button", { name: "Enable automatic thumbnails" }).click();
+  await page.getByRole("button", { name: "Enable automatic thumbnails", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Thumbnail preference could not be saved." })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
+  await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Still editable</h1>");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await page.reload();
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("Still editable");
+});

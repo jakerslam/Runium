@@ -77,10 +77,12 @@ export function PreviewThumbnailMenu({ projectId, frameRef, metaRef, token, srcD
       if (next) schedule(); else clearTimeout(timer.current);
     } catch { setNotice("Thumbnail preference could not be saved."); }
   };
-  return <PanelOverflowMenu label="Preview tools and settings">
+  return <> <PanelOverflowMenu label="Preview tools and settings">
     <button type="button" className="cs-panel-overflow-item" aria-pressed={enabled} disabled={native}
       onClick={() => { void toggle(); }}><Camera size={13} />{enabled ? "Disable automatic thumbnails" : "Enable automatic thumbnails"}</button>
-    {notice && <span role="status" className="cs-panel-overflow-item">{notice}</span>}
+    {notice && !/could not|unavailable/i.test(notice) && <span role="status" className="cs-panel-overflow-item">{notice}</span>}
     {children}
-  </PanelOverflowMenu>;
+  </PanelOverflowMenu>
+  {notice && /could not|unavailable/i.test(notice) && <span role="status" className="rn-preview-thumbnail-notice">{notice}</span>}
+  </>;
 }
