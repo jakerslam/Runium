@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unzipSync, strFromU8 } from "fflate";
-import { studioArchive, studioArchiveBase64, studioBuildManifest } from "./codeStudioExport";
+import { studioArchive, studioArchiveBase64, studioBuildManifest, portableStudioProject } from "./codeStudioExport";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 
 describe("portable Studio archives", () => {
@@ -12,6 +12,19 @@ describe("portable Studio archives", () => {
     expect(strFromU8(entries["src/index.js"]!)).toBe("console.log(42)");
     expect([...entries["image.png"]!]).toEqual([1, 2, 3]);
     expect(entries["empty/"]).toBeDefined();
+  });
+  it("omits known secret paths from portable files without modifying the project", () => {
+    const project = makeProject("Secrets", "counter");
+    project.files.push(...[".env.production.local", "config/.npmrc", "keys/private.pem", ".env.example"].map(name => ({
+      id: name, name, lang: "js" as const, content: "secret-value"
+    })));
+    const portable = portableStudioProject(project);
+    expect(portable.files.map(file => file.name)).toContain(".env.example");
+    expect(portable.files.map(file => file.name)).not.toContain(".env.production.local");
+    expect(project.files.some(file => file.name === "config/.npmrc")).toBe(true);
+    const entries = unzipSync(studioArchive(project.files));
+    expect(Object.keys(entries)).not.toContain("config/.npmrc");
+    expect(Object.keys(entries)).not.toContain("keys/private.pem");
   });
   it("rejects traversal and duplicate paths", () => {
     expect(() => studioArchive([{ ...files[0]!, name: "../escape" }])).toThrow();
