@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, History, KeyRound, MoreHorizontal, Plug,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, Monitor, MoreHorizontal, Plug,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -90,6 +90,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [proposals, setProposals] = useState<VibeProposal[]>([]);
   const [surface, setSurface] = useState<"preview" | "source" | "changes">("preview");
+  const [inspectorOpen, setInspectorOpen] = useState(true);
   const [mobileView, setMobileView] = useState<"chat" | "workspace">("chat");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
@@ -252,7 +253,15 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     return entry.id;
   }, []);
   const updateActivity = (id: string, state: Activity["state"], detail?: string) => setActivity(items => items.map(item => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item));
-  const setSurfaceView = (next: "preview" | "source" | "changes") => { setSurface(next); setMobileView("workspace"); };
+  const setSurfaceView = (next: "preview" | "source" | "changes") => {
+    if (inspectorOpen && surface === next) {
+      setInspectorOpen(false);
+    } else {
+      setSurface(next);
+      setInspectorOpen(true);
+    }
+    setMobileView("workspace");
+  };
   const stop = () => controller.current?.abort();
   const jumpToLatest = () => {
     const pane = messagesPane.current;
@@ -475,7 +484,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const matchingHistory = threadHistory.filter(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase()));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-mobile-view={mobileView} style={{ "--vibe-chat-width": chatSize + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} style={{ "--vibe-chat-width": chatSize + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
@@ -592,25 +601,25 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
 
-    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" aria-valuemin={280} aria-valuemax={maxChatWidth()} aria-valuenow={chatSize} aria-valuetext={chatSize + " pixels"} tabIndex={0}
+    {!collapsed && inspectorOpen && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" aria-valuemin={280} aria-valuemax={maxChatWidth()} aria-valuenow={chatSize} aria-valuetext={chatSize + " pixels"} tabIndex={0}
       onPointerDown={event => { const root = event.currentTarget.parentElement?.getBoundingClientRect(); resizeStart.current = { rootLeft: root?.left ?? 0 }; event.currentTarget.setPointerCapture(event.pointerId); }}
       onPointerMove={event => { if (!resizeStart.current) return; setChatSize(Math.max(280, Math.min(maxChatWidth(), event.clientX - resizeStart.current.rootLeft))); }}
       onPointerUp={() => { resizeStart.current = null; }}
       onKeyDown={event => { if (event.key === "ArrowLeft") setChatSize(value => Math.max(280, value - (event.shiftKey ? 48 : 16))); if (event.key === "ArrowRight") setChatSize(value => Math.min(maxChatWidth(), value + (event.shiftKey ? 48 : 16))); }}/>
     }
 
-    <main className="rn-vibe-workspace" aria-label="Development workspace">
+    <main className="rn-vibe-workspace" data-open={inspectorOpen} aria-label="Development workspace">
       <nav className="rn-vibe-surfaces" aria-label="Development surfaces">
         <div aria-label="Development surface">
-          <button type="button" aria-pressed={surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
-          <button type="button" aria-pressed={surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
-          <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? <small>{proposals.length}</small> : null}</button>
+          <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={13} aria-hidden="true"/>{inspectorOpen && " Preview"}</button>
+          <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={13} aria-hidden="true"/>{inspectorOpen && " Source"}</button>
+          <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={13} aria-hidden="true"/>{inspectorOpen && <> Changes{proposals.length ? <small>{proposals.length}</small> : null}</>}</button>
         </div>
-        <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
+        {inspectorOpen && <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>}
       </nav>
-      {surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
-      {surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
-      {surface === "changes" && <section className="rn-vibe-changes">
+      {inspectorOpen && surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
+      {inspectorOpen && surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
+      {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes">
         <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
         {proposals.length ? proposals.map((proposal, index) => {
           const delta = proposalLineDelta(proposal);

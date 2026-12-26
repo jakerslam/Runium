@@ -15,6 +15,10 @@
   background: var(--vibe-bg);
 }
 .rn-vibe[data-collapsed="true"] { grid-template-columns: 38px minmax(0, 1fr); }
+.rn-vibe[data-inspector-open="false"] { grid-template-columns: minmax(0, 1fr) 44px; }
+.rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces { flex-direction: column; padding: 8px 4px; border-bottom: 0; border-left: 1px solid var(--vibe-line); }
+.rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces > div { flex-direction: column; gap: 4px; }
+.rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces button { width: 32px; height: 32px; padding: 0; justify-content: center; }
 .rn-vibe-chat {
   position: relative;
   display: flex;
