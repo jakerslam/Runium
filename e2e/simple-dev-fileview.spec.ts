@@ -57,6 +57,7 @@ test("many same-language panels remain usable and file changes survive view swit
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await expect(page.locator("[data-simple-panel-id]")).toHaveCount(7);
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await expect(page.locator("[data-simple-panel-id]")).toHaveCount(7);
