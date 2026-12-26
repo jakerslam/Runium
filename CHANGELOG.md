@@ -3,6 +3,13 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.7.0 (2026-12-26)
+
+### Features
+
+- **vibe:** polish conversation navigation and preserve inspection state (18bfdaa)
+- **vibe:** polish conversation navigation and inspection continuity (afe98b2)
+
 ## 0.6.0 (2026-12-26)
 
 ### Features
