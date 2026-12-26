@@ -44,7 +44,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
     await page.getByRole("button", { name: "New file", exact: true }).click();
   }
 
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator(".rn-save-state")).toHaveText("Saved");
   await page.reload();
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });

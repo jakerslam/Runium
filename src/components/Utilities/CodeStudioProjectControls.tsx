@@ -43,7 +43,7 @@ interface Props {
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
   setShowCompiledSource: Setter<boolean>; saveAsTemplate: () => void; updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
-  autoSave: boolean; setAutoSave: Setter<boolean>; formatOnSave: boolean; setFormatOnSave: Setter<boolean>; formatOnPaste: boolean; setFormatOnPaste: Setter<boolean>;
+  autoSave: boolean; formatOnSave: boolean; setFormatOnSave: Setter<boolean>; formatOnPaste: boolean; setFormatOnPaste: Setter<boolean>;
   autoRun: boolean; setAutoRun: Setter<boolean>; debounceMs: number; setDebounceMs: Setter<number>;
   files: SandboxProject["files"]; setShowHistory: Setter<boolean>; showHistory: boolean;
   snapshots: import("./codePlaygroundStorage").SandboxSnapshot[];
@@ -64,7 +64,7 @@ export function CodeStudioProjectControls(props: Props) {
     showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, saveNow,
     setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
-    embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave,
+    embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject,
     formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
     setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff } = props;
@@ -216,8 +216,12 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
-          <span role="status" className="rn-save-state rn-save-announcement">{props.saveLabel}</span>
-          {props.saveLabel === "Save failed" && <span className="rn-save-error" role="alert">Save failed</span>}
+          <span role="status" className={`rn-save-state ${props.saveLabel === "Saved locally" ? "" : props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>
+            {props.saveLabel === "Saved locally" && <Check size={13} aria-hidden="true"/>}{props.saveLabel}
+          </span>
+          {props.saveLabel === "Save failed" && <button type="button" className="rn-toolbar-icon" onClick={() => { void saveNow(); }}>Retry</button>}
+          {props.saveLabel === "Conflict detected" && <button type="button" className="rn-toolbar-icon" onClick={() => document.getElementById("runium-save-conflict")?.focus()}>Review</button>}
+
           <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon rn-desktop-utility"><CloudUpload size={16}/></button>
           <ToolbarIconButton label="Share" className="rn-toolbar-icon rn-desktop-utility" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
           {!playgroundMode && !vibeMode && <ToolbarIconButton label="Workflows" className="rn-toolbar-icon rn-desktop-utility" onClick={props.onWorkflows}><Workflow size={16}/></ToolbarIconButton>}

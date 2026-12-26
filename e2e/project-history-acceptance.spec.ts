@@ -24,7 +24,7 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("<h1>History acceptance edited</h1>");
   await expect(page.frameLocator("iframe").getByRole("heading", { name: "History acceptance edited" })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await page.getByRole("button", { name: "History", exact: true }).click();
   if (!(await creation.evaluate(element => element.hasAttribute("open")))) await creation.locator("summary").click();
   await expect(history.getByRole("textbox", { name: "New snapshot name" })).toBeVisible();

@@ -83,7 +83,7 @@ function projectPrettierOptions(files: FormattingFile[] = []): Partial<PrettierO
   return Object.fromEntries(Object.entries(config).filter(([key]) => prettierOptionKeys.has(key as keyof PrettierOptions))) as Partial<PrettierOptions>;
 }
 
-function mapCursorOffset(before: string, after: string, offset: number) {
+export function mapCursorOffset(before: string, after: string, offset: number) {
   const cursor = Math.max(0, Math.min(before.length, offset));
   let prefix = 0;
   while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
