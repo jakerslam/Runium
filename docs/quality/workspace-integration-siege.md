@@ -55,4 +55,4 @@ A 12-round Chromium transition sample retained one preview frame throughout. Aft
 - Unit tests and engineering checks passed locally, including the source-file ratchet and companion setup tests.
 - Production builds passed with the existing large-chunk and browser externalization warnings. Type checking and the file-size ratchet were rerun after the final source corrections.
 - The full local browser regression run passed 238 tests with 4 skipped in 6.2 minutes. The final unit run passed 486 tests across 115 files. The production build, engineering checks and source-file ratchet passed.
-- Release commit identity and hosted validation are recorded in the integration PR checks and release workflow.
+- The first hosted browser run passed 231 tests with 10 skipped and one failure. The failed assertion assumed a stopped preview after a compile error, while the product may retain a previous preview. The test now checks the actual failure report for both cases and passed five repeated runs. Release commit identity and hosted validation are recorded in the integration PR checks and release workflow.
