@@ -33,7 +33,7 @@ export function SimpleDevFilePicker({ file, recent, panelNumber, onSelect, onBro
       items[next]?.focus();
     }
   }}>
-    <button ref={trigger} type="button" className="cs-simple-picker-trigger" aria-label={"Select file for panel " + panelNumber}
+    <button ref={trigger} type="button" className="cs-simple-picker-trigger" aria-label={"Select file for panel " + panelNumber + ": " + (file?.name.split("/").at(-1) ?? "Select file")}
       aria-haspopup="menu" aria-expanded={open} title={file?.name} onClick={() => {
         const rect = trigger.current!.getBoundingClientRect();
         setPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 250)), top: Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - 300)) });
