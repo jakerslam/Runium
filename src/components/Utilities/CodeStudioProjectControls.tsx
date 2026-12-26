@@ -1,4 +1,5 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
+import { nextProjectCopyName } from "../../runtime/projectCopyName";
 import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult, type StudioPublicationRecord } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 import { createWebsiteSitemap } from "../../runtime/websiteSitemap";
@@ -348,7 +349,7 @@ export function CodeStudioProjectControls(props: Props) {
             </section>
             <section className="rn-project-menu-group" aria-label="Project management">
               <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(project => ({ ...project, name })); }}><Pencil/>Rename project</button>
-              <button type="button" className="rn-project-menu-item" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map(file => ({ ...file })) }; setProjects(p => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { const id = crypto.randomUUID(); setProjects(p => [...p, { ...activeProject, id, name: nextProjectCopyName(activeProject.name, p.map(project => project.name)), files: activeProject.files.map(file => ({ ...file })) }]); setActiveProjectId(id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); setShowProjectMenu(false); }}><Save/>Save snapshot</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowHistory(true); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
             </section>
