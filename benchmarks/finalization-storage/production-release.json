@@ -1,0 +1,11 @@
+{
+  "origin": "https://runium.vercel.app",
+  "workspaceStatus": 200,
+  "views": true,
+  "preview": true,
+  "persistence": true,
+  "vibeApiStatus": 200,
+  "release": "v0.13.1",
+  "commit": "8561ac951d5124a84cea16902dd97c7963ca73af",
+  "vercelStatus": "success"
+}
