@@ -43,8 +43,8 @@ Review of the rendered screenshots found the initial change summary duplicated t
 
 ## Verification and performance
 
-- Focused browser tests cover conversation navigation, drafts, resizing, cross-view continuity, approval gating, rendered Markdown, and the new activity disclosures.
-- The accessibility scan covers the new activity and change summary. It is not a complete accessibility audit of the workspace.
+- Focused browser tests cover conversation navigation, drafts, resizing, cross-view continuity, approval gating, rendered Markdown, and the new activity disclosures. Ten tests also passed against the local production build.
+- Accessibility scans passed for the new activity and change summary in both themes and for the populated Vibe workspace. Automated scans do not replace a complete manual accessibility review.
 - Unit coverage checks valid, malformed and streaming proposal presentation. The existing proposal validator remains responsible for authorization.
 - Fixture lifecycle runs observed 90–180 ms from the browser click to first visible text, including automation overhead. These loaded-machine observations cannot establish live provider latency. The existing Vibe benchmark also measured a 644 ms long-response rendering step and 26–179 ms inspector switches during the release check.
 
@@ -54,4 +54,4 @@ Live provider credentials were unavailable for this campaign. No successful live
 
 ## Release status
 
-Pending final verification and integration.
+The implementation is integrated through [PR #196](https://github.com/jakerslam/Runium/pull/196). Its checks and Vercel deployment provide the current release status. Unit verification passed 516 tests across 121 files. The production build, source-file ratchet and engineering health checks passed.
