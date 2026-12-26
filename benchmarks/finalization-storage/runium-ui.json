@@ -1,0 +1,16 @@
+{
+  "scope": "Local UI source import and edit replay of tracked non-sensitive regular files; no execution or full project certification",
+  "results": [
+    {
+      "name": "Runium",
+      "interactions": 18,
+      "status": "imported",
+      "files": 1395,
+      "bytes": 47006022,
+      "archiveBytes": 39861757,
+      "editPersisted": true,
+      "treeItems": 1496,
+      "elapsedMs": 134752.71
+    }
+  ]
+}

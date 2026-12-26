@@ -26,7 +26,7 @@ function selectDocumentEntry(files: SandboxProject["files"], documentFile: Sandb
 
 /** Import local files only. No remote source is fetched during import. */
 export async function importPlayground(file: File, profile: "full" | "source" = "full"): Promise<SandboxProject> {
-  if (file.size > (profile === "source" ? MAX_SOURCE_ARCHIVE_BYTES : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Import exceeds the 10 MiB limit.");
+  if (file.size > (profile === "source" ? MAX_SOURCE_ARCHIVE_BYTES : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Compressed archive exceeds the import size limit.");
   const files: SandboxProject["files"] = [];
   let name = file.name.replace(/\.(zip|html?)$/i, "") || "Imported playground";
   let config: PlaygroundConfig = structuredClone(DEFAULT_PLAYGROUND_CONFIG);
@@ -63,7 +63,7 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
       const path = raw.replace(/\\/g, "/");
       const clean = path;
       const textFile = isStudioTextFile(clean) || /\.markdown$/i.test(clean);
-      if (!textFile && !/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|mp3|wav|ogg|mp4|webm|pdf)$/i.test(clean)) continue;
+      if (clean.split("/").slice(0, -1).some(part => ["node_modules", ".git", "coverage", ".vite", ".runium-data"].includes(part.toLowerCase()))) continue;
       const normalized = clean.toLowerCase();
       if (importedPaths.has(normalized)) throw new Error(`Conflicting archive path: ${clean}`);
       importedPaths.add(normalized);

@@ -1,0 +1,65 @@
+{
+  "scope": "Chromium UI wall time including Playwright overhead. Root-level files; editing includes autosave debounce. Cancellation measures folder batch reads.",
+  "results": [
+    {
+      "count": 100,
+      "mib": 2,
+      "seedMs": 19,
+      "explorerMs": 2069,
+      "openMs": 266,
+      "editSaveMs": 351,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 85
+      }
+    },
+    {
+      "count": 500,
+      "mib": 10,
+      "seedMs": 54,
+      "explorerMs": 1591,
+      "openMs": 523,
+      "editSaveMs": 288,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 139
+      }
+    },
+    {
+      "count": 2000,
+      "mib": 50,
+      "seedMs": 228,
+      "explorerMs": 2017,
+      "openMs": 943,
+      "editSaveMs": 1135,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 119
+      }
+    },
+    {
+      "count": 5000,
+      "mib": 100,
+      "seedMs": 542,
+      "explorerMs": 3346,
+      "openMs": 8103,
+      "editSaveMs": 3196,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 291
+      }
+    },
+    {
+      "count": 10000,
+      "mib": 250,
+      "seedMs": 1226,
+      "explorerMs": 8170,
+      "openMs": 16493,
+      "editSaveMs": 17243,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 2016
+      }
+    }
+  ]
+}

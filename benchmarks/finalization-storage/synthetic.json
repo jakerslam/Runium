@@ -1,0 +1,116 @@
+{
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browser": "161.0.8219.4"
+  },
+  "scope": "Synthetic source archive and actual IndexedDB save/load. Peak heap and frame gaps are sampled at animation frames and can miss synchronous allocations. Lookup excludes editor rendering. Import cancellation and UI latency are not measured.",
+  "results": [
+    {
+      "files": 100,
+      "mib": 2,
+      "sampledPeakHeap": 27481232,
+      "maxFrameGapMs": 17,
+      "status": "imported",
+      "retainedFiles": 102,
+      "importMs": 11,
+      "saveMs": 18,
+      "heapAfterImport": 23701749,
+      "heapAfterSave": 27482724,
+      "storageBytes": 159744,
+      "reload": {
+        "loadMs": 10,
+        "lookupMs": 0,
+        "editSaveMs": 16,
+        "recovered": true
+      },
+      "archiveBytes": 21182,
+      "zipMs": 51
+    },
+    {
+      "files": 500,
+      "mib": 10,
+      "sampledPeakHeap": 46161940,
+      "maxFrameGapMs": 30,
+      "status": "imported",
+      "retainedFiles": 502,
+      "importMs": 35,
+      "saveMs": 56,
+      "heapAfterImport": 36382925,
+      "heapAfterSave": 46163944,
+      "storageBytes": 462848,
+      "reload": {
+        "loadMs": 34,
+        "lookupMs": 0,
+        "editSaveMs": 72,
+        "recovered": true
+      },
+      "archiveBytes": 106702,
+      "zipMs": 161
+    },
+    {
+      "files": 2000,
+      "mib": 50,
+      "sampledPeakHeap": 82210456,
+      "maxFrameGapMs": 146,
+      "status": "imported",
+      "retainedFiles": 2002,
+      "importMs": 163,
+      "saveMs": 248,
+      "heapAfterImport": 81137466,
+      "heapAfterSave": 60123835,
+      "storageBytes": 1650688,
+      "reload": {
+        "loadMs": 174,
+        "lookupMs": 0,
+        "editSaveMs": 302,
+        "recovered": true
+      },
+      "archiveBytes": 455402,
+      "zipMs": 679
+    },
+    {
+      "files": 5000,
+      "mib": 100,
+      "sampledPeakHeap": 243790738,
+      "maxFrameGapMs": 313,
+      "status": "imported",
+      "retainedFiles": 5002,
+      "importMs": 351,
+      "saveMs": 508,
+      "heapAfterImport": 132335021,
+      "heapAfterSave": 243792242,
+      "storageBytes": 4014080,
+      "reload": {
+        "loadMs": 375,
+        "lookupMs": 0,
+        "editSaveMs": 631,
+        "recovered": true
+      },
+      "archiveBytes": 1076802,
+      "zipMs": 1422
+    },
+    {
+      "files": 10000,
+      "mib": 250,
+      "sampledPeakHeap": 308351687,
+      "maxFrameGapMs": 768,
+      "status": "imported",
+      "retainedFiles": 10002,
+      "importMs": 845,
+      "saveMs": 1116,
+      "heapAfterImport": 305936353,
+      "heapAfterSave": 37659385,
+      "storageBytes": 7913472,
+      "reload": {
+        "loadMs": 955,
+        "lookupMs": 0,
+        "editSaveMs": 1630,
+        "recovered": true
+      },
+      "archiveBytes": 2285802,
+      "zipMs": 3383
+    }
+  ]
+}

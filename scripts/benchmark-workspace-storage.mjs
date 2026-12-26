@@ -26,6 +26,16 @@ try {
       const { importPlayground } = await import("/src/components/Utilities/playgroundImport.ts");
       const { saveSandboxProjects, loadSandboxProjects } = await import("/src/components/Utilities/codePlaygroundStorage.ts");
       const heap = () => performance.memory?.usedJSHeapSize ?? null;
+      let peakHeap = heap() ?? 0, maxFrameGapMs = 0, lastFrame = performance.now(), sampling = true;
+      const sample = () => {
+        if (!sampling) return;
+        const now = performance.now();
+        maxFrameGapMs = Math.max(maxFrameGapMs, now - lastFrame);
+        lastFrame = now;
+        peakHeap = Math.max(peakHeap, heap() ?? 0);
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
       const started = performance.now();
       let project;
       try {
@@ -40,12 +50,15 @@ try {
       await saveSandboxProjects([project]);
       const saveMs = Math.round(performance.now() - saveStart);
       const storage = await navigator.storage.estimate();
-      return { files, mib, status: "imported", retainedFiles: project.files.length, importMs, saveMs, heapAfterImport, heapAfterSave: heap(), storageBytes: storage.usage ?? null };
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      sampling = false;
+      return { files, mib, sampledPeakHeap: peakHeap, maxFrameGapMs: Math.round(maxFrameGapMs), status: "imported", retainedFiles: project.files.length, importMs, saveMs, heapAfterImport, heapAfterSave: heap(), storageBytes: storage.usage ?? null };
     }, { encoded: Buffer.from(archive).toString("base64"), files, mib });
     if (result.status === "imported") {
       await page.reload();
       const reload = await page.evaluate(async () => {
         const { loadSandboxProjects, saveSandboxProjects } = await import("/src/components/Utilities/codePlaygroundStorage.ts");
+        const { snapshotProject } = await import("/src/components/Utilities/projectFileStorage.ts");
         const start = performance.now();
         const projects = await loadSandboxProjects();
         const loadMs = Math.round(performance.now() - start);
@@ -55,9 +68,10 @@ try {
         const openStart = performance.now();
         const original = file.content;
         const lookupMs = Math.round(performance.now() - openStart);
+        const baseline = projects.map(snapshotProject);
         file.content += "\n// edited";
         const saveStart = performance.now();
-        await saveSandboxProjects(projects);
+        await saveSandboxProjects(projects, baseline);
         return { loadMs, lookupMs, editSaveMs: Math.round(performance.now() - saveStart), recovered: original.length > 0 };
       });
       Object.assign(result, { reload });
@@ -67,5 +81,5 @@ try {
     console.error("Measured", files, "files:", result.status);
   }
   console.log(JSON.stringify({ environment: { node: process.version, platform: process.platform, arch: process.arch, browser: browser.version() },
-    scope: "Synthetic source archive and actual IndexedDB save/load. Heap is sampled, not peak. Lookup excludes editor rendering. Import cancellation and UI latency are not measured.", results }, null, 2));
+    scope: "Synthetic source archive and actual IndexedDB save/load. Peak heap and frame gaps are sampled at animation frames and can miss synchronous allocations. Lookup excludes editor rendering. Import cancellation and UI latency are not measured.", results }, null, 2));
 } finally { await browser.close(); }

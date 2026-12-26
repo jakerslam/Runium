@@ -19,43 +19,43 @@
     "browserReopen": true
   },
   "timingsMs": {
-    "install": 8825,
-    "previewReady": 13047,
-    "crud": 13920,
-    "syncReviewed": 15704,
-    "hotReload": 16180,
-    "debouncedSync": 18858,
-    "externalChange": 19815,
-    "backendEdited": 21679,
-    "tests": 28868,
-    "build": 41225,
-    "backendRestart": 49476,
-    "restartPersistence": 49476,
-    "ownedEndpointsClosed": 49907,
-    "disconnect": 49907,
-    "browserReopen": 52727
+    "install": 13575,
+    "previewReady": 17587,
+    "crud": 18271,
+    "syncReviewed": 19625,
+    "hotReload": 19905,
+    "debouncedSync": 22058,
+    "externalChange": 25979,
+    "backendEdited": 27489,
+    "tests": 33806,
+    "build": 45500,
+    "backendRestart": 58162,
+    "restartPersistence": 58162,
+    "ownedEndpointsClosed": 58759,
+    "disconnect": 58759,
+    "browserReopen": 61968
   },
   "measurements": {
-    "companionStartupMs": 9,
-    "materializeMs": 1121,
-    "installObservedMs": 2897,
-    "serverAndPreviewObservedMs": 4222,
-    "studioMainFrameJsHeapBytes": 71036988,
-    "nativeListenerRssKiB": 156160,
+    "companionStartupMs": 15,
+    "materializeMs": 1137,
+    "installObservedMs": 7008,
+    "serverAndPreviewObservedMs": 4012,
+    "studioMainFrameJsHeapBytes": 68473624,
+    "nativeListenerRssKiB": 168880,
     "nativeListenerCpuTime": [
-      "0:00.32",
-      "0:00.60"
+      "0:00.35",
+      "0:00.49"
     ],
-    "manualEditToPreviewMs": 1957,
-    "endpointClosureCheckMs": 116
+    "manualEditToPreviewMs": 1502,
+    "endpointClosureCheckMs": 177
   },
   "output": {
-    "install": "install · exited · exit 0(node:45048) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +110\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nProgress: resolved 110, reused 0, downloaded 110, added 109\nProgress: resolved 110, reused 0, downloaded 110, added 110, done\n\ndependencies:\n+ express 5.3.0\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ vite 7.3.1\n+ vitest 4.1.12\n\nDone in 1.5s\n",
-    "test": "test · exited · exit 0\n> runium-native-tasks@1.0.0 test <private-workspace>/workspace-43b76714-d697-414f-931f-7ef559ae3b8f\n> vitest run\n\n\n RUN  v4.1.12 <private-workspace>/workspace-43b76714-d697-414f-931f-7ef559ae3b8f\n\n ✓ app.test.mjs (1 test) 678ms\n   ✓ validates, persists, updates and deletes tasks across reopen  675ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  00:27:44\n   Duration  2.44s (transform 111ms, setup 0ms, import 1.22s, tests 678ms, environment 0ms)\n\n",
-    "build": "build · exited · exit 0\n> runium-native-tasks@1.0.0 build <private-workspace>/workspace-43b76714-d697-414f-931f-7ef559ae3b8f\n> vite build\n\nvite v7.3.1 building client environment for production...\ntransforming...\n✓ 23 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.36 kB │ gzip:  0.26 kB\ndist/assets/index-BSdvGpqv.css    0.39 kB │ gzip:  0.26 kB\ndist/assets/index-BGzBMQPH.js   223.98 kB │ gzip: 69.93 kB\n✓ built in 6.36s\n",
+    "install": "install · exited · exit 0(node:34818) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +110\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nProgress: resolved 110, reused 0, downloaded 33, added 29\nProgress: resolved 110, reused 0, downloaded 109, added 109\nProgress: resolved 110, reused 0, downloaded 110, added 110, done\n\ndependencies:\n+ express 5.3.0\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ vite 7.3.1\n+ vitest 4.1.12\n\nDone in 3s\n",
+    "test": "test · exited · exit 0\n> runium-native-tasks@1.0.0 test <private-workspace>/workspace-0903b24e-2efc-48cd-9500-46f1b1b94955\n> vitest run\n\n\n RUN  v4.1.12 <private-workspace>/workspace-0903b24e-2efc-48cd-9500-46f1b1b94955\n\n ✓ app.test.mjs (1 test) 239ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  14:15:38\n   Duration  1.36s (transform 69ms, setup 0ms, import 689ms, tests 239ms, environment 0ms)\n\n",
+    "build": "build · exited · exit 0\n> runium-native-tasks@1.0.0 build <private-workspace>/workspace-0903b24e-2efc-48cd-9500-46f1b1b94955\n> vite build\n\nvite v7.3.1 building client environment for production...\ntransforming...\n✓ 23 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.36 kB │ gzip:  0.26 kB\ndist/assets/index-BSdvGpqv.css    0.39 kB │ gzip:  0.26 kB\ndist/assets/index-BGzBMQPH.js   223.98 kB │ gzip: 69.93 kB\n✓ built in 4.22s\n",
     "processes": [
-      "server · runningStop server\n> runium-native-tasks@1.0.0 server <private-workspace>/workspace-43b76714-d697-414f-931f-7ef559ae3b8f\n> node server.mjs\n\nTask API listening on 63686\n",
-      "dev · runningStop devOpen native preview\n> runium-native-tasks@1.0.0 dev <private-workspace>/workspace-43b76714-d697-414f-931f-7ef559ae3b8f\n> vite \"--host\" \"127.0.0.1\" \"--port\" \"63710\" \"--strictPort\"\n\n\n  VITE v7.3.1  ready in 684 ms\n\n  ➜  Local:   http://127.0.0.1:63710/\n"
+      "server · runningStop server\n> runium-native-tasks@1.0.0 server <private-workspace>/workspace-0903b24e-2efc-48cd-9500-46f1b1b94955\n> node server.mjs\n\nTask API listening on 57737\n",
+      "dev · runningStop devOpen native preview\n> runium-native-tasks@1.0.0 dev <private-workspace>/workspace-0903b24e-2efc-48cd-9500-46f1b1b94955\n> vite \"--host\" \"127.0.0.1\" \"--port\" \"57786\" \"--strictPort\"\n\n\n  VITE v7.3.1  ready in 1785 ms\n\n  ➜  Local:   http://127.0.0.1:57786/\n"
     ]
   }
 }

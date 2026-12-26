@@ -16,12 +16,14 @@ test("last edit returns to the edited file and pinned tabs survive reload", asyn
   await page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox").fill("Last Edit Location");
   await page.keyboard.press("Enter");
   await expect(editor).toBeVisible();
-  await page.getByRole("button", { name: "index.html", exact: true }).last().click({ button: "right" });
+  const tab = page.locator('button.cp-tab[aria-label="index.html"]');
+  await tab.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Pin tab" }).click();
+  await expect(tab.locator('[aria-label="Pinned"]')).toBeVisible();
   await page.getByText("Saved locally", { exact: true }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "index.html", exact: true }).last().click({ button: "right" });
+  await tab.click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Unpin tab" })).toBeVisible();
 });
 

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { analyzeProjectImports } from "./codeStudioLanguageIntelligence";
+import { analyzeProjectImports, analyzeProjectImportsAsync } from "./codeStudioLanguageIntelligence";
 
 describe("project import diagnostics", () => {
+  it("preserves diagnostics while allowing cancellation", async () => {
+    const files = [{ id: "app", name: "app.ts", content: 'import "./missing";' }];
+    expect(await analyzeProjectImportsAsync(files, new AbortController().signal)).toEqual(analyzeProjectImports(files));
+    const controller = new AbortController();
+    controller.abort();
+    await expect(analyzeProjectImportsAsync(files, controller.signal)).rejects.toThrow();
+  });
+
   it("resolves relative assets with URL and raw query suffixes", () => {
     const diagnostics = analyzeProjectImports([
       { id: "app", name: "src/App.tsx", content: 'import logo from "./assets/logo.svg?url"; import notes from "./assets/notes.txt?raw";' },

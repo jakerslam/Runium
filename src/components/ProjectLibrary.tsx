@@ -93,6 +93,7 @@ export function ProjectLibrary() {
   const [thumbnailVersions, setThumbnailVersions] = useState<Record<string, number>>({});
   const refreshThumbnail = (id: string) => setThumbnailVersions(old => ({ ...old, [id]: (old[id] ?? 0) + 1 }));
   const [busy, setBusy] = useState(false);
+  const [importController, setImportController] = useState<AbortController | null>(null);
   const [templates, setTemplates] = useState(loadCustomTemplates);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const [storage, setStorage] = useState("");
@@ -288,7 +289,9 @@ export function ProjectLibrary() {
   }
   async function importFiles(files: File[]) {
     if (!files.length) return;
-    const kind = importKind.current; setBusy(true); setError(""); setNotice("");
+    const kind = importKind.current;
+    const controller = new AbortController(); setImportController(controller);
+    setBusy(true); setError(""); setNotice("");
     try {
       if (kind === "templates") { setTemplates(importCustomTemplates(await files[0]!.text())); setNotice("Templates imported."); return; }
       let incoming: SandboxProject[];
@@ -298,7 +301,7 @@ export function ProjectLibrary() {
         incoming = restored.projects; importedLibrary = restored.library;
       }
       else {
-        const data = kind === "zip" ? await readStudioArchive(files[0]!) : { files: await readStudioUploads(files), folders: [] };
+        const data = kind === "zip" ? await readStudioArchive(files[0]!, controller.signal) : { files: await readStudioUploads(files, controller.signal), folders: [] };
         if (!data.files.length) throw new Error("No files found in this import.");
         const name = kind === "folder" ? files[0]!.webkitRelativePath.split("/")[0]! : files[0]!.name.replace(/\.zip$/i, "");
         incoming = [{ id: crypto.randomUUID(), name, files: data.files, folders: data.folders, packages: [] }];
@@ -310,8 +313,10 @@ export function ProjectLibrary() {
         if (metadataSaved) setNotice("Projects imported.");
         else setError("Projects imported, but their library details could not be saved. Check browser storage.");
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Import failed."); }
-    finally { setBusy(false); }
+    } catch (e) {
+      if (controller.signal.aborted) setNotice("Import cancelled.");
+      else setError(e instanceof Error ? e.message : "Import failed.");
+    } finally { setBusy(false); setImportController(null); }
   }
   const visible = useMemo(() => selectLibraryProjects(projects, state, page === "trash"
     ? { query: "", tab: "trash", technology: "", git: "", collection: "", sort }
@@ -511,7 +516,7 @@ export function ProjectLibrary() {
             {previewTemplate === t.id && <section aria-label={"Preview of " + t.name}>{t.project.files.map(f => <details key={f.id}><summary>{f.name}</summary><pre>{f.content.startsWith("data:") ? "Binary asset" : f.content}</pre></details>)}</section>}
           </article>)}</div></section>
           <div className="home-folder-tools"><button onClick={() => chooseFile("templates")}>Import templates</button><button disabled={!templates.length} onClick={() => downloadJson("runium-templates.json", JSON.parse(serializeCustomTemplates(templates)))}>Export templates</button></div></>}
-        {page === "import" && <><h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-import-grid">
+        {page === "import" && <>{importController && busy && <button type="button" onClick={() => importController.abort()}>Cancel import</button>}<h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-import-grid">
           <button type="button" className="home-import-row" onClick={() => navigate("github")}>
             <span className="home-import-icon"><GithubMark size={18} /></span>
             <span className="home-import-text"><strong>GitHub repository</strong><small>Clone a public or private repository with optional branch selection.</small></span>

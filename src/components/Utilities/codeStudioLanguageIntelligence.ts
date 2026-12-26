@@ -7,7 +7,7 @@ function normalizePath(value: string) {
   return result.join("/");
 }
 
-export function analyzeProjectImports(files: ProjectLanguageFile[]): ProjectLanguageDiagnostic[] {
+function* projectImportAnalysis(files: ProjectLanguageFile[]): Generator<void, ProjectLanguageDiagnostic[]> {
   const projectFiles = files.filter((file) => !file.content.startsWith("data:"));
   const sourceFiles = projectFiles.filter((file) => /\.[cm]?[jt]sx?$/.test(file.name));
   const sourceNames = new Set(sourceFiles.map((file) => file.name));
@@ -37,6 +37,28 @@ export function analyzeProjectImports(files: ProjectLanguageFile[]): ProjectLang
         if (imported && !exports.has(imported)) diagnostics.push({ fileId: source.id, fileName: source.name, line, message: `“${imported}” is not exported by ${specifier}.` });
       }
     }
+    yield;
   }
   return diagnostics;
+}
+
+export function analyzeProjectImports(files: ProjectLanguageFile[]): ProjectLanguageDiagnostic[] {
+  const analysis = projectImportAnalysis(files);
+  let step = analysis.next();
+  while (!step.done) step = analysis.next();
+  return step.value;
+}
+
+export async function analyzeProjectImportsAsync(files: ProjectLanguageFile[], signal: AbortSignal): Promise<ProjectLanguageDiagnostic[]> {
+  const analysis = projectImportAnalysis(files);
+  let deadline = performance.now() + 8;
+  while (true) {
+    signal.throwIfAborted();
+    const step = analysis.next();
+    if (step.done) return step.value;
+    if (performance.now() >= deadline) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      deadline = performance.now() + 8;
+    }
+  }
 }

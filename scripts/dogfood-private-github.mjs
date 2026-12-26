@@ -6,16 +6,17 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 
 if (!process.argv.includes("--run-private")) throw Error("Pass --run-private to create a test branch.");
-const repo = "jakerslam/runium-git-e2e-test";
+const repo = process.env.RUNIUM_GIT_DOGFOOD_REPOSITORY || "jakerslam/runium-git-e2e-test";
 const token = execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
 const branch = "runium-dogfood-" + randomUUID().slice(0, 8);
+console.log(JSON.stringify({ testRepository: repo, testBranch: branch }));
 const browser = await chromium.launch();
 const started = performance.now();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(30000);
-  await page.goto((process.env.RUNIUM_AGENT_URL || "http://127.0.0.1:5214/") + "#/home/overview");
-  await page.getByRole("button", { name: "Import from GitHub" }).click();
+  await page.goto((process.env.RUNIUM_AGENT_URL || "http://127.0.0.1:5214/") + "#/home/import");
+  await page.getByRole("button", { name: "GitHub repository" }).click();
   await page.getByLabel("Repository URL").fill("https://github.com/" + repo);
   await page.getByText("Private repository access").click();
   await page.getByLabel("Fine-grained GitHub token").fill(token);
@@ -66,8 +67,8 @@ try {
   // Clone the test branch into a second isolated browser profile and diverge the same file.
   const second = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   second.setDefaultTimeout(30000);
-  await second.goto((process.env.RUNIUM_AGENT_URL || "http://127.0.0.1:5214/") + "#/home/overview");
-  await second.getByRole("button", { name: "Import from GitHub" }).click();
+  await second.goto((process.env.RUNIUM_AGENT_URL || "http://127.0.0.1:5214/") + "#/home/import");
+  await second.getByRole("button", { name: "GitHub repository" }).click();
   await second.getByLabel("Repository URL").fill("https://github.com/" + repo);
   await second.getByText("Private repository access").click();
   await second.getByLabel("Fine-grained GitHub token").fill(token);
@@ -78,7 +79,8 @@ try {
   await second.getByRole("button", { name: "Pro Dev", exact: true }).click();
 
   const edit = async (tab, content) => {
-    await tab.getByRole("button", { name: "Files", exact: true }).click();
+    const tree = tab.getByRole("tree", { name: "Project files" });
+    if (!await tree.isVisible()) await tab.getByRole("button", { name: "Files", exact: true }).click();
     await tab.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "runium-dogfood.txt", exact: true }).click();
     const source = tab.getByRole("textbox", { name: "Code editor runium-dogfood.txt" });
     await source.click();
@@ -121,7 +123,7 @@ try {
   await expect(finalNotice).toBeVisible({ timeout: 90000 });
   const finalSha = (await finalNotice.textContent()).match(/[a-f0-9]{40}/)[0];
   assert.equal(finalSha, execFileSync("gh", ["api", "repos/" + repo + "/git/ref/heads/" + branch, "--jq", ".object.sha"], { encoding: "utf8" }).trim());
-  const report = { privateImport: true, branch, verifiedSha: sha, resolvedSha: finalSha, conflictResolved: true, elapsedMs: Math.round(performance.now() - started) };
+  const report = { privateImport: !process.env.RUNIUM_GIT_DOGFOOD_REPOSITORY, branch, verifiedSha: sha, resolvedSha: finalSha, conflictResolved: true, elapsedMs: Math.round(performance.now() - started) };
   console.log(JSON.stringify(report));
   if (process.env.RUNIUM_WRITE_EVIDENCE === "1") await writeFile(
     "docs/github-agent-integrations/evidence/private-github.json", JSON.stringify({ privateImport: true, remoteShaVerified: true, fetchPull: true, conflictResolved: true, elapsedMs: report.elapsedMs }, null, 2) + "\n");

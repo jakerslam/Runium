@@ -10,7 +10,7 @@ export { studioMimeType as mimeTypeForFile };
 type Imported = SandboxProject["files"][number];
 export type ImportChoice = "replace" | "skip" | "keep-both";
 
-export async function readStudioUploads(uploaded: FileList | File[]): Promise<Imported[]> {
+export async function readStudioUploads(uploaded: FileList | File[], signal?: AbortSignal): Promise<Imported[]> {
   const raw = Array.from(uploaded);
   const firstPath = raw[0]?.webkitRelativePath;
   const root = firstPath ? firstPath.split("/")[0] : "";
@@ -26,7 +26,11 @@ export async function readStudioUploads(uploaded: FileList | File[]): Promise<Im
     const excMb = (summary.excludedBytes / (1024 * 1024)).toFixed(1);
     throw new Error(`Folder import retains ${summary.selected.length} files (${selMb} MiB) after excluding ${summary.excluded.length} dependency/cache files (${excMb} MiB), exceeding the ${maxFiles}-file / ${Math.round(maxBytes / (1024 * 1024))} MiB limit.`);
   }
-  return Promise.all(summary.selected.map(async ({ path: name, file }) => {
+  const result: Imported[] = [];
+  // Bound concurrent reads to avoid allocating thousands of buffers at once.
+  for (let offset = 0; offset < summary.selected.length; offset += 32) {
+    signal?.throwIfAborted();
+    result.push(...await Promise.all(summary.selected.slice(offset, offset + 32).map(async ({ path: name, file }) => {
     if (name.split("/").some(part => !part || part === "." || part === ".." || part.includes("\\"))) throw new Error("Unsafe import path.");
     const isText = file.type.startsWith("text/") || isStudioTextFile(name);
     const content = isText ? await file.text() : await new Promise<string>((resolve, reject) => {
@@ -36,13 +40,18 @@ export async function readStudioUploads(uploaded: FileList | File[]): Promise<Im
       reader.readAsDataURL(file);
     });
     return { id: crypto.randomUUID(), name, lang: inferLang(name), content };
-  }));
+    })));
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
+  signal?.throwIfAborted();
+  return result;
 }
 
-export async function readStudioArchive(archive: File): Promise<{ files: Imported[]; folders: string[] }> {
-  const entries = await readCodeArchive(archive);
+export async function readStudioArchive(archive: File, signal?: AbortSignal): Promise<{ files: Imported[]; folders: string[] }> {
+  const entries = await readCodeArchive(archive, "full", signal);
   const files: Imported[] = [], folders = new Set<string>();
   for (const [entryName, bytes] of Object.entries(entries)) {
+    signal?.throwIfAborted();
     const name = entryName.replace(/\\/g, "/");
     const parts = name.split("/").filter(Boolean);
     if (!parts.length) continue;
@@ -51,6 +60,7 @@ export async function readStudioArchive(archive: File): Promise<{ files: Importe
     for (let i = 1; i <= count; i++) folders.add(parts.slice(0, i).join("/"));
     if (name.endsWith("/")) continue;
     files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path), content: isStudioTextFile(path) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
+    if (files.length % 64 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
   }
   return { files, folders: [...folders] };
 }

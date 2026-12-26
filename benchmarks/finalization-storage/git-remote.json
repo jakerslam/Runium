@@ -1,0 +1,13 @@
+{
+  "scope": "Live GitHub UI replay on an isolated branch in a public repository with authenticated write access",
+  "repository": "jakerslam/MarketDemandAnalizer",
+  "clone": true,
+  "branchAndCheckout": true,
+  "editDiffStageCommit": true,
+  "pushVerifiedByRemoteSha": true,
+  "fetchAndPull": true,
+  "conflictDetectedAndResolved": true,
+  "resolvedPushVerifiedByRemoteSha": true,
+  "testBranchRemoved": true,
+  "elapsedMs": 27002
+}
