@@ -12,6 +12,7 @@ test("Simple and Advanced Dev primary surfaces have no WCAG 2 A/AA automated vio
     expect(results.violations, `${surface}: ${JSON.stringify(results.violations, null, 2)}`).toEqual([]);
   };
 
+  await expect(page.getByRole("button", { name: "Simple Dev", exact: true })).toBeVisible();
   await audit("simple-primary");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await audit("advanced-primary");
