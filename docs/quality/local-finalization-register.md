@@ -3,7 +3,7 @@
 This register maps the original finalization requirements to current evidence.
 The starting release is 0.12.0 at `fa19022`. Evidence in older reports applies
 to their stated revisions and scopes. Release and production checks must be
-repeated for the merged candidate.
+repeated for the merged candidate. The integration and release results are recorded below.
 
 ## Storage and repository verification
 
@@ -95,10 +95,10 @@ entries. Folder reads use bounded batches.
 | 33 Baselines | [Synthetic storage measurements](../../benchmarks/finalization-storage/synthetic.json) and [performance report](campaign-performance.md). |
 | 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. Full hydration remains costly. |
 | 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Lazy file access and incremental language-service synchronization are deferred to a separate workspace architecture change. Large-project interactive targets remain unmet. |
-| 36 Green baseline | Unit, typecheck, health and production build checks passed locally. A focused production browser run passed 24 tests. Release validation must pass after integration. |
+| 36 Green baseline | Unit, typecheck, health and production build checks passed locally. A focused production browser run passed 24 tests. The integrated PR and release browser, package, visual and validation checks passed. |
 | 37 Protection | Classic main protection returned HTTP 404 with “Branch not protected”. The visible ruleset list was empty. Administration changes require owner approval. See the exact settings in the protection guide. See [protection guidance](repository-protection.md). |
-| 38 Release | Automated semantic release remains the repository workflow. Verify the exact merged revision and release run. |
-| 39 Deployment | Verify the exact merged revision on the production alias after deployment. The [baseline replay](../../benchmarks/finalization-storage/production-baseline.json) passed. Repeat after merge. |
+| 38 Release | [PR #199](https://github.com/jakerslam/Runium/pull/199) merged at `156099b`. The [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/52019661381) passed and published [v0.13.1](https://github.com/jakerslam/Runium/releases/tag/v0.13.1) at `8561ac9`. The full browser suite, package and semantic release jobs passed. |
+| 39 Deployment | Vercel reported success for release commit `8561ac9`. The [release replay](../../benchmarks/finalization-storage/production-release.json) passed on the release alias with workspace and API HTTP 200, all three views, preview and edit persistence after reload. [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52021973982) is tracked separately. |
 | 40 Runium through Runium | Full tracked source imported and edited through browser APIs. This does not certify native build or deployment from the workspace. |
 | 41 Replacement blockers | Large project hydration, native execution, hosted providers and independent review remain open. |
 | 42 Sustained sessions | Existing [interaction performance](campaign-performance.md) provides bounded tests. Physical prolonged sessions remain unverified. |
@@ -109,5 +109,5 @@ entries. Folder reads use bounded batches.
 | 47 Standards | Conventional commits, file-size ratchet, local-first storage and release checks remain in force. |
 | 48 Exclusions | No new product views, hosted compute, unrestricted agents, billing or extension host added. |
 | 49 Autonomy | Routine fixes and verification proceed independently. Native activation and administration changes require owner decisions. |
-| 50 Deliverables | This register links the available evidence. Merge, production and beta decisions remain separately tracked. |
-| 51 Stop condition | Supported local workflows are verified within the stated limits. Large-project interactive performance requires the deferred architecture work in section 35. Native activation, hosted execution, physical accessibility and independent review remain explicitly gated or externally blocked. Merge and production verification are tracked in sections 38–39. |
+| 50 Deliverables | This register links the available evidence. PR #199 and release v0.13.1 are integrated and verified as described above. The private-beta decision remains conditional. |
+| 51 Stop condition | Supported local workflows and the integrated release are verified within the stated limits. Large-project interactive performance requires the deferred architecture work in section 35. Native activation, hosted execution, physical accessibility and independent review remain explicitly gated or externally blocked. Merge and production verification are tracked in sections 38–39. |
