@@ -44,9 +44,9 @@ test("opt-in preview capture persists and appears in grid and list without a liv
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
   const files = page.getByRole("tree", { name: "Project files" });
-  await files.getByRole("button", { name: "index.html", exact: true }).click();
-  await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill(
-    '<div class="card"><h2>Updated counter</h2><p id="count">0</p><div class="row"><button id="dec">-</button><button id="inc">+</button></div></div>'
+  await files.getByRole("button", { name: "styles.css", exact: true }).click();
+  await page.getByRole("textbox", { name: "Code editor styles.css" }).first().fill(
+    "body { display: grid; place-items: center; min-height: 100vh; margin: 0; background: #aabbcc; } .card { background: white; padding: 24px; }"
   );
   await page.getByRole("button", { name: "Preview tools and settings" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Thumbnail updated locally." })).toBeVisible({ timeout: 20_000 });

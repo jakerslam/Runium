@@ -7,9 +7,9 @@ import { studioConfirm } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 type PreviewMeta = { project: SandboxProject; runId: string };
-export function PreviewThumbnailMenu({ projectId, frameRef, metaRef, token, srcDoc, native, children }: {
+export function PreviewThumbnailMenu({ projectId, frameRef, metaRef, token, srcDoc, revision, native, children }: {
   projectId: string; frameRef: RefObject<HTMLIFrameElement | null>; metaRef: RefObject<PreviewMeta | null>;
-  token: string; srcDoc: string; native: boolean; children: ReactNode;
+  token: string; srcDoc: string; revision: number; native: boolean; children: ReactNode;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [notice, setNotice] = useState("");
@@ -33,19 +33,23 @@ export function PreviewThumbnailMenu({ projectId, frameRef, metaRef, token, srcD
   useEffect(() => {
     let cancelled = false;
     enabledRef.current = false; setEnabled(false); setNotice(""); pending.current = null;
-    void loadProjectThumbnail(projectId).then(record => {
-      if (cancelled) return;
-      enabledRef.current = Boolean(record?.automatic); setEnabled(enabledRef.current);
-      if (enabledRef.current) schedule();
-    }).catch(() => { if (!cancelled) setNotice("Thumbnail storage is unavailable."); });
-    return () => { cancelled = true; clearTimeout(timer.current); };
+    const syncPreference = () => {
+      void loadProjectThumbnail(projectId).then(record => {
+        if (cancelled) return;
+        enabledRef.current = Boolean(record?.automatic); setEnabled(enabledRef.current);
+        if (enabledRef.current) schedule(); else clearTimeout(timer.current);
+      }).catch(() => { if (!cancelled) setNotice("Thumbnail storage is unavailable."); });
+    };
+    syncPreference();
+    window.addEventListener("focus", syncPreference);
+    return () => { cancelled = true; window.removeEventListener("focus", syncPreference); clearTimeout(timer.current); };
   }, [projectId, schedule]);
   useEffect(() => {
     const frame = frameRef.current;
     frame?.addEventListener("load", schedule);
     if (enabledRef.current) schedule();
     return () => { frame?.removeEventListener("load", schedule); clearTimeout(timer.current); };
-  }, [frameRef, schedule, srcDoc]);
+  }, [frameRef, schedule, srcDoc, revision]);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       const request = pending.current;

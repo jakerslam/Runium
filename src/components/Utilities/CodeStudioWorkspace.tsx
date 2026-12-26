@@ -302,6 +302,7 @@ export function CodeStudioWorkspace() {
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
   const lastPreviewProject = useRef<SandboxProject | null>(null);
+  const [thumbnailRevision, setThumbnailRevision] = useState(0);
   const manuallyRunProject = useRef<SandboxProject | null>(null);
   const manualRunSequence = useRef(0);
   useEffect(() => {
@@ -1038,8 +1039,11 @@ export function CodeStudioWorkspace() {
               frame.postMessage({ type: "lycium-preview-hot", token: sessionToken, id, code: entry.content }, "*");
             });
             if (superseded()) return;
-            if (accepted) lastPreviewProject.current = structuredClone(activeProject);
-            else setRunProject(activeProject);
+            if (accepted) {
+              lastPreviewProject.current = structuredClone(activeProject);
+              if (previewMetaRef.current) previewMetaRef.current = { ...previewMetaRef.current, project: activeProject };
+              setThumbnailRevision(value => value + 1);
+            } else setRunProject(activeProject);
           } catch (error) { if (!superseded()) setPreviewError(error instanceof Error ? error.message : "Hot build failed."); }
         })();
       } else if (cssOnly && iframeRef.current?.contentWindow) {
@@ -1049,6 +1053,8 @@ export function CodeStudioWorkspace() {
           const css = studioPreviewCss(compiled);
           iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-style", token: sessionToken, css }, "*");
           lastPreviewProject.current = structuredClone(activeProject);
+          if (previewMetaRef.current) previewMetaRef.current = { ...previewMetaRef.current, project: activeProject };
+          setThumbnailRevision(value => value + 1);
         }).catch(error => { if (!superseded()) setPreviewError(error instanceof Error ? error.message : "Style update failed."); });
       } else {
         setRunProject(activeProject);
@@ -2387,7 +2393,7 @@ export function CodeStudioWorkspace() {
         <PanelIconButton label="Stop Preview" onClick={() => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }} disabled={nativeRuntime.active ? !nativeRuntime.preview : previewStopped}><Square size={13} /></PanelIconButton>
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
         <PanelIconButton label="Expand preview" onClick={() => setPreviewFullscreen(true)}><Maximize2 size={14} /></PanelIconButton>
-        <PreviewThumbnailMenu projectId={activeProject.id} frameRef={iframeRef} metaRef={previewMetaRef} token={sessionToken} srcDoc={srcDoc} native={nativeRuntime.active}>
+        <PreviewThumbnailMenu projectId={activeProject.id} frameRef={iframeRef} metaRef={previewMetaRef} token={sessionToken} srcDoc={srcDoc} revision={thumbnailRevision} native={nativeRuntime.active}>
           {previewFailure && <button type="button" className="cs-panel-overflow-item" onClick={() => {
             const report = previewFailureRef.current;
             if (report) downloadFile({ id: report.id, name: "preview-diagnostics.json", lang: "js", content: JSON.stringify(report, null, 2) });

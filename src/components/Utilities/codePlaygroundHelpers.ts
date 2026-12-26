@@ -423,7 +423,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     (function(){
       const token = ${JSON.stringify(sessionToken)};
       let thumbnailFailed = false;
-      addEventListener("error", () => { thumbnailFailed = true; });
+      addEventListener("error", () => { thumbnailFailed = true; }, true);
       addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
       const previewStorage = ${previewStorage ? JSON.stringify(previewStorage) : "null"};
       if (previewStorage) {
