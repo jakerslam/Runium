@@ -438,6 +438,7 @@ export function CodeStudioWorkspace() {
   const pendingSince = useRef<number | null>(null);
   const [saveError, setSaveError] = useState("");
   const conflictRef = useRef(false);
+  const flushConflictChoiceRef = useRef(false);
   const flushLocalRef = useRef<() => Promise<boolean>>(async () => false);
   const saveBaseline = () => [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
@@ -812,6 +813,14 @@ export function CodeStudioWorkspace() {
     }, delay);
     return () => window.clearTimeout(timeout);
   }, [projects, projectsLoaded, storageUnavailable, showStartScreen, flushLocal]);
+
+  // Persist the chosen version after the project-change effect has scheduled its
+  // save state. An immediate flush can otherwise be followed by "Saving…".
+  useEffect(() => {
+    if (!flushConflictChoiceRef.current) return;
+    flushConflictChoiceRef.current = false;
+    void flushLocalRef.current();
+  }, [projects]);
 
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
@@ -1398,11 +1407,11 @@ export function CodeStudioWorkspace() {
     const mergedJson = JSON.stringify(merged);
     if (useIncoming) remoteProjectsRef.current = mergedJson;
     projectsRef.current = merged;
+    flushConflictChoiceRef.current = !useIncoming;
     setProjects(merged);
     if (chosen) setActiveProjectId(chosen.id);
     else if (!merged.some((project) => project.id === activeProjectId) && merged[0]) setActiveProjectId(merged[0].id);
     setTabConflict(null);
-    if (!useIncoming) void flushLocalRef.current();
   };
 
   const saveSnapshot = async (name?: string, description?: string) => {
