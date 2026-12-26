@@ -1,10 +1,10 @@
-# Advanced Dev scope and candidate work
+# Pro Dev scope and candidate work
 
-This page records the current Advanced Dev boundary. The [CodePen 2.0 parity matrix](../parity/codepen-2.md) is authoritative for implemented capabilities; the [multimodal development roadmap](multimodal-development-vision.md) owns strategic status and expansion gates.
+This page records the current Pro Dev boundary. The [CodePen 2.0 parity matrix](../parity/codepen-2.md) is authoritative for implemented capabilities; the [multimodal development roadmap](multimodal-development-vision.md) owns strategic status and expansion gates.
 
 ## Current scope
 
-Advanced Dev is a browser workbench with project navigation, CodeMirror 6, editor groups, search, Problems, build output, terminal, Git and preview surfaces. It follows familiar IDE interaction conventions but does not provide a VS Code extension host or full desktop language/runtime environment.
+Pro Dev is a browser workbench with project navigation, CodeMirror 6, editor groups, search, Problems, build output, terminal, Git and preview surfaces. It follows familiar IDE interaction conventions but does not provide a VS Code extension host or full desktop language/runtime environment.
 
 Formatting and selected JavaScript/TypeScript, Python, CSS/HTML and SQL diagnostics are implemented for documented browser-safe subsets. Do not restate these as unimplemented ESLint/Stylelint workers. Also do not imply full ESLint or Stylelint rule compatibility; see the [parity matrix](../parity/codepen-2.md) and [formatter/diagnostics assessment](../formatter-diagnostics-assessment.md).
 

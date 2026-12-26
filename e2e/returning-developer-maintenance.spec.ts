@@ -19,7 +19,7 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
 
@@ -129,7 +129,7 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   const restoredProjectIndex = (await options.allTextContents()).findIndex(text => text.includes("Course Shelf maintenance"));
   expect(restoredProjectIndex).toBeGreaterThanOrEqual(0);
   await options.nth(restoredProjectIndex).click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("Course shelf");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Course shelf" })).toBeVisible();

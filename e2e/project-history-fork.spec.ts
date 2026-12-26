@@ -3,7 +3,7 @@ import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 test("forking a history revision creates a separately selectable project", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
 
   const history = page.locator("section[aria-label='Project History']");

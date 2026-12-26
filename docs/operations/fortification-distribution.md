@@ -4,7 +4,7 @@
 
 Open Runium and create a project using the Vanilla HTML starter for a working preview without installing tools or creating an account. Edit the HTML, CSS or JavaScript and run the preview. Export source ZIP for a portable source copy or use the workspace backup in Library Settings for recovery. The Python starter runs supported Python in the browser kernel.
 
-Simple Dev is the starting point for web editing. Advanced Dev exposes workspace tools on desktop. Vibe Code requires a configured model connection for direct chat. External agents connect through the local MCP companion and continue their conversation in their own client.
+Simple Dev is the starting point for web editing. Pro Dev exposes workspace tools on desktop. Vibe Code requires a configured model connection for direct chat. External agents connect through the local MCP companion and continue their conversation in their own client.
 
 ## Feature setup
 

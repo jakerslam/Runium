@@ -10,9 +10,9 @@ try {
   if (process.env.RUNIUM_BASELINE_URL) {
     await page.goto(process.env.RUNIUM_BASELINE_URL);
     await page.getByRole("button", { name: "Simple Dev" }).waitFor();
-    for (const name of ["Simple Dev", "Advanced Dev", "Vibe Code"]) {
+    for (const name of ["Simple Dev", "Pro Dev", "Vibe Code"]) {
       await page.getByRole("button", { name, exact: true }).click();
-      await page.locator(name === "Simple Dev" ? ".cs-playground-bar" : name === "Advanced Dev" ? ".ly-workbench-toolbar" : ".rn-vibe-chat-head").waitFor();
+      await page.locator(name === "Simple Dev" ? ".cs-playground-bar" : name === "Pro Dev" ? ".ly-workbench-toolbar" : ".rn-vibe-chat-head").waitFor();
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${output}/before-${name.split(" ")[0].toLowerCase()}.png` });
       measurements.push({ name, baseline: true, ...await page.evaluate(() => {
@@ -35,9 +35,9 @@ try {
     await page.screenshot({ path: `${output}/candidate-${variant}.png`, clip: { x: 0, y: 0, width: 1440, height: 100 } });
     await style.evaluate(element => element.remove());
   }
-  for (const name of ["Simple Dev", "Advanced Dev", "Vibe Code"]) {
+  for (const name of ["Simple Dev", "Pro Dev", "Vibe Code"]) {
     await page.getByRole("button", { name, exact: true }).click();
-    await page.locator(name === "Simple Dev" ? ".cs-playground-bar" : name === "Advanced Dev" ? ".ly-workbench-toolbar" : ".rn-vibe-chat-head").waitFor();
+    await page.locator(name === "Simple Dev" ? ".cs-playground-bar" : name === "Pro Dev" ? ".ly-workbench-toolbar" : ".rn-vibe-chat-head").waitFor();
     await page.waitForTimeout(250);
     const key = name.split(" ")[0].toLowerCase();
     await page.screenshot({ path: `${output}/after-${key}.png` });

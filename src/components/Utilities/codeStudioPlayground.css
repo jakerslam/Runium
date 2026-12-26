@@ -5,8 +5,8 @@
 .cs-playground-bar{padding:6px 12px;border-bottom:1px solid #ffffff20;font-size:12px;flex-wrap:wrap}
 .cs-playground-bar strong{margin-right:auto}
 .cs-playground-bar label{display:flex;align-items:center;gap:5px}
-.cs-playground button,.cs-playground select,.cs-playground input:not([type=checkbox]),.cs-playground textarea{color:inherit;background:#ffffff0b;border:1px solid #ffffff22;border-radius:4px;padding:5px 8px}
-.cs-playground button{display:inline-flex;align-items:center;gap:5px}
+.cs-playground button:not(:where(.cs-simple-fileview *)),.cs-playground select:not(:where(.cs-simple-fileview *)),.cs-playground input:not([type=checkbox]):not(:where(.cs-simple-fileview *)),.cs-playground textarea:not(:where(.cs-simple-fileview *)){color:inherit;background:#ffffff0b;border:1px solid #ffffff22;border-radius:4px;padding:5px 8px}
+.cs-playground button:not(:where(.cs-simple-fileview *)){display:inline-flex;align-items:center;gap:5px}
 .cs-playground select option{color:#20242b;background:#fff}
 .cs-playground-layout{display:grid;flex:1;min-height:0;min-width:0;overflow:hidden}
 .cs-layout-top{grid-template-rows:minmax(110px,var(--cs-ratio)) 5px minmax(110px,1fr)}
@@ -173,3 +173,32 @@
 .runium-workflows-dialog textarea, .runium-workflows-dialog pre { font-family: monospace; }
 .runium-workflows-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
 .runium-workflows-dialog { box-sizing: border-box; max-width: calc(100vw - 24px); }
+
+/* Simple Dev uses the workbench Explorer as an optional tool. */
+.cs-simple-canvas{display:flex;flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+.cs-simple-canvas>.cs-playground-layout{flex:1;min-width:0;min-height:0}
+.cs-simple-fileview{flex:none;min-height:0;overflow:auto;background:var(--rn-sidebar);color:var(--rn-text);border-right:1px solid var(--rn-border)}
+.cs-simple-fileview .cp-explorer{width:100%;height:100%;min-width:0}
+.cs-simple-fileview-resize{width:4px;flex:none;cursor:col-resize;touch-action:none;background:var(--rn-border)}
+.cs-simple-fileview-resize:hover,.cs-simple-fileview-resize:focus-visible{background:var(--rn-accent)}
+.cs-simple-target{display:flex;justify-content:space-between;align-items:center;padding:6px;font-size:12px}
+.cs-simple-picker{min-width:0;flex:1}
+.cs-simple-picker-trigger{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;text-align:left}
+.cs-simple-picker-trigger span,.cs-simple-picker-menu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-simple-picker-menu{position:fixed;z-index:80;display:grid;gap:2px;min-width:220px;max-width:min(340px,90vw);max-height:55vh;overflow:auto;padding:6px;background:var(--rn-surface,#22252b);color:var(--rn-text,#ddd);border:1px solid var(--rn-border,#414650);border-radius:6px;box-shadow:0 8px 24px #0005}
+.cs-simple-picker-menu small{padding:5px;color:var(--rn-text-muted,#aaa)}
+.cs-simple-picker-menu button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px}
+.cs-simple-picker-menu button:hover,.cs-simple-picker-menu button:focus-visible{background:var(--rn-surface-selected,#354151)}
+.cs-playground-editor{min-width:180px;min-height:120px}
+.cs-layout-left .cs-playground-editor,.cs-layout-stacked .cs-playground-editor{min-height:150px}
+.cs-playground-editor header{gap:4px}
+@media(max-width:700px){
+ .cs-simple-fileview{position:absolute;left:0;top:0;bottom:0;z-index:30;max-width:calc(100% - 24px);box-shadow:4px 0 16px #0005}
+ .cs-simple-fileview-resize{display:none}
+ .cs-playground .cs-playground-editors{overflow:auto;min-height:100px}
+ .cs-playground .cs-playground-editor[data-mobile-active=false]{display:none}
+ .cs-playground .cs-playground-editor[data-mobile-active=true]{display:flex;min-height:140px;flex:1}
+ .cs-playground .cs-editor-divider{display:none}
+ .cs-playground .cs-mobile-tabs{overflow:auto;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.cs-simple-fileview,.cs-simple-picker-menu{transition:none}}

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("restored activity sidebar has no vertical header gutter", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
   await expect(rail).toBeVisible();
@@ -23,7 +23,7 @@ test("restored activity sidebar has no vertical header gutter", async ({ page })
     }, position);
     expect(changed).toBe(true);
     await page.reload();
-    await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+    await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
     await expect(rail).toBeVisible();
     const group = page.locator(".ly-workbench-sidebar-group");
     await expect(group).toHaveClass(/dv-groupview-header-top/);

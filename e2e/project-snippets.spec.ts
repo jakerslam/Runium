@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("project snippets insert editable tab stops from the command palette", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Command palette" }).click();
   await page.getByPlaceholder(/command/i).fill("Project Snippets");
   await page.getByRole("option", { name: /Project Snippets/ }).click();

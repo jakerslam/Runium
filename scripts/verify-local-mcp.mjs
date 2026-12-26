@@ -42,7 +42,7 @@ try {
   await page.getByText("Workspace paired", { exact: true }).waitFor();
   if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, "paired-workspace.png"), fullPage: true });
   await page.getByRole("button", { name: "Close AI Connections" }).click();
-  for (const name of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
+  for (const name of ["Pro Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
   }

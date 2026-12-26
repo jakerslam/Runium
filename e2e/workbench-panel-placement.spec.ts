@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 async function openAdvanced(page: import("@playwright/test").Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
 }
 
