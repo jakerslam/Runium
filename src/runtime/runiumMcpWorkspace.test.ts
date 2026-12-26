@@ -147,7 +147,7 @@ it("accepts equivalent project snapshots while rejecting changed revisions", asy
     revision, changes: [{ path: "index.html", content: "<h1>Updated</h1>" }],
   })).resolves.toMatchObject({ approvalRequired: false });
   await expect(workspace.invoke("propose_file_changes", {
-    revision: "stale", changes: [{ path: "index.html", content: "<h1>Updated</h1>" }],
+    revision: "0".repeat(64), changes: [{ path: "index.html", content: "<h1>Updated</h1>" }],
   })).rejects.toThrow("Revision conflict");
   workspace.close();
 });
