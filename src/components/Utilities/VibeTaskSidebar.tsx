@@ -45,7 +45,7 @@ export function VibeTaskSidebar({
   };
 
   return (
-    <aside className="rn-vibe-tasks" aria-label="Tasks and threads" style={{ padding: "8px 8px 4px", borderBottom: "1px solid var(--vibe-line)", fontSize: 12 }}>
+    <aside className="rn-vibe-tasks" aria-label="Tasks and threads" style={{ padding: "10px 8px", fontSize: 12 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: store.tasks.length ? 6 : 0 }}>
         <strong style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em", opacity: 0.7 }}>Tasks</strong>
         <button type="button" onClick={addTask} aria-label="New task" title="New task" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11, padding: "2px 6px" }}>

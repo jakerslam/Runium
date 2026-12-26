@@ -496,6 +496,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       {busy && <span>Generating</span>}
     </nav>
 
+    <VibeTaskSidebar projectId={project.id} />
     <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
       {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : <>
         <header className="rn-vibe-chat-head">
@@ -518,7 +519,6 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           </section>}
           {moreOpen && <div className="rn-vibe-more-menu"><button type="button" onClick={() => { setMoreOpen(false); void renameConversation(thread, false); }}>Rename conversation</button><button type="button" disabled={!thread.messages.length} onClick={newConversation}>Start a new conversation</button></div>}
         </header>
-        <VibeTaskSidebar projectId={project.id} />
 
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
           {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-onboarding" role="status">

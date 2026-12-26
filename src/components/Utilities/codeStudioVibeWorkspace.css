@@ -6,7 +6,7 @@
   --vibe-muted: #97a3b2;
   --vibe-text: #e1e7ef;
   display: grid;
-  grid-template-columns: minmax(280px, var(--vibe-chat-width, 50vw)) 5px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(280px, var(--vibe-chat-width, 1fr)) 5px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   flex: 1;
@@ -14,8 +14,17 @@
   color: var(--vibe-text);
   background: var(--vibe-bg);
 }
-.rn-vibe[data-collapsed="true"] { grid-template-columns: 38px minmax(0, 1fr); }
-.rn-vibe[data-inspector-open="false"] { grid-template-columns: minmax(0, 1fr) 44px; }
+.rn-vibe[data-collapsed="true"] { grid-template-columns: 220px 38px minmax(0, 1fr); }
+.rn-vibe[data-inspector-open="false"] { grid-template-columns: 220px minmax(0, 1fr) 44px; }
+.rn-vibe-tasks {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--vibe-line);
+  background: var(--vibe-panel);
+}
 .rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces { flex-direction: column; padding: 8px 4px; border-bottom: 0; border-left: 1px solid var(--vibe-line); }
 .rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces > div { flex-direction: column; gap: 4px; }
 .rn-vibe[data-inspector-open="false"] .rn-vibe-surfaces button { width: 32px; height: 32px; padding: 0; justify-content: center; }
