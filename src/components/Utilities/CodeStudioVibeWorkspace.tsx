@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, Monitor, MoreHorizontal, Plug,
-  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, ListChecks, Monitor, MoreHorizontal, Plug,
+  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
+import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import {
   applyVibeProposalBatch, isProtectedVibePath, normalizeThread, proposalDiffRows, proposalLineDelta, readVibeProposals, safeContextFile,
@@ -89,7 +90,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [selectionFile, setSelectionFile] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [proposals, setProposals] = useState<VibeProposal[]>([]);
-  const [surface, setSurface] = useState<"preview" | "source" | "changes">("preview");
+  const [surface, setSurface] = useState<"preview" | "source" | "changes" | "terminal" | "progress">("preview");
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"chat" | "workspace">("chat");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
@@ -98,9 +100,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number }; if (typeof value.width === "number") return Math.max(280, Math.min(maxChatWidth(), value.width)); } catch { /* Use a responsive default. */ }
     return Math.round((typeof window === "undefined" ? 1200 : window.innerWidth) * 0.5);
   });
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return Boolean((JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { collapsed?: boolean }).collapsed); } catch { return false; }
-  });
+  const [collapsed, setCollapsed] = useState(false);
   const [activity, setActivity] = useState<Activity[]>([]);
   const controller = useRef<AbortController | null>(null);
   const projectRef = useRef(project);
@@ -252,7 +252,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     return entry.id;
   }, []);
   const updateActivity = (id: string, state: Activity["state"], detail?: string) => setActivity(items => items.map(item => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item));
-  const setSurfaceView = (next: "preview" | "source" | "changes") => { setSurface(next); setMobileView("workspace"); };
+  const setSurfaceView = (next: "preview" | "source" | "changes" | "terminal" | "progress") => {
+    if (inspectorOpen && surface === next) { setInspectorOpen(false); return; }
+    setSurface(next); setInspectorOpen(true); setMobileView("workspace");
+  };
   const stop = () => controller.current?.abort();
   const jumpToLatest = () => {
     const pane = messagesPane.current;
@@ -475,7 +478,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const matchingHistory = threadHistory.filter(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase()));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-mobile-view={mobileView} style={{ "--vibe-chat-width": chatSize + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} style={{ "--vibe-chat-width": chatSize + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
@@ -484,6 +487,17 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       {busy && <span>Generating</span>}
     </nav>
 
+    <aside className="rn-vibe-tasks" aria-label="Conversation history">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", borderBottom: "1px solid var(--rn-border, var(--vibe-line))" }}>
+        <strong style={{ fontSize: 11, color: "var(--rn-text, var(--vibe-text))" }}>Conversations</strong>
+        <button type="button" className="cp-icon-btn" aria-label="New conversation" title="New conversation" disabled={busy} onClick={newConversation}><Plus size={14}/></button>
+      </div>
+      <div className="rn-vibe-history-list" style={{ flex: 1, overflow: "auto", padding: 6 }}>
+        {matchingHistory.length ? matchingHistory.map(item => <article key={item.id} style={item.id === thread.id ? { background: "var(--rn-surface-selected)" } : undefined}>
+          <button type="button" className="rn-vibe-history-open" onClick={() => changeConversation(item)}><strong>{item.title}</strong><span>{threadPreview(item)}</span><small>{timeLabel(item.updatedAt)}</small></button>
+        </article>) : <p style={{ padding: 8, margin: 0, fontSize: 11, color: "var(--rn-text-muted)" }}>No saved conversations yet.</p>}
+      </div>
+    </aside>
     <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
       {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : <>
         <header className="rn-vibe-chat-head">
@@ -599,18 +613,24 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       onKeyDown={event => { if (event.key === "ArrowLeft") setChatSize(value => Math.max(280, value - (event.shiftKey ? 48 : 16))); if (event.key === "ArrowRight") setChatSize(value => Math.min(maxChatWidth(), value + (event.shiftKey ? 48 : 16))); }}/>
     }
 
-    <main className="rn-vibe-workspace" aria-label="Development workspace">
-      <nav className="rn-vibe-surfaces" aria-label="Development surfaces">
-        <div aria-label="Development surface">
-          <button type="button" title="Preview" aria-pressed={surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={13} aria-hidden="true"/> Preview</button>
-          <button type="button" title="Source code" aria-pressed={surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={13} aria-hidden="true"/> Source</button>
-          <button type="button" title="Proposed changes" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={13} aria-hidden="true"/> Changes{proposals.length ? <small>{proposals.length}</small> : null}</button>
-        </div>
-        <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
-      </nav>
-      {surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
-      {surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
-      {surface === "changes" && <section className="rn-vibe-changes">
+    <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
+      <div aria-label="Development surface">
+        <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={14} aria-hidden="true"/>{proposals.length ? <small>{proposals.length}</small> : null}</button>
+        <button type="button" title={inspectorOpen && surface === "terminal" ? "Hide Terminal" : "Show Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "progress" ? "Hide Progress" : "Show Progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={14} aria-hidden="true"/></button>
+      </div>
+    </nav>
+    <main className="rn-vibe-workspace" data-open={inspectorOpen} aria-label="Development workspace">
+      {inspectorOpen && surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
+      {inspectorOpen && surface === "terminal" && <div className="rn-vibe-preview"><CodeStudioTerminal project={project} onProjectChange={next => update(() => next)} /></div>}
+      {inspectorOpen && surface === "progress" && <section className="rn-vibe-changes" aria-label="Execution progress">
+        <header><div><strong>Execution progress</strong><small>{activity.length ? `${activity.length} recorded operation${activity.length === 1 ? "" : "s"}` : "No operations recorded in this session yet."}</small></div></header>
+        {activity.length > 0 ? activity.map(item => <div key={item.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--vibe-line)", fontSize: 12 }}><strong>{item.label}</strong> <small>({item.state})</small>{item.detail && <div style={{ opacity: 0.75, marginTop: 2 }}>{item.detail}</div>}</div>) : <p style={{ padding: 12, margin: 0, fontSize: 12, opacity: 0.75 }}>Run a message or terminal action to see real execution steps here.</p>}
+      </section>}
+      {inspectorOpen && surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
+      {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes">
         <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
         {proposals.length ? proposals.map((proposal, index) => {
           const delta = proposalLineDelta(proposal);

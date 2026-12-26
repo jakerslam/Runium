@@ -86,9 +86,9 @@
   --rn-border-subtle: rgba(0, 0, 0, 0.07);
   --rn-border-strong: rgba(0, 0, 0, 0.18);
 
-  --rn-text: #242424;
-  --rn-text-secondary: #525252;
-  --rn-text-muted: #737373;
+  --rn-text: #000000;
+  --rn-text-secondary: #333333;
+  --rn-text-muted: #555555;
 
   --rn-accent: #7952cc;
   --rn-accent-hover: #653eb8;
