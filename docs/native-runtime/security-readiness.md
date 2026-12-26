@@ -44,3 +44,28 @@ The current macOS trusted fixture replay passed with an installed pnpm 10
 executable on PATH. The isolated companion home cannot download Corepack
 tools. The replay establishes only the exercised safeguards, not security
 certification or production activation.
+
+## Daily driver review
+
+The production gate remains closed. The private companion is explicitly trusted local execution with ordinary OS permissions. No OS sandbox is provided.
+
+| Approach | Security and compatibility | Practical tradeoff |
+| --- | --- | --- |
+| Trusted local execution with scoped workspace operations | Existing POSIX implementation, limited file API, consent and process groups. Executed code retains account access. | Lowest setup cost and good dependency support. Appropriate only for trusted projects. |
+| OS sandbox facilities | Stronger boundaries can restrict filesystem and network access when correctly configured. Platform mechanisms differ. | Requires platform-specific policy, testing and maintenance. Can break tooling and package installation. |
+| Containers | Separate filesystem and configurable resource/network limits. Host mounts and container configuration matter. | Extra installation and image management. Useful candidate for opt-in isolation after review. |
+| Virtual machines | Stronger kernel boundary with explicit resource allocation. | Highest setup and resource cost, with more complex file synchronization. |
+
+Keep the existing private model while evaluating a separately reviewed container or OS policy. No competing runtime has been activated.
+
+## Lifecycle and synchronization
+
+Overlapping Stop and Disconnect now await the same termination promise. A regression test uses a process that ignores SIGTERM to verify that disconnect waits for forced termination. Process groups cover ordinary descendants, including cleanup after leader exit. Detached descendants can escape, and an uncatchable companion termination can leave processes alive. Restart does not reattach or kill unknown processes. Review surviving processes and retained workspaces manually after a crash.
+
+Synchronization compares browser, baseline and disk content revisions. Writes remain incremental and journaled, with reviewed conflicts and recovery. Review responses now include native contents only for incoming and conflicting files. The full project is still hashed and transmitted for planning, so large projects remain bounded by the 500-file and 24 MiB limits. Binary data URLs are preserved when their source revision matches. Project association is explicit and retained in the private registry.
+
+## Activation decisions
+
+Independent review must cover same-user path races, symlink replacement, process escape and crash recovery, credential exposure, network access, resource exhaustion and best-effort output redaction. The owner must choose a trust model, supported platforms, distribution signing and update policy, incident response and activation criteria. Package scripts and configuration can execute code even with installation lifecycle scripts disabled. Native Git, general language servers and debugging are not enabled. Hosted origins and production activation remain disabled.
+
+The trusted macOS replay and negative tests are recorded in [verification](verification.md). Linux and Windows remain unverified.

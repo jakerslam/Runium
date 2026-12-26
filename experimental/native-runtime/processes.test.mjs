@@ -10,6 +10,20 @@ import { OwnedProcesses, sanitizeOutput } from "./processes.mjs";
 const execute = promisify(execFile);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 describe.skipIf(process.platform === "win32")("owned process groups", () => {
+  it("waits for the same termination when stop and disconnect overlap", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "runium-overlap-test-"));
+    const owned = new OwnedProcesses();
+    try {
+      const item = await owned.start("stubborn", process.execPath, ["-e",
+        'process.on("SIGTERM",()=>{}); console.log("ready"); setInterval(()=>{},1000)'], home, home);
+      for (let i = 0; i < 100 && !item.stdout.includes("ready"); i++) await delay(30);
+      expect(item.stdout).toContain("ready");
+      const stopping = owned.stop("stubborn");
+      await owned.stopAll();
+      expect(item.state).toBe("stopped");
+      await stopping;
+    } finally { await owned.stopAll(); await rm(home, { recursive: true, force: true }); }
+  });
   it("reports a port conflict without stopping the unrelated listener", async () => {
     const home = await mkdtemp(path.join(os.tmpdir(), "runium-port-test-"));
     const listener = net.createServer();

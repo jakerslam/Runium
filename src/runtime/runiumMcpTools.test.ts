@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parseMcpConfiguration, validateMcpEndpoint } from "./runiumMcpTools";
+import { formatMcpResult, parseMcpConfiguration, validateMcpEndpoint } from "./runiumMcpTools";
 import { parseGitHubImport } from "./codeStudioGitHub";
 
 describe("connection input boundaries", () => {
+  it("redacts escaped credentials in tool responses and marks truncation", () => {
+    const canary = 'secret"with\\escapes';
+    const result = formatMcpResult({ [canary]: `echo ${canary}` }, canary);
+    expect(result).not.toContain(JSON.stringify(canary).slice(1, -1));
+    expect(result).toContain("[redacted]");
+    expect(formatMcpResult({ text: "x".repeat(25000) })).toContain("[Result truncated]");
+  });
   it("accepts public HTTPS MCP endpoints and rejects unsafe addresses", () => {
     expect(validateMcpEndpoint("https://example.com/mcp").href).toBe("https://example.com/mcp");
     for (const url of ["http://example.com", "https://localhost/mcp", "https://127.0.0.1/mcp", "https://[::1]/", "https://user:pass@example.com", "https://example.com/?key=secret", "https://example.local/"])

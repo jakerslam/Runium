@@ -31,6 +31,7 @@ describe("private native service", () => {
       const edited = [{ name: "a.txt", content: "browser" }, asset];
       const plan = await (await post("/sync-plan", { files: edited })).json();
       expect(plan.conflicts).toEqual(["a.txt"]);
+      expect(plan.incomingFiles).toEqual([{ name: "a.txt", content: "native" }]);
       expect((await post("/sync", { files: edited, revision: plan.revision, consent: true })).status).toBe(409);
       const synced = await (await post("/sync", { files: edited, revision: plan.revision, consent: true, choices: { "a.txt": "native" } })).json();
       expect(synced.files[0].content).toBe("native");

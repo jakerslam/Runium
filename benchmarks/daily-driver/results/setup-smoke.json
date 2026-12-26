@@ -1,0 +1,12 @@
+{
+  "scope": "UI pairing and fixture setup only. No model calls.",
+  "records": [
+    {
+      "trial": 1,
+      "task": "diagnostic",
+      "configuration": "B",
+      "setup": "passed",
+      "modelCalls": 0
+    }
+  ]
+}

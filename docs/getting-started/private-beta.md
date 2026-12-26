@@ -11,7 +11,7 @@
 3. In Pro Dev, use Control/Command+P to open files and
    Control/Command+Shift+P for commands. Run a preview and check the local
    save indicator before closing the workspace.
-4. Configure a provider in Integrations or the workspace connection settings
+4. If you want agent assistance, configure a provider in Integrations or the workspace connection settings
    before requesting agent assistance. Review proposed changes before
    applying them. Provider access and model availability depend on your
    configuration.
@@ -20,6 +20,6 @@
 
 Projects are stored in the current browser profile; export a backup before
 clearing browser data. Browser execution has package, filesystem and runtime
-limits. Large imports may be rejected. Native execution is a private local
+limits. Large imports may be rejected. A source-only import can omit binary assets and generated files. Review compatibility warnings before importing Node projects, which may need a local Node environment to run. Native execution is a private local
 experiment and is unavailable on hosted deployments. Review
 [workspace blockers](../quality/workspace-replacement-blockers.md) for details.

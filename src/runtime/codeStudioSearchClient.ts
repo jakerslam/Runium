@@ -5,7 +5,7 @@ export function runStudioRegex(project: SandboxProject, options: StudioSearchOpt
   replacement?: string, fileId?: string): Promise<StudioSearchResult[] | SandboxProject> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("Search cancelled.")); return; }
-    const worker = new Worker(new URL("./codeStudioSearch.worker.ts", import.meta.url));
+    const worker = new Worker(new URL("./codeStudioSearch.worker.ts", import.meta.url), { type: "module" });
     const finish = (error?: Error, value?: StudioSearchResult[] | SandboxProject) => {
       clearTimeout(timer);
       signal.removeEventListener("abort", abort);

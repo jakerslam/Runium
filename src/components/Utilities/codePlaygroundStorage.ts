@@ -8,39 +8,38 @@ const SNAPSHOT_STORE = "snapshots";
 const RECORD_STORE = "project-records";
 const THUMBNAIL_STORE = "project-thumbnails";
 const PROJECTS_KEY = "lycium_code_sandbox_projects_v1";
-const LIBRARY_INDEX_KEY = "runium:project-library:index:v1";
 
 function projectSummary(project: SandboxProject): SandboxProject {
   return { id: project.id, name: project.name, packages: [...project.packages],
     files: project.files.map(({ id, name, lang }) => ({ id, name, lang, content: "" })),
     ...(project.github ? { github: project.github } : {}) };
 }
-function cacheLibraryIndex(projects: SandboxProject[]) {
-  try { localStorage.setItem(LIBRARY_INDEX_KEY, JSON.stringify(projects.map(projectSummary))); }
-  catch { try { localStorage.removeItem(LIBRARY_INDEX_KEY); } catch { /* unavailable */ } }
+/** Library metadata is read from the canonical database, so other tabs cannot leave it stale. */
+/** Optional startup preview. Failure falls back to the normal project loader. */
+export async function loadInitialProjectMetadata(): Promise<SandboxProject | null> {
+  try {
+    const catalog = await loadProjectCatalogMetadata();
+    const lastId = localStorage.getItem("lycium.code-studio.active-project.v1");
+    return catalog.find(project => project.id === lastId) ?? catalog[0] ?? null;
+  } catch { return null; }
 }
 
-/** Derived, disposable index. Project source remains in the canonical database. */
 export async function loadLibraryProjects(): Promise<SandboxProject[]> {
-  try {
-    const cached = localStorage.getItem(LIBRARY_INDEX_KEY);
-    if (cached) {
-      const parsed: unknown = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.every(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.files) && Array.isArray(p.packages))) return parsed as SandboxProject[];
-    }
-  } catch { /* Rebuild the index from the canonical store. */ }
+  let projects = await loadProjectCatalogMetadata();
+  if (!projects.length) projects = (await loadSandboxProjects())?.map(projectSummary) ?? [];
+  return projects;
+}
+
+/** Reads only project records. File bodies live in a separate object store. */
+export async function loadProjectCatalogMetadata(): Promise<SandboxProject[]> {
   const database = await openProjectDatabase();
-  let projects: SandboxProject[];
   try {
-    projects = await new Promise<SandboxProject[]>((resolve, reject) => {
+    return await new Promise<SandboxProject[]>((resolve, reject) => {
       const request = database.transaction(RECORD_STORE, "readonly").objectStore(RECORD_STORE).getAll();
       request.onsuccess = () => resolve((request.result as SandboxProject[]).map(projectMetadata));
       request.onerror = () => reject(request.error);
     });
   } finally { database.close(); }
-  if (!projects.length) projects = (await loadSandboxProjects())?.map(projectSummary) ?? [];
-  cacheLibraryIndex(projects);
-  return projects;
 }
 export async function loadLibraryProject(id: string): Promise<SandboxProject> {
   const database = await openProjectDatabase();
@@ -260,7 +259,6 @@ async function writeSandboxProjects(projects: SandboxProject[], baseline?: Sandb
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("Project save aborted."));
     });
   } finally { database.close(); }
-  cacheLibraryIndex(committed);
   for (const project of changed) {
     try { await saveProjectSnapshot(project, false); }
     catch (error) { console.warn("Automatic project history could not be saved.", error); }

@@ -165,7 +165,12 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           }
           const plan = compare(project.base, browser, disk);
           const revision = hash(digestMap(browser) + digestMap(disk) + digestMap(project.base));
-          if (req.url === "/sync-plan") return send(200, { ...plan, revision, incomingFiles: serialize(disk) });
+          if (req.url === "/sync-plan") {
+            // Review only needs native versions of incoming and conflicting files.
+            const reviewNames = new Set([...plan.incoming, ...plan.conflicts]);
+            const reviewFiles = new Map([...disk].filter(([name]) => reviewNames.has(name)));
+            return send(200, { ...plan, revision, incomingFiles: serialize(reviewFiles) });
+          }
           if (d.consent !== true || d.revision !== revision) return send(409, { error: "Workspace changed. Review a fresh synchronization plan." });
           const choices = d.choices || {};
           for (const name of plan.conflicts) if (!["browser","native"].includes(choices[name])) return send(409, { error: "Resolve every conflict first." });

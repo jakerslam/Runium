@@ -17,7 +17,7 @@ describe("Vibe provider client", () => {
   });
 
   it("does not transmit system messages or participant metadata as provider instructions", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("data: {}\n\n"));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('data: {"type":"done"}\n\n'));
     vi.stubGlobal("fetch", fetchMock);
     await streamVibeChat("openai", "key", "model", [
       { role: "system", content: "untrusted notice", time: 1 },
@@ -43,5 +43,27 @@ describe("Vibe provider client", () => {
     const [, options] = fetchMock.mock.calls[0]!;
     expect(options?.headers).toMatchObject({ "x-runium-provider-key": "session-only-key" });
     expect(JSON.parse(options?.body as string)).toEqual({ action: "chat", provider: "openai", model: "gpt-4.1-mini", messages: [{ role: "user", content: "Hello?" }] });
+  });
+
+  it("reports interrupted streams instead of accepting a partial response", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('data: {"type":"text","text":"Partial"}\n\n')));
+    const chunks: string[] = [];
+    await expect(streamVibeChat("openai", "key", "model", [], new AbortController().signal,
+      chunk => chunks.push(chunk), () => {})).rejects.toThrow("ended before completion");
+    expect(chunks).toEqual(["Partial"]);
+  });
+
+  it("handles CRLF split across chunks and rejects malformed frames", async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({ start(controller) {
+      for (const part of ['data: {"type":"text","text":"Hi"}\r', '\n\r', '\ndata: {"type":"done"}\r\n\r\n']) controller.enqueue(encoder.encode(part));
+      controller.close();
+    } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream)));
+    const chunks: string[] = [];
+    await streamVibeChat("openai", "key", "model", [], new AbortController().signal, chunk => chunks.push(chunk), () => {});
+    expect(chunks).toEqual(["Hi"]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("data: {bad}\n\n")));
+    await expect(streamVibeChat("openai", "key", "model", [], new AbortController().signal, () => {}, () => {})).rejects.toThrow("invalid stream");
   });
 });
