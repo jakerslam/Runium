@@ -1,6 +1,7 @@
+import { ProjectCardArt } from "./ProjectCardArt";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Download, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, Info, List, Menu, MoreHorizontal, Plug, Plus, Search, Settings, SlidersHorizontal, Star, SunMoon, Terminal, Trash2, User, X } from "lucide-react";
-import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots } from "./Utilities/codePlaygroundStorage";
+import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots, loadProjectThumbnail, updateProjectThumbnail } from "./Utilities/codePlaygroundStorage";
 import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
 import { studioConfirm, studioPrompt } from "./Utilities/RuniumDialog";
@@ -84,6 +85,8 @@ export function ProjectLibrary() {
   const [gitController, setGitController] = useState<AbortController | null>(null);
   const thumbnailInput = useRef<HTMLInputElement>(null);
   const thumbnailProject = useRef("");
+  const [thumbnailVersions, setThumbnailVersions] = useState<Record<string, number>>({});
+  const refreshThumbnail = (id: string) => setThumbnailVersions(old => ({ ...old, [id]: (old[id] ?? 0) + 1 }));
   const [busy, setBusy] = useState(false);
   const [templates, setTemplates] = useState(loadCustomTemplates);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
@@ -205,7 +208,20 @@ export function ProjectLibrary() {
       const full = await loadLibraryProject(p.id).catch(() => null);
       if (!full) { setError("Could not load project source."); return; }
       const copy = { ...structuredClone(full), id: crypto.randomUUID(), name: p.name + " (Copy)" };
-      if (await save([...projects, copy])) { addMetadata([copy.id]); setNotice("Project duplicated."); }
+      if (await save([...projects, copy])) {
+        addMetadata([copy.id]);
+        if (m.thumbnail) patch(copy.id, { thumbnail: m.thumbnail });
+        try {
+          const thumbnail = await loadProjectThumbnail(p.id);
+          if (thumbnail?.image) await updateProjectThumbnail(copy.id, () => ({
+            id: copy.id, automatic: false, image: thumbnail.image
+          }));
+          refreshThumbnail(copy.id);
+          setNotice("Project duplicated.");
+        } catch {
+          setNotice("Project duplicated. Its cached thumbnail could not be copied.");
+        }
+      }
     } else if (action === "move") {
       const name = (await studioPrompt("Move to folder (leave blank for no folder)", m.collection))?.trim();
       if (name === undefined) return;
@@ -225,11 +241,15 @@ export function ProjectLibrary() {
     else if (action === "delete") {
       if (await studioConfirm("Permanently delete " + p.name + " and its saved history? This cannot be undone.", "Delete permanently") && await save(projects.filter(x => x.id !== p.id))) {
         const records = { ...state.projects }; delete records[p.id]; updateState({ ...state, projects: records });
+        void updateProjectThumbnail(p.id, () => undefined).catch(() => setError("Project removed, but its cached thumbnail could not be cleared."));
         void deleteProjectSnapshots(p.id).catch(() => setError("Project removed, but its saved history could not be cleared."));
       }
     } else if (action === "details") setDetails(p);
     else if (action === "thumbnail") { thumbnailProject.current = p.id; thumbnailInput.current?.click(); }
-    else if (action === "remove-thumbnail") patch(p.id, { thumbnail: undefined });
+    else if (action === "remove-thumbnail") {
+      try { await updateProjectThumbnail(p.id, () => undefined); patch(p.id, { thumbnail: undefined }); refreshThumbnail(p.id); setNotice("Thumbnail removed and automatic capture disabled."); }
+      catch { setError("Could not remove the cached thumbnail."); }
+    }
     else if (action === "template") {
       const name = (await studioPrompt("Template name", p.name))?.trim();
       if (name) {
@@ -305,7 +325,7 @@ export function ProjectLibrary() {
     const actions = m.deleted ? [["restore", "Restore"], ["delete", "Delete permanently"]] : [
       ["open", "Open in Studio"], ["details", "Project details"], ["rename", "Rename"], ["duplicate", "Duplicate"], ["favorite", m.favorite ? "Remove favorite" : "Add to favorites"],
       ["move", "Move to folder"], ["source", "Export source ZIP"], ["backup", "Export backup"], ["template", "Save as template"],
-      [m.thumbnail ? "remove-thumbnail" : "thumbnail", m.thumbnail ? "Remove thumbnail" : "Set thumbnail"],
+      ["thumbnail", "Set thumbnail"], ["remove-thumbnail", "Remove thumbnail"],
       ["archive", m.archived ? "Unarchive" : "Archive"], ["trash", "Move to Trash"]
     ];
     return <article className={"home-card " + (layout === "list" ? "home-card-list" : "")} key={p.id}>
@@ -313,7 +333,7 @@ export function ProjectLibrary() {
         <input type="checkbox" aria-label={"Select " + p.name} checked={selected.includes(p.id)} onChange={() => setSelected(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id])} />
       </label>}
       <button className="home-card-open" disabled={m.deleted} onClick={() => openProject(p.id)} aria-label={"Open " + p.name}>
-        {layout !== "list" && <span className={"home-card-art tech-" + tech.split(" ")[0].toLowerCase()}>{m.thumbnail ? <img src={m.thumbnail} alt="" loading="lazy" /> : <Icon size={34} strokeWidth={1.6} />}</span>}
+        <ProjectCardArt key={p.id + ":" + (thumbnailVersions[p.id] ?? 0)} project={p} technology={tech} designated={m.thumbnail} />
         <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>Edited {dateLabel(m.modified)}{layout === "list" && m.opened ? " · Opened " + dateLabel(m.opened) : ""}</small></span>
       </button>
       <div className="home-menu-wrap">
@@ -549,13 +569,15 @@ export function ProjectLibrary() {
           const file = e.target.files?.[0]; e.currentTarget.value = ""; if (!file) return;
           try {
             const bitmap = await createImageBitmap(file);
-            const canvas = document.createElement("canvas"); canvas.width = 320; canvas.height = 128;
+            const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 360;
             const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Canvas unavailable.");
-            const scale = Math.max(320 / bitmap.width, 128 / bitmap.height);
-            ctx.drawImage(bitmap, (320 - bitmap.width * scale) / 2, (128 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale);
+            const scale = Math.max(640 / bitmap.width, 360 / bitmap.height);
+            ctx.drawImage(bitmap, (640 - bitmap.width * scale) / 2, (360 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale);
             bitmap.close();
             const thumbnail = canvas.toDataURL("image/jpeg", 0.75);
+            await updateProjectThumbnail(thumbnailProject.current, () => undefined);
             patch(thumbnailProject.current, { thumbnail });
+            refreshThumbnail(thumbnailProject.current);
           } catch { setError("Could not read this image."); }
         }} />
         <input hidden type="file" ref={fileRef} onChange={e => void importFiles(Array.from(e.target.files ?? []))} />

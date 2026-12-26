@@ -1,3 +1,4 @@
+import { capturePreviewThumbnail } from "./previewThumbnailCapture";
 import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreviewAssets";
 import { escapeAttribute, playgroundConfig, resourceTags, tailwindRuntimeConfigScript, type PlaygroundConfig } from "./playgroundPipeline";
 import { studioCdnUrl } from "../../runtime/codeStudioCdnUrl";
@@ -421,6 +422,9 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
   const consoleBridge = `<script>
     (function(){
       const token = ${JSON.stringify(sessionToken)};
+      let thumbnailFailed = false;
+      addEventListener("error", () => { thumbnailFailed = true; });
+      addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
       const previewStorage = ${previewStorage ? JSON.stringify(previewStorage) : "null"};
       if (previewStorage) {
         const values = new Map(Object.entries(previewStorage.values || {}));
@@ -510,6 +514,14 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       window.addEventListener("error", (ev) => { if (ev.target && ev.target !== window && (ev.target.src || ev.target.href)) send("error", ["Resource failed to load: " + (ev.target.src || ev.target.href)]); }, true);
       window.addEventListener("message", (ev) => {
         if (ev.source !== parent) return;
+        if (ev.data && ev.data.token === token && ev.data.type === "lycium-preview-thumbnail") {
+          const requestId = ev.data.requestId;
+          if (thumbnailFailed) return;
+          (${capturePreviewThumbnail.toString()})().then(image => {
+            if (!thumbnailFailed) parent.postMessage({ source: "lycium-playground", token, type: "preview-thumbnail", requestId, image }, "*");
+          }).catch(() => { /* Keep the last successful thumbnail. */ });
+          return;
+        }
         if (ev.data && ev.data.token === token && ev.data.type === "lycium-preview-diagnostics") {
           const root = document.documentElement.cloneNode(true);
           root.querySelectorAll("script, style").forEach(node => node.remove());

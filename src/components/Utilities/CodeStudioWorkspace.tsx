@@ -1,3 +1,4 @@
+import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -2411,7 +2412,7 @@ export function CodeStudioWorkspace() {
         <PanelIconButton label="Stop Preview" onClick={() => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }} disabled={nativeRuntime.active ? !nativeRuntime.preview : previewStopped}><Square size={13} /></PanelIconButton>
         <CodeStudioPreviewSize {...{ viewport, setViewport, viewportHeight, setViewportHeight }} />
         <PanelIconButton label="Expand preview" onClick={() => setPreviewFullscreen(true)}><Maximize2 size={14} /></PanelIconButton>
-        <PanelOverflowMenu label="Preview tools and settings">
+        <PreviewThumbnailMenu projectId={activeProject.id} frameRef={iframeRef} metaRef={previewMetaRef} token={sessionToken} srcDoc={srcDoc} native={nativeRuntime.active}>
           {previewFailure && <button type="button" className="cs-panel-overflow-item" onClick={() => {
             const report = previewFailureRef.current;
             if (report) downloadFile({ id: report.id, name: "preview-diagnostics.json", lang: "js", content: JSON.stringify(report, null, 2) });
@@ -2419,7 +2420,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cs-panel-overflow-item" aria-pressed={inspectionMode} onClick={() => { const next = !inspectionMode; setInspectionMode(next); iframeRef.current?.contentWindow?.postMessage({ type: "lycium-inspect-mode", token: sessionToken, enabled: next }, "*"); }}><ScanSearch size={13} />{inspectionMode ? "Stop inspecting" : "Inspect element"}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => openWorkbenchPanel("network")}><Network size={13} />Network Inspector{networkEntries.length ? ` (${networkEntries.length})` : ""}</button>
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
-        </PanelOverflowMenu>
+        </PreviewThumbnailMenu>
         <button type="button" className="cp-icon-btn" aria-label="Open in new tab" title="Open in new tab" onClick={() => { if (nativeRuntime.active) { if (nativeRuntime.preview) window.open(nativeRuntime.preview, "_blank", "noopener,noreferrer"); else setShowProjectSettings(true); } else openStandalonePreview(); }}><ExternalLink size={13} /></button>
       </PanelToolbar>
       <div className="cp-preview-wrap" data-runium-preview-slot={previewFullscreen ? undefined : ""} style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
