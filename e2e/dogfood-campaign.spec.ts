@@ -1,19 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
-/** Open a file in the visible Simple Dev editor, adding a panel when necessary. */
-async function openSimpleFile(page: Page, name: string) {
-  await page.getByRole("combobox", { name: "Select file for panel 1" }).waitFor();
-  const editor = page.getByRole("textbox", { name: "Code editor " + name });
-  if (await editor.isVisible()) return;
-  const panels = page.getByRole("combobox", { name: /Select file for panel/ });
-  const next = (await panels.count()) + 1;
-  await page.getByRole("button", { name: "Add editor panel" }).click();
-  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Select file for panel " + next, exact: true }), name);
-  await expect(editor).toBeVisible();
-}
+import { openSimpleFile } from "./helpers/simpleFile";
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
@@ -607,7 +597,7 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
   await expect(errors).toContainText("dogfood recovery marker");
   await checkpoint(page, "javascript-error-visible", metrics);
 
-  await page.getByRole("button", { name: "script.js", exact: true }).click(); metrics.count++;
+  await openSimpleFile(page, "script.js"); metrics.count++;
   await javascript.fill("document.body.innerHTML = '<main><h1>Recovered preview</h1></main>';"); metrics.count++;
   await expect(javascript).toContainText("Recovered preview");
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;

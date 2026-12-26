@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chooseRuniumOption } from "./helpers/runiumSelect";
+import { openSimpleFile } from "./helpers/simpleFile";
 
 for (const fixture of [
   { name: "Reading list", heading: "Reading list", action: "Add book" },
@@ -17,12 +17,7 @@ for (const fixture of [
     await page.getByRole("textbox", { name: "Code editor index.html" }).fill(
       `<main><h1>${fixture.heading}</h1><button id="action">${fixture.action}</button><output id="count">0</output></main><script src="script.js"></script><link rel="stylesheet" href="style.css">`
     );
-    const picker = page.getByRole("combobox", { name: "Select file for panel 1" });
-    await picker.waitFor();
-    const selectFile = async (name: string) => {
-      if (!(await page.getByRole("textbox", { name: "Code editor " + name }).isVisible()))
-        await chooseRuniumOption(page, picker, name);
-    };
+    const selectFile = (name: string) => openSimpleFile(page, name);
     await selectFile("style.css");
     await page.getByRole("textbox", { name: "Code editor style.css" }).fill("main { max-width: 40rem; margin: auto; font: 1rem system-ui; }");
     await selectFile("script.js");
@@ -41,10 +36,7 @@ for (const fixture of [
     await page.getByRole("button", { name: "Open " + fixture.name }).click();
     await expect(page.getByRole("button", { name: "Simple Dev", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
-    const reopenedPicker = page.getByRole("combobox", { name: "Select file for panel 1" });
-    await reopenedPicker.waitFor();
-    if (!(await page.getByRole("textbox", { name: "Code editor index.html" }).isVisible()))
-      await chooseRuniumOption(page, reopenedPicker, "index.html");
+    await openSimpleFile(page, "index.html");
     await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText(fixture.heading);
     await page.getByRole("link", { name: "Runium", exact: true }).click();
     await page.getByRole("button", { name: "Actions for " + fixture.name }).click();
