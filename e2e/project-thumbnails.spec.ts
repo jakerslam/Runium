@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 test("opt-in preview capture persists and appears in grid and list without a live preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Preview\b/ }).click();
   const tools = page.getByRole("toolbar", { name: "Preview controls" }).getByRole("button", { name: "Preview tools and settings" });
@@ -41,7 +41,7 @@ test("opt-in preview capture persists and appears in grid and list without a liv
   await page.reload();
   await expect(card.locator("img")).toBeVisible();
   await card.click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
   const files = page.getByRole("tree", { name: "Project files" });
   await files.getByRole("button", { name: "styles.css", exact: true }).click();
@@ -80,7 +80,7 @@ test("opt-in preview capture persists and appears in grid and list without a liv
 test("credential screens retain the previous thumbnail", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Preview\b/ }).click();
   const tools = page.getByRole("button", { name: "Preview tools and settings" });
@@ -96,7 +96,7 @@ test("credential screens retain the previous thumbnail", async ({ page }) => {
   await expect(card.locator("img")).toBeVisible();
   const previous = await card.locator("img").getAttribute("src");
   await card.click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill(
@@ -111,7 +111,7 @@ test("credential screens retain the previous thumbnail", async ({ page }) => {
 
 test("thumbnail quota failure leaves the project editable and preserves source", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Preview\b/ }).click();
   await page.evaluate(() => {
@@ -132,7 +132,7 @@ test("thumbnail quota failure leaves the project editable and preserves source",
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Still editable</h1>");
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
