@@ -1,6 +1,15 @@
 import { strToU8, zipSync } from "fflate";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
+import { isSensitiveConfigPath } from "./codeStudioImportPolicy";
 import { studioProjectRevisionId, studioSha256Hex } from "./codeStudioRevision";
+
+/** Omit known secret-bearing paths from portable exports without changing the workspace. */
+export function portableStudioProject(project: SandboxProject): SandboxProject {
+  const files = project.files.filter(file => !isSensitiveConfigPath(file.name));
+  return { ...project, files,
+    ...(project.entryFile && isSensitiveConfigPath(project.entryFile) ? { entryFile: undefined } : {}),
+    ...(project.previewDocument && isSensitiveConfigPath(project.previewDocument) ? { previewDocument: undefined } : {}) };
+}
 
 /** Portable source archive shared by downloads and permissioned agent exports. */
 export function studioArchive(files: SandboxProject["files"], folders: string[] = []): Uint8Array<ArrayBuffer> {
@@ -13,6 +22,7 @@ export function studioArchive(files: SandboxProject["files"], folders: string[] 
   };
   let size = 0;
   for (const file of files) {
+    if (isSensitiveConfigPath(file.name)) continue;
     const binary = file.content.match(/^data:[^;]+;base64,(.*)$/s);
     const bytes = binary ? Uint8Array.from(atob(binary[1]!), char => char.charCodeAt(0)) : strToU8(file.content);
     size += bytes.length;
@@ -42,7 +52,7 @@ export async function studioBuildManifest(project: SandboxProject, pages: { name
 
 export async function studioBuildArchive(project: SandboxProject, signal?: AbortSignal) {
   // Keep the exported source and generated files on the same revision while compilation runs.
-  const revision = structuredClone(project);
+  const revision = portableStudioProject(structuredClone(project));
   const { buildPlaygroundPages } = await import("../components/Utilities/playgroundExport");
   const pages = await buildPlaygroundPages(revision, signal);
   const manifest = await studioBuildManifest(revision, pages);

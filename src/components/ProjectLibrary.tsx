@@ -325,7 +325,7 @@ export function ProjectLibrary() {
     const m = state.projects[p.id] ?? emptyMetadata(), tech = projectTechnology(p), Icon = projectIcon(tech);
     const actions = m.deleted ? [["restore", "Restore"], ["delete", "Delete permanently"]] : [
       ["open", "Open in Studio"], ["details", "Project details"], ["rename", "Rename"], ["duplicate", "Duplicate"], ["favorite", m.favorite ? "Remove favorite" : "Add to favorites"],
-      ["move", "Move to folder"], ["source", "Export source ZIP"], ["backup", "Export backup"], ["template", "Save as template"],
+      ["move", "Move to folder"], ["source", "Export source ZIP (excludes secrets)"], ["backup", "Export backup (excludes secrets)"], ["template", "Save as template"],
       ["thumbnail", "Set thumbnail"], ["remove-thumbnail", "Remove thumbnail"],
       ["archive", m.archived ? "Unarchive" : "Archive"], ["trash", "Move to Trash"]
     ];

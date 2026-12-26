@@ -4,7 +4,7 @@ import { GitHubCoordinationProvider, LocalCoordinationProvider } from "./coordin
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
-import { studioProjectRevisionId } from "./codeStudioRevision";
+import { studioProjectRevisionId, studioProjectRevisionPayload } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests, studioTestConventions } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
@@ -116,6 +116,9 @@ export class RuniumMcpWorkspace {
     if (["list_workflows", "get_workflow", "run_workflow"].includes(name) &&
       project.files.some(f => f.name === "runium.workflows.json" && !files.includes(f))) throw new Error("Workflow configuration is protected.");
     const revision = () => studioProjectRevisionId(project);
+    const payload = ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint"].includes(name)
+      ? studioProjectRevisionPayload(project) : undefined;
+    const unchanged = () => studioProjectRevisionPayload(this.current()) === payload;
     const execute = async <T>(task: (signal: AbortSignal) => Promise<T>) => {
       if (this.operations.size >= 4) throw new Error("Too many active executions.");
       const controller = new AbortController();
@@ -181,7 +184,7 @@ export class RuniumMcpWorkspace {
         if (!files.some(f => f.name === path)) throw new Error("Safe source file not found.");
         const destination = name === "delete_file" ? undefined : safePath(args.destination);
         if (name === "rename_file" && path.split("/").slice(0, -1).join("/") !== destination!.split("/").slice(0, -1).join("/")) throw new Error("Use move_file to change directories.");
-        if (args.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict.");
+        if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict.");
         const operation: FileOperation = { kind: name === "delete_file" ? "delete" : "move", path, destination };
         const next = this.applyFileOperation(project, operation);
         const changes = project.files.flatMap(file => {
@@ -196,7 +199,7 @@ export class RuniumMcpWorkspace {
         return { proposalId: id, approvalRequired: true, operation, changes: changes.map(c => c.path) };
       }
       case "propose_file_changes": {
-        if (args.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict. Read the latest workspace.");
+        if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Read the latest workspace.");
         const changes: Change[] = args.changes;
         if (new Set(changes.map(c => safePath(c.path))).size !== changes.length) throw new Error("Duplicate paths.");
         for (const change of changes) {
@@ -211,11 +214,11 @@ export class RuniumMcpWorkspace {
       case "apply_file_changes": {
         const proposal = this.proposals.get(args.proposalId);
         if (!proposal || !proposal.approved) throw new Error("Proposal missing or awaiting user approval.");
-        if (proposal.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict. Prepare a new proposal.");
+        if (proposal.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Prepare a new proposal.");
         let next = project;
         if (proposal.restoreId) {
           const snapshot = await this.host.checkpointProject(proposal.restoreId);
-          if (!snapshot || this.current() !== project) throw new Error("Checkpoint unavailable or workspace changed.");
+          if (!snapshot || !unchanged()) throw new Error("Checkpoint unavailable or workspace changed.");
           next = { ...snapshot, id: project.id, name: project.name };
         } else if (proposal.operation) next = this.applyFileOperation(project, proposal.operation);
         else for (const change of proposal.changes) {
@@ -223,7 +226,7 @@ export class RuniumMcpWorkspace {
           if (parent) next = createProjectDirectory(next, parent, true);
           next = writeProjectText(next, change.path, change.content);
         }
-        await this.host.replace(project, next, () => this.valid() && this.host.project() === project);
+        await this.host.replace(project, next, () => this.valid() && unchanged());
         this.proposals.delete(args.proposalId);
         return { applied: proposal.changes.map(c => c.path), revision: await studioProjectRevisionId(next) };
       }
@@ -277,7 +280,7 @@ export class RuniumMcpWorkspace {
       case "create_checkpoint": await this.host.checkpoint(); return { saved: true };
       case "list_checkpoints": return this.host.checkpoints();
       case "restore_checkpoint": {
-        if (args.revision !== await revision() || this.current() !== project) throw new Error("Revision conflict.");
+        if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict.");
         if (!(await this.host.checkpoints()).some(item => item.id === args.id)) throw new Error("Checkpoint unavailable.");
         if (this.proposals.size >= 20) throw new Error("Too many pending proposals.");
         const id = crypto.randomUUID();

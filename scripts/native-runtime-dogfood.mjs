@@ -21,7 +21,7 @@ try {
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1920,height:1080}});
  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));
- await page.goto("http://127.0.0.1:5192/");
+ await page.goto("http://127.0.0.1:5192/workspace");
  await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.getByRole("button",{name:"Project Options"}).click();
  const root=cwd+"/experimental/native-runtime/fixtures/tasks", entries={};
@@ -46,7 +46,7 @@ try {
  const installStart=Date.now();
  await page.getByRole("button",{name:"Confirm install"}).click();
  await page.locator(".rn-native-settings summary").filter({hasText:/install · (exited|failed)/}).waitFor({timeout:180000});
- const install=await page.locator(".rn-native-settings details").first().textContent(); check(install.includes("exit 0"),"Install failed"); evidence.output.install=clean(install); mark("install");
+ const install=await page.locator(".rn-native-settings details").first().textContent(); check(install.includes("exit 0"),"Install failed: "+clean(install).slice(-3000)); evidence.output.install=clean(install); mark("install");
  evidence.measurements.installObservedMs=Date.now()-installStart;
  const startServers=Date.now();
  await page.getByRole("button",{name:"Review server"}).click();
@@ -168,7 +168,7 @@ try {
  evidence.measurements.endpointClosureCheckMs=Date.now()-cleanupStart;
  mark("disconnect");
  await page.getByRole("button",{name:"Close settings"}).click();
- await page.getByRole("button",{name:"Save",exact:true}).click();
+ await page.getByText("Saved locally",{exact:true}).waitFor({timeout:30000});
  await page.waitForTimeout(800); await page.reload();
  await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.getByRole("button",{name:"Project Options"}).waitFor();
