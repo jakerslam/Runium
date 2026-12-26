@@ -5,13 +5,16 @@ test("each development view has a clear identity and preserves the active projec
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await installVibeProviderMock(page);
-  await page.goto("/workspace?workspace=playground");
+  await page.goto("/workspace");
 
   const shell = page.locator(".cp-ide");
   const advancedActions = page.getByRole("group", { name: "Advanced Dev commands" });
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const projectId = await projectPicker.getAttribute("data-value");
+  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+  await expect(shell).toHaveAttribute("data-workspace-mode", "simple");
 
   await page.getByRole("button", { name: "Project Options" }).click();
   const projectOptions = page.getByRole("region", { name: "Project options" });
