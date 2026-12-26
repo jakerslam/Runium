@@ -42,7 +42,7 @@
 .cs-playground-preview .cp-dock-panel{height:100%;min-height:0}
 .cs-playground-results>div[hidden]{display:none}
 .cs-playground-results>div:not(.cs-playground-preview):not([hidden]){height:180px;min-height:80px;overflow:auto}
-.cs-console-toggle{width:100%;border-top:1px solid #ffffff20!important}
+.cs-console-toggle{width:100%;border-top:1px solid var(--rn-border,#ffffff20)!important;background:var(--rn-surface,#17191e)!important;color:var(--rn-text,#e5e5e5)!important}
 .cs-playground-settings{padding:12px;max-height:48vh;overflow:auto;border-bottom:1px solid #ffffff30;font-size:13px}
 .cs-playground-settings header{justify-content:space-between}
 .cs-playground-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}

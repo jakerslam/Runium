@@ -964,7 +964,7 @@
 .cp-preview-state i { background: #69c78c; }
 .cp-preview-state.is-stopped i { background: #858b96; }
 .cp-preview-path { min-width: 24px; flex: 1 1 80px; }
-.cp-preview-location { width: 100%; min-width: 0; height: 25px; box-sizing: border-box; padding: 2px 7px; border: 1px solid #353a44; border-radius: 4px; outline: none; background: #111318; color: #ccd1d9; font: 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cp-preview-location { width: 100%; min-width: 0; height: 25px; box-sizing: border-box; padding: 2px 7px; border: 1px solid var(--rn-border, #353a44); border-radius: 4px; outline: none; background: var(--rn-bg, #111318); color: var(--rn-text, #ccd1d9); font: 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .cp-preview-location:focus { border-color: #567dac; }
 .cs-terminal { container: terminal-panel / inline-size; }
 .cs-terminal-toolbar { justify-content: flex-end; }
