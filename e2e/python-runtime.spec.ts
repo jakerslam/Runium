@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { buildPythonCurriculumBenchmarkProgram } from "../src/runtime/pythonCurriculumBenchmarks";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
-import { ensureActivityOpen } from "./helpers/activity";
 
 test("runs Python projects, scientific packages, MarketDemand analysis, and curriculum contracts", async ({ page }) => {
   test.setTimeout(360_000);
@@ -20,9 +19,12 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
   await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
-  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true }));
-  const panel = page.getByRole("complementary").getByRole("region", { name: "Python project runtime" });
-  await expect(panel).toBeVisible();
+  const activity = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true });
+  const panel = page.getByRole("region", { name: "Python project runtime" });
+  await expect(async () => {
+    if (!(await panel.isVisible())) await activity.click();
+    await expect(panel).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
   await panel.locator(".cp-python-packages > summary").click();
   const openPanel = async (type: string) => {
     await page.getByRole("button", { name: "Add panel", exact: true }).click();
