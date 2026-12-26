@@ -15,6 +15,7 @@ describe("repository archives", () => {
     const entries = Object.fromEntries(Array.from({ length: 10000 }, (_, i) => [`src/file${i}.ts`, "export {};"]));
     expect(Object.keys(await readCodeArchive(archive(entries)))).toHaveLength(10000);
     await expect(readCodeArchive(archive({ "../secret.bin": "x" }), "source")).rejects.toThrow("Unsafe");
+    await expect(readCodeArchive(archive({ "src//a.ts": "x" }))).rejects.toThrow("Unsafe");
   });
   it("honors cancellation", async () => {
     const controller = new AbortController();

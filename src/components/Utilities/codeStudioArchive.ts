@@ -27,7 +27,7 @@ export async function readCodeArchive(file: File, profile: "full" | "source" = "
       terminate = unzip(bytes, { filter: entry => {
         if (++count > limits.maxEntries) throw new Error(`Archive contains more than ${limits.maxEntries} entries.`);
         const name = entry.name.replace(/\\/g, "/");
-        if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === ".." || part === "."))
+        if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.includes("\0") || name.split("/").some((part, index, parts) => part === ".." || part === "." || (!part && index < parts.length - 1)))
           throw new Error(`Unsafe archive path: ${entry.name}`);
         const key = name.toLowerCase();
         if (names.has(key)) throw new Error(`Conflicting archive path: ${name}`);
