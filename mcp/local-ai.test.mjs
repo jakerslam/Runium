@@ -3,7 +3,7 @@ import http from "node:http";
 import { startLocalAi, localModelDetails, validModelName } from "./local-ai.mjs";
 
 const tag = { name: "test:1b", size: 1000, digest: "abc" };
-const show = { details: { format: "gguf", family: "test" }, model_info: { "general.architecture": "test" }, capabilities: ["completion"] };
+const show = { details: { format: "gguf", family: "test" }, model_info: { "general.architecture": "test" }, capabilities: ["completion", "thinking"] };
 let runtime, bridge, code, token, calls = [];
 const origin = "http://localhost:5173";
 let base;
@@ -34,6 +34,9 @@ describe("local inference boundary", () => {
     expect(localModelDetails(tag, { ...show, remote_model: "remote" })).toBeNull();
     expect(localModelDetails(tag, { ...show, capabilities: [] })).toBeNull();
     expect(localModelDetails(tag, show).id).toBe(tag.name);
+    expect(localModelDetails(tag, { ...show, details: { ...show.details, format: "safetensors" } })?.id).toBe(tag.name);
+    expect(localModelDetails(tag, { ...show, details: { format: "unknown" } })).toBeNull();
+    expect(localModelDetails(tag, { ...show, details: { format: "safetensors", remote_model: "remote" } })).toBeNull();
   });
   it("requires the allowed origin and independent pairing", async () => {
     expect((await post("/models", {}, { origin: "https://evil.example" })).status).toBe(403);
@@ -50,6 +53,15 @@ describe("local inference boundary", () => {
     const response = await post("/chat", { model: tag.name, messages: [{ role: "user", content: "Hi" }], context: 2048, limit: 256 });
     expect(await response.text()).toContain('"Hello"');
     expect(calls.find(c => c[1] === "/api/chat")[2].options).toEqual({ num_ctx: 2048, num_predict: 256 });
+  });
+  it("requests structured proposals for explicit edits and disables thinking for supported models", async () => {
+    const response = await post("/chat", { model: tag.name, messages: [{ role: "user", content: "Add a comment" }], structured: true });
+    expect(response.status).toBe(200);
+    await response.text();
+    const request = calls.filter(c => c[1] === "/api/chat").at(-1)[2];
+    expect(request.think).toBe(false);
+    expect(request.format.properties.changes.items.required).toEqual(["op", "path"]);
+    expect(request.format.properties.changes.items.properties.op.enum).toContain("write");
   });
   it("rejects arbitrary endpoints, remote models and invalid messages", async () => {
     expect((await post("/proxy", { url: "http://example.com" })).status).toBe(404);

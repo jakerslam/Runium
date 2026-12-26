@@ -2,7 +2,7 @@
 
 ## Baseline and coordination
 
-The integration baseline is `origin/main` at `967c6233ee6e924a26b312719f176aa9fab63f6a` (0.8.0). The original working tree contained unrelated changes, so verification and corrections used a separate worktree.
+The integration baseline is `origin/main` at `967c6233ee6e924a26b312719f176aa9fab63f6a` (0.8.0). Main advanced to 0.10.0 during hosted validation. The integration preserves the merged Pro Dev and Vibe implementations and their updated browser tests. The original working tree contained unrelated changes, so verification and corrections used a separate worktree.
 
 At inspection, [Pro Dev #185](https://github.com/jakerslam/Runium/pull/185) and [local parity #184](https://github.com/jakerslam/Runium/pull/184) both touched the workspace and editor. [Vibe #182](https://github.com/jakerslam/Runium/pull/182) and [export security #183](https://github.com/jakerslam/Runium/pull/183) were also open. The continuity change is limited to shared editor restoration and scroll tracking. Recheck these files when integrating the overlapping branches.
 

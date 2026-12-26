@@ -14,7 +14,7 @@ The pairing code expires after ten minutes and can be used once. Sessions expire
 
 ## Architecture and boundaries
 
-The browser sends selected context and conversation history to the paired bridge. The bridge validates the origin, host and session, checks Ollama version and model metadata, and forwards only approved operations to the fixed local runtime. It rejects cloud names and remote metadata and requires a GGUF completion model. A compromised local runtime remains outside this trust boundary. No general proxy or shell is exposed. Credentials and session tokens remain in tab memory. Existing conversation persistence still applies to messages.
+The browser sends selected context and conversation history to the paired bridge. The bridge validates the origin, host and session, checks Ollama version and model metadata, and forwards only approved operations to the fixed local runtime. It rejects cloud names and remote metadata and requires a locally reported GGUF or Safetensors completion model with architecture metadata. A compromised local runtime remains outside this trust boundary. No general proxy or shell is exposed. Credentials and session tokens remain in tab memory. Existing conversation persistence still applies to messages.
 
 Downloads are explicit, limited to the listed Qwen catalog, and use Ollama's verified pull API with insecure mode disabled. Registry access is required for downloads. Sizes and home-volume free space are estimates and the Ollama model store may be on another volume. Removing or unloading a model affects the shared Ollama runtime and requires confirmation. Review model licenses before use.
 

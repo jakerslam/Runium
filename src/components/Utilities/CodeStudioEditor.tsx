@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StudioEditorContextMenu, type StudioEditorMenuAction } from "./StudioEditorContextMenu";
 import { clearLocalSuggestion, localCompletionExtension } from "./localCompletionExtension";
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippetCompletion, type CompletionContext } from "@codemirror/autocomplete";
 import { readStudioSnippets, STUDIO_SNIPPET_FILE } from "./studioSnippets";
-import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, toggleTabFocusMode } from "@codemirror/commands";
+import { addCursorAbove, addCursorBelow, defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, toggleTabFocusMode } from "@codemirror/commands";
 import { css } from "@codemirror/lang-css";
 import { html, autoCloseTags } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
@@ -16,10 +17,10 @@ import { pug } from "@codemirror/legacy-modes/mode/pug";
 import { stylus } from "@codemirror/legacy-modes/mode/stylus";
 import { lintGutter, linter } from "@codemirror/lint";
 import { expand as expandEmmet } from "@emmetio/expand-abbreviation";
-import { search, searchKeymap } from "@codemirror/search";
+import { search, searchKeymap, selectSelectionMatches } from "@codemirror/search";
 import type { StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
 import { Compartment, EditorSelection, EditorState, StateEffect, StateField } from "@codemirror/state";
-import { drawSelection, hoverTooltip, showTooltip, type Tooltip, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
+import { rectangularSelection, crosshairCursor, drawSelection, hoverTooltip, showTooltip, type Tooltip, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 
 type Props = {
   fileId: string;
@@ -47,7 +48,7 @@ type Props = {
   onOpenFile: (name: string) => boolean;
   onOpenSymbol: (position: number) => void;
   onLanguageQuery: (kind: StudioLanguageQuery, position: number, completionIndex?: number) => Promise<StudioLanguageResult>;
-  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports", position: number) => void;
+  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports" | "typeDefinition", position: number) => void;
 };
 
 const editorStates = new Map<string, EditorState>();
@@ -190,7 +191,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     let automaticFormatTimer: ReturnType<typeof setTimeout> | undefined;
     const extensions = [
         EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), EditorState.allowMultipleSelections.of(true),
-        lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), drawSelection(), bracketMatching(), closeBrackets(), history(),
+        lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), rectangularSelection(), crosshairCursor(), drawSelection(), bracketMatching(), closeBrackets(), history(),
         ...(/\.html?$/.test(editorName.toLowerCase()) ? [autoCloseTags] : []),
         lintGutter(), linter((view) => {
           const diagnostics: { from: number; to: number; severity: "error"; message: string }[] = [];
@@ -294,9 +295,14 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
           return true;
         } }),
         keymap.of([{ key: "Escape", run: view => { view.setTabFocusMode(true); setTabFocus(true); return false; } },
+          { key: "Mod-Alt-ArrowUp", run: addCursorAbove }, { key: "Mod-Alt-ArrowDown", run: addCursorBelow },
+          { key: "Mod-Shift-l", run: selectSelectionMatches },
           { key: "Mod-m", run: view => { const handled = toggleTabFocusMode(view); setTabFocus(old => !old); return handled; } },
           { key: "Mod-Alt-o", run: view => { callbacks.current.onLanguageAction("organizeImports", view.state.selection.main.head); return true; } },
           { key: "Mod-Shift-a", run: view => { callbacks.current.onLanguageAction("fixes", view.state.selection.main.head); return true; } },
+          { key: "F12", run: view => { callbacks.current.onOpenSymbol(view.state.selection.main.head); return true; } },
+          { key: "Shift-F10", run: view => { const position = view.state.selection.main.head; const rect = view.coordsAtPos(position); if (!rect) return false; setContextMenu({ x: rect.left, y: rect.bottom, position }); return true; } },
+          { key: "Mod-Alt-F12", run: view => { callbacks.current.onLanguageAction("typeDefinition", view.state.selection.main.head); return true; } },
           { key: "F2", run: view => { callbacks.current.onLanguageAction("rename", view.state.selection.main.head); return true; } },
           { key: "Shift-F12", run: view => { callbacks.current.onLanguageAction("references", view.state.selection.main.head); return true; } },
           { key: "Mod-Enter", run: () => { callbacks.current.onRun(); return true; } }, { key: "Mod-Shift-f", run: () => { callbacks.current.onFormatRequest(); return true; } }, { key: "Tab", run: (view) => {
@@ -413,6 +419,19 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   }, [formatRequest, name, formatSelection]);
 
   useEffect(() => {
+    const reveal = (event: Event) => {
+      const location = (event as CustomEvent<{ fileId: string; line: number; column: number }>).detail;
+      const view = viewRef.current;
+      if (!view || location?.fileId !== fileId) return;
+      const line = view.state.doc.line(Math.max(1, Math.min(view.state.doc.lines, location.line)));
+      const position = Math.min(line.to, line.from + Math.max(0, location.column - 1));
+      view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: "center" }) });
+      view.focus();
+    };
+    window.addEventListener("runium-reveal-location", reveal);
+    return () => window.removeEventListener("runium-reveal-location", reveal);
+  }, [fileId]);
+  useEffect(() => {
     const handleFormatRequest = (event: Event) => {
       const detail = (event as CustomEvent<{ fileId?: string; selectionOnly?: boolean; projectFiles?: FormattingProjectFile[] }>).detail;
       if (detail?.fileId !== fileId) return;
@@ -434,7 +453,38 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
 
   useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))) }); }, [indentSize, indentStyle, indentCompartment]);
   useEffect(() => { viewRef.current?.dom.style.setProperty("--cm-code-font-size", `${fontSize}px`); }, [fontSize]);
-  return <div className="cp-codemirror-shell">
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; position: number } | null>(null);
+  const closeContextMenu = useCallback(() => { setContextMenu(null); viewRef.current?.focus(); }, []);
+  const menuActions: StudioEditorMenuAction[] = [];
+  if (contextMenu) {
+    const view = viewRef.current;
+    const position = contextMenu.position;
+    const language = /\.[cm]?[jt]sx?$/i.test(syntaxName ?? name);
+    const selected = Boolean(view && !view.state.selection.main.empty);
+    if (language) menuActions.push(
+      { label: "Go to definition", shortcut: "F12", run: () => callbacks.current.onOpenSymbol(position) },
+      { label: "Find references", shortcut: "Shift+F12", run: () => callbacks.current.onLanguageAction("references", position) },
+      { label: "Rename symbol", shortcut: "F2", disabled: readOnly, run: () => callbacks.current.onLanguageAction("rename", position) },
+      { label: "Quick fixes", disabled: readOnly, run: () => callbacks.current.onLanguageAction("fixes", position) },
+    );
+    if (view) menuActions.push(
+      { label: "Copy selection", shortcut: "Mod+C", disabled: !selected, run: () => { void navigator.clipboard?.writeText(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).catch(() => {}); } },
+      { label: "Select all occurrences", shortcut: "Mod+Shift+L", disabled: !selected, run: () => { selectSelectionMatches(view); } },
+      { label: "Format document", shortcut: "Mod+Shift+F", disabled: readOnly, run: () => callbacks.current.onFormatRequest() },
+      { label: "Format selection", disabled: !selected || readOnly, run: () => formatEditorDocument(view, name, true, callbacks.current.formattingFiles, callbacks.current.onFormatStatus) },
+    );
+  }
+  return <div className="cp-codemirror-shell" onContextMenu={event => {
+    const view = viewRef.current;
+    if (!view) return;
+    const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    if (position == null) return;
+    event.preventDefault();
+    const selection = view.state.selection.main;
+    if (position < selection.from || position > selection.to) view.dispatch({ selection: { anchor: position } });
+    setContextMenu({ x: event.clientX, y: event.clientY, position });
+  }}>
+    {contextMenu && <StudioEditorContextMenu x={contextMenu.x} y={contextMenu.y} actions={menuActions} onClose={closeContextMenu} />}
     {tabFocus && <button type="button" className="cp-editor-tab-mode" aria-pressed={tabFocus} title="Tab is moving focus. Click or press Escape to return to indentation." onClick={() => {
       viewRef.current?.setTabFocusMode(false); setTabFocus(false);
     }}>Tab: Move focus</button>}

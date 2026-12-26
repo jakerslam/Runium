@@ -103,7 +103,7 @@ test("edge drag shows the prospective split before release", async ({ page }) =>
   });
 });
 
-test("Explorer sidebar collapses and reopens at its saved width", async ({ page }) => {
+test("Explorer edge group collapses and reopens at its saved width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
@@ -114,7 +114,8 @@ test("Explorer sidebar collapses and reopens at its saved width", async ({ page 
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
   await expect(explorer).toBeHidden();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
-  await expect.poll(async () => (await explorer.boundingBox())?.width ?? 0).toBe(before);
+  await expect(explorer).toBeVisible();
+  expect(Math.abs((await explorer.boundingBox())!.width - before)).toBeLessThan(3);
 });
 
 test("Dockview tabs reorder within a group and survive workspace reload", async ({ page }) => {

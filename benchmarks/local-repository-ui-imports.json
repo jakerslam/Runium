@@ -1,0 +1,49 @@
+{
+  "scope": "Local production-build UI source imports, edits and reload verification of tracked non-sensitive regular files; no execution or full project certification",
+  "results": [
+    {
+      "name": "PsychMap",
+      "interactions": 18,
+      "status": "imported",
+      "files": 70,
+      "bytes": 317585,
+      "archiveBytes": 119499,
+      "editPersisted": true,
+      "treeItems": 81,
+      "elapsedMs": 2510.86
+    },
+    {
+      "name": "Quark-LM",
+      "interactions": 15,
+      "status": "imported",
+      "files": 22,
+      "bytes": 149405,
+      "archiveBytes": 48257,
+      "editPersisted": true,
+      "treeItems": 30,
+      "elapsedMs": 11356.08
+    },
+    {
+      "name": "Namespace Analyzer",
+      "interactions": 18,
+      "status": "imported",
+      "files": 111,
+      "bytes": 5343406,
+      "archiveBytes": 3922756,
+      "editPersisted": true,
+      "treeItems": 130,
+      "elapsedMs": 3528.33
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "interactions": 15,
+      "status": "imported",
+      "files": 30,
+      "bytes": 53035,
+      "archiveBytes": 21238,
+      "editPersisted": true,
+      "treeItems": 39,
+      "elapsedMs": 8793.98
+    }
+  ]
+}

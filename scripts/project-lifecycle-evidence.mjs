@@ -18,7 +18,7 @@ try {
   await page.getByRole("button", { name: /^(Home|Overview)$/, exact: true }).click();
   const names = ["Portfolio", "Market dashboard", "Python utilities", "React workspace", "Studio notes", "API explorer", "Garden planner", "Design system", "Release checklist", "Travel journal"];
   for (const name of names) {
-    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await page.getByRole("button", { name: "New project", exact: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "New project" });
     await dialog.getByLabel("Project name").fill(name);
     await dialog.getByRole("button", { name: "Create project" }).click();
@@ -58,6 +58,8 @@ try {
     await page.getByRole("heading", { name, exact: true }).first().waitFor();
     await shot("07-" + name.toLowerCase());
   }
+  await page.getByRole("link", { name: "Runium", exact: true }).first().click();
+  await page.getByRole("heading", { name: "Overview", exact: true }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Toggle navigation" }).click();
   await shot("08-mobile-navigation");

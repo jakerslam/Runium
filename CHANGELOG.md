@@ -3,6 +3,56 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.10.0 (2026-12-26)
+
+### Features
+
+- **vibe:** organize tasks and preserve thread context (f5c7321)
+- **pro-dev:** improve workbench navigation and search (6172ec6)
+- **vibe:** verify reviewed local edits and workspace continuity (03d3345)
+- **vibe:** reuse coordination tasks and verify workspace interactions (837dead)
+- **vibe:** support precise reviewed text replacements (33c697d)
+- **vibe:** organize tasks and preserve thread context (6d0d05f)
+- **pro-dev:** improve workbench navigation and search (f61ed4e)
+
+### Maintenance
+
+- **vibe:** record replacement blockers and integration boundaries (11400eb)
+- **python:** keep runtime controls in the active sidebar (8034a5e)
+- **vibe:** verify bounded reviews of local project sources (a3e781b)
+- **vibe:** record final verification results (8761da8)
+
+### Other changes
+
+- merge: reconcile local parity workbench changes (6187e17)
+- # Conflicts: (0854ebf)
+- #	src/components/Utilities/CodeStudioVibeWorkspace.tsx (0854ebf)
+- #	src/components/Utilities/codeStudioVibePresentation.tsx (0854ebf)
+- #	src/runtime/nativeLocalAi.ts (0854ebf)
+
+## 0.9.0 (2026-12-26)
+
+### Features
+
+- **studio:** add type navigation and browser terminal commands (9cb0ce6)
+
+### Fixes
+
+- **export:** omit known secret files from portable project exports (75b15a9)
+- **workbench:** preserve sidebar and restore legacy layouts (846c748)
+- **studio:** reconcile equivalent agent revisions and viewport panels (6e28b1e)
+- **studio:** persist resolved drafts and verify repository edits (b3ca95b)
+- **home:** replay project creation and mobile navigation (22c0b2f)
+- **home:** use the current backup import in benchmarks (df4210f)
+- **studio:** restore workspaces and strengthen local development workflows (84b3e4c)
+
+### Maintenance
+
+- **parity:** record local runtime and repository verification (b549572)
+- **a11y:** audit settled reduced-motion surfaces (703c55e)
+- **studio:** retry concurrent agent revisions and validate stale hashes (eb1a16a)
+- **studio:** wait for autosave before reloading a closed panel (37f32e3)
+
 ## 0.8.0 (2026-12-26)
 
 ### Features

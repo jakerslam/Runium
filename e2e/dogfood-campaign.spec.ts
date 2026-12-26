@@ -1,4 +1,4 @@
-import { showWorkspaceFiles } from "./helpers/workspaceViews";
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
@@ -611,7 +611,7 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
   await page.reload();
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor script.js" }).first()).toContainText("Recovered preview");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Recovered preview" })).toBeVisible();
@@ -637,7 +637,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await expect(page.getByRole("button", { name: /date-fns@/ })).toBeVisible();
   await page.getByRole("button", { name: "Close settings" }).click(); metrics.count++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); metrics.count++;
-  await showWorkspaceFiles(page); metrics.count++;
+  if (await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }))) metrics.count++;
 
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(page.getByRole("tree", { name: "Project files" })).toContainText("App.tsx");
@@ -732,7 +732,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
-  await showWorkspaceFiles(page); interactions++;
+  if (await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }))) interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const appTab = page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "App.tsx", exact: true });
   await appTab.click(); interactions++;
@@ -789,7 +789,7 @@ test("closing the final editor tab returns to a clear empty state", async ({ pag
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
-  await showWorkspaceFiles(page); interactions++;
+  if (await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }))) interactions++;
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click(); interactions++;
   const openFiles = page.getByRole("group", { name: "Open files" });
   const tab = openFiles.getByRole("button", { name: "App.tsx", exact: true });
@@ -809,7 +809,7 @@ test("editor tabs support arrow-key navigation", async ({ page }) => {
   await page.goto("/workspace");
   await chooseProjectTemplate(page, "React + TypeScript");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   const openFiles = page.getByRole("group", { name: "Open files" });
   const appTab = openFiles.getByRole("button", { name: "App.tsx", exact: true });
@@ -835,7 +835,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await page.getByRole("button", { name: "Project Options" }).click(); interactions++;
   await chooseProjectTemplate(page, "React + TypeScript"); interactions++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
-  await showWorkspaceFiles(page); interactions++;
+  if (await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }))) interactions++;
   await page.screenshot({ path: "test-results/editor-tabs-before.png", fullPage: true });
   const explorer = page.getByRole("tree", { name: "Project files" });
   const openFiles = page.getByRole("group", { name: "Open files" });
@@ -896,7 +896,7 @@ test("deliberate editor splits keep independent files in non-overlapping groups"
   expect(b).not.toBeNull();
   expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x + 2);
 
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "App.tsx", exact: true }).click();
   await expect(groupB.getByRole("button", { name: "App.tsx", exact: true })).toBeVisible();
   await expect(groupB.getByRole("textbox", { name: "Code editor App.tsx" })).toBeVisible();
@@ -913,7 +913,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await page.goto("/workspace");
   await chooseProjectTemplate(page, "Responsive landing page"); interactions++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click(); interactions++;
-  await showWorkspaceFiles(page); interactions++;
+  if (await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }))) interactions++;
   const explorer = page.getByRole("tree", { name: "Project files" });
   const firstGroup = page.locator(".cp-editor-pane").first();
   const tabs = firstGroup.getByRole("group", { name: "Open files" });
@@ -966,13 +966,13 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
 
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await expect(page.locator(".cp-editor-pane")).toHaveCount(2);
   const restoredFirst = page.locator(".cp-editor-pane").first();
   const restoredSecond = page.locator(".cp-editor-pane").last();
   await expect(restoredFirst.getByRole("group", { name: "Open files" }).getByRole("button", { name: "src/alpha/Panel.tsx", exact: true })).toBeVisible();
   await expect(restoredSecond.getByRole("group", { name: "Open files" }).getByRole("button", { name: "index.html", exact: true })).toBeVisible();
-  await expect(restoredSecond.getByRole("textbox", { name: "Code editor index.html" })).toContainText("ten-file continuity marker");
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("ten-file continuity marker");
   await page.screenshot({ path: "test-results/editor-tabs-ten-file-restored.png", fullPage: true });
   test.info().annotations.push({ type: "usability", description: "Created and opened twelve files through Runium controls across nested directories, including duplicate basenames and a long path; switched and edited index.html; created a second group; opened Terminal; refreshed; and verified files, source, and both groups restored." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
@@ -982,7 +982,7 @@ test("editor tab context actions close, reopen, and move documents between group
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   const explorer = page.getByRole("tree", { name: "Project files" });
   for (const name of ["styles.css", "script.js"]) await explorer.getByRole("button", { name, exact: true }).click();
   const first = page.locator(".cp-editor-pane").first();

@@ -3,7 +3,7 @@ import { studioBuildConfig, studioAliasPaths } from "./codeStudioBuildConfig";
 
 export type TypeScriptProjectFile = { id: string; name: string; content: string };
 export type TypeScriptDiagnostic = { fileId: string; fileName: string; line: number; column: number; code: number; message: string };
-export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "signature" | "fixes" | "organizeImports";
+export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "documentSymbols" | "signature" | "fixes" | "organizeImports" | "typeDefinition";
 export type StudioCodeFix = { description: string; changes: { fileName: string; start: number; length: number; text: string }[] };
 export type StudioLanguageResult = {
   completions?: string[];
@@ -184,7 +184,7 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
     return { fileId: targetFile.id, fileName: targetFile.name, line: location.line + 1, column: location.character + 1 };
   }
 
-  function intelligence(kind: StudioLanguageQuery, fileName: string, offset: number, completionIndex = 0): StudioLanguageResult {
+  function intelligence(kind: StudioLanguageQuery, fileName: string, offset: number, completionIndex = 0, symbolQuery = ""): StudioLanguageResult {
     const path = projectPath(fileName);
     const completionEntries = () => {
       const entries = (service.getCompletionsAtPosition(path, offset, { includeCompletionsForModuleExports: true, includeCompletionsWithInsertText: true })?.entries ?? [])
@@ -272,6 +272,10 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       const info = service.getQuickInfoAtPosition(path, offset);
       return { hover: info ? ts.displayPartsToString(info.displayParts) : undefined };
     }
+    if (kind === "typeDefinition") return { locations: (service.getTypeDefinitionAtPosition(path, offset) ?? []).flatMap(item => {
+      const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
+      return result ? [result] : [];
+    }) };
     if (kind === "references") return { locations: (service.getReferencesAtPosition(path, offset) ?? []).flatMap(item => {
       const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
       return result ? [result] : [];
@@ -284,8 +288,15 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
         return result ? [result] : [];
       }) };
     }
+    if (kind === "symbols" && symbolQuery.trim()) {
+      return { locations: service.getNavigateToItems(symbolQuery.trim(), 200, undefined, true, true).flatMap(item => {
+        const result = location(normalize(item.fileName), item.textSpan.start, item.textSpan.length, { name: item.name });
+        return result ? [result] : [];
+      }) };
+    }
     const locations: NonNullable<StudioLanguageResult["locations"]> = [];
     for (const filePath of scriptNames.keys()) {
+      if (kind === "documentSymbols" && filePath !== path) continue;
       const tree = service.getNavigationTree(filePath);
       const visit = (node: TypeScript.NavigationTree) => {
         const span = node.nameSpan ?? node.spans[0];

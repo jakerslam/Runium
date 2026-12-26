@@ -229,10 +229,10 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (edgeGroup && explorer.group.id !== edgeGroup.id) explorer.api.moveTo({ group: edgeGroup, position: "center", skipSetActive: true });
   }, [id]);
 
-  const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
+  const openDefinition = useCallback((definition: WorkbenchPanelDefinition, preferSidebar = true) => {
     const api = apiRef.current;
     if (!api) return;
-    if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+    if (preferSidebar && sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
       setActiveType(definition.id);
       try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* ignore */ }
       setSidebarOpen(true);
@@ -282,10 +282,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       ...(reference ? { referencePanelId: reference.id, direction: "within" as const } : {}),
     }, undefined, true);
     setCatalogOpen(false);
-  }, [defaultPresetId, definitions, presetById, setPanel]);
+  }, [activeSidebarType, activityViewKey, defaultPresetId, definitions, presetById, setPanel, sidebarDockedTypes]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      const viewportPanel = apiRef.current?.panels.find(panel => (panel.params as WorkbenchPanelParams).type === definition.id);
+      if (viewportPanel) {
+        viewportPanel.api.setActive();
+        setCatalogOpen(false);
+        return;
+      }
       if (sidebarOpen && activeSidebarType === definition.id) {
         setSidebarOpen(false);
       } else {
@@ -458,7 +464,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version >= 1 && stored.version <= layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
@@ -517,7 +523,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
-      if (params && activityItems.some((item) => item.type === params.type)) {
+      if (params && activityItems.some((item) => item.type === params.type) && !(isExternalSidebar && sidebarDockedTypes.has(params.type))) {
         setActiveType(params.type);
         try { window.localStorage.setItem(activityViewKey, params.type); } catch { /* The visible activity state still updates in memory. */ }
       }
@@ -736,7 +742,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
                 <span>{activeSidebarDef?.title ?? "Files"}</span>
                 <button type="button" className="ly-workbench-group-tool" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={13} /></button>
               </header>
-              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel">
+              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel" data-workbench-panel-type={activeSidebarType} data-workbench-instance={`sidebar-${activeSidebarType}`}>
                 {renderPanel({ type: activeSidebarType, instanceId: `sidebar-${activeSidebarType}`, visible: true, onClose: () => setSidebarOpen(false) })}
               </div>
             </div>
@@ -747,7 +753,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
               aria-label="Resize sidebar"
               aria-valuemin={160}
               aria-valuemax={480}
-              aria-valuenow={Math.round(sidebarWidth)}
+              aria-valuenow={sidebarWidth}
               tabIndex={0}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -833,7 +839,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         }}>
           <header><div><strong>Add panel</strong><span>Open another view in this workspace.</span></div><button type="button" aria-label="Close panel catalog" onClick={() => setCatalogOpen(false)}><X size={16} /></button></header>
           <label className="ly-workbench-catalog-search"><Search size={15} /><input ref={catalogSearchRef} type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search panels…" aria-label="Search panels" /></label>
-          <div className="ly-workbench-catalog-list">{filteredDefinitions.map((definition) => <button type="button" key={definition.id} onClick={() => openDefinition(definition)}><span><strong>{definition.title}</strong><small>{definition.description}</small></span><Plus size={15} /></button>)}{!filteredDefinitions.length && <p>No matching panels.</p>}</div>
+          <div className="ly-workbench-catalog-list">{filteredDefinitions.map((definition) => <button type="button" key={definition.id} onClick={() => openDefinition(definition, false)}><span><strong>{definition.title}</strong><small>{definition.description}</small></span><Plus size={15} /></button>)}{!filteredDefinitions.length && <p>No matching panels.</p>}</div>
         </section>
       </div>}
     </section>

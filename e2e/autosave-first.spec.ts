@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 test("edits persist without Save across views and reload", async ({ page }) => {
@@ -24,8 +25,7 @@ test("automatic formatting can be disabled while local saving stays active", asy
   await expect(formatting).toBeChecked();
   await formatting.uncheck();
   await settings.getByRole("button", { name: "Close settings" }).click();
-  const files = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true });
-  if (await files.getAttribute("aria-pressed") !== "true") await files.click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Code editor script.js" }).first();
   await editor.click();
@@ -67,8 +67,7 @@ test("a failed local write keeps source available and can be retried", async ({ 
 test("idle formatting affects only the edited document and can be undone", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  const files = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true });
-  if (await files.getAttribute("aria-pressed") !== "true") await files.click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Code editor script.js" }).first();
   await editor.click();

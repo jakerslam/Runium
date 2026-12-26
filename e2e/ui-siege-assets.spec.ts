@@ -1,4 +1,4 @@
-import { showWorkspaceFiles } from "./helpers/workspaceViews";
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 test("binary assets open as preview tabs and survive reload", async ({ page }) => {
@@ -24,7 +24,7 @@ test("binary assets open as preview tabs and survive reload", async ({ page }) =
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await showWorkspaceFiles(page);
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await tree.getByRole("button", { name: "picture.png", exact: true }).click();
   await expect(image).toBeVisible();
 });

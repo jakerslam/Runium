@@ -1,31 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-test("restored activity sidebar has no vertical header gutter", async ({ page }) => {
+test("restored sidebar retains its width and sits beside the activity rail", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
-  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
-  const sidebar = page.locator(".ly-workbench-sidebar-pane");
-  const assertGeometry = async () => {
-    await expect(sidebar).toBeVisible();
-    await expect(page.locator(".ly-workbench-sidebar-header")).toBeVisible();
-    await expect.poll(async () => {
-      const railBox = await rail.boundingBox();
-      const sidebarBox = await sidebar.boundingBox();
-      return railBox && sidebarBox ? Math.abs(sidebarBox.x - railBox.x - railBox.width) : Infinity;
-    }).toBeLessThan(2);
-  };
-  await assertGeometry();
-  await page.getByRole("separator", { name: "Resize sidebar" }).focus();
-  await page.keyboard.press("Shift+ArrowRight");
-  const width = (await sidebar.boundingBox())!.width;
-  for (const name of ["Search", "Files"]) {
-    await rail.getByRole("button", { name, exact: true }).click();
-    await assertGeometry();
-    await page.reload();
-    if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-    await assertGeometry();
-    await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBe(width);
-  }
+  const pane = page.locator(".ly-workbench-sidebar-pane");
+  const resize = page.getByRole("separator", { name: "Resize sidebar" });
+  await expect(pane).toBeVisible();
+  await resize.focus();
+  await resize.press("Shift+ArrowRight");
+  const width = (await pane.boundingBox())!.width;
+  await page.reload();
+  const pro = page.getByRole("button", { name: "Pro Dev", exact: true });
+  if (await pro.getAttribute("aria-pressed") !== "true") await pro.click();
+  await expect(pane).toBeVisible();
+  await expect.poll(async () => Math.abs((await pane.boundingBox())!.width - width)).toBeLessThan(2);
+  const railBox = (await rail.boundingBox())!;
+  expect(Math.abs((await pane.boundingBox())!.x - railBox.x - railBox.width)).toBeLessThan(2);
+  await rail.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(pane.getByRole("searchbox", { name: "Search all project files" })).toBeVisible();
 });

@@ -21,6 +21,13 @@ describe("workspace backups", () => {
     expect(copies[0]!.id).not.toBe(project.id);
     expect(copies[0]!.files[0]!.content).toBe(project.files[0]!.content);
   });
+  it("excludes secret files from portable backups while retaining the local project", () => {
+    const source = { ...project, files: [...project.files, { id: "secret", name: ".env.local", lang: "js" as const, content: "TOKEN=secret" }] };
+    const backup = createWorkspaceBackup([source]);
+    expect(JSON.stringify(backup)).not.toContain("TOKEN=secret");
+    expect(backup.projects[0]?.files.some(file => file.name === ".env.local")).toBe(false);
+    expect(source.files.some(file => file.name === ".env.local")).toBe(true);
+  });
   it("rejects invalid formats and unsafe paths", () => {
     expect(() => parseWorkspaceBackup({ version: 2 })).toThrow();
     expect(() => parseWorkspaceBackup(createWorkspaceBackup([{ ...project, files: [{ ...project.files[0]!, name: "../bad" }] }]))).toThrow();

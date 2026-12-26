@@ -48,10 +48,9 @@ export function isExcludedByDefaultDir(path: string, excludedDirs: ReadonlySet<s
 export function isSensitiveConfigPath(path: string): boolean {
   const leaf = (path.replace(/\\/g, "/").split("/").at(-1) ?? path).toLowerCase();
   if (leaf === ".env.example" || leaf === ".env.sample" || leaf === ".env.template") return false;
-  return leaf === ".env"
-    || /^\.env\.(?:local|development|staging|production|test)(?:\.local)?$/.test(leaf)
+  return /^\.env(?:\.|$)/.test(leaf)
     || /\.(?:pem|key|p12|pfx)$/.test(leaf)
-    || /^(?:id_rsa|id_ed25519|credentials\.json)$/.test(leaf);
+    || /^(?:id_rsa|id_ed25519|credentials\.json|\.npmrc|\.pypirc|\.netrc|\.git-credentials)$/.test(leaf);
 }
 
 export function scanImportEntries<T extends ImportMetadataEntry>(
