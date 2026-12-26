@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, Monitor, MoreHorizontal, Plug,
-  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, ListChecks, Monitor, MoreHorizontal, Plug,
+  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import {
@@ -18,6 +18,7 @@ import type { TerminalSessionRecord } from "../../runtime/terminalSessionService
 import { streamVibeChat } from "../../runtime/vibeApiClient";
 import { type VibeTokenUsage } from "../../runtime/vibeProviderContract";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
+import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import "./codeStudioVibeWorkspace.css";
 
 type Activity = { id: string; label: string; state: "pending" | "running" | "done" | "failed" | "cancelled" | "review"; detail: string; time: number };
@@ -89,7 +90,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [selectionFile, setSelectionFile] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [proposals, setProposals] = useState<VibeProposal[]>([]);
-  const [surface, setSurface] = useState<"preview" | "source" | "changes">("preview");
+  const [surface, setSurface] = useState<"preview" | "source" | "changes" | "terminal" | "progress">("preview");
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [mobileView, setMobileView] = useState<"chat" | "workspace">("chat");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -150,9 +151,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         setThreadHistory([]);
       }
       setPrompt(localStorage.getItem(draftKey(project.id)) ?? "");
-      const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; collapsed?: boolean };
+      const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; collapsed?: boolean; inspectorOpen?: boolean };
       if (typeof layout.width === "number") setChatSize(Math.max(280, Math.min(maxChatWidth(), layout.width)));
       setCollapsed(Boolean(layout.collapsed));
+      if (typeof layout.inspectorOpen === "boolean") setInspectorOpen(layout.inspectorOpen);
     } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
     setProposals([]); setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
     setProjectAccess(false);
@@ -183,8 +185,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [loadedProjectId, project.id, prompt]);
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
-    try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ width: chatSize, collapsed })); } catch { /* Storage may be unavailable. */ }
-  }, [loadedProjectId, project.id, chatSize, collapsed]);
+    try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ width: chatSize, collapsed, inspectorOpen })); } catch { /* Storage may be unavailable. */ }
+  }, [loadedProjectId, project.id, chatSize, collapsed, inspectorOpen]);
   useEffect(() => { setSessionUsage(sessionUsageTotals.get(provider)); }, [provider]);
   useEffect(() => {
     const pane = messagesPane.current;
@@ -253,7 +255,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     return entry.id;
   }, []);
   const updateActivity = (id: string, state: Activity["state"], detail?: string) => setActivity(items => items.map(item => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item));
-  const setSurfaceView = (next: "preview" | "source" | "changes") => {
+  const setSurfaceView = (next: "preview" | "source" | "changes" | "terminal" | "progress") => {
     if (inspectorOpen && surface === next) {
       setInspectorOpen(false);
     } else {
@@ -614,10 +616,17 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={13} aria-hidden="true"/>{inspectorOpen && " Preview"}</button>
           <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={13} aria-hidden="true"/>{inspectorOpen && " Source"}</button>
           <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={13} aria-hidden="true"/>{inspectorOpen && <> Changes{proposals.length ? <small>{proposals.length}</small> : null}</>}</button>
+          <button type="button" title={inspectorOpen && surface === "terminal" ? "Hide Terminal" : "Show Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={13} aria-hidden="true"/>{inspectorOpen && " Terminal"}</button>
+          <button type="button" title={inspectorOpen && surface === "progress" ? "Hide Progress" : "Show Progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={13} aria-hidden="true"/>{inspectorOpen && " Progress"}</button>
         </div>
-        {inspectorOpen && <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>}
+        {inspectorOpen && <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : surface === "terminal" ? "Terminal" : surface === "progress" ? activity.length + " step" + (activity.length === 1 ? "" : "s") : "Live preview"}</span>}
       </nav>
       {inspectorOpen && surface === "preview" && <div className="rn-vibe-preview">{preview}</div>}
+      {inspectorOpen && surface === "terminal" && <div className="rn-vibe-preview"><CodeStudioTerminal project={project} onProjectChange={next => onUpdateProject(() => next)} /></div>}
+      {inspectorOpen && surface === "progress" && <section className="rn-vibe-changes" aria-label="Execution progress">
+        <header><div><strong>Execution progress</strong><small>{activity.length ? `${activity.length} recorded operation${activity.length === 1 ? "" : "s"}` : "No operations recorded in this session yet."}</small></div></header>
+        {activity.length > 0 ? activity.map(item => <div key={item.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--vibe-line)", fontSize: 12 }}><strong>{item.label}</strong> <small>({item.state})</small>{item.detail && <div style={{ opacity: 0.75, marginTop: 2 }}>{item.detail}</div>}</div>) : <p style={{ padding: 12, margin: 0, fontSize: 12, opacity: 0.75 }}>Run a message or terminal action to see real execution steps here.</p>}
+      </section>}
       {inspectorOpen && surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
       {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes">
         <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
