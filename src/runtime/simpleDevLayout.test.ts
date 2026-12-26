@@ -6,6 +6,8 @@ import {
   createDefaultSimpleDevLayout,
   loadSimpleDevLayout,
   reconcileSimpleDevLayout,
+  recordSimpleDevRecent,
+  simpleDevRecentFiles,
   removeSimpleDevPanel,
   saveSimpleDevLayout,
   setSimpleDevPreset,
@@ -87,7 +89,17 @@ describe("simpleDevLayout", () => {
 
     const focused = setSimpleDevPreset(quad, "focused", files);
     expect(focused.preset).toBe("focused");
-    expect(focused.panels).toHaveLength(1);
+    expect(focused.panels).toEqual(quad.panels);
     expect(focused.previewVisible).toBe(false);
   });
+});
+
+it("deduplicates recent IDs, preserves renames and removes deleted files", () => {
+  let layout = createDefaultSimpleDevLayout(files);
+  for (const id of ["f-js2", "f-js1", "f-js2"]) layout = recordSimpleDevRecent(layout, id);
+  expect(simpleDevRecentFiles(layout, files).slice(0, 2).map(f => f.id)).toEqual(["f-js2", "f-js1"]);
+  const renamed = files.map(f => f.id === "f-js2" ? { ...f, name: "src/renamed.js" } : f);
+  expect(simpleDevRecentFiles(layout, renamed)[0]?.name).toBe("src/renamed.js");
+  const next = reconcileSimpleDevLayout(layout, renamed.filter(f => f.id !== "f-js2"));
+  expect(next.recentFileIds).not.toContain("f-js2");
 });

@@ -3,7 +3,7 @@ import { chooseRuniumOption } from "./helpers/runiumSelect";
 import { openProjectSubmenu } from "./helpers/projectMenu";
 
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   const replace = async (index: number, source: string) => {
@@ -39,12 +39,14 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await expect(editors.nth(2)).toContainText("|>");
 
   for (const path of ["other.css", "other.js"]) {
-    await page.getByRole("button", { name: /Files \d+/ }).click();
-    await page.getByRole("textbox", { name: "New path" }).fill(path);
+    const files = page.getByRole("button", { name: "Files", exact: true });
+    if (await files.getAttribute("aria-expanded") !== "true") await files.click();
     await page.getByRole("button", { name: "New file", exact: true }).click();
+    const input = page.locator(".cp-explorer-create-input");
+    await input.fill(path);
+    await input.press("Enter");
   }
 
-  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".rn-save-state")).toHaveText("Saved");
   await page.reload();
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });

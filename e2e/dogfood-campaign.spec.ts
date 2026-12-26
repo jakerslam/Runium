@@ -38,6 +38,7 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await checkpoint(page, "landing-created", metrics);
 
   await chooseProjectTemplate(page, "Responsive landing page"); metrics.count += 2;
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
   const css = page.getByRole("textbox", { name: "Code editor styles.css" });
   await expect(html).toContainText("<main class=\"hero\">\n");
@@ -118,7 +119,7 @@ else connectSignup();`); metrics.count++;
     message: "the rendered preview should finish resizing to the 390px viewport",
     timeout: 10_000,
   }).toBeLessThanOrEqual(390);
-  await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible(); metrics.count++;
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
