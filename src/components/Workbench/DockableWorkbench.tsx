@@ -258,7 +258,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         const diagnosticsGroup = api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "problems")?.group;
         if (existing.group.id === diagnosticsGroup?.id && existing.group.element.getBoundingClientRect().height < 180
           && !existing.group.element.classList.contains("ly-workbench-sidebar-group")) {
-          existing.group.api.setSize({ height: 140 });
+          existing.group.api.setSize({ height: definition.id === "terminal" ? 240 : 140 });
         }
       }
       else {
