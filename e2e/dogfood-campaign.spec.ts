@@ -704,6 +704,9 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
+  const advancedAfterReload = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advancedAfterReload.getAttribute("aria-pressed") !== "true") await advancedAfterReload.click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "catalog.ts", exact: true }).click();
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
   await expect(page.getByRole("tree", { name: "Project files" })).toContainText("BookSearch.tsx");
