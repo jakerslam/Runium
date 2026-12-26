@@ -1,14 +1,21 @@
 import React, { useState } from "react";
+import { VibeMarkdownContent } from "./VibeMarkdownContent";
 import { Check, Copy } from "lucide-react";
 import { cssLanguage } from "@codemirror/lang-css";
 import { htmlLanguage } from "@codemirror/lang-html";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
+import type { ConversationMetadata, MessageIdentity } from "../../runtime/vibeCollaboration";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
-export type VibeMessage = { role: "user" | "assistant"; content: string; time: number };
-export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[] };
+export type VibeMessage = { role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
+export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[]; taskId?: string; interrupted?: boolean; collaboration?: ConversationMetadata };
+export function VibeMessageAuthor({ message }: { message: VibeMessage }) {
+  const name = message.identity?.origin === "local" ? message.identity.author.displayName :
+    message.role === "user" ? "You" : message.role === "assistant" ? "Runium" : "Imported " + message.role;
+  return <strong>{name}</strong>;
+}
 export type VibeProposal = {
   op: "write" | "delete" | "rename" | "package-add" | "package-remove";
   path: string;
@@ -47,13 +54,16 @@ export function normalizeThread(value: unknown): VibeThread | null {
   const thread = value as Partial<VibeThread> & { messages?: unknown };
   if (!Array.isArray(thread.messages)) return null;
   const messages = thread.messages.filter((item): item is VibeMessage => !!item && typeof item === "object" &&
-    ((item as VibeMessage).role === "user" || (item as VibeMessage).role === "assistant") &&
+    (["user", "assistant", "system", "service"].includes((item as VibeMessage).role)) &&
     typeof (item as VibeMessage).content === "string" && typeof (item as VibeMessage).time === "number");
   return {
     id: typeof thread.id === "string" ? thread.id : crypto.randomUUID(),
     title: typeof thread.title === "string" && thread.title.trim() ? thread.title : "New conversation",
     updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
     messages,
+    collaboration: thread.collaboration,
+    taskId: typeof thread.taskId === "string" ? thread.taskId : undefined,
+    interrupted: thread.interrupted === true || (thread as { running?: unknown }).running === true || undefined,
   };
 }
 
@@ -240,52 +250,7 @@ function VibeCodeBlock({ code, language }: { code: string; language: string }) {
   </div>;
 }
 
-function inlineMarkdown(text: string, key: string): React.ReactNode[] {
-  const result: React.ReactNode[] = [];
-  const pattern = /(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g;
-  let cursor = 0; let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text))) {
-    if (match.index > cursor) result.push(text.slice(cursor, match.index));
-    const token = match[0];
-    if (token.charCodeAt(0) === 96) result.push(<code key={key + ":" + match.index}>{token.slice(1, -1)}</code>);
-    else if (token.startsWith("**")) result.push(<strong key={key + ":" + match.index}>{token.slice(2, -2)}</strong>);
-    else if (token.startsWith("*")) result.push(<em key={key + ":" + match.index}>{token.slice(1, -1)}</em>);
-    else {
-      const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (link) {
-        let url = "";
-        try { const parsed = new URL(link[2]!, window.location.origin); if (parsed.protocol === "https:" || parsed.protocol === "http:") url = parsed.href; } catch { /* Unsafe or relative links stay text. */ }
-        result.push(url ? <a href={url} target="_blank" rel="noopener noreferrer" key={key + ":" + match.index}>{link[1]}</a> : link[1]);
-      }
-    }
-    cursor = pattern.lastIndex;
-  }
-  if (cursor < text.length) result.push(text.slice(cursor));
-  return result;
-}
-
-export function VibeMarkdown({ content }: { content: string }) {
-  const lines = content.split("\n");
-  const blocks: React.ReactNode[] = []; let paragraph: string[] = []; let list: string[] = [];
-  const flushParagraph = (key: string) => { if (paragraph.length) blocks.push(<p key={key}>{inlineMarkdown(paragraph.join(" "), key)}</p>); paragraph = []; };
-  const flushList = (key: string) => { if (list.length) blocks.push(<ul key={key}>{list.map((item, i) => <li key={key + ":" + i}>{inlineMarkdown(item, key + ":" + i)}</li>)}</ul>); list = []; };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (line.startsWith(String.fromCharCode(96).repeat(3))) {
-      flushParagraph("p" + i); flushList("l" + i);
-      const language = line.slice(3).trim().split(/\s/)[0] ?? "";
-      const code: string[] = []; i++;
-      while (i < lines.length && !lines[i]!.startsWith(String.fromCharCode(96).repeat(3))) { code.push(lines[i]!); i++; }
-      blocks.push(<VibeCodeBlock code={code.join("\n")} language={language} key={"code" + i}/>);
-    } else if (!line.trim()) { flushParagraph("p" + i); flushList("l" + i); }
-    else if (/^\s*[-*]\s+/.test(line)) { flushParagraph("p" + i); list.push(line.replace(/^\s*[-*]\s+/, "")); }
-    else {
-      flushList("l" + i);
-      const heading = line.match(/^(#{1,3})\s+(.*)$/);
-      if (heading) { flushParagraph("p" + i); const tag = ("h" + heading[1]!.length) as "h1" | "h2" | "h3"; blocks.push(React.createElement(tag, { key: "h" + i }, inlineMarkdown(heading[2]!, "h" + i))); }
-      else paragraph.push(line);
-    }
-  }
-  flushParagraph("end-p"); flushList("end-l");
-  return <div className="rn-vibe-markdown">{blocks}</div>;
+export function VibeMarkdown({ content, onOpenFile, canOpenFile }: { content: string; onOpenFile?: (path: string) => void; canOpenFile?: (path: string) => boolean }) {
+  return <VibeMarkdownContent content={content} onOpenFile={onOpenFile} canOpenFile={canOpenFile}
+    renderCode={(code, language) => <VibeCodeBlock code={code} language={language}/>}/>;
 }

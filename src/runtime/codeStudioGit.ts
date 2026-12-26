@@ -290,6 +290,15 @@ export async function openStudioGit(project: SandboxProject) {
       return git.commit({ fs, dir, message, author });
     },
     log: () => git.log({ fs, dir }),
+    headEntries: async (): Promise<{ path: string; oid: string }[]> => {
+      const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
+      const entries = await git.walk({ fs, dir, trees: [git.TREE({ ref: oid })], map: async (path, [entry]) => {
+        if (!entry || path === "." || await entry.type() !== "blob") return undefined;
+        return { path: safePath(path), oid: await entry.oid() };
+      } });
+      return entries.filter((entry: { path: string; oid: string } | undefined): entry is { path: string; oid: string } => !!entry);
+    },
+    hashContent: async (content: Uint8Array) => (await git.hashBlob({ object: content })).oid,
     headFile: async (name: string): Promise<Uint8Array | null> => {
       const filepath = safePath(name);
       const tracked = await git.listFiles({ fs, dir, ref: "HEAD" });

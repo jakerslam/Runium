@@ -403,6 +403,19 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   }, [formatRequest, name, formatSelection]);
 
   useEffect(() => {
+    const reveal = (event: Event) => {
+      const location = (event as CustomEvent<{ fileId: string; line: number; column: number }>).detail;
+      const view = viewRef.current;
+      if (!view || location?.fileId !== fileId) return;
+      const line = view.state.doc.line(Math.max(1, Math.min(view.state.doc.lines, location.line)));
+      const position = Math.min(line.to, line.from + Math.max(0, location.column - 1));
+      view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: "center" }) });
+      view.focus();
+    };
+    window.addEventListener("runium-reveal-location", reveal);
+    return () => window.removeEventListener("runium-reveal-location", reveal);
+  }, [fileId]);
+  useEffect(() => {
     const handleFormatRequest = (event: Event) => {
       const detail = (event as CustomEvent<{ fileId?: string; selectionOnly?: boolean; projectFiles?: FormattingProjectFile[] }>).detail;
       if (detail?.fileId !== fileId) return;
