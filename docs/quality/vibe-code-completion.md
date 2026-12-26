@@ -29,7 +29,7 @@ Baseline: origin/main f89c4a3 (0.7.0). Scope follows the completion campaign. Le
 
 - Hosted provider workflow requires an authorized credential and reachable model. Local qwen3.5:4b completed a bounded live edit. Fixture success cannot establish hosted readiness.
 - Concurrent autonomous writes require isolated workspaces, base revisions, conflict detection and explicit integration. Existing proposals retain user changes and approval checks. Unrestricted writes and autonomous merges remain outside this campaign.
-- A bounded Runium source import was reviewed and edited using a provider fixture. Full-repository agent Dogfood and independent visual review remain necessary before claiming L4 or L5 across the workspace.
+- A bounded Runium source import was reviewed and edited using a provider fixture. A live bounded Runium TSX edit passed a syntax-tree comparison. Full-repository agent Dogfood and independent visual review remain necessary before claiming L4 or L5 across the workspace.
 
 ## Verification and release
 

@@ -93,8 +93,20 @@ export function readVibeProposals(text: string, project: SandboxProject, readabl
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as { changes?: unknown }).changes)) return [];
   return (parsed as { changes: unknown[] }).changes.map(item => {
     if (!item || typeof item !== "object") throw new Error("The response included an invalid file proposal.");
-    const change = item as { op?: unknown; path?: unknown; to?: unknown; content?: unknown; packageName?: unknown };
-    const op = typeof change.op === "string" ? change.op : "write";
+    let change = item as { op?: unknown; path?: unknown; to?: unknown; content?: unknown; packageName?: unknown; oldText?: unknown; newText?: unknown };
+    let op = typeof change.op === "string" ? change.op : "write";
+    if (op === "replace") {
+      if (!isSafeVibeProposalPath(change.path) || typeof change.oldText !== "string" || !change.oldText || typeof change.newText !== "string")
+        throw new Error("A replacement needs a safe path and exact old and new text.");
+      const file = project.files.find(item => item.name === change.path);
+      if (!file || !safeContextFile(file) || (readablePaths && !readablePaths.has(file.name)))
+        throw new Error("Attach the source file before proposing a replacement.");
+      const index = file.content.indexOf(change.oldText);
+      if (index < 0 || file.content.indexOf(change.oldText, index + 1) >= 0)
+        throw new Error("The replacement text must occur exactly once in the attached file.");
+      change = { ...change, content: file.content.slice(0, index) + change.newText + file.content.slice(index + change.oldText.length) };
+      op = "write";
+    }
     if (op === "package-add" || op === "package-remove") {
       if (typeof change.packageName !== "string" || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(change.packageName)) throw new Error("The proposal contained an invalid dependency name.");
       return { op, path: "package:" + change.packageName, packageName: change.packageName, before: project.packages.includes(change.packageName) ? "present" : "absent", beforeExists: project.packages.includes(change.packageName) };
