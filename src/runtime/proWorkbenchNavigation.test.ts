@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems } from "./proWorkbenchNavigation";
+import { WorkbenchLocationHistory, WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems } from "./proWorkbenchNavigation";
 
 describe("professional workbench navigation", () => {
   it("ranks exact paths ahead of fuzzy matches and uses recency for empty queries", () => {
@@ -23,6 +23,18 @@ describe("professional workbench navigation", () => {
     history.move(-1); history.record("d");
     expect(history.canForward).toBe(false);
     expect(history.move(-1)).toBe("b");
+  });
+  it("keeps symbol positions and truncates forward jumps on a new branch", () => {
+    const history = new WorkbenchLocationHistory();
+    const a = { fileId: "a", from: 2, to: 4 };
+    const b = { fileId: "b", from: 10, to: 12 };
+    history.record(a); history.record(b);
+    expect(history.move(-1)).toEqual(a);
+    history.record(a);
+    expect(history.move(1)).toEqual(b);
+    history.move(-1); history.record({ fileId: "a", from: 8, to: 8 });
+    expect(history.canForward).toBe(false);
+    expect(history.move(-1)).toEqual(a);
   });
   it("only exposes commands with implemented handlers", () => {
     let called = false;

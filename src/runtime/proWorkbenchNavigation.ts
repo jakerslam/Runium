@@ -59,6 +59,7 @@ export function parseWorkbenchQuery(query: string, mode: "files" | "commands") {
 type CommandDefinition = [id: string, category: string, label: string, shortcut?: string, keywords?: string];
 const definitions: CommandDefinition[] = [
   ["back", "Go", "Back", "Alt+Left"], ["forward", "Go", "Forward", "Alt+Right"],
+  ["last-edit", "Go", "Last Edit Location"], ["symbol-back", "Go", "Previous Symbol Location"], ["symbol-forward", "Go", "Next Symbol Location"],
   ["split-right", "Editor", "Split Right"], ["split-down", "Editor", "Split Down"],
   ["close-tab", "Editor", "Close Active Tab"], ["reopen-tab", "Editor", "Reopen Closed Tab", "Mod+Shift+T"], ["pin-tab", "Editor", "Toggle Pin Active Tab"],
   ["new-file", "File", "New File"], ["new-folder", "File", "New Folder"],
@@ -101,6 +102,28 @@ export class WorkbenchHistory {
     if (next < 0 || next >= this.entries.length) return null;
     this.index = next;
     return this.entries[this.index] ?? null;
+  }
+  get canBack() { return this.index > 0; }
+  get canForward() { return this.index >= 0 && this.index < this.entries.length - 1; }
+}
+
+export type WorkbenchLocation = { fileId: string; from: number; to: number };
+
+/** Track explicit symbol jumps without recording ordinary cursor movement. */
+export class WorkbenchLocationHistory {
+  private entries: WorkbenchLocation[] = [];
+  private index = -1;
+  record(location: WorkbenchLocation) {
+    const current = this.entries[this.index];
+    if (current?.fileId === location.fileId && current.from === location.from && current.to === location.to) return;
+    this.entries = [...this.entries.slice(0, this.index + 1), { ...location }].slice(-100);
+    this.index = this.entries.length - 1;
+  }
+  move(direction: -1 | 1): WorkbenchLocation | undefined {
+    const next = this.index + direction;
+    if (next < 0 || next >= this.entries.length) return undefined;
+    this.index = next;
+    return this.entries[next];
   }
   get canBack() { return this.index > 0; }
   get canForward() { return this.index >= 0 && this.index < this.entries.length - 1; }

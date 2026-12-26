@@ -124,12 +124,12 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
   const service = ts.createLanguageService(languageServiceHost, ts.createDocumentRegistry());
 
   function update(files: TypeScriptProjectFile[]) {
-    configFile = files.find(file => file.name === "tsconfig.json");
+    configFile = files.find(file => file.name === "tsconfig.json") ?? files.find(file => file.name === "jsconfig.json");
     const previousConfig = JSON.stringify(buildConfig);
     try { buildConfig = studioBuildConfig({ files }); configError = undefined; }
     catch (error) {
       buildConfig = studioBuildConfig({ files: [] });
-      configError = error instanceof Error ? error.message : "Invalid tsconfig.json.";
+      configError = error instanceof Error ? error.message : "Invalid project configuration.";
     }
     const previous = new Map([...sourceFiles.values()].map(file => [projectPath(file.name), file.content]));
     const previousVirtual = new Map(virtualFiles);

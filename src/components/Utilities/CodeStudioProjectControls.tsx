@@ -7,7 +7,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2, Workflow } from "lucide-react";
+import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
@@ -225,7 +225,6 @@ export function CodeStudioProjectControls(props: Props) {
 
           <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon rn-desktop-utility"><CloudUpload size={16}/></button>
           <ToolbarIconButton label="Share" className="rn-toolbar-icon rn-desktop-utility" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
-          {!playgroundMode && !vibeMode && <ToolbarIconButton label="Workflows" className="rn-toolbar-icon rn-desktop-utility" onClick={props.onWorkflows}><Workflow size={16}/></ToolbarIconButton>}
           <div className="rn-feedback-tool"><FeedbackDialog iconOnly /></div>
           <ToolbarOverflow>
             <button type="button" className="rn-mobile-utility" onClick={() => { setShowProjectMenu(false); setShowPublish(true); }}>Publish</button>

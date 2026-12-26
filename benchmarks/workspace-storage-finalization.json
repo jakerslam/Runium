@@ -1,0 +1,79 @@
+{
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browser": "161.0.8219.4"
+  },
+  "scope": "Synthetic source archive and actual IndexedDB save/load. Heap is sampled, not peak. Lookup excludes editor rendering. Import cancellation and UI latency are not measured.",
+  "results": [
+    {
+      "files": 100,
+      "mib": 2,
+      "status": "imported",
+      "retainedFiles": 102,
+      "importMs": 11,
+      "saveMs": 32,
+      "heapAfterImport": 23599268,
+      "heapAfterSave": 33610853,
+      "storageBytes": 90112,
+      "reload": {
+        "loadMs": 2,
+        "lookupMs": 0,
+        "editSaveMs": 16,
+        "recovered": true
+      },
+      "archiveBytes": 21182,
+      "zipMs": 23
+    },
+    {
+      "files": 500,
+      "mib": 10,
+      "status": "imported",
+      "retainedFiles": 502,
+      "importMs": 27,
+      "saveMs": 79,
+      "heapAfterImport": 36126576,
+      "heapAfterSave": 64750469,
+      "storageBytes": 135168,
+      "reload": {
+        "loadMs": 5,
+        "lookupMs": 0,
+        "editSaveMs": 83,
+        "recovered": true
+      },
+      "archiveBytes": 106702,
+      "zipMs": 81
+    },
+    {
+      "files": 2000,
+      "mib": 50,
+      "status": "rejected",
+      "importMs": 48,
+      "error": "Error: Expanded archive exceeds the 16 MiB limit (for source import).",
+      "heapBytes": 43007614,
+      "archiveBytes": 455402,
+      "zipMs": 407
+    },
+    {
+      "files": 5000,
+      "mib": 100,
+      "status": "rejected",
+      "importMs": 70,
+      "error": "Error: Expanded archive exceeds the 16 MiB limit (for source import).",
+      "heapBytes": 63194677,
+      "archiveBytes": 1076802,
+      "zipMs": 805
+    },
+    {
+      "files": 10000,
+      "mib": 250,
+      "status": "rejected",
+      "importMs": 109,
+      "error": "Error: Expanded archive exceeds the 16 MiB limit (for source import).",
+      "heapBytes": 93180881,
+      "archiveBytes": 2285802,
+      "zipMs": 2081
+    }
+  ]
+}

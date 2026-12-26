@@ -1,0 +1,17 @@
+{
+  "deployment": "dpl_8YWmyYqkuhxGn4Dd8Lg2JCTT8Doi",
+  "state": "READY",
+  "commit": "c86cf12568197e36ec4a2d2b8e0a6afb5a4a5b72",
+  "alias": "https://runium.vercel.app",
+  "checks": {
+    "homeHttp": 200,
+    "workspaceHttp": 200,
+    "simple": true,
+    "pro": true,
+    "vibe": true,
+    "htmlPreview": true,
+    "localEditRecoveredAfterReload": true,
+    "vibeCatalogHttp": 200
+  },
+  "scope": "Deployment metadata and an isolated Chromium browser profile. No hosted inference was requested."
+}

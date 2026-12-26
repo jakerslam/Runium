@@ -10,6 +10,7 @@ export function safePath(name) {
   if (typeof name !== "string" || !name || name.length > 240 || /[\\\0:]/.test(name) || path.isAbsolute(name)) throw new Error("Invalid workspace path.");
   if (name.split("/").some(p => !p || p === "." || p === ".." || /^\.env(?:\.|$)/i.test(p) || p.startsWith(".runium-") ||
     [".git", "node_modules", "dist", "coverage", ".vite", ".runium-data", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()))) throw new Error("Protected workspace path.");
+  if (/\.(?:pem|key|p12|pfx)$/i.test(name) || /^(?:id_rsa|id_ed25519|credentials\.json|\.pypirc|\.netrc|\.git-credentials)$/i.test(name.split("/").at(-1))) throw new Error("Protected workspace path.");
   return name;
 }
 export function decodeFiles(files) {
@@ -66,8 +67,8 @@ export async function writeAtomic(root, name, bytes, expected) {
   if ((existing ? hash(existing) : null) !== expected) throw new Error("Workspace revision conflict: " + name);
   const temp = path.join(path.dirname(target), ".runium-" + randomUUID());
   const handle = await open(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW || 0), 0o600);
-  try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.close(); }
   try {
+    try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.close(); }
     await checkedPath(root, name);
     const current = await readBytes(root, name).catch(e => { if (e.code === "ENOENT") return null; throw e; });
     if ((current ? hash(current) : null) !== expected) throw new Error("Workspace revision conflict: " + name);

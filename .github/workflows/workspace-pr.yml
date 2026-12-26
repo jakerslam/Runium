@@ -1,0 +1,43 @@
+name: Workspace PR validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: workspace-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  fast-validation:
+    name: Fast validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-file-size.mjs
+      - run: pnpm check:health
+      - run: pnpm typecheck
+      - run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
+      - run: pnpm test
+  critical-smoke:
+    name: Critical workspace smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser e2e/shared-workspace-continuity.spec.ts e2e/pro-workbench-navigation.spec.ts

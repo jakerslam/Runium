@@ -1,3 +1,4 @@
+import { isSensitiveConfigPath } from "./codeStudioImportPolicy";
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 
 export type DevelopmentCapabilities = {
@@ -22,7 +23,7 @@ export const nativeExperimentEnabled = () => import.meta.env.DEV &&
   ["localhost", "127.0.0.1"].includes(window.location.hostname);
 export const projectWorkspaceFiles = (project: SandboxProject): WorkspaceFile[] =>
   project.files.map(({ name, content }) => ({ name, content }));
-export const excludedNativePath = (name: string) => !name || name.length > 240 || /[\\\0:]/.test(name) ||
+export const excludedNativePath = (name: string) => !name || name.length > 240 || isSensitiveConfigPath(name) || /[\\\0:]/.test(name) ||
   name.split("/").some(p => !p || p === "." || p === ".." || p.startsWith(".runium-") || /^\.env(?:\.|$)/i.test(p) ||
     [".git", "node_modules", "dist", "coverage", ".vite", ".runium-data", ".runium-recovery", ".npmrc", ".pnpmfile.cjs", ".npm-extension.cjs", ".npm-extension.mjs"].includes(p.toLowerCase()));
 export const nativeFiles = (p: SandboxProject): WorkspaceFile[] => p.files.filter(f => !excludedNativePath(f.name)).map(({ name, content }) => ({ name, content }));

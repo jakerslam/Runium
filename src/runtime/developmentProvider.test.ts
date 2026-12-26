@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { acceptObservation, DevelopmentError, browserDevelopmentProvider, type AuthorizedDevelopmentProvider,
+import { acceptObservation, DevelopmentError, browserDevelopmentProvider, excludedNativePath, type AuthorizedDevelopmentProvider,
   type DevelopmentProcess, type WorkspaceInspection, type WorkspaceFile, type DevelopmentOperation } from "./developmentProvider";
 
 // Test-only provider. It has no transport or public entry point.
@@ -45,6 +45,11 @@ class SimulatedProvider implements AuthorizedDevelopmentProvider {
   async disconnect() { this.authorized = false; }
 }
 describe("development provider contracts", () => {
+  it("keeps credential files out of native workspace transfers", () => {
+    for (const name of [".env.local", "keys/server.pem", "id_ed25519", "config/credentials.json", ".npmrc"])
+      expect(excludedNativePath(name), name).toBe(true);
+    expect(excludedNativePath("src/app.ts")).toBe(false);
+  });
   it("keeps browser capabilities honest", async () => {
     expect(await browserDevelopmentProvider.status()).toBe("browser");
     expect(browserDevelopmentProvider.capabilities().processes).toBe(false);
