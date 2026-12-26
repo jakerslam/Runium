@@ -1,3 +1,4 @@
+import { showWorkspaceFiles } from "./helpers/workspaceViews";
 import { expect, test } from "@playwright/test";
 
 async function openAdvanced(page: import("@playwright/test").Page) {
@@ -9,16 +10,15 @@ async function openAdvanced(page: import("@playwright/test").Page) {
 
 test("Add panel opens in the viewport after Explorer is focused", async ({ page }) => {
   await openAdvanced(page);
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await showWorkspaceFiles(page);
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
-  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search\b/ }).click();
-  const searchGroup = page.locator('.dv-groupview[data-workbench-panel-types~="search"]');
-  await expect(searchGroup).toBeVisible();
-  await expect(page.getByRole("button", { name: "Close Explorer" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^DOM Inspector\b/ }).click();
+  const inspectorGroup = page.locator('.dv-groupview[data-workbench-panel-types~="dom-inspector"]');
+  await expect(inspectorGroup).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add panel to group code-studio-left-activity" })).toBeVisible();
-  await expect(searchGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
-  await expect(searchGroup).toHaveAttribute("data-workbench-panel-types", /\beditor\b/);
+  await expect(inspectorGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
+  await expect(inspectorGroup).toHaveAttribute("data-workbench-panel-types", /\beditor\b/);
 });
 
 test("Add panel opens in the viewport after closing the viewport panels", async ({ page }) => {
@@ -33,18 +33,18 @@ test("Add panel opens in the viewport after closing the viewport panels", async 
   }
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
-  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search\b/ }).click();
-  const searchGroup = page.locator('.dv-groupview[data-workbench-panel-types~="search"]');
-  await expect(searchGroup).toBeVisible();
-  await expect(page.getByRole("button", { name: "Close Explorer" })).toBeVisible();
-  await expect(searchGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
+  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^DOM Inspector\b/ }).click();
+  const inspectorGroup = page.locator('.dv-groupview[data-workbench-panel-types~="dom-inspector"]');
+  await expect(inspectorGroup).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
+  await expect(inspectorGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
 });
 
 test("Add panel to an editor group stays in that group", async ({ page }) => {
   await openAdvanced(page);
   await page.getByRole("button", { name: "Add panel to group 1" }).click();
-  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search\b/ }).click();
-  await expect(page.locator('[data-workbench-panel-types~="editor"][data-workbench-panel-types~="search"]')).toBeVisible();
+  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^DOM Inspector\b/ }).click();
+  await expect(page.locator('[data-workbench-panel-types~="editor"][data-workbench-panel-types~="dom-inspector"]')).toBeVisible();
 });
 
 test("Clicking a file icon opens that file and keeps the editor measurable", async ({ page }) => {

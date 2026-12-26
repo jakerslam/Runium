@@ -80,7 +80,8 @@ test("backup round trip preserves source and organization across browser profile
     const restored = await context.newPage();
     await restored.goto(new URL("/#/home/import", page.url()).href);
     const chooser = restored.waitForEvent("filechooser");
-    await restored.getByRole("button", { name: "Choose backup" }).click();
+    await restored.getByRole("button", { name: "Import", exact: true }).click();
+    await restored.getByRole("button", { name: /Project backup/ }).click();
     await (await chooser).setFiles({ name: "workspace.json", mimeType: "application/json", buffer: bytes });
     const confirmation = restored.getByRole("dialog");
     await expect(confirmation.getByText("Import 1 project(s) as new copies?")).toBeVisible();

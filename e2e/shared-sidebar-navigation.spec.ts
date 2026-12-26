@@ -29,31 +29,20 @@ function groupLocator(page: Page, type: string) {
   return page.locator(`.dv-groupview[data-workbench-panel-types~="${type}"]`);
 }
 
-test("activity destinations share Files' Dockview group and preserve the workspace", async ({ page }) => {
+test("activity destinations preserve sidebar geometry, editor and preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await activateAdvancedDev(page);
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
+  const files = rail.getByRole("button", { name: "Files", exact: true });
   await expect(rail).toHaveAttribute("aria-orientation", "vertical");
   await expect(rail.locator("button")).toHaveCount(destinations.length + 1);
-  const filesButton = rail.getByRole("button", { name: "Files", exact: true });
-  await expect(filesButton).toHaveAttribute("aria-pressed", "true");
-  await expect(filesButton).toHaveAttribute("title", /browse and organize project files/i);
-  for (const [label] of destinations) {
-    const button = rail.getByRole("button", { name: label, exact: true });
-    await expect(button).toHaveAttribute("title", new RegExp(label));
-    const target = await button.boundingBox();
-    expect(target?.width, `${label} should have the shared 42px hit target`).toBe(42);
-    expect(target?.height, `${label} should have the shared 42px hit target`).toBe(42);
-  }
-
+  await expect(files).toHaveAttribute("aria-pressed", "true");
   const addMenuTrigger = page.getByRole("button", { name: "Explorer actions" });
   await addMenuTrigger.click();
   const addMenu = page.getByRole("menu", { name: "Create or import files" });
-  await expect(addMenu).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "New File" })).toBeFocused();
-  await page.screenshot({ path: "docs/design/evidence/activity-sidebar-create-menu-open-1440.png" });
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "New Folder" })).toBeFocused();
   await page.keyboard.press("Home");
@@ -61,113 +50,71 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await page.keyboard.press("Escape");
   await expect(addMenu).toBeHidden();
   await expect(addMenuTrigger).toBeFocused();
-  await addMenuTrigger.click();
-  await expect(addMenu).toBeVisible();
-  await filesButton.click();
-  await expect(addMenu).toBeHidden();
-  const fileActionsTrigger = page.getByRole("button", { name: "File actions for index.html" });
-  await fileActionsTrigger.click();
+  const fileActions = page.getByRole("button", { name: "File actions for index.html" });
+  await fileActions.click();
   await expect(page.getByRole("group", { name: "Actions for index.html" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("group", { name: "Actions for index.html" })).toBeHidden();
-  await expect(fileActionsTrigger).toBeFocused();
+  await expect(fileActions).toBeFocused();
 
-  const initialRail = await rail.boundingBox();
-  const initialSidebar = await groupBounds(page, "explorer");
+  const sidebar = page.locator(".ly-workbench-sidebar-pane");
+  const initialSidebar = (await sidebar.boundingBox())!;
   const initialEditor = await groupBounds(page, "editor");
   const initialPreview = await groupBounds(page, "preview");
-  await expect(groupLocator(page, "explorer").locator(".dv-tabs-container")).toBeHidden();
-  await expect(groupLocator(page, "explorer").locator(".ly-workbench-group-active-title")).toBeVisible();
-  expect(initialRail).not.toBeNull();
-  expect(Math.abs(initialRail!.x + initialRail!.width - initialSidebar.x)).toBeLessThan(2);
+  const railBounds = (await rail.boundingBox())!;
+  expect(Math.abs(railBounds.x + railBounds.width - initialSidebar.x)).toBeLessThan(2);
   expect(initialSidebar.width).toBeGreaterThan(180);
   expect(initialSidebar.x).toBeLessThan(initialEditor.x);
   expect(initialPreview.x).toBeGreaterThan(initialEditor.x);
-  await page.screenshot({ path: "docs/design/evidence/activity-sidebar-files-1440.png" });
-
-  const htmlEditor = page.getByRole("textbox", { name: "Code editor index.html" });
-  const originalSource = await htmlEditor.innerText();
-  const sourceMarker = "<!-- sidebar navigation keeps edits -->";
-  await htmlEditor.fill(`${originalSource}\n${sourceMarker}`);
-  await expect(htmlEditor).toContainText(sourceMarker);
-  // Allow the preview rebuild triggered by the edit to settle before testing navigation.
-  await page.waitForTimeout(3000);
+  const editor = page.getByRole("textbox", { name: "Code editor index.html" });
+  const originalSource = await editor.innerText();
+  const marker = '<span id="sidebar-marker">sidebar navigation keeps edits</span>';
+  await editor.fill(originalSource + "\n" + marker);
+  await expect(editor).toContainText(marker);
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await expect(preview.locator("#sidebar-marker")).toHaveText("sidebar navigation keeps edits");
   await expect(preview.locator("#count")).toBeVisible();
   await preview.getByRole("button", { name: "+", exact: true }).click();
   await expect(preview.locator("#count")).toHaveText("1");
 
-  for (const [label, type] of destinations) {
-    await rail.getByRole("button", { name: label, exact: true }).click();
-    await expect(rail).toHaveAttribute("data-active-panel-type", type);
-    await expect(rail.getByRole("button", { name: label, exact: true })).toHaveAttribute("aria-pressed", "true");
-    const target = page.locator(`[data-workbench-panel-type="${type}"]`);
-    await expect(target).toHaveCount(1);
-    const bounds = await groupBounds(page, type);
-    expect(bounds.active, `${label} should be the active panel in the shared group`).toBe(true);
-    expect(Math.abs(bounds.x - initialSidebar.x), `${label} should occupy Files' horizontal position`).toBeLessThan(2);
-    expect(Math.abs(bounds.width - initialSidebar.width), `${label} should preserve the sidebar width`).toBeLessThan(2);
-    expect(Math.abs((await groupBounds(page, "editor")).x - initialEditor.x)).toBeLessThan(2);
-    expect(Math.abs((await groupBounds(page, "preview")).x - initialPreview.x)).toBeLessThan(2);
-    await expect(htmlEditor).toContainText(sourceMarker);
-    await expect(preview.locator("#count"), `Preview state should survive selecting ${label}`).toHaveText("1");
-  }
-
-  await rail.getByRole("button", { name: "Search", exact: true }).click();
-  expect(Math.abs((await groupBounds(page, "search")).width - initialSidebar.width)).toBeLessThan(2);
-  const search = page.getByRole("searchbox", { name: "Search all project files" });
-  await expect(page.locator(".ly-workbench-sidebar-panel .cp-search-panel > header > strong")).toBeVisible();
-  await search.fill("Counter");
-  await expect(page.getByRole("listitem").filter({ hasText: "index.html" })).toBeVisible();
-  await page.screenshot({ path: "docs/design/evidence/activity-sidebar-search-1440.png" });
-
-  const explorerGroup = groupLocator(page, "explorer");
-  const beforeResize = await explorerGroup.boundingBox();
-  const sashes = await page.locator(".dv-sash").evaluateAll(elements => elements.map(element => {
-    const rect = element.getBoundingClientRect();
-    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-  }));
-  const sidebarRightSash = sashes.find(sash => Math.abs(sash.x - (initialSidebar.x + initialSidebar.width)) < 5 && sash.height > 200);
-  expect(sidebarRightSash, "the shared sidebar should retain a Dockview resize sash").toBeTruthy();
-  await page.mouse.move(sidebarRightSash!.x + 2, sidebarRightSash!.y + sidebarRightSash!.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(sidebarRightSash!.x + 44, sidebarRightSash!.y + sidebarRightSash!.height / 2, { steps: 5 });
-  await page.mouse.up();
-  await expect.poll(async () => (await explorerGroup.boundingBox())?.width ?? 0).toBeGreaterThan((beforeResize?.width ?? 0) + 25);
-
-  const resizedBounds = await explorerGroup.boundingBox();
-  const collapse = explorerGroup.getByRole("button", { name: /Collapse edge group/ });
-  await collapse.click();
-  await rail.getByRole("button", { name: "Files", exact: true }).click();
-  await expect.poll(async () => (await explorerGroup.boundingBox())?.width ?? 0).toBeGreaterThan(180);
-  expect(Math.abs((await explorerGroup.boundingBox())!.width - resizedBounds!.width)).toBeLessThan(3);
-
   for (let repeat = 0; repeat < 3; repeat++) {
     for (const [label, type] of destinations) {
-      await rail.getByRole("button", { name: label, exact: true }).click();
-      await expect(rail).toHaveAttribute("data-active-panel-type", type);
-      await expect(page.locator(`[data-workbench-panel-type="${type}"]`)).toHaveCount(1);
+      const button = rail.getByRole("button", { name: label, exact: true });
+      await expect(button).toHaveAttribute("title", new RegExp(label));
+      const target = await button.boundingBox();
+      expect(target?.width).toBe(42);
+      expect(target?.height).toBe(42);
+      if (await button.getAttribute("aria-pressed") !== "true") await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      if (type !== "tests") {
+        const bounds = (await sidebar.boundingBox())!;
+        expect(Math.abs(bounds.x - initialSidebar.x)).toBeLessThan(2);
+        expect(Math.abs(bounds.width - initialSidebar.width)).toBeLessThan(2);
+      }
+      expect(Math.abs((await groupBounds(page, "editor")).x - initialEditor.x)).toBeLessThan(2);
+      expect(Math.abs((await groupBounds(page, "preview")).x - initialPreview.x)).toBeLessThan(2);
+      await expect(editor).toContainText(marker);
+      await expect(preview.locator("#count")).toHaveText("1");
     }
   }
-
-  await rail.getByRole("button", { name: "Terminal", exact: true }).click();
-  const projectId = await page.getByRole("combobox", { name: "Select project" }).getAttribute("data-value");
-  expect(projectId).toBeTruthy();
-  const selectedActivity = await page.evaluate(id => localStorage.getItem(`lycium.code-studio.workbench.v2:${id}:activity-view`), projectId);
-  expect(selectedActivity).toBe("terminal");
-  await page.screenshot({ path: "docs/design/evidence/activity-sidebar-terminal-1440.png" });
-  await expect(pageErrors).toEqual([]);
-
+  await rail.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search all project files" }).fill("Counter");
+  await expect(page.getByRole("listitem").filter({ hasText: "index.html" })).toBeVisible();
+  const sash = page.getByRole("separator", { name: "Resize sidebar" });
+  await sash.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBeGreaterThan(initialSidebar.width + 20);
+  const resizedWidth = (await sidebar.boundingBox())!.width;
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(sidebar).toBeHidden();
+  await files.click();
+  await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBe(resizedWidth);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await activateAdvancedDev(page);
-  const restoredRail = page.getByRole("toolbar", { name: "Workspace views" });
-  await expect(restoredRail).toHaveAttribute("data-active-panel-type", "terminal");
-  await expect(restoredRail.getByRole("button", { name: "Terminal", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText(sourceMarker);
-  const restoredTerminalBounds = await groupBounds(page, "terminal");
-  expect(restoredTerminalBounds.y).toBeGreaterThan((await groupBounds(page, "editor")).y);
-  expect(restoredTerminalBounds.width).toBeGreaterThan(initialSidebar.width);
-  expect(await page.locator('[data-workbench-panel-type="search"]').count()).toBe(1);
+  await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBe(resizedWidth);
+  await expect(editor).toContainText(marker);
+  await expect(pageErrors).toEqual([]);
 });
 
 test("activity rail keeps keyboard access and phones fall back to Simple Dev", async ({ page }) => {

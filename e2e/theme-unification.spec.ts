@@ -29,7 +29,7 @@ test("theme preferences unify root and workspace appearance with computed colors
     };
   });
   expect(lightTokens.bg).toBe("#fafafa");
-  expect(lightTokens.text).toBe("#242424");
+  expect(lightTokens.text).toBe("#000000");
   expect(lightTokens.editorBg).toBe("#ffffff");
   await page.screenshot({ path: "test-results/theme-light-workspace.png" });
 

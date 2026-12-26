@@ -1,3 +1,4 @@
+import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
 import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
@@ -18,7 +19,6 @@ import { decodeStudioShare } from "../../runtime/codeStudioShare";
 import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
-
 import { studioPreviewCss } from "./codeStudioPreviewAssets";
 import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
@@ -512,14 +512,14 @@ export function CodeStudioWorkspace() {
       fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger")?.focus();
     };
     const closeOnViewportChange = (event: Event) => {
-      if (event.type === "scroll" && fileMenuRef.current?.contains(event.target as Node)) return;
+      if (event.type === "scroll" && (!(event.target instanceof Node) || !event.target.contains(fileActionsRef.current))) return;
       setOpenFileActionsId(null);
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
     document.addEventListener("scroll", closeOnViewportChange, true);
     window.addEventListener("resize", closeOnViewportChange);
-    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
@@ -1162,7 +1162,6 @@ export function CodeStudioWorkspace() {
   }, [blobUrls]);
 
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
-
   const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
     editorActiveFileIdsRef.current.set(instanceId, fileId);
@@ -1205,7 +1204,6 @@ export function CodeStudioWorkspace() {
     editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
-
   const openFile = (id: string) => {
     selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
@@ -1219,6 +1217,13 @@ export function CodeStudioWorkspace() {
     }
   };
 
+  useRestoreWorkspaceEditor(vibeMode ? "vibe" : playgroundMode ? "simple" : "pro", activeProjectId, () => {
+    const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
+    const fileId = activeEditorFileIdRef.current;
+    if (!fileId) return;
+    if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId, targetInstanceId });
+    else pendingEditorFileRef.current = fileId;
+  });
   const triggerRun = () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
     if (clearOnRun) { logsRef.current = []; setLogs([]); }

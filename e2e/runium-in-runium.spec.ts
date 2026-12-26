@@ -1,3 +1,4 @@
+import { showWorkspaceFiles } from "./helpers/workspaceViews";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
@@ -18,7 +19,7 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await expect(page.getByRole("region", { name: "Project options" })).toBeHidden();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
 
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await showWorkspaceFiles(page);
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "Import ZIP", exact: true }).click();
   const archiveInput = page.locator('input[type="file"][accept=".zip,application/zip"]').last();

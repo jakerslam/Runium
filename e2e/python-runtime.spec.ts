@@ -18,8 +18,11 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await expect(newProjectDialog).toBeVisible();
   await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
   await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Python starter");
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true }).click();
+  const pythonActivity = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true });
+  if (await pythonActivity.getAttribute("aria-pressed") !== "true") await pythonActivity.click();
+  await expect(pythonActivity).toHaveAttribute("aria-pressed", "true");
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
   await panel.locator(".cp-python-packages > summary").click();

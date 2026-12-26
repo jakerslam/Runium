@@ -26,6 +26,7 @@ async function downloadReport(page: Page) {
 
 test("failed compilation reports the manifest, entry and resolution error", async ({ page }) => {
   await importProject(page, 'import "./missing.ts";');
+  await expect(page.getByText("Preview stopped · Run to resume")).toBeVisible({ timeout: 20_000 });
   const report = await downloadReport(page);
   expect(report.phase).toBe("compile");
   expect(report.selectedEntry).toBe("App.tsx");

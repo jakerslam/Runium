@@ -299,6 +299,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     }
     const api = apiRef.current;
     if (!api) return;
+    setActiveType(definition.id);
+    try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* optional preference */ }
     if (definition.activityDock === "bottom") {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) {
@@ -456,7 +458,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version === layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version >= 1 && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
@@ -743,6 +745,9 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
               role="separator"
               aria-orientation="vertical"
               aria-label="Resize sidebar"
+              aria-valuemin={160}
+              aria-valuemax={480}
+              aria-valuenow={Math.round(sidebarWidth)}
               tabIndex={0}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);

@@ -4,7 +4,8 @@ test("explorer rename preserves responsive local image references", async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  const files = page.getByRole("button", { name: "Files", exact: true });
+  if (await files.getAttribute("aria-pressed") !== "true") await files.click();
 
   const html = page.locator('[aria-label="Code editor index.html"]');
   await html.fill('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');

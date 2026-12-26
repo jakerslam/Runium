@@ -1,3 +1,4 @@
+import { showWorkspaceFiles } from "./helpers/workspaceViews";
 import { expect, test } from "@playwright/test";
 
 test("Explorer fortification: keyboard focus into files, footer count, nested workflows, and persistence", async ({ page }) => {
@@ -6,7 +7,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
 
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await showWorkspaceFiles(page);
 
   const tree = page.getByRole("tree", { name: "Project files" });
   const createFile = async (name: string) => {
@@ -56,7 +57,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   await page.reload();
   const advancedAfter = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advancedAfter.getAttribute("aria-pressed") !== "true") await advancedAfter.click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await showWorkspaceFiles(page);
 
   await expect(tree.getByRole("button", { name: "panel.ts", exact: true })).toBeVisible();
   await expect(tree.getByRole("button", { name: "guide.md", exact: true })).toBeVisible();
@@ -71,7 +72,7 @@ test("Explorer fortification: folder rename collision protection (EXP-02) and va
 
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await showWorkspaceFiles(page);
 
   const tree = page.getByRole("tree", { name: "Project files" });
   const createFile = async (name: string) => {

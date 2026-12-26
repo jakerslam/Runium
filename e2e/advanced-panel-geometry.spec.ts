@@ -12,7 +12,8 @@ test("Pro Dev panels keep compact controls and fit narrow workspaces", async ({ 
       ["Git", "git"], ["Tests", "tests"], ["JS Debugger", "step-debugger"], ["Python", "python"],
     ]) {
       await rail.getByRole("button", { name: activity, exact: true }).click();
-      const panel = page.locator(`[data-workbench-panel-type="${type}"] .cp-dock-panel`);
+      await expect(rail.getByRole("button", { name: activity, exact: true })).toHaveAttribute("aria-pressed", "true");
+      const panel = page.locator(`[data-workbench-panel-type="${type}"] .cp-dock-panel:visible, .ly-workbench-sidebar-body > .cp-dock-panel:not(.cp-explorer):visible`);
       await expect(panel, `${activity} panel should be visible at ${width}px`).toBeVisible();
       await panel.screenshot({ path: `test-results/advanced-panel-${type}-${width}.png` });
       const metrics = await panel.evaluate(element => {

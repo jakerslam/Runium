@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { showWorkspaceFiles } from "./helpers/workspaceViews";
 
 async function openTerminal(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -61,8 +62,8 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   await expect.poll(async () => (await screen.innerText()).trimEnd()).toMatch(/My Sandbox:\/ \$$/);
 
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
-  await rail.getByRole("button", { name: "Files", exact: true }).click();
-  await expect.poll(() => page.locator(".ly-workbench-sidebar-group").evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(300);
+  await showWorkspaceFiles(page);
+  await expect.poll(() => page.locator(".ly-workbench-sidebar-pane").evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(300);
   const greetingFile = page.getByRole("button", { name: "greeting.js", exact: true });
   await expect(greetingFile).toBeVisible();
   await greetingFile.click();
