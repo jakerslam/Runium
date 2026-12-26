@@ -98,7 +98,7 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
     {run && <section aria-live="polite"><strong>{run.name} · {run.status}</strong><ol>{run.steps.map((s, i) => <li key={i}><details><summary>{s.type} · {s.status} · {s.durationMs} ms</summary><pre>{s.error ?? JSON.stringify(s.output, null, 2)}</pre></details></li>)}</ol>
       {run.status !== "running" && <button className="cp-btn" onClick={() => { try { setRun(lastStart.current!()); } catch (reason) { setError(String(reason)); } }}>Run again</button>}
     </section>}
-    {recent.length > 0 && <details><summary>Recent workflow results</summary>{recent.map(item => <details key={item.id}>
+    {recent.some(item => item.id !== run?.id) && <details><summary>Recent workflow results</summary>{recent.filter(item => item.id !== run?.id).map(item => <details key={item.id}>
       <summary>{item.name} · {item.status}</summary>
       {item.steps.map((step, index) => <details key={index}><summary>{step.type} · {step.status} · {step.durationMs} ms</summary><pre>{step.error ?? JSON.stringify(step.output, null, 2)}</pre></details>)}
     </details>)}</details>}
