@@ -95,7 +95,8 @@ test("Dogfood IV mocked Vibe proposal review and recovery", async ({ page }) => 
   await page.getByRole("button", { name: "Reject", exact: true }).click();
   await page.getByLabel("Message Runium").fill("Try a clearer weather card.");
   await page.getByRole("button", { name: "Send message" }).click();
-  await page.getByRole("button", { name: "Changes (1)" }).click();
+  const changes = page.getByRole("button", { name: "Changes (1)" });
+  if (await changes.getAttribute("aria-pressed") !== "true") await changes.click();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').locator("h1")).toHaveText("Weather station");

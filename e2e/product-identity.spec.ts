@@ -9,7 +9,7 @@ test("each development view has a clear identity and preserves the active projec
 
   const shell = page.locator(".cp-ide");
   const advancedActions = page.getByRole("group", { name: "Pro Dev commands" });
-  const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  const preview = page.frameLocator('iframe[title="Runium Preview"]:visible');
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const projectId = await projectPicker.getAttribute("data-value");
   await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toHaveAttribute("aria-pressed", "true");

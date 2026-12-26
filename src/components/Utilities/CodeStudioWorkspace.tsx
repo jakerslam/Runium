@@ -275,6 +275,8 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
+  const [vibeVisited, setVibeVisited] = useState(false);
+  useEffect(() => { if (vibeMode) setVibeVisited(true); }, [vibeMode]);
   useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(false);
@@ -2789,7 +2791,7 @@ export function CodeStudioWorkspace() {
           return adapters.git(operation, args);
         },
       }} />
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         error={previewError} onDismissError={() => setPreviewError("")}
@@ -2817,7 +2819,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}
-      /></Suspense>}</Suspense>
+      /></Suspense>)}</Suspense>
 
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>

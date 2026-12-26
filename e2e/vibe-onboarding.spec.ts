@@ -19,13 +19,13 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const input = page.getByLabel("Message Runium");
-  await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Explain this project" })).toHaveCount(0);
-  await expect(input).toHaveAttribute("placeholder", "Connect an AI model to start chatting.");
+  await expect(input).toHaveAttribute("placeholder", "Describe what you want to build…");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await evidence(page, "01-disconnected");
   await input.fill("Keep this draft");
-  await page.getByRole("button", { name: "Connect AI", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "AI Connections" })).toBeVisible();
   await evidence(page, "02-connections");
   await page.getByRole("button", { name: "Close AI Connections" }).click();
@@ -80,15 +80,15 @@ test("external workspace pairing does not enable chat and onboarding fits narrow
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
-    const action = page.getByRole("button", { name: "Connect AI", exact: true });
+    await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+    const action = page.getByRole("button", { name: "AI Connections", exact: true });
     await expect(action).toBeInViewport();
     const bounds = await action.boundingBox();
     expect(bounds!.x).toBeGreaterThanOrEqual(0);
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
     if (width === 390) await evidence(page, "08-mobile");
   }
-  await page.getByRole("button", { name: "Connect AI", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await page.getByRole("tab", { name: "External Agent" }).click();
   await page.getByLabel("Pairing code", { exact: true }).fill("b".repeat(64));
   await page.getByRole("button", { name: "Authorize workspace" }).click();
@@ -116,7 +116,7 @@ test("local companion interruption keeps the conversation and allows rediscovery
   });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await page.getByRole("button", { name: "Connect AI", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await page.getByRole("tab", { name: "Local AI" }).click();
   await page.getByLabel("Local AI pairing code").fill("b".repeat(64));
   await page.getByRole("button", { name: "Connect to Ollama" }).click();
@@ -153,9 +153,9 @@ test("provider switching and reload do not treat saved preferences as a connecti
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByLabel("Message Runium").fill("Draft across reload");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
   await expect(page.getByLabel("Message Runium")).toHaveValue("Draft across reload");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await page.getByRole("button", { name: "Connect AI", exact: true }).click();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await expect(page.getByLabel("Google AI Studio API key")).toHaveValue("");
 });
