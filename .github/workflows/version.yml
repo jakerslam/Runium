@@ -126,7 +126,7 @@ jobs:
               --title "Runium $version" --generate-notes --prerelease
           fi
   semantic-release:
-    needs: test
+    needs: package
     if: github.ref == 'refs/heads/main' && github.event.deleted == false
     runs-on: ubuntu-latest
     concurrency:

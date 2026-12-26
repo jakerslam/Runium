@@ -1,3 +1,4 @@
+import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
 import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
@@ -1193,6 +1194,14 @@ export function CodeStudioWorkspace() {
     editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
+
+  useRestoreWorkspaceEditor(vibeMode ? "vibe" : playgroundMode ? "simple" : "pro", activeProjectId, () => {
+    const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
+    const fileId = activeEditorFileIdRef.current;
+    if (!fileId) return;
+    if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId, targetInstanceId });
+    else pendingEditorFileRef.current = fileId;
+  });
 
   const openFile = (id: string) => {
     selectFile(id);

@@ -360,13 +360,29 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     });
     viewRef.current = view;
     const savedScroll = scrollPositions.get(cacheKey);
-    if (savedScroll) { view.scrollDOM.scrollTop = savedScroll.top; view.scrollDOM.scrollLeft = savedScroll.left; }
+    const rememberScroll = () => {
+      // React may remove the editor before effect cleanup runs. A detached or
+      // hidden scroller reports zero and would overwrite the last visible position.
+      if (!view.scrollDOM.isConnected || !view.scrollDOM.clientHeight) return;
+      scrollPositions.set(cacheKey, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
+    };
+    view.scrollDOM.addEventListener("scroll", rememberScroll, { passive: true });
+    let restoreFrame = 0;
+    if (savedScroll) {
+      restoreFrame = requestAnimationFrame(() => {
+        if (!view.dom.isConnected) return;
+        view.scrollDOM.scrollTop = savedScroll.top;
+        view.scrollDOM.scrollLeft = savedScroll.left;
+      });
+    }
     return () => {
+      cancelAnimationFrame(restoreFrame);
+      view.scrollDOM.removeEventListener("scroll", rememberScroll);
+      rememberScroll();
       clearTimeout(signatureTimer);
       clearTimeout(automaticFormatTimer);
       clearLocalSuggestion(view);
       editorStates.set(cacheKey, view.state);
-      scrollPositions.set(cacheKey, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
       view.destroy();
       viewRef.current = null;
     };

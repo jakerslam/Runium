@@ -305,6 +305,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     }
     const api = apiRef.current;
     if (!api) return;
+    setActiveType(definition.id);
+    try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* optional preference */ }
     if (definition.activityDock === "bottom") {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) {
