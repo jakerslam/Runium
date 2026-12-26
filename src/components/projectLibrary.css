@@ -230,3 +230,32 @@
 .home-card-art { position: relative; }
 .home-card-preview { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .home-card-preview iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; pointer-events: none; }
+
+/* Shared connection surfaces */
+.rn-github-account, .rn-repo-browser, .rn-provider-directory { display: grid; gap: 12px; }
+.rn-github-heading, .rn-repo-row, .rn-provider-directory a { display: flex; align-items: center; gap: 12px; }
+.rn-github-heading > div, .rn-repo-row > div, .rn-provider-directory a > span:nth-child(2) { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.rn-github-account small, .rn-repo-row small, .rn-provider-directory small { color: inherit; opacity: .75; }
+.rn-github-account form, .rn-github-account label { display: grid; gap: 8px; }
+.rn-github-account form { padding-block: 12px; }
+.rn-repo-row, .rn-provider-directory a { border-bottom: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 15%, transparent); padding: 12px 0; }
+.rn-repo-search { display: flex; align-items: center; gap: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 9px; padding: 0 10px; }
+.rn-repo-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; padding: 10px 0; }
+.rn-provider-directory { margin-block: 20px; padding: 18px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; }
+.rn-provider-directory a { text-decoration: none; color: inherit; }
+.rn-provider-directory a:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+.rn-provider-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.rn-integration-search { display: flex; align-items: center; gap: 10px; margin-block: 16px; }
+.rn-integration-search input { padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; background: transparent; color: inherit; }
+.rn-provider-brand { display:block; width:20px; height:20px; background:currentColor; mask-position:center; mask-size:contain; mask-repeat:no-repeat; }
+.rn-provider-brand.is-openai { mask-image:url("../assets/brand/openai.svg"); }
+.rn-provider-brand.is-anthropic { mask-image:url("../assets/brand/claude.svg"); }
+.home-integrations .home-integration-grid { grid-template-columns:1fr; gap:0; border:1px solid var(--home-line); border-radius:var(--rn-radius-lg); overflow:hidden; }
+.home-integrations .home-integration-card { display:grid; grid-template-columns:minmax(165px, 1fr) minmax(120px, 1.5fr) minmax(125px, auto); align-items:center; gap:16px; border:0; border-bottom:1px solid var(--home-line); border-radius:0; padding:14px 16px; }
+.home-integrations .home-integration-card:last-child { border-bottom:0; }
+.home-integrations .home-integration-foot { border:0; padding:0; justify-content:flex-end; }
+@media (max-width:800px) {
+  .home-integrations .home-integration-card { grid-template-columns:minmax(0, 1fr) auto; gap:8px; }
+  .home-integrations .home-integration-card p { grid-column:1 / -1; grid-row:2; }
+}
+.rn-integration-search input { width:min(280px, 100%); min-width:0; }

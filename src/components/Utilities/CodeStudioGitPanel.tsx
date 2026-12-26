@@ -7,6 +7,7 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
 import { githubOriginLink } from "../../runtime/codeStudioGitHub";
+import { useGitHubConnection } from "../../runtime/githubConnection";
 
 
 export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void }) {
@@ -31,6 +32,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   const [remoteUrl, setRemoteUrl] = useState("");
   const [ghRepo, setGhRepo] = useState("");
   const [ghToken, setGhToken] = useState("");
+  const githubAccount = useGitHubConnection();
   const [ghBranches, setGhBranches] = useState<string[]>([]);
   const [ghBranch, setGhBranch] = useState("");
   const [remoteStatus, setRemoteStatus] = useState<Awaited<ReturnType<NonNullable<typeof repo>["remoteStatus"]>> | null>(null);
@@ -63,22 +65,22 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
   };
   const fetchOrigin = () => void action(async () => {
     if (!repo) return;
-    await repo.fetchGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
+    await repo.fetchGitHub(ghToken || githubAccount?.token || ""); setRemoteStatus(await repo.remoteStatus()); setNotice("Fetched origin.");
   });
   const pullOrigin = () => void action(async () => {
     if (!repo || !await studioConfirm("Fetch and fast-forward? Commit local changes first.", "Pull changes")) return;
-    await repo.fetchGitHub(ghToken); await repo.pullGitHub(getProject());
+    await repo.fetchGitHub(ghToken || githubAccount?.token || ""); await repo.pullGitHub(getProject());
     await onCheckout(await repo.readWorkingTree(getProject()));
     setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus()); setNotice("Pulled origin.");
   });
   const pushOrigin = () => {
-    if (!ghToken) {
+    if (!ghToken && !githubAccount) {
       if (connectionRef.current) connectionRef.current.open = true;
       tokenRef.current?.focus(); setNotice("Enter a GitHub token to push commits."); return;
     }
     void action(async () => {
       if (!repo || !await studioConfirm("Push committed changes to origin?", "Push commits")) return;
-      const sha = await repo.pushGitHub(ghToken); setRemoteStatus(await repo.remoteStatus()); setNotice("Verified remote commit " + sha);
+      const sha = await repo.pushGitHub(ghToken || githubAccount!.token); setRemoteStatus(await repo.remoteStatus()); setNotice("Verified remote commit " + sha);
     });
   };
   return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
@@ -89,6 +91,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
     {repo && <p className="cp-git-branch">⌘ <strong>{currentBranch || "detached HEAD"}</strong> · {rows.filter(([, head, work]) => head !== work).length} changes</p>}
     {repo && origin && <section className="cp-git-origin" aria-label="GitHub repository">
       <strong><GithubMark size={16} /> {origin.name}</strong>
+      {githubAccount && <small>GitHub account · {githubAccount.login}. Push requires write access.</small>}
       <small>{remoteStatus?.remote ? `Cached: ${remoteStatus.ahead ?? "?"} ahead · ${remoteStatus.behind ?? "?"} behind` : "Remote status unknown"} · Fetch to refresh</small>
       <div><button disabled={busy} onClick={fetchOrigin}>Fetch</button><button disabled={busy} onClick={pullOrigin}>Pull</button><button disabled={busy} onClick={pushOrigin}>Push</button></div>
       <a href={origin.url} target="_blank" rel="noreferrer">Open on GitHub ↗</a>

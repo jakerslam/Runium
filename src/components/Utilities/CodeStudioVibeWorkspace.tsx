@@ -16,6 +16,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioConfirm, studioPrompt } from "./RuniumDialog";
 import { executeBrowserFilesystemCommand } from "../../runtime/browserFilesystemTerminal";
 import type { TerminalSessionRecord } from "../../runtime/terminalSessionService";
+import { takeToolResult } from "../../runtime/runiumMcpTools";
 import { streamVibeChat } from "../../runtime/vibeApiClient";
 import { type VibeTokenUsage } from "../../runtime/vibeProviderContract";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
@@ -70,7 +71,7 @@ const safePath = (path: string) => !isProtectedVibePath(path);
 export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus }: {
   connection: VibeConnections;
   agentStatus: string;
-  onConnections: (kind: "local" | "model" | "agent") => void;
+  onConnections: (kind: "local" | "model" | "agent" | "tools") => void;
   project: SandboxProject;
   update: (fn: (p: SandboxProject) => SandboxProject) => void;
   renderEditor: (file: SandboxProject["files"][number], id: string, active: boolean) => React.ReactNode;
@@ -89,7 +90,18 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
   const [taskData, setTaskData] = useState<ReturnType<typeof readVibeTasks>>(() => ({ tasks: [], configurations: {} }));
   const [prompt, setPrompt] = useState("");
+
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    const attach = () => {
+      const result = takeToolResult(project.id);
+      if (result) setPrompt(previous => (previous + "\n\n" + result).trim());
+    };
+    attach();
+    window.addEventListener("runium-tool-result-ready", attach);
+    return () => window.removeEventListener("runium-tool-result-ready", attach);
+  }, [loadedProjectId, project.id]);
   const [runningThreadId, setRunningThreadId] = useState<string | null>(null);
   const busy = runningThreadId !== null;
   const currentBusy = busy && runningThreadId === thread.id;
@@ -921,9 +933,15 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               <button type="button" aria-label="Attach context" title={connected ? "Attach context" : "Connect AI to attach context"} disabled={!connected} aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}><Plus size={17}/></button>
               {connected ? <>
                 {local.active ? <button type="button" className="rn-vibe-local-active" onClick={() => onConnections("local")}>Local · {local.model}</button> :
-                <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={model} disabled={busy} onChange={event => { setModel(event.target.value); }}>
-                  {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                <label className="rn-vibe-model-select"><RuniumSelect aria-label="Model" value={JSON.stringify([provider, model])} disabled={busy} onChange={event => {
+                  const selected = connection.configuredModels.find(item => JSON.stringify([item.provider, item.id]) === event.target.value);
+                  if (selected) connection.selectConfiguredModel(selected.provider, selected.id);
+                }}>
+                  {connection.configuredModels.map(item => <option key={item.provider + ":" + item.id} value={JSON.stringify([item.provider, item.id])}>
+                    {connection.configuredModels.some(other => other.provider !== provider) ? item.provider + " · " : ""}{item.name}
+                  </option>)}
                 </RuniumSelect></label>}
+                <button type="button" className="rn-vibe-connection-button" aria-label="MCP tools" title="Manage MCP tools" onClick={() => onConnections("tools")}><Plug size={15}/></button>
                 <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
               </> : <><button type="button" className="rn-vibe-connect-action" aria-label={thread.messages.length ? "Reconnect AI" : "AI Connections"} disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>{thread.messages.length ? "Reconnect AI" : "Connect AI"}</button></>}
             </div>

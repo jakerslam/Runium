@@ -18,11 +18,11 @@ for (const theme of ["dark", "light"]) {
       await page.setViewportSize({ width, height: width < 500 ? 700 : 900 });
       const dialog = await openConnections(page);
       const tabs = dialog.getByRole("tab");
-      await expect(tabs).toHaveCount(3);
-      const boxes = await Promise.all([0, 1, 2].map(i => tabs.nth(i).boundingBox()));
+      await expect(tabs).toHaveCount(4);
+      const boxes = await Promise.all([0, 1, 2, 3].map(i => tabs.nth(i).boundingBox()));
       expect(new Set(boxes.map(box => Math.round(box!.y))).size).toBe(1);
       expect(Math.max(...boxes.map(box => box!.width)) - Math.min(...boxes.map(box => box!.width))).toBeLessThan(2);
-      for (const name of ["Local AI", "API Key", "External Agent"]) {
+      for (const name of ["Local AI", "API Key", "External Agent", "MCP Tools"]) {
         await dialog.getByRole("tab", { name }).click();
         await expect(dialog.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
         const panel = dialog.locator(".rn-ai-panel");
@@ -32,6 +32,7 @@ for (const theme of ["dark", "light"]) {
         await dialog.locator("footer").scrollIntoViewIfNeeded();
         await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport();
       }
+      await dialog.getByRole("tab", { name: "External Agent" }).click();
       await dialog.getByText("View capabilities").click();
       await dialog.getByText("list_files", { exact: true }).scrollIntoViewIfNeeded();
       await expect(dialog.getByText("list_files", { exact: true })).toBeInViewport();

@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Cable, Check, CircleAlert, Plug, X } from "lucide-react";
 import { AgentSelector, MethodSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
+import { McpToolPanel } from "./McpToolPanel";
+import { isVibeProviderId } from "../../runtime/vibeProviderContract";
 import { LocalAiConnections } from "./LocalAiConnections";
 import type { VibeConnections } from "./useVibeConnections";
 import "./aiConnections.css";
@@ -29,7 +31,7 @@ function preferredMethod(): ConnectionKind {
 function preferredAgent(): AgentChoice {
   try {
     const saved = localStorage.getItem(agentPreference);
-    if (saved === "Codex" || saved === "Claude Code" || saved === "Other MCP") return saved;
+    if (saved === "Codex" || saved === "Claude Code" || saved === "Cursor" || saved === "Other MCP") return saved;
   } catch { /* Preferences are optional. */ }
   return "Codex";
 }
@@ -38,6 +40,18 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const hostRef = useRef(host); hostRef.current = host;
   const connection = useRef<Connection | null>(null);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const target = url.searchParams.get("connect");
+    if (!target) return;
+    if (isVibeProviderId(target)) { modelConnection.setProvider(target); setKind("model"); setOpen(true); }
+    else if (target === "tools" || target === "agent") { setKind(target); setOpen(true); }
+    else return;
+    url.searchParams.delete("connect");
+    window.history.replaceState(window.history.state, "", url);
+    // Open the requested connection once on workspace entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [kind, setKind] = useState<ConnectionKind>(preferredMethod);
   const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
   const [agent, setAgent] = useState<AgentChoice>(preferredAgent);
@@ -294,7 +308,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       }}/>
       <div id="rn-ai-panel" role="tabpanel" aria-labelledby={"rn-ai-tab-" + kind} className="rn-ai-panel">
         <div hidden={kind !== "local"}><LocalAiConnections {...modelConnection.local} footerTarget={kind === "local" ? footerTarget : null} onDone={() => setOpen(false)}/></div>
-        {kind === "model" ? <ProviderPanel connection={modelConnection}/> : kind === "agent" ? <>
+        {kind === "tools" ? <McpToolPanel projectId={project.id}/> : kind === "model" ? <ProviderPanel connection={modelConnection}/> : kind === "agent" ? <>
           {agentConnected ? <>
             <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>Workspace paired</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
@@ -359,7 +373,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       <footer className="rn-ai-footer">
         <button type="button" className="rn-ai-cancel" onClick={() => setOpen(false)}>Cancel</button>
         <div ref={setFooterTarget} className="rn-ai-footer-action">
-        {kind === "local" ? null :
+        {kind === "local" || kind === "tools" ? null :
           kind === "model" ? <button type="button" className="rn-ai-primary" disabled={modelConnection.connectionBusy || (!modelConnection.connected && !modelConnection.apiKey.trim())}
           onClick={() => { if (modelConnection.connected) { modelConnection.useApi(); setOpen(false); } else void modelConnection.loadProviderModels(); }}>
           {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Use provider</> : "Connect provider"}</button> :

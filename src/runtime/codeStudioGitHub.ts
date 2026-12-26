@@ -7,6 +7,17 @@ export function githubRepository(input: string) {
   if (!match || match[2] === "." || match[2] === "..") throw new Error("Enter a GitHub owner/repository or HTTPS GitHub URL.");
   return match[1] + "/" + match[2];
 }
+/** Accept repository URLs and GitHub branch links without forwarding arbitrary URLs. */
+export function parseGitHubImport(input: string): { repository: string; ref?: string } {
+  const value = input.trim();
+  const match = value.match(/^https:\/\/github\.com\/([^/?#]+)\/([^/?#]+)\/tree\/([^?#]+)\/?$/i);
+  if (!match) return { repository: githubRepository(value) };
+  const repository = githubRepository(match[1] + "/" + match[2]);
+  const ref = decodeURIComponent(match[3]!);
+  if (!ref || ref.length > 250 || /[\s\\]/.test(ref) || ref.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid GitHub branch reference.");
+  return { repository, ref };
+}
+export type GitHubRepositoryRow = { fullName: string; name: string; private: boolean; language: string | null; updatedAt: string; defaultBranch: string };
 export function githubOriginLink(input: string) {
   if (!/^https:\/\/github\.com\//i.test(input)) return null;
   try {
@@ -45,6 +56,19 @@ export function githubClient(token = "", signal?: AbortSignal) {
   }
   const root = (repo: string) => "/repos/" + githubRepository(repo);
   return {
+    account: async () => {
+      if (!token) throw new Error("Enter a GitHub token to connect an account.");
+      const user = await request<{ login: string }>("/user");
+      if (!user.login) throw new Error("GitHub did not return an account identity.");
+      return user.login;
+    },
+    repositories: async (page = 1): Promise<GitHubRepositoryRow[]> => {
+      if (!token || !Number.isInteger(page) || page < 1 || page > 100) throw new Error("Connect GitHub to browse repositories.");
+      const rows = await request<{ full_name: string; name: string; private: boolean; language: string | null; updated_at: string; default_branch: string }[]>(
+        "/user/repos?sort=updated&direction=desc&per_page=50&page=" + page);
+      if (!Array.isArray(rows)) throw new Error("GitHub returned an invalid repository list.");
+      return rows.map(row => ({ fullName: row.full_name, name: row.name, private: row.private, language: row.language, updatedAt: row.updated_at, defaultBranch: row.default_branch }));
+    },
     verifyEmptyWritable: async (repo: string) => {
       if (!token) throw new Error("A GitHub token with Contents write access is required.");
       const info = await request<{ private?: boolean; permissions?: { push?: boolean } }>(root(repo));
