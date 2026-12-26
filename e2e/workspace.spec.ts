@@ -337,6 +337,7 @@ test("project library exposes storage status, backup recovery, and per-project e
   await page.getByRole("button", { name: "Export source ZIP" }).click();
   expect((await zipPromise).suggestedFilename()).toBe("My-Sandbox.zip");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Settings navigation" }).getByRole("button", { name: "Workspace" }).click();
   const ownership = page.getByRole("region", { name: "Local storage and backups" });
   await expect(ownership).toContainText("512 B used of 2.0 KB available");
   await ownership.getByRole("button", { name: "Request persistent storage" }).click();
