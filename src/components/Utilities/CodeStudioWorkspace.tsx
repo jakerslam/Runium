@@ -511,20 +511,25 @@ export function CodeStudioWorkspace() {
       setOpenFileActionsId(null);
       fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger")?.focus();
     };
-    const closeOnViewportChange = (event: Event) => {
-      if (event.type === "scroll" && fileMenuRef.current?.contains(event.target as Node)) return;
-      setOpenFileActionsId(null);
+    const repositionMenu = (event: Event) => {
+      if (event.type === "scroll" && event.target instanceof Element && !event.target.contains(fileActionsRef.current)) return;
+      const trigger = fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger");
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const width = 160, height = openFileActionsId.startsWith("folder:") ? 205 : 140, gap = 4;
+      setFileMenuPosition({ left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
+        top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap) });
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
-    document.addEventListener("scroll", closeOnViewportChange, true);
-    window.addEventListener("resize", closeOnViewportChange);
-    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    document.addEventListener("scroll", repositionMenu, true);
+    window.addEventListener("resize", repositionMenu);
+    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
-      document.removeEventListener("scroll", closeOnViewportChange, true);
-      window.removeEventListener("resize", closeOnViewportChange);
+      document.removeEventListener("scroll", repositionMenu, true);
+      window.removeEventListener("resize", repositionMenu);
     };
   }, [openFileActionsId]);
 
@@ -2156,6 +2161,17 @@ export function CodeStudioWorkspace() {
     onOpenSymbol={(position) => openTypeScriptSymbol(file.name, position)}
     onLanguageQuery={(kind, position, index) => queryLanguage(file.name, position, kind, index)}
     onLanguageAction={(kind, position) => {
+      if (kind === "typeDefinition") {
+        void queryLanguage(file.name, position, kind).then(result => {
+          const target = result.locations?.[0];
+          const source = target && files.find(candidate => candidate.id === target.fileId);
+          if (!target || !source) { setFormatStatus("No project type definition found."); return; }
+          const from = target.start;
+          openFile(source.id);
+          setSearchSelection({ from, to: Math.min(source.content.length, from + target.length), id: Date.now() });
+        }).catch(error => setLanguageServiceError(error instanceof Error ? error.message : "Type navigation failed."));
+        return;
+      }
       if (kind !== "fixes" && kind !== "organizeImports") { void languageAction(file.name, position, kind); return; }
       void queryLanguage(file.name, position, kind).then(async result => {
         const fixes = result.fixes ?? [];
