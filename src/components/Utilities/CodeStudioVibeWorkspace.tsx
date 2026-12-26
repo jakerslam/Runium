@@ -9,7 +9,7 @@ import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import {
   applyVibeProposalBatch, isProtectedVibePath, normalizeThread, proposalDiffRows, proposalLineDelta, readVibeProposals, safeContextFile,
-  type VibeMessage, type VibeProposal, type VibeThread, VibeMarkdown,
+  type VibeMessage, type VibeProposal, type VibeThread, VibeMarkdown, VibeMessageAuthor,
 } from "./codeStudioVibePresentation";
 import { ollamaLocalProvider } from "../../runtime/nativeLocalAi";
 import { RuniumSelect } from "./RuniumSelect";
@@ -20,13 +20,15 @@ import { streamVibeChat } from "../../runtime/vibeApiClient";
 import { type VibeTokenUsage } from "../../runtime/vibeProviderContract";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 import { readConversationDraft, readConversationProposals, saveConversationDraft, saveConversationProposals } from "./vibeConversationStorage";
+import { loadLocalProfile } from "../../runtime/localProfile";
+import { humanParticipant, memberOf, startLocalAgentSession, VIBE_AGENT, type ExecutionEvent } from "../../runtime/vibeCollaboration";
+import { localConversationRepository, withCollaboration } from "../../runtime/vibeConversationRepository";
 import "./codeStudioVibeWorkspace.css";
 
 const MemoVibeMarkdown = React.memo(VibeMarkdown);
 
-type Activity = { id: string; label: string; state: "pending" | "running" | "done" | "failed" | "cancelled" | "review"; detail: string; time: number };
+type Activity = ExecutionEvent;
 type DiagnosticContext = { kind: string; location: string; message: string };
-const threadKey = (id: string) => "runium:vibe:thread:v2:" + id;
 const draftKey = (id: string) => "runium:vibe:draft:v1:" + id;
 const layoutKey = (id: string) => "runium:vibe:layout:v1:" + id;
 const shortTitle = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 58) || "New conversation";
@@ -110,6 +112,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [sidebarWidth, setSidebarWidth] = useState(220);
   const sidebarDrag = useRef<{ left: number } | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const sessionId = useRef<string | undefined>(undefined);
   const controller = useRef<AbortController | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
@@ -144,33 +147,34 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   useEffect(() => { local.setBusy(busy); return () => local.setBusy(false); }, [busy, local.setBusy]);
   useEffect(() => {
     controller.current?.abort();
+    let current = true;
+    setLoadedProjectId(null);
+    void localConversationRepository.load(project.id).then(saved => {
+      if (!current) return;
+      const activeThread = saved?.active ?? withCollaboration(normalizeThread({ messages: [] })!);
+      setThread(activeThread);
+      setThreadHistory(saved?.archived ?? []);
+      setProposals(readConversationProposals(project.id, activeThread.id));
+      setPrompt(readConversationDraft(project.id, activeThread.id) || localStorage.getItem(draftKey(project.id)) || "");
+      setActivity(activeThread.collaboration?.events ?? []);
+      setLoadedProjectId(project.id);
+    }).catch(() => {
+      if (!current) return;
+      // Do not overwrite unreadable stored data with an empty collection.
+      setError("Conversation history could not be loaded. Existing storage has been preserved.");
+      setThread(withCollaboration(normalizeThread({ messages: [] })!));
+      setThreadHistory([]); setPrompt(""); setActivity([]);
+    });
     try {
-      const saved = JSON.parse(localStorage.getItem(threadKey(project.id)) ?? "null") as { active?: unknown; archived?: unknown } | unknown;
-      const previous = JSON.parse(localStorage.getItem("runium:vibe:thread:v1:" + project.id) ?? "null") as unknown;
-      const source = saved ?? previous;
-      if (source && typeof source === "object" && "active" in source) {
-        const record = source as { active?: unknown; archived?: unknown };
-        const activeThread = normalizeThread(record.active) ?? normalizeThread({ messages: [] })!;
-        setThread(activeThread);
-        setProposals(readConversationProposals(project.id, activeThread.id));
-        setThreadHistory(Array.isArray(record.archived) ? record.archived.map(normalizeThread).filter((item): item is VibeThread => !!item).slice(0, 30) : []);
-      } else {
-        const activeThread = normalizeThread(source) ?? normalizeThread({ messages: [] })!;
-        setThread(activeThread);
-        setProposals(readConversationProposals(project.id, activeThread.id));
-        setThreadHistory([]);
-      }
-      setPrompt(localStorage.getItem(draftKey(project.id)) ?? "");
       const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; collapsed?: boolean; sidebarWidth?: number; sidebarCollapsed?: boolean };
       if (typeof layout.width === "number") setChatSize(Math.max(280, Math.min(maxChatWidth(), layout.width)));
       setCollapsed(Boolean(layout.collapsed));
       setSidebarCollapsed(Boolean(layout.sidebarCollapsed));
       setSidebarWidth(typeof layout.sidebarWidth === "number" ? Math.max(160, Math.min(360, layout.sidebarWidth)) : 220);
-    } catch { setThread(normalizeThread({ messages: [] })!); setThreadHistory([]); setPrompt(""); }
-    setActivity([]); setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
-    setProjectAccess(false);
-    setContextIds([]);
-    setLoadedProjectId(project.id);
+    } catch { /* Keep default layout. */ }
+    setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
+    setProjectAccess(false); setContextIds([]);
+    return () => { current = false; };
   }, [project.id]);
 
   const flushThread = useCallback(() => {
@@ -179,7 +183,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const pending = pendingThread.current;
     if (!pending) return;
     pendingThread.current = null;
-    try { localStorage.setItem(threadKey(pending.projectId), JSON.stringify({ active: pending.active, archived: pending.archived })); } catch { /* Storage may be unavailable. */ }
+    void localConversationRepository.save(pending.projectId, { active: pending.active, archived: pending.archived }).catch(() => setError("Conversation history could not be saved."));
   }, []);
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
@@ -187,7 +191,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     if (!busy) flushThread();
     else if (threadSaveTimer.current === null) threadSaveTimer.current = window.setTimeout(flushThread, 500);
   }, [loadedProjectId, project.id, thread, threadHistory, busy, flushThread]);
-  useEffect(() => () => flushThread(), [flushThread]);
+  useEffect(() => () => flushThread(), [project.id, flushThread]);
   useEffect(() => {
     if (loadedProjectId === project.id) saveConversationProposals(project.id, thread.id, proposals);
   }, [loadedProjectId, project.id, thread.id, proposals]);
@@ -264,11 +268,16 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const excludedCount = project.files.length - safeFiles.length;
 
   const addActivity = useCallback((label: string, state: Activity["state"], detail: string) => {
-    const entry = { id: crypto.randomUUID(), label, state, detail, time: Date.now() };
+    const entry: Activity = { id: crypto.randomUUID(), kind: "activity", sessionId: sessionId.current, label, state, detail, time: Date.now() };
+    setThread(t => t.collaboration ? { ...t, collaboration: { ...t.collaboration, events: [...t.collaboration.events.slice(-199), entry] } } : t);
     setActivity(items => [...items.slice(-19), entry]);
     return entry.id;
   }, []);
-  const updateActivity = (id: string, state: Activity["state"], detail?: string) => setActivity(items => items.map(item => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item));
+  const updateActivity = (id: string, state: Activity["state"], detail?: string) => {
+    const updateEvent = (item: Activity) => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item;
+    setActivity(items => items.map(updateEvent));
+    setThread(t => t.collaboration ? { ...t, collaboration: { ...t.collaboration, events: t.collaboration.events.map(updateEvent) } } : t);
+  };
   const setSurfaceView = (next: "preview" | "source" | "changes" | "terminal" | "progress") => {
     if (window.matchMedia("(max-width: 760px)").matches) {
       setVisitedSurfaces(previous => new Set([...previous, next]));
@@ -303,7 +312,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       setPrompt(next ? readConversationDraft(project.id, next.id) : "");
       setThread(next ?? normalizeThread({ messages: [] })!);
       setThreadHistory(remaining);
-      setProposals(next ? readConversationProposals(project.id, next.id) : []); setActivity([]); setError("");
+      setProposals(next ? readConversationProposals(project.id, next.id) : []); setActivity(next?.collaboration?.events ?? []); setError("");
       setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
     } else setThreadHistory(items => items.filter(old => old.id !== item.id));
     setHistoryOpen(false); setMoreOpen(false);
@@ -319,7 +328,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setThread(next);
     setProposals(readConversationProposals(project.id, next.id));
     setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
-    setActivity([]);
+    setActivity(next.collaboration?.events ?? []);
     setHistoryOpen(false);
   };
   const newConversation = () => {
@@ -327,15 +336,26 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const previous = !thread.messages.length && prompt.trim() ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => thread.messages.length || prompt.trim() ? [...items.filter(item => item.id !== thread.id), previous].slice(-30) : items);
     saveConversationDraft(project.id, thread.id, prompt);
-    setThread(normalizeThread({ messages: [] })!);
+    setThread(withCollaboration(normalizeThread({ messages: [] })!));
     setPrompt(""); setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
     setProposals([]); setActivity([]); setError(""); setHistoryOpen(false); setMoreOpen(false);
   };
 
   const send = async (retry = false) => {
     const question = retry ? retryQuestion.current || prompt.trim() : prompt.trim();
-    if (!question || busy || !connected || requestTooLarge || proposals.length) return;
-    const user: VibeMessage = { role: "user", content: question, time: Date.now() };
+    if ((thread.collaboration && thread.collaboration.mode !== "agent") || loadedProjectId !== project.id || !question || busy || !connected || requestTooLarge || proposals.length) return;
+    const human = humanParticipant(loadLocalProfile());
+    const members = [...(thread.collaboration?.members ?? []).filter(m => m.participantId !== human.id && m.participantId !== VIBE_AGENT.id), memberOf(human), memberOf(VIBE_AGENT)];
+    const session = startLocalAgentSession({ conversationId: thread.id, workspaceId: project.id,
+      mode: thread.collaboration?.mode ?? "agent", members, initiator: human, agent: VIBE_AGENT,
+      intent: "direct_instruction", provider: local.active ? "ollama" : provider, model: local.active ? local.model : model });
+    if (!session) return;
+    session.task = thread.collaboration?.task;
+    sessionId.current = session.id;
+    const user: VibeMessage = { role: "user", content: question, time: Date.now(),
+      identity: { id: crypto.randomUUID(), author: human, origin: "local", references: selectedFiles.map(file => ({ kind: "file", projectId: project.id, targetId: file.id })) } };
+    const assistant: VibeMessage = { role: "assistant", content: "", time: Date.now(),
+      identity: { id: crypto.randomUUID(), author: VIBE_AGENT, origin: "local", sessionId: session.id, replyToId: user.identity?.id } };
     const contextParts = selectedFiles.map(file => "File " + file.name + ":\n" + file.content);
     if (projectAccess && safeFiles.length > selectedFiles.length) contextParts.push("Other project files (contents not shared; ask the user to attach if needed): " + safeFiles.filter(file => !selectedFiles.includes(file)).slice(0, 500).map(file => file.name).join(", "));
     if (selectionContext) contextParts.push("Current editor selection from " + (selectionFile || active?.name || "active file") + ":\n" + selectionContext);
@@ -345,8 +365,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const requestMessages = [...thread.messages, providerUser];
     retryQuestion.current = question;
     setThread(previous => {
-      const nextMessages: VibeMessage[] = [...previous.messages, user, { role: "assistant", content: "", time: Date.now() }];
-      return { ...previous, title: previous.messages.length ? previous.title : shortTitle(question), updatedAt: Date.now(), messages: nextMessages };
+      const nextMessages: VibeMessage[] = [...previous.messages, user, assistant];
+      return { ...previous, title: previous.messages.length ? previous.title : shortTitle(question), updatedAt: Date.now(), messages: nextMessages, collaboration: { mode: previous.collaboration?.mode ?? "agent", members, events: previous.collaboration?.events ?? [], task: previous.collaboration?.task, sessions: [...(previous.collaboration?.sessions ?? []), session] } };
     });
     if (!retry) setPrompt("");
     setBusy(true); setError(""); setRetryAvailable(false); setRequestUsage(null); setProposals([]);
@@ -355,6 +375,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       addActivity("Project context attached", "done", selectedFiles.length + " file(s), " + (includeDiagnostics ? diagnostics.length + " diagnostic(s)" : "no diagnostics") + ", about " + approxTokens + " tokens."),
       addActivity(providerName + " response", "running", (local.active ? local.model : model) + " is generating a streaming response."),
     ];
+    let outcome: "completed" | "failed" | "cancelled" = "completed";
     const abort = new AbortController(); controller.current = abort;
     try {
       let text = "";
@@ -413,6 +434,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       retryQuestion.current = "";
       setRetryAvailable(false);
     } catch (reason) {
+      outcome = abort.signal.aborted ? "cancelled" : "failed";
       if (projectRef.current.id !== project.id) return;
       if (abort.signal.aborted) {
         updateActivity(activityIds[2]!, "cancelled", "Generation stopped by the user.");
@@ -429,7 +451,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         setPrompt(previous => previous || question);
         setThread(previous => previous.messages.at(-1)?.role === "assistant" ? { ...previous, messages: previous.messages.slice(0, -2) } : previous);
       }
-    } finally { setBusy(false); controller.current = null; }
+    } finally {
+      if (projectRef.current.id === project.id) {
+        setThread(t => t.collaboration ? { ...t, collaboration: { ...t.collaboration,
+          sessions: t.collaboration.sessions.map(s => s.id === session.id ? { ...s, state: abort.signal.aborted ? "cancelled" : outcome, endedAt: Date.now() } : s) } } : t);
+      }
+      sessionId.current = undefined; setBusy(false); controller.current = null;
+    }
   };
 
   const accept = async (proposal: VibeProposal) => {
@@ -603,7 +631,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           </div> : thread.messages.map((message, index) => {
             const shown = displayResponse(message.content);
             return <article className={"rn-vibe-message is-" + message.role} key={message.time + ":" + index}>
-              <div className="rn-vibe-message-meta"><strong>{message.role === "user" ? "You" : "Runium"}</strong><time>{timeLabel(message.time)}</time></div>
+              <div className="rn-vibe-message-meta"><VibeMessageAuthor message={message}/><time>{timeLabel(message.time)}</time></div>
               {shown ? <MemoVibeMarkdown content={shown}/> : busy && message.role === "assistant" ? <div className="rn-vibe-thinking"><span/><span/><span/> Generating response</div> : null}
             </article>;
           })}
