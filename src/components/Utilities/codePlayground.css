@@ -51,15 +51,22 @@
 }
 .rn-mode-switch button { display: inline-flex; align-items: center; gap: 5px; transition: background-color 140ms ease, color 140ms ease; }
 .rn-mode-switch button svg { color: var(--rn-mode-icon-neutral); transition: color .14s ease; }
-@keyframes rn-view-enter { from { opacity: 0.92; } to { opacity: 1; } }
+@keyframes rn-view-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rn-view-enter-simple { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rn-view-enter-advanced { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rn-view-enter-vibe { from { opacity: 0; } to { opacity: 1; } }
 .cp-ide[data-workspace-mode] .cs-playground,
 .cp-ide[data-workspace-mode] .rn-vibe,
-.cp-ide[data-workspace-mode] .ly-workbench { animation: rn-view-enter 130ms ease-out; }
+.cp-ide[data-workspace-mode] .ly-workbench { animation: rn-view-enter 0.33s ease-out; }
+.cp-ide[data-workspace-mode="simple"] .runium-preview-surface { animation: rn-view-enter-simple 0.33s ease-out; }
+.cp-ide[data-workspace-mode="advanced"] .runium-preview-surface { animation: rn-view-enter-advanced 0.33s ease-out; }
+.cp-ide[data-workspace-mode="vibe"] .runium-preview-surface { animation: rn-view-enter-vibe 0.33s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .rn-mode-switch button, .rn-mode-switch button svg { transition: none; }
   .cp-ide[data-workspace-mode] .cs-playground,
   .cp-ide[data-workspace-mode] .rn-vibe,
-  .cp-ide[data-workspace-mode] .ly-workbench { animation: none; }
+  .cp-ide[data-workspace-mode] .ly-workbench,
+  .cp-ide[data-workspace-mode] .runium-preview-surface { animation: none; }
 }
 .rn-mode-switch[data-active-view="simple"] button[data-view="simple"][aria-pressed="true"] svg { color: var(--rn-mode-simple); }
 .rn-mode-switch[data-active-view="advanced"] button[data-view="advanced"][aria-pressed="true"] svg { color: var(--rn-mode-advanced); }
@@ -724,7 +731,7 @@
 .lycium-dockview-theme .dv-tab { min-width: 0; font-size: 11px; }
 .lycium-dockview-theme .dv-sash { z-index: 12; }
 .lycium-dockview-theme .dv-drop-target-selection { box-sizing: border-box; border: 2px solid #60a5fa !important; background: rgb(37 99 235 / 24%) !important; }
-.ly-workbench-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.ly-workbench-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: clip; }
 .ly-workbench-canvas { min-width: 0; min-height: 0; flex: 1 1 auto; }
 .ly-workbench-activity { display: flex; width: 52px; flex: 0 0 52px; flex-direction: column; align-items: center; gap: 2px; overflow: auto; padding: 6px 4px; border-right: 1px solid var(--rn-border, #292c33); background: var(--rn-sidebar, #17191e); scrollbar-width: thin; }
 .ly-workbench-activity button { position: relative; display: grid; width: 42px; min-width: 42px; height: 42px; min-height: 42px; flex: 0 0 42px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #929aa7; cursor: pointer; transition: color 110ms ease, background-color 110ms ease, border-color 110ms ease; }

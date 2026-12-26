@@ -456,7 +456,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version === layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
