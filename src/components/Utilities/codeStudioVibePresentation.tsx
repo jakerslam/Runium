@@ -160,9 +160,13 @@ export function applyVibeProposalBatch(project: SandboxProject, proposals: VibeP
   return { project: next };
 }
 
+function textLines(text: string) {
+  return text ? text.replace(/\n$/, "").split("\n") : [];
+}
+
 export function lineDelta(before: string, after: string) {
-  const oldLines = before ? before.split("\n") : [];
-  const newLines = after ? after.split("\n") : [];
+  const oldLines = textLines(before);
+  const newLines = textLines(after);
   if (oldLines.length * newLines.length > 1_000_000) {
     const changed = Math.max(oldLines.length, newLines.length) - oldLines.filter((line, i) => line === newLines[i]).length;
     return { added: Math.max(0, changed), removed: Math.max(0, changed), approximate: true };
@@ -192,8 +196,8 @@ export function proposalDiffRows(proposal: VibeProposal) {
   return lineDiffRows(proposal.before, proposal.op === "delete" ? "" : proposal.content ?? "");
 }
 function lineDiffRows(before: string, after: string) {
-  const oldLines = before ? before.split("\n") : [];
-  const newLines = after ? after.split("\n") : [];
+  const oldLines = textLines(before);
+  const newLines = textLines(after);
   const full: VibeDiffRow[] = [];
   if (oldLines.length * newLines.length > 1_000_000) {
     const oldLimit = Math.min(oldLines.length, 180);

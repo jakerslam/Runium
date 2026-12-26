@@ -84,10 +84,13 @@ describe("Vibe Code presentation helpers", () => {
   it("computes line additions and removals from the diff", () => {
     expect(lineDelta("a\nb\nc", "a\nnew\nc")).toEqual({ added: 1, removed: 1, approximate: false });
     expect(lineDelta("", "a\nb")).toEqual({ added: 2, removed: 0, approximate: false });
+    expect(lineDelta("", "a\nb\n")).toEqual({ added: 2, removed: 0, approximate: false });
+    expect(lineDelta("a\n", "a\n\n")).toEqual({ added: 1, removed: 0, approximate: false });
   });
 
   it("keeps nearby context around changed diff lines", () => {
-    const proposal = readVibeProposals(JSON.stringify({ changes: [{ path: "index.html", content: "<main>New</main>\n" }] }), project)[0]!;
+    const withContext = { ...project, files: [{ ...project.files[0]!, content: "<body>\n<main>Old</main>\n</body>\n" }] };
+    const proposal = readVibeProposals(JSON.stringify({ changes: [{ path: "index.html", content: "<body>\n<main>New</main>\n</body>\n" }] }), withContext)[0]!;
     const rows = proposalDiffRows(proposal).rows;
     expect(rows.some(row => row.kind === "removed" && row.text === "<main>Old</main>")).toBe(true);
     expect(rows.some(row => row.kind === "added" && row.text === "<main>New</main>")).toBe(true);
