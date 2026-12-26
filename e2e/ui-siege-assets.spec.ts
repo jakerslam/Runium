@@ -20,8 +20,8 @@ test("binary assets open as preview tabs and survive reload", async ({ page }) =
   await expect(page.getByRole("button", { name: "picture.png", exact: true }).and(page.locator(".cp-tab"))).toBeVisible();
   await tree.getByRole("button", { name: "document.pdf", exact: true }).click();
   await expect(page.locator('iframe[title="Preview document.pdf"]')).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveAttribute("title", /Saved/);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();

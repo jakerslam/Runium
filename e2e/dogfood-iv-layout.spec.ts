@@ -144,7 +144,7 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   await expect(preview.getByRole("heading", { name: "43%" })).toBeVisible();
   await preview.getByRole("combobox", { name: "Period" }).selectOption("All");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   const reloadedAdvanced = page.getByRole("button", { name: "Advanced Dev" });
   if (await reloadedAdvanced.getAttribute("aria-pressed") !== "true") await reloadedAdvanced.click();

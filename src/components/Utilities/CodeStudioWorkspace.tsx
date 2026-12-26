@@ -1,3 +1,4 @@
+import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -447,7 +448,6 @@ export function CodeStudioWorkspace() {
   const projectsRef = useRef(projects);
   const remoteProjectsRef = useRef<string | null>(null);
   const knownProjectsRef = useRef(new Map<string, SandboxProject | null>());
-  const persistenceQueue = useRef<Promise<boolean>>(Promise.resolve(true));
   const pendingSince = useRef<number | null>(null);
   const [saveError, setSaveError] = useState("");
   const conflictRef = useRef(false);
@@ -800,53 +800,10 @@ export function CodeStudioWorkspace() {
     return () => { channel.close(); broadcastChannelRef.current = null; };
   }, [projectsLoaded]);
 
-  // Serialize writes and advance the baseline only after the transaction completes.
-  const flushLocal = useCallback((): Promise<boolean> => {
-    const operation = persistenceQueue.current.then(async () => {
-      if (storageUnavailable || !projectsLoaded || conflictRef.current) return false;
-      const snapshot = structuredClone(projectsRef.current);
-      const baseline = saveBaseline();
-      const encoded = (project: SandboxProject | null | undefined) => JSON.stringify(project ?? null);
-      const changed = snapshot.filter(project => encoded(project) !== encoded(knownProjectsRef.current.get(project.id)));
-      const removed = baseline.filter(project => !snapshot.some(candidate => candidate.id === project.id));
-      if (!changed.length && !removed.length) {
-        setSaveState("saved");
-        setSaveError("");
-        return true;
-      }
-      setSaveState("saving");
-      try {
-        const committed = await saveSandboxProjects(snapshot, baseline);
-        for (const project of removed) knownProjectsRef.current.set(project.id, null);
-        for (const project of snapshot) knownProjectsRef.current.set(project.id, structuredClone(project));
-        for (const project of changed) recordLibraryActivity(project.id, "modified");
-        broadcastChannelRef.current?.postMessage(committed);
-        setSaveError("");
-        // A newer edit can arrive while IndexedDB is writing.
-        const current = JSON.stringify(snapshot) === JSON.stringify(projectsRef.current);
-        setSaveState(current ? "saved" : "saving");
-        if (!current) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
-        return true;
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("another tab")) {
-          try {
-            const stored = await loadSandboxProjects();
-            const current = projectsRef.current.find(project => changed.some(item => item.id === project.id));
-            if (current && stored) {
-              conflictRef.current = true;
-              setTabConflict({ current, incoming: stored.find(project => project.id === current.id) ?? null });
-            }
-          } catch { /* Keep the original storage error available for retry. */ }
-        }
-        setSaveError(error instanceof Error ? error.message : "Local storage could not save your changes.");
-        setSaveState("error");
-        return false;
-      }
-    });
-    persistenceQueue.current = operation.catch(() => false);
-    return operation;
-  }, [projectsLoaded, storageUnavailable]);
-  flushLocalRef.current = flushLocal;
+  const flushLocal = useLocalProjectPersistence({
+    projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef,
+    projectsLoaded, storageUnavailable, setSaveState, setSaveError, setTabConflict,
+  });
 
   useEffect(() => {
     if (!projectsLoaded || storageUnavailable) return;
