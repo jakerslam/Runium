@@ -11,11 +11,11 @@ test("advanced default workbench groups diagnostics and retains preview", async 
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
-  await expect(page.getByText("Debug Console", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Build Output", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Console", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Output", { exact: true }).first()).toBeVisible();
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
-  const diagnosticTabs = page.locator(".dv-tabs-and-actions-container").filter({ hasText: "Problems" }).filter({ hasText: "Debug Console" });
-  await expect(diagnosticTabs.getByText("Build Output", { exact: true })).toBeVisible();
+  const diagnosticTabs = page.locator(".dv-tabs-and-actions-container").filter({ hasText: "Problems" }).filter({ hasText: "Console" });
+  await expect(diagnosticTabs.getByText("Output", { exact: true })).toBeVisible();
   const preview = await page.getByTitle("Runium Preview").boundingBox();
   expect(preview?.height ?? 0).toBeGreaterThan(560);
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
@@ -98,7 +98,7 @@ test("project library deep route survives navigation and reload on static hostin
   await page.screenshot({ path: "test-results/projects-route-after.png", fullPage: true });
   await page.reload();
   await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "Open My Sandbox", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
 });
@@ -177,7 +177,7 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
-  await page.keyboard.press("ControlOrMeta+s");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
@@ -279,7 +279,7 @@ test("authored exercise checks run in the embed", async ({ page }) => {
 });
 
 test("simple file creation survives switching to advanced and back", async ({ page }) => {
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   await page.getByRole("button", { name: "Files", exact: false }).filter({ hasText: /Files/ }).first().click();
   await page.getByRole("textbox", { name: "New path" }).fill("src/helper.js");
   await page.getByRole("button", { name: "New file", exact: true }).click();
