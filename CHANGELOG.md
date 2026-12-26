@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.3.1 (2026-12-26)
+
+### Fixes
+
+- **theme:** map Dockview workbench theme variables to semantic tokens (#158) (037d703)
+
 ## 0.3.0 (2026-12-26)
 
 ### Features
