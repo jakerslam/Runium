@@ -55,8 +55,8 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await expect(find).toBeVisible();
   await find.press("Escape");
   await expect(editor).toBeFocused();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/runium-in-runium-source-edit.png", fullPage: true });
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();

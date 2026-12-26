@@ -1,4 +1,5 @@
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
+import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -188,7 +189,7 @@ export function CodeStudioWorkspace() {
     try { localStorage.setItem("lycium.code-studio.trash.v1", JSON.stringify(deletedProjects)); }
     catch { setSaveState("error"); }
   }, [deletedProjects, trashLoaded]);
-  const [saveState, setSaveState] = useState<"saving" | "saved" | "error">("saved");
+  const [saveState, setSaveState] = useState<"saving" | "saved" | "error">("saving");
   const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0].id);
   const [workbenchPanelRequest, setWorkbenchPanelRequest] = useState<{ type: string; projectId: string; requestId: string } | null>(null);
   const [activeFileId, setActiveFileId] = useState("html");
@@ -282,9 +283,9 @@ export function CodeStudioWorkspace() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [modeLoaded, setModeLoaded] = useState(false);
   const mobileFallbackProjectRef = useRef<string | null>(null);
-  const [autoSave, setAutoSave] = useState(true);
-  const [formatOnSave, setFormatOnSave] = useState(false);
-  const [formatOnPaste, setFormatOnPaste] = useState(false);
+  const autoSave = true;
+  const [formatOnSave, setFormatOnSave] = useState(true);
+  const [formatOnPaste, setFormatOnPaste] = useState(true);
   const [debounceMs, setDebounceMs] = useState(400);
   const [wordWrap, setWordWrap] = useState(true);
   const [fontSize, setFontSize] = useState(13);
@@ -308,7 +309,6 @@ export function CodeStudioWorkspace() {
       const prefs = JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}");
       if (typeof prefs.defaultSimple === "boolean") setDefaultSimpleState(prefs.defaultSimple);
       if (typeof prefs.advancedOnSmallScreens === "boolean") setAdvancedOnSmallScreens(prefs.advancedOnSmallScreens);
-      if (typeof prefs.autoSave === "boolean") setAutoSave(prefs.autoSave);
       if (typeof prefs.formatOnSave === "boolean") setFormatOnSave(prefs.formatOnSave);
       if (typeof prefs.formatOnPaste === "boolean") setFormatOnPaste(prefs.formatOnPaste);
       if (typeof prefs.debounceMs === "number") setDebounceMs(Math.max(100, Math.min(5000, prefs.debounceMs)));
@@ -449,7 +449,10 @@ export function CodeStudioWorkspace() {
   const projectsRef = useRef(projects);
   const remoteProjectsRef = useRef<string | null>(null);
   const knownProjectsRef = useRef(new Map<string, SandboxProject | null>());
-  const saveGeneration = useRef(0);
+  const pendingSince = useRef<number | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const conflictRef = useRef(false);
+  const flushLocalRef = useRef<() => Promise<boolean>>(async () => false);
   const saveBaseline = () => [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const fileUploadRef = useRef<HTMLInputElement>(null);
@@ -738,24 +741,9 @@ export function CodeStudioWorkspace() {
       void (async () => {
         if (!projectsLoaded) { detail.resolve(true); return; }
         if (storageUnavailable) { await studioAlert("Local storage could not be opened. Export your project before leaving."); detail.resolve(false); return; }
-        const pending = projectsRef.current;
-        const changed = pending.filter(p => JSON.stringify(knownProjectsRef.current.get(p.id)) !== JSON.stringify(p));
-        if (!changed.length) { detail.resolve(true); return; }
-        if (!autoSave && !await studioConfirm("Save your project changes before returning Home?", "Save and continue")) {
-          detail.resolve(false); return;
-        }
-        try {
-          await saveSandboxProjects(pending, saveBaseline());
-          for (const project of changed) {
-            knownProjectsRef.current.set(project.id, structuredClone(project));
-            recordLibraryActivity(project.id, "modified");
-          }
-          detail.resolve(true);
-        } catch {
-          setSaveState("error");
-          await studioAlert("Could not save your changes. Stay in Studio and export a backup before leaving.");
-          detail.resolve(false);
-        }
+        if (await flushLocalRef.current()) { detail.resolve(true); return; }
+        await studioAlert("Could not save your changes. Stay in Studio and review the conflict or export a backup before leaving.");
+        detail.resolve(false);
       })();
     };
     window.addEventListener("runium:leave-studio", leave);
@@ -803,7 +791,7 @@ export function CodeStudioWorkspace() {
         else merged.splice(index, 1);
         knownProjectsRef.current.set(localProject.id, null);
       }
-      if (nextConflict) setTabConflict(nextConflict);
+      if (nextConflict) { conflictRef.current = true; setTabConflict(nextConflict); }
       const mergedJson = JSON.stringify(merged);
       if (mergedJson === JSON.stringify(projectsRef.current)) return;
       remoteProjectsRef.current = mergedJson;
@@ -813,44 +801,40 @@ export function CodeStudioWorkspace() {
     return () => { channel.close(); broadcastChannelRef.current = null; };
   }, [projectsLoaded]);
 
+  const flushLocal = useLocalProjectPersistence({
+    projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef,
+    projectsLoaded, storageUnavailable, setSaveState, setSaveError, setTabConflict,
+  });
+
   useEffect(() => {
-    if (!projectsLoaded || storageUnavailable || showStartScreen || !autoSave) return;
-    const generation = ++saveGeneration.current;
+    if (!projectsLoaded || storageUnavailable) return;
+    const different = projects.some(project => JSON.stringify(project) !== JSON.stringify(knownProjectsRef.current.get(project.id) ?? null))
+      || [...knownProjectsRef.current.values()].some(project => project && !projects.some(candidate => candidate.id === project.id));
+    if (!different) { void flushLocal(); return; }
+    pendingSince.current ??= Date.now();
     setSaveState("saving");
+    // Debounce bursts, while bounding the loss window during continuous typing.
+    const delay = Math.max(0, Math.min(250, 1500 - (Date.now() - pendingSince.current)));
     const timeout = window.setTimeout(() => {
-      const projectsJson = JSON.stringify(projects);
-      let receivedRemoteUpdate = remoteProjectsRef.current === projectsJson;
-      if (receivedRemoteUpdate) remoteProjectsRef.current = null;
-      void (async () => {
-        let saveProjects = projects;
-        if (formatOnSave) {
-          const target = projects.find(project => project.id === activeProjectId);
-          if (target) {
-            const formatted = await formatFileContents(target.files, target.files, target);
-            if (formatted.changes.length) {
-              saveProjects = projects.map(project => project.id === target.id ? { ...project, files: formatted.files } : project);
-              setProjects(saveProjects);
-              receivedRemoteUpdate = false;
-              setFormatStatus(`Auto-formatted ${formatted.changes.length} file(s) on save.`);
-            }
-            if (formatted.errors.length) setFormatStatus(`Some files were skipped: ${formatted.errors.slice(0, 3).join(" · ")}`);
-          }
-        }
-        const previous = knownProjectsRef.current.get(activeProjectId);
-        const changed = saveProjects.find(p => p.id === activeProjectId);
-        const committed = await saveSandboxProjects(saveProjects, saveBaseline());
-        if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
-        if (!receivedRemoteUpdate) {
-          const projectIds = new Set(saveProjects.map((project) => project.id));
-          for (const id of knownProjectsRef.current.keys()) if (!projectIds.has(id)) knownProjectsRef.current.set(id, null);
-          for (const project of saveProjects) knownProjectsRef.current.set(project.id, structuredClone(project));
-          broadcastChannelRef.current?.postMessage(committed);
-        }
-        if (generation === saveGeneration.current) setSaveState("saved");
-      })().catch(() => { if (generation === saveGeneration.current) setSaveState("error"); });
-    }, 250);
+      pendingSince.current = null;
+      void flushLocal();
+    }, delay);
     return () => window.clearTimeout(timeout);
-  }, [projects, projectsLoaded, storageUnavailable, showStartScreen, autoSave, formatOnSave, activeProjectId]);
+  }, [projects, projectsLoaded, storageUnavailable, showStartScreen, flushLocal]);
+
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
+    const warn = (event: BeforeUnloadEvent) => {
+      const dirty = projectsRef.current.some(project => JSON.stringify(project) !== JSON.stringify(knownProjectsRef.current.get(project.id) ?? null));
+      if (dirty) { event.preventDefault(); event.returnValue = ""; }
+    };
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      document.removeEventListener("visibilitychange", flush);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [flushLocal]);
 
   useEffect(() => {
     void loadProjectSnapshots(activeProjectId).then(setSnapshots).catch(() => setSaveState("error"));
@@ -947,35 +931,23 @@ export function CodeStudioWorkspace() {
   );
   const files = activeProject.files;
   useEffect(() => { agent.current.observeProject(activeProject); }, [activeProject]);
-  const saveNow = useCallback(async () => {
-    if (storageUnavailable) { setSaveState("error"); return; }
-    let next = projects;
-    if (formatOnSave) {
-      const formatted = await formatFileContents(activeProject.files, activeProject.files, activeProject);
-      next = projects.map(project => project.id === activeProject.id ? { ...project, files: formatted.files } : project);
-      if (formatted.changes.length) setFormatStatus(`Formatted ${formatted.changes.length} file(s) on save.`);
-      if (formatted.errors.length) setFormatStatus(`Some files were skipped: ${formatted.errors.slice(0, 3).join(" · ")}`);
-      setProjects(next);
-    }
-    setSaveState("saving");
-    try {
-      const previous = knownProjectsRef.current.get(activeProjectId);
-      const changed = next.find(p => p.id === activeProjectId);
-      await saveSandboxProjects(next, saveBaseline());
-      if (previous && changed && JSON.stringify(previous) !== JSON.stringify(changed)) recordLibraryActivity(activeProjectId, "modified");
-      for (const p of next) knownProjectsRef.current.set(p.id, structuredClone(p));
-      setSaveState("saved");
-    } catch { setSaveState("error"); }
-  }, [projects, activeProject, formatOnSave, storageUnavailable]);
+  const saveNow = useCallback(async () => flushLocal(), [flushLocal]);
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault(); void saveNow();
+        if (formatOnSave) {
+          const project = projectsRef.current.find(item => item.id === agentRuntimeRef.current.activeProjectId);
+          const fileId = activeEditorFileIdRef.current ?? activeFileId;
+          if (project && fileId) window.dispatchEvent(new CustomEvent("lycium-code-studio-format-request", {
+            detail: { fileId: `${project.id}:file:${fileId}`, projectFiles: project.files },
+          }));
+        }
       }
     };
     window.addEventListener("keydown", handleSave);
     return () => window.removeEventListener("keydown", handleSave);
-  }, [saveNow]);
+  }, [saveNow, formatOnSave, activeFileId]);
   const activeFile = files.find((f) => f.id === activeFileId) ?? files[0];
   const activeEditorFileIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1406,14 +1378,16 @@ export function CodeStudioWorkspace() {
     const merged = chosen
       ? projectsRef.current.some((project) => project.id === id) ? projectsRef.current.map((project) => project.id === id ? chosen : project) : [...projectsRef.current, chosen]
       : projectsRef.current.filter((project) => project.id !== id);
-    knownProjectsRef.current.set(id, chosen ? structuredClone(chosen) : null);
+    // The stored version remains the baseline until the chosen local version is persisted.
+    knownProjectsRef.current.set(id, tabConflict.incoming ? structuredClone(tabConflict.incoming) : null);
+    conflictRef.current = false;
     const mergedJson = JSON.stringify(merged);
     if (useIncoming) remoteProjectsRef.current = mergedJson;
     setProjects(merged);
     if (chosen) setActiveProjectId(chosen.id);
     else if (!merged.some((project) => project.id === activeProjectId) && merged[0]) setActiveProjectId(merged[0].id);
     setTabConflict(null);
-    if (!useIncoming) broadcastChannelRef.current?.postMessage(merged);
+    if (!useIncoming) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
   };
 
   const saveSnapshot = async (name?: string, description?: string) => {
@@ -1619,8 +1593,8 @@ export function CodeStudioWorkspace() {
   };
 
   const errorCount = logs.filter((l) => l.level === "error").length;
-  const saveLabel = saveState === "error" ? "Save failed" : !autoSave && JSON.stringify(knownProjectsRef.current.get(activeProject.id)) !== JSON.stringify(activeProject)
-    ? "Unsaved changes" : saveState === "saving" ? "Saving..." : "Saved";
+  const saveLabel = !projectsLoaded ? "Loading local storage…" : storageUnavailable ? "Storage unavailable" : tabConflict ? "Conflict detected" : saveState === "error" ? "Save failed"
+    : saveState === "saving" ? "Saving…" : "Saved locally";
   const comparisonSnapshot = snapshots.find((snapshot) => snapshot.id === compareSnapshotId);
   const snapshotDiff = comparisonSnapshot ? (() => {
     const before = new Map(comparisonSnapshot.project.files.map((file) => [file.name, file.content]));
@@ -2159,6 +2133,7 @@ export function CodeStudioWorkspace() {
     selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
     formatRequest={0}
     formatSelection={false}
+    automaticFormatting={formatOnSave}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
     onChange={(value) => updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }))}
@@ -2576,12 +2551,11 @@ export function CodeStudioWorkspace() {
       <fieldset><legend>General</legend>
         <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
         <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
-        <label><input type="checkbox" checked={autoSave} onChange={event => setAutoSave(event.target.checked)} /> Autosave</label>
       </fieldset>
       <fieldset><legend>Editor</legend>
         <label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
         <fieldset className="cp-formatting-settings"><legend>Formatting and fixes</legend>
-          <label><input type="checkbox" checked={formatOnSave} onChange={event => setFormatOnSave(event.target.checked)} /> Format on save</label>
+          <label><input type="checkbox" checked={formatOnSave} onChange={event => setFormatOnSave(event.target.checked)} /> Automatic formatting</label>
           <label><input type="checkbox" checked={formatOnPaste} onChange={event => setFormatOnPaste(event.target.checked)} /> Format on paste</label>
           <div><button type="button" onClick={() => requestFormat()}>Format document</button><button type="button" onClick={() => { void formatProjectWithPreview(); }}>Format project…</button><button type="button" onClick={() => { void fixAllAutoFixableProblems(); }}>Fix all auto-fixable problems</button></div>
           <p>Prettier reads <code>.prettierrc.json</code> or <code>package.json</code>. Python uses Ruff and SQL uses SQL Formatter. Format Project opens a review before applying changes.</p>
@@ -2647,8 +2621,8 @@ export function CodeStudioWorkspace() {
   return (
     <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
-      {saveState === "error" && <div className="cp-toolbar" role="alert">
-        <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : "Changes could not be saved. Another tab may have changed this project, or storage may be full."}</span>
+      {(saveState === "error" || storageUnavailable) && <div className="cp-toolbar" role="alert">
+        <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : saveError || "Changes could not be saved locally."}</span>
         <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Export current project</button>
         {!storageUnavailable && <button type="button" className="cp-btn" onClick={() => void saveNow()}>Retry save</button>}
       </div>}
@@ -2676,7 +2650,7 @@ export function CodeStudioWorkspace() {
         </div>
       )}
 
-      {tabConflict && <div className="cp-toolbar cp-tab-conflict" role="alert">
+      {tabConflict && <div id="runium-save-conflict" tabIndex={-1} className="cp-toolbar cp-tab-conflict" role="alert">
         <span>{tabConflict.incoming ? `Both tabs changed “${tabConflict.current.name}”. Choose which version to keep.` : `This tab changed “${tabConflict.current.name}”, which the other tab deleted.`}</span>
         <div className="cp-toolbar-group"><button type="button" className="cp-btn" onClick={() => resolveTabConflict(false)}>Keep this tab</button><button type="button" className="cp-btn cp-btn-primary" onClick={() => resolveTabConflict(true)}>{tabConflict.incoming ? "Use other tab" : "Accept deletion"}</button></div>
       </div>}
@@ -2733,7 +2707,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, setAutoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} close={() => setShowWorkflows(false)} host={{

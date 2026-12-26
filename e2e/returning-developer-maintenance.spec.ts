@@ -16,8 +16,8 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
 
@@ -87,8 +87,8 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
   await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
   await expect(problems).toHaveText("No problems found.");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "History", exact: true }).click();
   if (!(await historyCreation.evaluate(element => element.hasAttribute("open")))) await historyCreation.locator("summary").click();
