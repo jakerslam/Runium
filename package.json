@@ -12,6 +12,8 @@
     "build": "node scripts/version.mjs && node scripts/prepare.mjs && tsc --noEmit -p tsconfig.build.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "health:report": "node scripts/engineering-health.mjs",
+    "check:health": "node scripts/check-override-registry.mjs && node scripts/check-serverless-esm.mjs",
     "check:commits": "node scripts/check-conventional-commits.mjs",
     "release:plan": "node scripts/semantic-release.mjs --dry-run",
     "typecheck": "node scripts/version.mjs && tsc --noEmit",
