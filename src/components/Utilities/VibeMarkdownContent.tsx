@@ -1,5 +1,5 @@
 import React from "react";
-import { marked, type Token, type Tokens } from "marked";
+import { Marked, type Token, type Tokens } from "marked";
 
 type Props = {
   content: string;
@@ -7,6 +7,19 @@ type Props = {
   canOpenFile?: (path: string) => boolean;
   renderCode: (code: string, language: string) => React.ReactNode;
 };
+
+const markdown = new Marked({
+  gfm: true,
+  extensions: [{
+    name: "vibeDetails",
+    level: "block",
+    start(source) { return source.indexOf("<details>"); },
+    tokenizer(source) {
+      const match = /^ {0,3}<details>\s*<summary>([^<>]*)<\/summary>([\s\S]*?)<\/details>(?:\n|$)/i.exec(source);
+      if (match) return { type: "vibeDetails", raw: match[0], summary: match[1], body: match[2] };
+    },
+  }],
+});
 
 const filePath = /^(?:\.\/?|[\w@.-]+\/)*[\w@.-]+\.[a-z\d]{1,12}(?::\d+(?::\d+)?)?$/i;
 function safeUrl(value: string) {
@@ -17,7 +30,7 @@ function safeUrl(value: string) {
 }
 
 export function VibeMarkdownContent({ content, onOpenFile, canOpenFile, renderCode }: Props) {
-  const tokens = marked.lexer(content, { gfm: true });
+  const tokens = markdown.lexer(content);
   const render = (items: Token[], inline = false): React.ReactNode => items.map((token, index) => {
     const key = index;
     const nested = () => render(("tokens" in token ? token.tokens : undefined) ?? [], true);
@@ -70,6 +83,12 @@ export function VibeMarkdownContent({ content, onOpenFile, canOpenFile, renderCo
           <th key={i} scope="col" style={{ textAlign: cell.align ?? undefined }}>{render(cell.tokens, true)}</th>)}</tr></thead>
           <tbody>{table.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c} style={{ textAlign: cell.align ?? undefined }}>{render(cell.tokens, true)}</td>)}</tr>)}</tbody>
         </table></div>;
+      }
+      case "vibeDetails": {
+        const details = token as Tokens.Generic & { summary: string; body: string };
+        return <details key={key} className="rn-vibe-markdown-details"><summary>{details.summary}</summary>
+          <VibeMarkdownContent content={details.body} onOpenFile={onOpenFile} canOpenFile={canOpenFile} renderCode={renderCode}/>
+        </details>;
       }
       case "html": return <React.Fragment key={key}>{(token as Tokens.HTML).text}</React.Fragment>;
       default: return <React.Fragment key={key}>{inline ? token.raw : token.raw.trim()}</React.Fragment>;

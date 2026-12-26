@@ -13,7 +13,7 @@
 
 Before images are in [Vibe craftsmanship evidence](evidence/vibe-craftsmanship/). Populated task workspace screenshots are in [Vibe completion evidence](evidence/vibe-completion/). Screenshots use deterministic provider fixtures.
 
-One local browser run measured 3,489 ms to open Vibe, 206 ms for a 120-section response, and 25–484 ms for inspection controls. These timings include automation and concurrent local work. Sustained memory growth remains unverified.
+One local browser run measured 3,489 ms to open Vibe, 206 ms for a 120-section response, and 25–484 ms for inspection controls. A later single-worker run measured 1,370 ms cold opening, 145 ms for the long response, 10–159 ms for panels, 454 ms for a 1,200-line new-file diff and 119–141 ms for warm thread round trips. These timings include browser automation. After two warm-up cycles and ten Simple/Pro/Vibe round trips, Chromium reported 36.4 MB, 37.8 MB and 37.6 MB of JavaScript heap after forced garbage collection. Round trips took 337–898 ms including three view switches and browser automation. This short run does not establish long-session memory behavior.
 
 ## Regression and release boundaries
 
@@ -23,4 +23,6 @@ Concurrent autonomous writes remain deferred until isolated workspaces, conflict
 
 ## Checks
 
-Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 492 tests with two workers after merging main 967c623. The focused browser suite passed 19 tests after that merge. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
+Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 495 tests with two workers after merging main 967c623 and connecting Development Coordination tasks. The focused browser suite passed 19 tests after that merge. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
+
+The final local checks passed type checking, production build, health and the source-file ratchet. Vercel reported a deployment rate limit on the latest preview. Production deployment verification remains outstanding.

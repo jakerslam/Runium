@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Check, CircleAlert, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import type { VibeThread } from "./codeStudioVibePresentation";
 import type { VibeTask } from "./vibeTasks";
 
@@ -21,9 +21,18 @@ export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, run
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [menu, setMenu] = useState<string | null>(null);
   const query = search.trim().toLowerCase();
+  const threadsByTask = useMemo(() => {
+    const grouped = new Map<string, VibeThread[]>();
+    for (const thread of threads) if (thread.taskId) {
+      const members = grouped.get(thread.taskId) ?? [];
+      members.push(thread);
+      grouped.set(thread.taskId, members);
+    }
+    return grouped;
+  }, [threads]);
   return <div className="rn-vibe-task-groups">
     {tasks.map(task => {
-      const members = threads.filter(thread => thread.taskId === task.id);
+      const members = threadsByTask.get(task.id) ?? [];
       const matches = !query || task.title.toLowerCase().includes(query) || members.some(thread => thread.title.toLowerCase().includes(query));
       if (!matches) return null;
       const expanded = !closed.has(task.id) || !!query;
@@ -44,7 +53,9 @@ export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, run
         {expanded && <div className="rn-vibe-task-threads">
           {members.filter(thread => !query || task.title.toLowerCase().includes(query) || thread.title.toLowerCase().includes(query)).map(thread =>
             <div className={"rn-vibe-sidebar-row" + (thread.id === activeId ? " is-selected" : "")} key={thread.id}>
-              <button type="button" className="rn-vibe-sidebar-open" aria-current={thread.id === activeId ? "true" : undefined} onClick={() => onSelect(thread)}><strong>{thread.title}</strong>{thread.id === runningId && <small role="status">Generating</small>}</button>
+              <button type="button" className="rn-vibe-sidebar-open" title={thread.collaboration?.sessions.at(-1)?.state ? "Last response " + thread.collaboration.sessions.at(-1)?.state : undefined} aria-current={thread.id === activeId ? "true" : undefined} onClick={() => onSelect(thread)}><strong>{thread.title}</strong>{thread.id === runningId ? <small role="status">Generating</small> :
+                thread.collaboration?.sessions.at(-1)?.state === "completed" ? <Check size={12} aria-hidden="true"/> :
+                thread.collaboration?.sessions.at(-1)?.state === "failed" ? <CircleAlert size={12} aria-hidden="true"/> : null}</button>
               <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Rename " + thread.title} onClick={() => onRenameThread(thread)}><Pencil size={12}/></button>
               <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Delete " + thread.title} disabled={busy} onClick={() => onDeleteThread(thread)}><X size={13}/></button>
             </div>)}

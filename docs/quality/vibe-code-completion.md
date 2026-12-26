@@ -4,7 +4,7 @@ Baseline: origin/main f89c4a3 (0.7.0). Scope follows the completion campaign. Le
 
 | Capability | Implementation and reference behavior | Remaining deficiency / dependency | Acceptance | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
-| Task and thread navigation | Group existing conversations under editable tasks, with archive, delete and search | Generation remains sequential, while navigation stays available | Create, rename, switch, persist without deleting files | vibe-tasks.spec.ts | L3 |
+| Task and thread navigation | Group existing conversations under Development Coordination tasks, with archive, delete and search | Generation remains sequential, while navigation stays available | Create, rename, switch, persist without deleting files | vibe-tasks.spec.ts | L3 |
 | Thread state | Independent drafts, proposals, selected context and provider preferences | Provider credentials remain session-only | Switch and reload without transferring state | vibe-tasks.spec.ts, vibe-project-drafts.spec.ts | L3 |
 | Shared context | User-selected findings with source thread and task objective | Independent review quality remains unverified | Share and remove findings explicitly; avoid whole histories | vibe-tasks.spec.ts | L3 for sharing |
 | Conversation and composer | Markdown, code copying, multiline input, attachments, stop | Representative long-session Dogfood | Preserve drafts and scrolling | vibe-composer-craft.spec.ts, vibe-craftsmanship.spec.ts | L3 |
@@ -55,3 +55,8 @@ See [the verification record](vibe-completion-verification.md) for commands, mea
 ## Dogfood coverage
 
 The isolated Runium source import test uses `src/runtime/codeStudioDiff.ts`, a deterministic provider response, review, acceptance and cross-view inspection. It does not establish full repository execution or live hosted editing. The separate live Ollama test exercises an isolated HTML edit. Opt-in browser tests also imported tracked source from PsychMap, Namespace Analyzer and Lyceum, attached it, reviewed a fixture-generated annotation and verified the accepted content in Source. These tests do not run the full applications or verify live model reasoning. Quark-LM and HexLand were not available in the local project directory.
+
+
+## Task coordination
+
+Vibe uses the browser-local Development Coordination provider for task creation, updates, archival and deletion. Existing Vibe task IDs are migrated once so their thread links survive. Conversation-specific findings and preferences remain in Vibe storage. Shared task criteria and the base revision are included when available. GitHub-backed coordination remains read-only in this workflow.

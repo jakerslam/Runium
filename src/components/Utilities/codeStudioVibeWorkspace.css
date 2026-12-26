@@ -526,3 +526,11 @@
 .rn-vibe-working-changes pre { overflow: auto; padding: 8px; font-size: 11px; background: var(--vibe-bg); }
 .rn-vibe-working-changes .is-added { color: #55b881; }
 .rn-vibe-working-changes .is-removed { color: #ed7777; }
+.rn-vibe-message-actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--vibe-muted); }
+.rn-vibe-message-actions button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 5px; border: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
+.rn-vibe-message-actions button:hover { background: var(--vibe-raised); color: var(--vibe-text); }
+.rn-vibe-markdown-details { margin: 8px 0; border-left: 2px solid var(--vibe-line); padding-left: 10px; }
+.rn-vibe-markdown-details > summary { cursor: pointer; color: var(--vibe-muted); }
+.rn-vibe-task-threads .rn-vibe-sidebar-open { display: flex; align-items: center; gap: 5px; }
+.rn-vibe-task-threads .rn-vibe-sidebar-open strong { flex: 1; min-width: 0; }
+.rn-vibe-task-threads .rn-vibe-sidebar-open svg { flex: 0 0 auto; color: var(--vibe-muted); }
