@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+
+test("tasks retain independent threads and drafts after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  const sidebar = page.getByRole("complementary", { name: "Conversation sidebar" });
+  await sidebar.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Import improvements");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Validate imports without losing files");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Message Runium" }).fill("Implementation draft");
+  await sidebar.getByRole("button", { name: "New thread" }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Review");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Message Runium" }).fill("Review draft");
+  await sidebar.getByRole("button", { name: "Implementation", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Message Runium" })).toHaveValue("Implementation draft");
+  await sidebar.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Message Runium" })).toHaveValue("Review draft");
+  await page.reload();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Message Runium" })).toHaveValue("Review draft");
+  await sidebar.getByRole("button", { name: "Import improvements", exact: true }).click();
+  await expect(sidebar.getByRole("button", { name: "Implementation", exact: true })).toBeHidden();
+  await sidebar.getByRole("button", { name: "Import improvements", exact: true }).click();
+  await sidebar.getByRole("button", { name: "Implementation", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Message Runium" })).toHaveValue("Implementation draft");
+});
+
+test("shared findings carry provenance only after explicit sharing", async ({ page }) => {
+  const { connectVibe, installVibeProviderMock, vibeEventStream } = await import("./helpers/vibe");
+  const requests: string[] = [];
+  await installVibeProviderMock(page, (route, request) => {
+    requests.push(JSON.stringify(request.messages));
+    return route.fulfill({ contentType: "text/event-stream", body: vibeEventStream("The import parser preserves filenames.") });
+  });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  const sidebar = page.getByRole("complementary", { name: "Conversation sidebar" });
+  await sidebar.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Import review");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Preserve filenames");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const composer = page.getByRole("textbox", { name: "Message Runium" });
+  await composer.fill("Inspect imports");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page.getByRole("button", { name: "Share with task" }).click();
+  await sidebar.getByRole("button", { name: "New thread" }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("Review");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await composer.fill("Review independently");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1]).toContain("Shared finding from Implementation");
+  expect(requests[1]).toContain("The import parser preserves filenames.");
+  expect(requests[1]).not.toContain("Inspect imports");
+});
+
+test("provider model selections stay with each conversation", async ({ page }) => {
+  const { connectVibe, chooseVibeModel, installVibeProviderMock } = await import("./helpers/vibe");
+  await installVibeProviderMock(page);
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  await chooseVibeModel(page, "qwen3.5:397b");
+  await page.getByRole("textbox", { name: "Message Runium" }).fill("First draft");
+  const sidebar = page.getByRole("complementary", { name: "Conversation sidebar" });
+  await sidebar.locator(".rn-vibe-new-conversation").click();
+  await chooseVibeModel(page, "qwen3-coder:480b");
+  await page.getByRole("textbox", { name: "Message Runium" }).fill("Second draft");
+  await sidebar.getByRole("button", { name: /^First draft/ }).click();
+  await expect(page.getByRole("combobox", { name: "Model" })).toContainText("qwen3.5:397b");
+  await expect(page.getByRole("textbox", { name: "Message Runium" })).toHaveValue("First draft");
+  await sidebar.getByRole("button", { name: /^Second draft/ }).click();
+  await expect(page.getByRole("combobox", { name: "Model" })).toContainText("qwen3-coder:480b");
+});

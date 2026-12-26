@@ -493,3 +493,20 @@
 .cp-ide[data-theme="light"] .rn-vibe-code { color: #334155; background: #f1f3f6; }
 .cp-ide[data-theme="light"] .rn-vibe-file-link strong,
 .cp-ide[data-theme="light"] .rn-vibe-changes > header strong { color: var(--vibe-text); }
+
+.rn-vibe-task-groups { display: grid; gap: 4px; }
+.rn-vibe-task-group { min-width: 0; }
+.rn-vibe-task-heading { display: flex; align-items: center; gap: 2px; }
+.rn-vibe-task-toggle,.rn-vibe-task-add { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--vibe-text); border: 0; background: transparent; cursor: pointer; text-align: left; }
+.rn-vibe-task-toggle { flex: 1; padding: 7px 4px; font-size: 12px; font-weight: 600; }
+.rn-vibe-task-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rn-vibe-task-toggle svg { flex-shrink: 0; }
+.rn-vibe-task-threads { margin-left: 12px; padding-left: 5px; border-left: 1px solid var(--vibe-line); }
+.rn-vibe-task-add { padding: 6px; font-size: 11px; color: var(--vibe-muted); }
+.rn-vibe-task-menu { display: grid; margin: 2px 4px; padding: 3px; border: 1px solid var(--vibe-line); border-radius: 5px; background: var(--vibe-raised); }
+.rn-vibe-task-menu button { padding: 6px; border: 0; background: transparent; color: var(--vibe-text); text-align: left; cursor: pointer; font-size: 11px; }
+.rn-vibe-task-menu button:hover,.rn-vibe-task-add:hover,.rn-vibe-task-toggle:hover { background: var(--rn-surface-hover, #28313c); }
+.rn-vibe-share-finding { color: var(--vibe-muted); border: 0; background: transparent; font-size: 11px; cursor: pointer; }
+.rn-vibe-task-context { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--vibe-muted); }
+.rn-vibe-new-task { display: flex; align-items: center; gap: 7px; margin: 0 10px 5px; padding: 7px 9px; color: var(--vibe-text); background: transparent; border: 1px solid var(--vibe-line); border-radius: 5px; font-size: 12px; cursor: pointer; }
+.rn-vibe-new-task:hover { background: var(--rn-surface-hover, #28313c); }

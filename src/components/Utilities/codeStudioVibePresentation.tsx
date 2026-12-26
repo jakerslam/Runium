@@ -8,7 +8,7 @@ import { classHighlighter, highlightTree } from "@lezer/highlight";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
 export type VibeMessage = { role: "user" | "assistant"; content: string; time: number };
-export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[] };
+export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[]; taskId?: string; interrupted?: boolean };
 export type VibeProposal = {
   op: "write" | "delete" | "rename" | "package-add" | "package-remove";
   path: string;
@@ -54,6 +54,8 @@ export function normalizeThread(value: unknown): VibeThread | null {
     title: typeof thread.title === "string" && thread.title.trim() ? thread.title : "New conversation",
     updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
     messages,
+    taskId: typeof thread.taskId === "string" ? thread.taskId : undefined,
+    interrupted: thread.interrupted === true || (thread as { running?: unknown }).running === true || undefined,
   };
 }
 
