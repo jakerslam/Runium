@@ -104,7 +104,7 @@ export function LocalAiConnections({ discovery, setDiscovery, model, setModel, a
           <option value="">Choose a model</option>{discovery.models.map(m => <option key={m.id} value={m.id}>{m.id}{m.size ? " · " + gib(m.size) : ""}</option>)}
         </RuniumSelect>
       </label> : <p>No verified local completion models found. Install one using Ollama, then refresh.</p>}
-      <p>Local models provide conversations. Change proposals and terminal actions are unavailable.</p>
+      <p>Local models can propose reviewed edits to attached files. Terminal actions are unavailable.</p>
       {selected && <p>{[selected.family, selected.parameters, selected.quantization, selected.context && "Context " + selected.context].filter(Boolean).join(" · ")}</p>}
       {recommended && <p>Conservative estimate favors {recommended.id}. Calibration excludes models below 8 tokens/s or above 8 seconds to first output.</p>}
       <div className="rn-local-ai-actions">

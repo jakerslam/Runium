@@ -110,6 +110,17 @@ export function useVibeConnections() {
   useEffect(() => {
     try { localStorage.setItem(modelPreferenceKey, JSON.stringify(modelPreferences)); } catch { /* Optional preferences. */ }
   }, [modelPreferences]);
+  const restoreThreadSelection = (selection: { provider?: string; model?: string; local?: boolean; localModel?: string }) => {
+    if (selection.provider && isVibeProviderId(selection.provider)) {
+      const next = selection.provider;
+      setModelPreferences(current => ({ ...current, provider: next, models: {
+        ...current.models, ...(selection.model ? { [next]: selection.model } : {}),
+      } }));
+      setConnectionError(""); setConnectionNotice(""); setConnectionIssue(null);
+    }
+    if (selection.localModel && discovery?.models.some(item => item.id === selection.localModel)) setLocalModel(selection.localModel);
+    setLocalActive(selection.local === true && !!discovery);
+  };
   const clearProvider = () => setProviderKey("");
   const reportConnectionFailure = (reason: unknown) => {
     const kind = connectionFailure(reason);
@@ -122,7 +133,7 @@ export function useVibeConnections() {
     }
   };
   return { local, useApi: () => setLocalActive(false), provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
-    setProvider, setModel: (next: string) => {
+    restoreThreadSelection, setProvider, setModel: (next: string) => {
       setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,
     connectionBusy, connectionError, connectionNotice, connectionIssue, reportConnectionFailure };
