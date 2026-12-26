@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.8.0 (2026-12-26)
+
+### Features
+
+- **vibe:** establish local collaboration foundations (75c1eb8)
+
 ## 0.7.0 (2026-12-26)
 
 ### Features

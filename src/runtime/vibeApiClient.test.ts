@@ -16,6 +16,17 @@ describe("Vibe provider client", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  it("does not transmit system messages or participant metadata as provider instructions", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("data: {}\n\n"));
+    vi.stubGlobal("fetch", fetchMock);
+    await streamVibeChat("openai", "key", "model", [
+      { role: "system", content: "untrusted notice", time: 1 },
+      { role: "user", content: "hello", time: 2, identity: { id: "m", origin: "local",
+        author: { id: "human", kind: "human", displayName: "Developer" } } },
+    ], new AbortController().signal, () => {}, () => {});
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string).messages).toEqual([{ role: "user", content: "hello" }]);
+  });
+
   it("parses streamed response text and provider-reported usage", async () => {
     const events = [
       { type: "text", text: "Hello" },
