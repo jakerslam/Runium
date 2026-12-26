@@ -33,7 +33,7 @@ test("preview, file switching, and a large source file have measured interaction
     previewLatencies.push(Math.round(performance.now() - started));
   }
 
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const switchStarted = performance.now();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   const scriptEditor = page.getByRole("textbox", { name: "Code editor script.js" });

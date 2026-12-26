@@ -1,14 +1,14 @@
 # Runium
 
-Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. Simple Dev is a low-friction HTML/CSS/JavaScript playground, Advanced Dev is a multi-file IDE workbench, and Vibe Code is a project-aware prompt and change-review workspace. All three views share the same browser-local project files and isolated preview, with project files and assets, compilation, diagnostics, local Git, tests, and portable exports available as the work grows.
+Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. Simple Dev is a low-friction HTML/CSS/JavaScript playground, Pro Dev is a multi-file IDE workbench, and Vibe Code is a project-aware prompt and change-review workspace. All three views share the same browser-local project files and isolated preview, with project files and assets, compilation, diagnostics, local Git, tests, and portable exports available as the work grows.
 
 [Runium home](https://runium.vercel.app/) · [Open the workspace](https://runium.vercel.app/workspace) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues/new/choose) · [Parity and support matrix](docs/parity/codepen-2.md) · [Browser-native ceiling](docs/parity/browser-native-ceiling.md) · [Multimodal product vision](docs/roadmap/multimodal-development-vision.md) · [Developer case study](docs/case-study.md)
 
-![Runium Advanced Dev with Explorer, editor, diagnostics, and preview](docs/quality/evidence/campaign-production/advanced-terminal-1440.png)
+![Runium Pro Dev with Explorer, editor, diagnostics, and preview](docs/quality/evidence/campaign-production/advanced-terminal-1440.png)
 
 ## Start a project
 
-Choose **Simple Dev** for a compact edit and preview loop, **Advanced Dev** for a multi-file workspace with Explorer, search, history, terminal, Git and editor groups, or **Vibe Code** for project-specific conversation and proposed source changes. Starter projects and templates are available from **Project Options**. The optional **Website starter** includes a favicon, robots policy, web manifest and custom 404 page; create its sitemap only after you know the HTTPS deployment URL. Use the same browser profile to reopen local projects, and export a source ZIP for a portable backup.
+Choose **Simple Dev** for a compact edit and preview loop, **Pro Dev** for a multi-file workspace with Explorer, search, history, terminal, Git and editor groups, or **Vibe Code** for project-specific conversation and proposed source changes. Starter projects and templates are available from **Project Options**. The optional **Website starter** includes a favicon, robots policy, web manifest and custom 404 page; create its sitemap only after you know the HTTPS deployment URL. Use the same browser profile to reopen local projects, and export a source ZIP for a portable backup.
 
 The project [case study](docs/case-study.md) describes the architecture and dogfood evidence. The [parity matrix](docs/parity/codepen-2.md) lists supported processors and browser boundaries; [Python runtime support](docs/parity/python-runtime.md) is documented separately.
 

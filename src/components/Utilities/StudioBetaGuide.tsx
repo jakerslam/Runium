@@ -9,7 +9,7 @@ export function StudioBetaGuide({ close, connections }: { close(): void; connect
     <p>Runium is a browser-based workspace for building and previewing web projects and supported Python programs.</p>
     <ol>
       <li>Create a project from a template, edit a file and select Run to preview it.</li>
-      <li>Use Simple Dev for quick edits, Advanced Dev for workspace tools, or Vibe Code for AI pairing.</li>
+      <li>Use Simple Dev for quick edits, Pro Dev for workspace tools, or Vibe Code for AI pairing.</li>
       <li>Your projects live in this browser profile. Export a source ZIP or use Backup workspace in Project Options to keep a recoverable copy.</li>
       <li>Connect a model with your own provider key, or pair a local MCP companion with an external agent. Provider usage may incur charges.</li>
       <li>Browser runtimes support a defined set of packages and operations. Host terminals and arbitrary Node applications are unavailable.</li>

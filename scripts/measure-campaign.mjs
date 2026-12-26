@@ -18,7 +18,7 @@ const elapsed = async action => {
   await action();
   return Math.round((performance.now() - start) * 10) / 10;
 };
-const ready = () => page.getByRole("button", { name: "Advanced Dev" }).waitFor();
+const ready = () => page.getByRole("button", { name: "Pro Dev" }).waitFor();
 const metrics = () => page.evaluate(() => ({
   resources: performance.getEntriesByType("resource").length,
   transferBytes: performance.getEntriesByType("resource").reduce((n, e) => n + (e.transferSize ?? 0), 0),
@@ -32,13 +32,13 @@ try {
   const warmReadyMs = await elapsed(async () => { await page.reload(); await ready(); });
   const warm = await metrics();
   const switches = [];
-  for (let i = 0; i < 5; i++) for (const name of ["Advanced Dev", "Simple Dev", "Vibe Code"]) {
+  for (let i = 0; i < 5; i++) for (const name of ["Pro Dev", "Simple Dev", "Vibe Code"]) {
     switches.push(await elapsed(async () => {
       await page.getByRole("button", { name, exact: true }).click();
       await page.getByRole("button", { name, exact: true, pressed: true }).waitFor();
     }));
   }
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const terminalMs = await elapsed(async () => {
     await page.getByRole("button", { name: "Terminal", exact: true }).click();
     await page.locator('[data-workbench-panel-type="terminal"]').waitFor();

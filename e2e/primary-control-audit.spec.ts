@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const views = ["Simple Dev", "Advanced Dev", "Vibe Code"] as const;
+const views = ["Simple Dev", "Pro Dev", "Vibe Code"] as const;
 
 test("primary controls remain named and usable across all development views", async ({ page }) => {
   for (const width of [1440, 390]) {
@@ -10,13 +10,13 @@ test("primary controls remain named and usable across all development views", as
 
     for (const view of views) {
       const trigger = page.getByRole("button", { name: view, exact: true });
-      if (view === "Advanced Dev" && width === 390) {
+      if (view === "Pro Dev" && width === 390) {
         await expect(trigger).toBeHidden();
         continue;
       }
       if (await trigger.getAttribute("aria-pressed") !== "true") await trigger.click();
       await expect(trigger).toHaveAttribute("aria-pressed", "true");
-      if (view === "Advanced Dev") await expect(page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").first()).toBeVisible();
+      if (view === "Pro Dev") await expect(page.locator(".ly-workbench-canvas .dv-groupview.dv-active-group").first()).toBeVisible();
       if (view === "Vibe Code") await expect(page.getByRole("textbox", { name: "Message Runium" })).toBeVisible();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 

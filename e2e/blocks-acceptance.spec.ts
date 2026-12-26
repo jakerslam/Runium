@@ -39,9 +39,12 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await expect(editors.nth(2)).toContainText("|>");
 
   for (const path of ["other.css", "other.js"]) {
-    await page.getByRole("button", { name: /Files \d+/ }).click();
-    await page.getByRole("textbox", { name: "New path" }).fill(path);
+    const files = page.getByRole("button", { name: "Files", exact: true });
+    if (await files.getAttribute("aria-expanded") !== "true") await files.click();
     await page.getByRole("button", { name: "New file", exact: true }).click();
+    const input = page.locator(".cp-explorer-create-input");
+    await input.fill(path);
+    await input.press("Enter");
   }
 
   await page.keyboard.press("ControlOrMeta+s");

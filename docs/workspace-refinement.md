@@ -1,4 +1,4 @@
-# Simple Dev and Advanced Dev
+# Simple Dev and Pro Dev
 
 Both views use the same project state, editor implementation, persistence,
 compiler, Git services and preview controller. Switching views does not copy or
@@ -15,7 +15,7 @@ operations reuse the project filesystem services, including reference repair
 on moves. Undo file change remains available in the status bar.
 
 Settings contains preprocessors, external resources and library presets.
-Run and Stop share the main toolbar with Advanced Dev. The console is
+Run and Stop share the main toolbar with Pro Dev. The console is
 collapsible. The mobile editor uses language tabs.
 
 Remaining limitations: the classic panel arrangement is oriented around web
@@ -25,7 +25,7 @@ globally in this browser rather than independently per project. File upload
 and download use the existing import/export controls rather than the compact
 path manager.
 
-## Advanced Dev
+## Pro Dev
 
 The existing Dockview workbench provides dockable panels, editor groups,
 activity views, named layouts and layout restoration. Project services provide

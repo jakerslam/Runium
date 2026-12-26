@@ -29,7 +29,7 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
 
 test("feedback is available across development views and projects", async ({ page }) => {
   await page.goto("/workspace");
-  for (const view of ["Advanced Dev", "Vibe Code", "Simple Dev"]) {
+  for (const view of ["Pro Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name: view, exact: true }).click();
     await page.getByRole("button", { name: "Feedback", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Feedback" });

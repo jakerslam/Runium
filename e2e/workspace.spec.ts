@@ -8,7 +8,7 @@ import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 test("advanced default workbench groups diagnostics and retains preview", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
   await expect(page.getByText("Console", { exact: true }).first()).toBeVisible();
@@ -33,7 +33,7 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await expect(header.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
   await expect(header.getByRole("button", { name: "Share snapshot" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   const project = header.getByRole("button", { name: "Project Options" });
   await project.focus();
   await page.keyboard.press("Enter");
@@ -48,12 +48,12 @@ test("phone view falls back without replacing the saved desktop view and ignores
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
-  const advanced = header.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = header.getByRole("button", { name: "Pro Dev", exact: true });
   await advanced.click();
   const storedProjectKey = await page.evaluate(() => Object.keys(localStorage).find(key => key.startsWith("runium:view:")));
   expect(storedProjectKey).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await expect(header.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.evaluate(key => localStorage.getItem(key!), storedProjectKey)).toBe("advanced");
   await page.setViewportSize({ width: 390, height: 410 });
@@ -72,19 +72,19 @@ test("phone view falls back without replacing the saved desktop view and ignores
   await expect(advanced).toBeVisible();
 });
 
-test("small screen Advanced Dev override is accessible and persists", async ({ page }) => {
+test("small screen Pro Dev override is accessible and persists", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
-  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await header.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "Project settings", exact: true }).click();
-  const override = page.getByRole("checkbox", { name: "Allow Advanced Dev on phone-sized screens" });
+  const override = page.getByRole("checkbox", { name: "Allow Pro Dev on phone-sized screens" });
   await override.check();
-  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("lycium.code-studio.playground.preferences.v1") ?? "{}").advancedOnSmallScreens)).toBe(true);
   await override.uncheck();
-  await expect(header.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
 });
 
 test("project library deep route survives navigation and reload on static hosting", async ({ page }) => {
@@ -105,7 +105,7 @@ test("project library deep route survives navigation and reload on static hostin
 
 test("workspace backup can be restored as a separate project", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.locator(".rn-project-submenu").filter({ hasText: "Backup and restore" }).locator("summary").click();
   const downloadPromise = page.waitForEvent("download");
@@ -141,7 +141,7 @@ test("project ZIP download completes with readable source files", async ({ page 
 
 test("ZIP import resolves conflicts with accessible choices and safe cancellation", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Explorer actions" }).click();
   const archive = zipSync({ "index.html": new TextEncoder().encode("<h1>Imported page</h1>"), "styles.css": new TextEncoder().encode("body { color: purple; }"), "script.js": new TextEncoder().encode("console.log('updated script')"), "notes/readme.txt": new TextEncoder().encode("Imported notes") });
   const input = page.locator('input[type="file"][accept=".zip,application/zip"]');
@@ -174,10 +174,10 @@ test("ZIP import resolves conflicts with accessible choices and safe cancellatio
 
 test("Project Options dismisses outside the popover before Explorer actions", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
@@ -185,7 +185,7 @@ test("Project Options dismisses outside the popover before Explorer actions", as
 
 test("Project menu groups actions and reveals utilities through submenus", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   const menu = page.getByRole("region", { name: "Project options" });
   await page.screenshot({ path: "test-results/project-menu-desktop.png" });
@@ -236,7 +236,7 @@ test("renaming a project uses the accessible Runium dialog, not a browser prompt
 
 test("stopped preview stays stopped until Run and auto-run still updates a live preview", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
 
@@ -283,7 +283,7 @@ test("simple file creation survives switching to advanced and back", async ({ pa
   await page.getByRole("button", { name: "Files", exact: false }).filter({ hasText: /Files/ }).first().click();
   await page.getByRole("textbox", { name: "New path" }).fill("src/helper.js");
   await page.getByRole("button", { name: "New file", exact: true }).click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await page.getByRole("button", { name: /Files/ }).first().click();
   await expect(page.getByRole("button", { name: "src/helper.js", exact: true })).toBeVisible();
@@ -416,7 +416,7 @@ test("embedded console forwards debug and unhandled rejections", async ({ page }
 
 test("layout presets preserve the running preview", async ({ page }) => {
   await page.goto("/workspace");
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
@@ -448,7 +448,7 @@ test("switching workspace views preserves the live document", async ({ page }) =
   await preview.getByRole("button", { name: "+" }).click();
   const count = preview.locator("#count");
   await expect(count).toHaveText("1");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(count).toHaveText("1");
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await expect(count).toHaveText("1");
@@ -599,7 +599,7 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
   await acceptRuniumDialog(page);
   await expect(section.locator("article")).toHaveCount(1);
   await section.getByRole("button", { name: "Use template" }).click();
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeVisible();
 
 });
 

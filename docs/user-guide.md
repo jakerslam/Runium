@@ -5,7 +5,7 @@ Runium is a local-first, browser-native frontend development environment. No acc
 ## Getting Started
 
 1. Open Runium and start editing immediately in **Simple Dev**, a lightweight frontend playground with HTML, CSS, JavaScript, and a live preview arranged together.
-2. Switch to **Advanced Dev** for a multi-pane IDE workbench with a shared activity sidebar, project-wide search, editor groups, diagnostics, terminal, and Git source control.
+2. Switch to **Pro Dev** for a multi-pane IDE workbench with a shared activity sidebar, project-wide search, editor groups, diagnostics, terminal, and Git source control.
 3. Use **Vibe Code** to describe a change in project context, compare the shared preview and source, then review proposed file changes before applying them.
 
 These are different workflows over the same active project and filesystem. Changes made in any view are available when you switch to another; each view keeps its own workspace layout preferences.

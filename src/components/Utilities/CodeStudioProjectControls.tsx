@@ -1,4 +1,5 @@
 import { encodeStudioShare } from "../../runtime/codeStudioShare";
+import { nextProjectCopyName } from "../../runtime/projectCopyName";
 import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHistory, publishProjectToGitHubPages, recordProjectPublication, type GitHubPagesStatus, type GitHubRepoSummary, type PublishResult, type StudioPublicationRecord } from "../../runtime/codeStudioPublish";
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 import { createWebsiteSitemap } from "../../runtime/websiteSitemap";
@@ -192,7 +193,7 @@ export function CodeStudioProjectControls(props: Props) {
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
               {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
-              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Advanced Dev" title="Advanced Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Advanced Dev</span></button>}
+              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Pro Dev</span></button>}
               {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
               <div className="rn-view-menu-wrap" ref={viewMenuRef}>
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
@@ -200,7 +201,7 @@ export function CodeStudioProjectControls(props: Props) {
                 </button>
                 {viewMenuOpen && (
                   <div className="rn-toolbar-popover rn-view-menu" role="menu" aria-label="Visible workspace views">
-                    {([["simple", "Simple Dev"], ["advanced", "Advanced Dev"], ["vibe", "Vibe Code"]] as [DevViewId, string][]).map(([id, label]) => {
+                    {([["simple", "Simple Dev"], ["advanced", "Pro Dev"], ["vibe", "Vibe Code"]] as [DevViewId, string][]).map(([id, label]) => {
                       const shown = viewPrefs.visibleViews.includes(id);
                       const isOnly = shown && viewPrefs.visibleViews.length <= 1;
                       return (
@@ -352,7 +353,7 @@ export function CodeStudioProjectControls(props: Props) {
             </section>
             <section className="rn-project-menu-group" aria-label="Project management">
               <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(project => ({ ...project, name })); }}><Pencil/>Rename project</button>
-              <button type="button" className="rn-project-menu-item" onClick={() => { const copy = { ...activeProject, id: crypto.randomUUID(), name: `${activeProject.name} (Copy)`, files: activeProject.files.map(file => ({ ...file })) }; setProjects(p => [...p, copy]); setActiveProjectId(copy.id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { const id = crypto.randomUUID(); setProjects(p => [...p, { ...activeProject, id, name: nextProjectCopyName(activeProject.name, p.map(project => project.name)), files: activeProject.files.map(file => ({ ...file })) }]); setActiveProjectId(id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); setShowProjectMenu(false); }}><Save/>Save snapshot</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowHistory(true); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
             </section>

@@ -4,7 +4,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
 
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
 
@@ -54,7 +54,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await page.reload();
-  const advancedAfter = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advancedAfter = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advancedAfter.getAttribute("aria-pressed") !== "true") await advancedAfter.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
 
@@ -69,7 +69,7 @@ test("Explorer fortification: folder rename collision protection (EXP-02) and va
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
 
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
 

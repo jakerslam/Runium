@@ -25,4 +25,4 @@
   - Broader ESLint / Stylelint rule coverage beyond the documented browser-safe diagnostics subset.
   - Preact / Solid / Lit representative acceptance projects.
   - Metadata-only IndexedDB index queries and bulk library actions.
-- **Future Optionality:** See [Advanced Dev scope](roadmap/vscode-lite.md) and the [multimodal product roadmap](roadmap/multimodal-development-vision.md).
+- **Future Optionality:** See [Pro Dev scope](roadmap/vscode-lite.md) and the [multimodal product roadmap](roadmap/multimodal-development-vision.md).

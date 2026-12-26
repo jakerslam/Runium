@@ -44,7 +44,7 @@ export const SETTINGS_TABS: [SettingsTab, string][] = [
 
 const VIEW_LABELS: [DevViewId, string][] = [
   ["simple", "Simple Dev"],
-  ["advanced", "Advanced Dev"],
+  ["advanced", "Pro Dev"],
   ["vibe", "Vibe Code"],
 ];
 
@@ -289,7 +289,7 @@ export function SettingsPage({
         {tab === "application" && (
           <section className="home-settings" aria-label="About Runium">
             <h2>About Runium</h2>
-            <p>Browser-native development workspace with Simple Dev, Advanced Dev, Vibe Code, and Development Coordination.</p>
+            <p>Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.</p>
             <p className="home-muted">Version 0.1.0 · No account required for local projects.</p>
           </section>
         )}

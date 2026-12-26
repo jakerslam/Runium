@@ -18,7 +18,7 @@ test("public GitHub import exposes repository actions in Source Control", async 
   await page.getByLabel("Repository URL").fill("https://github.com/octocat/Hello-World");
   await page.getByRole("button", { name: "Import repository" }).click();
   await expect(page).toHaveURL(/#\/studio\//, { timeout: 60_000 });
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true }).click();
   const repository = page.getByRole("region", { name: "GitHub repository" });
   await expect(repository).toContainText("octocat/Hello-World");
