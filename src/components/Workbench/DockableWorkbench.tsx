@@ -18,9 +18,11 @@ interface WorkbenchContextValue { renderPanel: (panel: WorkbenchPanelContentProp
 const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
 const CUSTOM_LAYOUT = "custom";
 
-function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>) {
-  const sidebar = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "explorer")
-    ?? api.panels.find((panel) => activityTypes.has((panel.params as WorkbenchPanelParams).type));
+function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>, externalSidebar = false) {
+  const sidebar = externalSidebar ? undefined : (
+    api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === "explorer")
+    ?? api.panels.find((panel) => activityTypes.has((panel.params as WorkbenchPanelParams).type))
+  );
   for (const group of api.groups) {
     const types = group.panels.map((panel) => (panel.params as WorkbenchPanelParams).type);
     group.element.dataset.workbenchPanelTypes = types.join(" ");
@@ -124,6 +126,26 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const presetIdRef = useRef(defaultPresetId);
   const customLayoutsKey = `${layoutStorageKey}:saved-layouts`;
   const activityViewKey = `${layoutStorageKey}:activity-view`;
+  const sidebarOpenKey = `${layoutStorageKey}:sidebar-open`;
+  const sidebarWidthKey = `${layoutStorageKey}:sidebar-width`;
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try { return window.localStorage.getItem(sidebarOpenKey) !== "false"; } catch { return true; }
+  });
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    if (typeof window === "undefined") return 240;
+    try {
+      const parsed = Number(window.localStorage.getItem(sidebarWidthKey));
+      return Number.isFinite(parsed) && parsed >= 160 && parsed <= 480 ? parsed : 240;
+    } catch { return 240; }
+  });
+  const sidebarResizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  useEffect(() => {
+    try { window.localStorage.setItem(sidebarOpenKey, String(sidebarOpen)); } catch { /* ignore */ }
+  }, [sidebarOpen, sidebarOpenKey]);
+  useEffect(() => {
+    try { window.localStorage.setItem(sidebarWidthKey, String(Math.round(sidebarWidth))); } catch { /* ignore */ }
+  }, [sidebarWidth, sidebarWidthKey]);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
   const catalogSearchRef = useRef<HTMLInputElement>(null);
@@ -163,6 +185,12 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     (currentTab ?? element)?.focus();
   };
   const setPresetId = (value: string) => { presetIdRef.current = value; setPresetIdState(value); };
+  const sidebarDockedTypes = useMemo(() => {
+    const bottomTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
+    return new Set(activityItems.filter((item) => !bottomTypes.has(item.type) && item.type !== "tests").map((item) => item.type));
+  }, [activityItems, definitions]);
+  const activeSidebarType = sidebarDockedTypes.has(activeType) ? activeType : (sidebarDockedTypes.has("explorer") ? "explorer" : [...sidebarDockedTypes][0] ?? "");
+  const activeSidebarDef = definitions.find((def) => def.id === activeSidebarType);
   const supportedTypes = useMemo(() => new Set(definitions.map((definition) => definition.id)), [definitions]);
   const presetById = useMemo(() => new Map(presets.map((preset) => [preset.id, preset])), [presets]);
 
@@ -204,6 +232,14 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
     if (!api) return;
+    if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      setActiveType(definition.id);
+      try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* ignore */ }
+      setSidebarOpen(true);
+      setCatalogOpen(false);
+      catalogTargetGroup.current = null;
+      return;
+    }
     if (!definition.multiple) {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) { existing.api.setActive(); setCatalogOpen(false); return; }
@@ -249,6 +285,18 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   }, [defaultPresetId, definitions, presetById, setPanel]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
+    if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      if (sidebarOpen && activeSidebarType === definition.id) {
+        setSidebarOpen(false);
+      } else {
+        setActiveType(definition.id);
+        try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* ignore */ }
+        setSidebarOpen(true);
+      }
+      setCatalogOpen(false);
+      catalogTargetGroup.current = null;
+      return;
+    }
     const api = apiRef.current;
     if (!api) return;
     if (definition.activityDock === "bottom") {
@@ -310,11 +358,11 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     }
     if (definition.id === "explorer") ensureExplorerEdgeGroup(api);
     if (target.group.api.isCollapsed()) target.group.api.expand();
-    syncActivityGroup(api, activityTypes);
+    syncActivityGroup(api, activityTypes, sidebarDockedTypes.size > 0 && !window.matchMedia("(max-width: 760px)").matches);
     target.api.setActive();
     setCatalogOpen(false);
     catalogTargetGroup.current = null;
-  }, [activityItems, defaultPresetId, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel]);
+  }, [activeSidebarType, activityItems, activityViewKey, defaultPresetId, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel, sidebarDockedTypes, sidebarOpen]);
 
   const applyPreset = useCallback((nextPresetId: string, reset = false, silent = false) => {
     const api = apiRef.current;
@@ -325,41 +373,49 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     const previousPreset = presetById.get(presetIdRef.current);
     applyingLayout.current = true;
     if (reset) [...api.panels].forEach(panel => panel.api.close());
+    const isDesktop = typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches;
+    const activePlacements = isDesktop
+      ? preset.placements.filter((placement) => !sidebarDockedTypes.has(placement.type))
+      : preset.placements;
     const dockingPosition = (direction: WorkbenchPanelPlacement["direction"]) => direction === "above" ? "top" : direction === "below" ? "bottom" : direction === "within" ? "center" : direction ?? "right";
-    for (const placement of preset.placements) {
-      const existing = api.panels.find((panel) => panel.id === placement.id);
+    for (const placement of activePlacements) {
+      const sanitized = placement.referencePanelId && !activePlacements.some((p) => p.id === placement.referencePanelId)
+        ? { ...placement, referencePanelId: undefined, direction: undefined }
+        : placement;
+      const existing = api.panels.find((panel) => panel.id === sanitized.id);
       if (!existing) {
-        setPanel(placement);
+        setPanel(sanitized);
         continue;
       }
-      if (existing.title !== placement.title) existing.api.setTitle(placement.title);
-      if (placement.type === "explorer") continue;
-      if (!placement.referencePanelId) continue;
-      const previousPlacement = previousPreset?.placements.find((candidate) => candidate.id === placement.id);
-      if (previousPlacement?.referencePanelId === placement.referencePanelId && previousPlacement.direction === placement.direction) continue;
-      const reference = api.panels.find((panel) => panel.id === placement.referencePanelId);
+      if (existing.title !== sanitized.title) existing.api.setTitle(sanitized.title);
+      if (sanitized.type === "explorer") continue;
+      if (!sanitized.referencePanelId) continue;
+      const previousPlacement = previousPreset?.placements.find((candidate) => candidate.id === sanitized.id);
+      if (previousPlacement?.referencePanelId === sanitized.referencePanelId && previousPlacement.direction === sanitized.direction) continue;
+      const reference = api.panels.find((panel) => panel.id === sanitized.referencePanelId);
       if (!reference) continue;
-      const position = dockingPosition(placement.direction);
+      const position = dockingPosition(sanitized.direction);
       if (existing.group.id === reference.group.id && position === "center") continue;
       existing.api.moveTo({ group: reference.group, position, skipSetActive: true });
     }
-    const visiblePanelIds = new Set(preset.placements.map((placement) => placement.id));
+    const visiblePanelIds = new Set(activePlacements.map((placement) => placement.id));
     api.panels.filter((panel) => !visiblePanelIds.has(panel.id)).forEach((panel) => panel.api.close());
-    if (preset.placements.some((placement) => placement.type === "explorer")) ensureExplorerEdgeGroup(api);
+    if (!isDesktop && activePlacements.some((placement) => placement.type === "explorer")) ensureExplorerEdgeGroup(api);
     if (preset.id === "default-development") {
       // Size only on explicit preset application, never when restoring a saved layout.
       const sizeDefault = () => {
         const width = api.width;
         const height = api.height;
         if (width < 700 || height < 300) return;
-        api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
-        api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: Math.round((width - Math.min(230, width * .2)) * .45) });
+        if (!isDesktop) api.panels.find(p => p.id === "cs-explorer")?.group.api.setSize({ width: Math.min(230, Math.round(width * .2)) });
+        const previewWidth = isDesktop ? Math.round(width * .42) : Math.round((width - Math.min(230, width * .2)) * .45);
+        api.panels.find(p => p.id === "cs-preview")?.group.api.setSize({ width: previewWidth });
         api.panels.find(p => p.id === "cs-problems")?.group.api.setSize({ height: Math.max(140, Math.round(height * .115)) });
       };
       requestAnimationFrame(sizeDefault);
     }
     if (preset.id === "default-development") api.panels.find(panel => panel.id === "cs-problems")?.api.setActive();
-    api.panels.find((panel) => panel.id === preset.placements[0]?.id)?.api.setActive();
+    api.panels.find((panel) => panel.id === activePlacements[0]?.id)?.api.setActive();
     setPresetId(preset.id);
     if (!silent) setLayoutMessage(`${preset.label} layout loaded`);
     requestAnimationFrame(() => { applyingLayout.current = false; savePresetLayout(); });
@@ -400,14 +456,30 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version === layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
           } else {
-            api.fromJSON(stored.layout as ReturnType<DockviewApi["toJSON"]>);
+            const isDesktop = typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches;
+            const layoutData = structuredClone(stored.layout) as Record<string, unknown>;
+            if (isDesktop && layoutData.edgeGroups && typeof layoutData.edgeGroups === "object") {
+              delete (layoutData.edgeGroups as Record<string, unknown>).left;
+            }
+            api.fromJSON(layoutData as unknown as ReturnType<DockviewApi["toJSON"]>);
+            if (isDesktop) {
+              for (const panel of [...api.panels]) {
+                if (sidebarDockedTypes.has((panel.params as WorkbenchPanelParams).type)) panel.api.close();
+              }
+              const leftEdge = api.getEdgeGroup("left");
+              if (leftEdge) {
+                const groupObj = api.groups.find(g => g.api === leftEdge);
+                if (groupObj) api.removeGroup(groupObj);
+              }
+            } else if (stored.selectedLayoutId === defaultPresetId) {
+              ensureExplorerEdgeGroup(api);
+            }
             const selected = stored.selectedLayoutId;
-            if (selected === defaultPresetId) ensureExplorerEdgeGroup(api);
             setPresetId(selected && (presetById.has(selected) || savedLayouts.some((layout) => layout.id === selected)) ? selected : CUSTOM_LAYOUT);
             if (stored.version < layoutVersion) localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
             restored = true;
@@ -435,9 +507,10 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     });
     const dockedTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
     const activityTypes = new Set(activityItems.filter((item) => !dockedTypes.has(item.type)).map((item) => item.type));
-    syncActivityGroup(dockviewApi, activityTypes);
+    const isExternalSidebar = sidebarDockedTypes.size > 0 && !window.matchMedia("(max-width: 760px)").matches;
+    syncActivityGroup(dockviewApi, activityTypes, isExternalSidebar);
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
-      syncActivityGroup(dockviewApi, activityTypes);
+      syncActivityGroup(dockviewApi, activityTypes, isExternalSidebar);
       if (!applyingLayout.current && !window.matchMedia("(max-width: 760px)").matches) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
@@ -457,7 +530,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       layoutSubscription.dispose();
       activeSubscription.dispose();
     };
-  }, [activityItems, activityViewKey, dockviewApi, onActivePanelChange, saveCurrentLayout]);
+  }, [activityItems, activityViewKey, definitions, dockviewApi, onActivePanelChange, saveCurrentLayout, sidebarDockedTypes]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 760px)");
@@ -629,44 +702,86 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         }));
       }}
     >
-      <header className="ly-workbench-toolbar">
-        <div className="ly-workbench-toolbar-start">
-          <label className="ly-workbench-layout-label">
-            <RuniumSelect aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
-              {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-              {savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.label}</option>)}
-              {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
-            </RuniumSelect>
-          </label>
-          <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
-        </div>
-        <div className="ly-workbench-toolbar-end">
-          {toolbarActions}
-          {layoutMessage && <span role="status" className="ly-workbench-status">{layoutMessage}</span>}
-          <button type="button" aria-label="Add panel" className="ly-workbench-toolbar-button ly-workbench-add" onClick={() => { catalogTargetGroup.current = null; setCatalogQuery(""); setCatalogOpen(true); }}><Plus size={15} /><span>Add panel</span></button>
-        </div>
-      </header>
-      <div className="ly-workbench-main">
-        {activityItems.length > 0 && <nav className="ly-workbench-activity" role="toolbar" aria-label="Workspace views" aria-orientation="vertical" data-active-panel-type={activeType}>
-          {activityItems.map((item, index) => <button
-            type="button"
-            key={item.type}
-            ref={(element) => { activityButtonRefs.current[index] = element; }}
-            tabIndex={activeType === item.type || (!activeType && index === 0) ? 0 : -1}
-            aria-label={item.label}
-            aria-pressed={activeType === item.type}
-            title={item.tooltip ?? item.label}
-            onKeyDown={(event) => {
-              const next = event.key === "Home" ? 0 : event.key === "End" ? activityItems.length - 1
-                : event.key === "ArrowDown" ? (index + 1) % activityItems.length
-                  : event.key === "ArrowUp" ? (index - 1 + activityItems.length) % activityItems.length : -1;
-              if (next < 0) return;
-              event.preventDefault();
-              activityButtonRefs.current[next]?.focus();
-            }}
-            onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusActivityDefinition(definition); }}
-          ><span aria-hidden="true">{item.icon}</span></button>)}
+      <aside className="ly-workbench-left">
+        {activityItems.length > 0 && <nav className="ly-workbench-activity" role="toolbar" aria-label="Workspace views" aria-orientation="vertical" data-active-panel-type={sidebarOpen ? activeSidebarType : activeType}>
+          {activityItems.map((item, index) => {
+            const isSidebarItem = sidebarDockedTypes.has(item.type);
+            const pressed = isSidebarItem ? (sidebarOpen && activeSidebarType === item.type) : (activeType === item.type);
+            return <button
+              type="button"
+              key={item.type}
+              ref={(element) => { activityButtonRefs.current[index] = element; }}
+              tabIndex={pressed || (!activeType && index === 0) ? 0 : -1}
+              aria-label={item.label}
+              aria-pressed={pressed}
+              title={item.tooltip ?? item.label}
+              onKeyDown={(event) => {
+                const next = event.key === "Home" ? 0 : event.key === "End" ? activityItems.length - 1
+                  : event.key === "ArrowDown" ? (index + 1) % activityItems.length
+                    : event.key === "ArrowUp" ? (index - 1 + activityItems.length) % activityItems.length : -1;
+                if (next < 0) return;
+                event.preventDefault();
+                activityButtonRefs.current[next]?.focus();
+              }}
+              onClick={() => { const definition = definitions.find((entry) => entry.id === item.type); if (definition) focusActivityDefinition(definition); }}
+            ><span aria-hidden="true">{item.icon}</span></button>;
+          })}
         </nav>}
+        {!isMobile && sidebarOpen && activeSidebarType && (
+          <>
+            <div className="ly-workbench-sidebar-pane" style={{ width: sidebarWidth }}>
+              <header className="ly-workbench-sidebar-header">
+                <span>{activeSidebarDef?.title ?? "Files"}</span>
+                <button type="button" className="ly-workbench-group-tool" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={13} /></button>
+              </header>
+              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel">
+                {renderPanel({ type: activeSidebarType, instanceId: `sidebar-${activeSidebarType}`, visible: true, onClose: () => setSidebarOpen(false) })}
+              </div>
+            </div>
+            <div
+              className="ly-workbench-sidebar-sash"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sidebar"
+              tabIndex={0}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                sidebarResizeRef.current = { startX: event.clientX, startWidth: sidebarWidth };
+              }}
+              onPointerMove={(event) => {
+                const drag = sidebarResizeRef.current;
+                if (!drag) return;
+                setSidebarWidth(Math.max(160, Math.min(480, drag.startWidth + event.clientX - drag.startX)));
+              }}
+              onPointerUp={() => { sidebarResizeRef.current = null; }}
+              onPointerCancel={() => { sidebarResizeRef.current = null; }}
+              onKeyDown={(event) => {
+                const step = event.shiftKey ? 32 : 12;
+                if (event.key === "ArrowLeft") setSidebarWidth((w) => Math.max(160, w - step));
+                if (event.key === "ArrowRight") setSidebarWidth((w) => Math.min(480, w + step));
+              }}
+            />
+          </>
+        )}
+      </aside>
+      <div className="ly-workbench-main">
+        <header className="ly-workbench-toolbar">
+          <div className="ly-workbench-toolbar-start">
+            <label className="ly-workbench-layout-label">
+              <RuniumSelect aria-label="Workspace layout" value={presetId} onChange={(event) => presetById.has(event.target.value) ? applyPreset(event.target.value) : restoreSavedLayout(event.target.value)}>
+                {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+                {savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.label}</option>)}
+                {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
+              </RuniumSelect>
+            </label>
+            <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
+          </div>
+          <div className="ly-workbench-toolbar-end">
+            {toolbarActions}
+            {layoutMessage && <span role="status" className="ly-workbench-status">{layoutMessage}</span>}
+            <button type="button" aria-label="Add panel" className="ly-workbench-toolbar-button ly-workbench-add" onClick={() => { catalogTargetGroup.current = null; setCatalogQuery(""); setCatalogOpen(true); }}><Plus size={15} /><span>Add panel</span></button>
+          </div>
+        </header>
         <div className="ly-workbench-canvas">
           {isMobile && dockviewApi && <nav className="ly-workbench-mobile-panes" aria-label="Workspace panes">
             <label><span>Panel</span>
