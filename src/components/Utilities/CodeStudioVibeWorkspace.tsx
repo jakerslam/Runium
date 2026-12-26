@@ -19,6 +19,7 @@ import { streamVibeChat } from "../../runtime/vibeApiClient";
 import { type VibeTokenUsage } from "../../runtime/vibeProviderContract";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
+import { VibeTaskSidebar } from "./VibeTaskSidebar";
 import "./codeStudioVibeWorkspace.css";
 
 type Activity = { id: string; label: string; state: "pending" | "running" | "done" | "failed" | "cancelled" | "review"; detail: string; time: number };
@@ -517,6 +518,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           </section>}
           {moreOpen && <div className="rn-vibe-more-menu"><button type="button" onClick={() => { setMoreOpen(false); void renameConversation(thread, false); }}>Rename conversation</button><button type="button" disabled={!thread.messages.length} onClick={newConversation}>Start a new conversation</button></div>}
         </header>
+        <VibeTaskSidebar projectId={project.id} />
 
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
           {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-onboarding" role="status">
