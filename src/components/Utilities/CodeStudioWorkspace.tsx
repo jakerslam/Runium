@@ -31,6 +31,7 @@ import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
+import { sameProject, snapshotProject } from "./projectFileStorage";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import "./codePlayground.css";
@@ -433,7 +434,6 @@ export function CodeStudioWorkspace() {
   const [cursor, setCursor] = useState({ ln: 1, col: 1 });
   const [sessionToken] = useState(() => crypto.randomUUID());
   const projectsRef = useRef(projects);
-  const remoteProjectsRef = useRef<string | null>(null);
   const knownProjectsRef = useRef(new Map<string, SandboxProject | null>());
   const pendingSince = useRef<number | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -681,7 +681,7 @@ export function CodeStudioWorkspace() {
         const saved = await loadSandboxProjects();
         hasSavedProjects = Boolean(saved?.length);
         if (saved?.length) {
-          for (const project of saved) knownProjectsRef.current.set(project.id, structuredClone(project));
+          for (const project of saved) knownProjectsRef.current.set(project.id, snapshotProject(project));
           setProjects(saved);
           const lastId = localStorage.getItem("lycium.code-studio.active-project.v1");
           const restored = saved.find(project => project.id === lastId) ?? saved[0];
@@ -761,9 +761,9 @@ export function CodeStudioWorkspace() {
         const localIndex = merged.findIndex((project) => project.id === remoteProject.id);
         const localProject = localIndex >= 0 ? merged[localIndex] : undefined;
         const knownProject = knownProjectsRef.current.get(remoteProject.id);
-        const localChanged = Boolean(localProject && knownProject && JSON.stringify(localProject) !== JSON.stringify(knownProject));
-        const remoteChanged = !knownProject || JSON.stringify(remoteProject) !== JSON.stringify(knownProject);
-        if (localProject && localChanged && remoteChanged && JSON.stringify(localProject) !== JSON.stringify(remoteProject)) {
+        const localChanged = Boolean(localProject && knownProject && !sameProject(localProject, knownProject));
+        const remoteChanged = !knownProject || !sameProject(remoteProject, knownProject ?? undefined);
+        if (localProject && localChanged && remoteChanged && !sameProject(localProject, remoteProject)) {
           nextConflict ??= { current: localProject, incoming: remoteProject };
           knownProjectsRef.current.set(remoteProject.id, remoteProject);
           continue;
@@ -778,14 +778,12 @@ export function CodeStudioWorkspace() {
         if (incomingIds.has(localProject.id)) continue;
         const knownProject = knownProjectsRef.current.get(localProject.id);
         if (!knownProject) continue;
-        if (JSON.stringify(localProject) !== JSON.stringify(knownProject)) nextConflict ??= { current: localProject, incoming: null };
+        if (!sameProject(localProject, knownProject)) nextConflict ??= { current: localProject, incoming: null };
         else merged.splice(index, 1);
         knownProjectsRef.current.set(localProject.id, null);
       }
       if (nextConflict) { conflictRef.current = true; setTabConflict(nextConflict); }
-      const mergedJson = JSON.stringify(merged);
-      if (mergedJson === JSON.stringify(projectsRef.current)) return;
-      remoteProjectsRef.current = mergedJson;
+      if (merged.length === projectsRef.current.length && merged.every((project, index) => sameProject(project, projectsRef.current[index]))) return;
       setProjects(merged);
       if (merged[0]) setActiveProjectId((current) => merged.some((project) => project.id === current) ? current : merged[0].id);
     };
@@ -799,7 +797,7 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => {
     if (!projectsLoaded || storageUnavailable) return;
-    const different = projects.some(project => JSON.stringify(project) !== JSON.stringify(knownProjectsRef.current.get(project.id) ?? null))
+    const different = projects.some(project => !sameProject(project, knownProjectsRef.current.get(project.id) ?? undefined))
       || [...knownProjectsRef.current.values()].some(project => project && !projects.some(candidate => candidate.id === project.id));
     if (!different) { void flushLocal(); return; }
     pendingSince.current ??= Date.now();
@@ -816,7 +814,7 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
     const warn = (event: BeforeUnloadEvent) => {
-      const dirty = projectsRef.current.some(project => JSON.stringify(project) !== JSON.stringify(knownProjectsRef.current.get(project.id) ?? null));
+      const dirty = projectsRef.current.some(project => !sameProject(project, knownProjectsRef.current.get(project.id) ?? undefined));
       if (dirty) { event.preventDefault(); event.returnValue = ""; }
     };
     document.addEventListener("visibilitychange", flush);
@@ -1395,8 +1393,6 @@ export function CodeStudioWorkspace() {
     // The stored version remains the baseline until the chosen local version is persisted.
     knownProjectsRef.current.set(id, tabConflict.incoming ? structuredClone(tabConflict.incoming) : null);
     conflictRef.current = false;
-    const mergedJson = JSON.stringify(merged);
-    if (useIncoming) remoteProjectsRef.current = mergedJson;
     projectsRef.current = merged;
     setProjects(merged);
     if (chosen) setActiveProjectId(chosen.id);

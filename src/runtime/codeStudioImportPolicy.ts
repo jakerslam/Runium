@@ -19,9 +19,9 @@ export const DEFAULT_IMPORT_EXCLUDED_DIRS = new Set([
 ]);
 
 export const IMPORT_LIMITS = {
-  folder: { maxFiles: 512, maxBytes: 10 * 1024 * 1024 },
-  archiveFull: { maxEntries: 512, maxCompressedBytes: 10 * 1024 * 1024, maxExpandedBytes: 10 * 1024 * 1024 },
-  archiveSource: { maxEntries: 5000, maxSelectedFiles: 2000, maxCompressedBytes: 32 * 1024 * 1024, maxExpandedBytes: 16 * 1024 * 1024, maxMetadataBytes: 128 * 1024 * 1024 },
+  folder: { maxFiles: 12000, maxBytes: 256 * 1024 * 1024 },
+  archiveFull: { maxEntries: 20000, maxCompressedBytes: 128 * 1024 * 1024, maxExpandedBytes: 256 * 1024 * 1024 },
+  archiveSource: { maxEntries: 20000, maxSelectedFiles: 12000, maxCompressedBytes: 128 * 1024 * 1024, maxExpandedBytes: 256 * 1024 * 1024, maxMetadataBytes: 512 * 1024 * 1024 },
 } as const;
 
 export interface ImportMetadataEntry {

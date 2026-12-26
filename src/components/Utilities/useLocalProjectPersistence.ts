@@ -1,5 +1,6 @@
 import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
+import { sameProject, snapshotProject } from "./projectFileStorage";
 import { loadSandboxProjects, saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
@@ -27,10 +28,9 @@ export function useLocalProjectPersistence({
   const flushLocal = useCallback((): Promise<boolean> => {
     const operation = persistenceQueue.current.then(async () => {
       if (storageUnavailable || !projectsLoaded || conflictRef.current) return false;
-      const snapshot = structuredClone(projectsRef.current);
+      const snapshot = projectsRef.current.map(snapshotProject);
       const baseline = [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
-      const encoded = (project: SandboxProject | null | undefined) => JSON.stringify(project ?? null);
-      const changed = snapshot.filter(project => encoded(project) !== encoded(knownProjectsRef.current.get(project.id)));
+      const changed = snapshot.filter(project => !sameProject(project, knownProjectsRef.current.get(project.id) ?? undefined));
       const removed = baseline.filter(project => !snapshot.some(candidate => candidate.id === project.id));
       if (!changed.length && !removed.length) {
         setSaveState("saved");
@@ -41,21 +41,22 @@ export function useLocalProjectPersistence({
       try {
         const committed = await saveSandboxProjects(snapshot, baseline);
         for (const project of removed) knownProjectsRef.current.set(project.id, null);
-        for (const project of snapshot) knownProjectsRef.current.set(project.id, structuredClone(project));
+        for (const project of snapshot) knownProjectsRef.current.set(project.id, snapshotProject(project));
         for (const project of changed) recordLibraryActivity(project.id, "modified");
         broadcastChannelRef.current?.postMessage(committed);
         setSaveError("");
         // A newer edit can arrive while IndexedDB is writing.
-        const current = JSON.stringify(snapshot) === JSON.stringify(projectsRef.current);
+        const current = snapshot.length === projectsRef.current.length && snapshot.every((project, index) => sameProject(project, projectsRef.current[index]));
         setSaveState(current ? "saved" : "saving");
         if (!current) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
         return true;
       } catch (error) {
         // A broadcast or a user resolution can arrive while the write is in flight.
         // Never reopen a conflict using an obsolete baseline.
-        const baselineChanged = () => JSON.stringify(baseline) !== JSON.stringify(
-          [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null)
-        );
+        const baselineChanged = () => {
+          const known = [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
+          return baseline.length !== known.length || baseline.some(project => !sameProject(project, knownProjectsRef.current.get(project.id) ?? undefined));
+        };
         if (conflictRef.current || baselineChanged()) {
           if (!conflictRef.current) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
           return false;

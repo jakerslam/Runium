@@ -1,0 +1,82 @@
+{
+  "scope": "Tracked local regular files excluding generated directories and sensitive configuration. Browser API import, byte verification, edit and reload. No code execution.",
+  "results": [
+    {
+      "name": "Runium",
+      "tracked": 1368,
+      "excluded": 0,
+      "bytes": 45550980,
+      "archiveBytes": 38836188,
+      "importMs": 2967,
+      "saveMs": 593,
+      "reloadMs": 120,
+      "files": 1368,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    },
+    {
+      "name": "PsychMap",
+      "tracked": 70,
+      "excluded": 0,
+      "bytes": 317585,
+      "archiveBytes": 125341,
+      "importMs": 16,
+      "saveMs": 23,
+      "reloadMs": 6,
+      "files": 70,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    },
+    {
+      "name": "Namespace Analyzer",
+      "tracked": 111,
+      "excluded": 0,
+      "bytes": 5343406,
+      "archiveBytes": 3945209,
+      "importMs": 311,
+      "saveMs": 74,
+      "reloadMs": 19,
+      "files": 111,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "tracked": 30,
+      "excluded": 0,
+      "bytes": 53035,
+      "archiveBytes": 21994,
+      "importMs": 5,
+      "saveMs": 11,
+      "reloadMs": 2,
+      "files": 30,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    },
+    {
+      "name": "Quark-LM",
+      "tracked": 28,
+      "excluded": 0,
+      "bytes": 221633,
+      "archiveBytes": 73617,
+      "importMs": 9,
+      "saveMs": 13,
+      "reloadMs": 3,
+      "files": 28,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    },
+    {
+      "name": "HexLand",
+      "status": "exceeds import limits",
+      "tracked": 4758,
+      "retainedCount": 4758,
+      "retainedBytes": 793856485
+    }
+  ]
+}

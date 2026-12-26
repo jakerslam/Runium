@@ -2,7 +2,7 @@ import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 const base = process.env.RUNIUM_CAPTURE_URL ?? "http://127.0.0.1:5491";
-const output = "docs/quality/evidence/finalization";
+const output = process.env.RUNIUM_CAPTURE_DIR ?? "docs/quality/evidence/finalization";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 try {

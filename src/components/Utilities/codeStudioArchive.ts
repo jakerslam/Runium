@@ -1,41 +1,53 @@
-import { unzipSync } from "fflate";
+import { unzip } from "fflate";
+import { DEFAULT_IMPORT_EXCLUDED_DIRS, isSensitiveConfigPath, IMPORT_LIMITS } from "../../runtime/codeStudioImportPolicy";
 
-export const MAX_SOURCE_ARCHIVE_BYTES = 32 * 1024 * 1024;
+export const MAX_SOURCE_ARCHIVE_BYTES = IMPORT_LIMITS.archiveSource.maxCompressedBytes;
+export const MAX_CODE_ARCHIVE_BYTES = IMPORT_LIMITS.archiveFull.maxCompressedBytes;
+
 export function sourceProfilePath(name: string) {
-  return !name.split("/").some(part => part.startsWith(".") || ["node_modules", "dist", "build", "coverage", "__pycache__"].includes(part.toLowerCase())) &&
-    /(?:\.(?:[cm]?[jt]sx?|html?|css|scss|sass|less|md|py|json|ya?ml|toml|svg)|(?:^|\/)Dockerfile)$/i.test(name) &&
-    !/(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|credentials\.json|secrets\.json)$/i.test(name);
+  const parts = name.split("/");
+  return !parts.slice(0, -1).some(part => DEFAULT_IMPORT_EXCLUDED_DIRS.has(part.toLowerCase()))
+    && !isSensitiveConfigPath(name) && !parts.some(part => part.startsWith(".private"));
 }
-export const MAX_CODE_ARCHIVE_BYTES = 10 * 1024 * 1024;
-const MAX_ARCHIVE_ENTRIES = 512;
 
-/** Bound extraction before allocating output buffers; never normalize traversal into a valid path. */
-export async function readCodeArchive(file: File, profile: "full" | "source" = "full"): Promise<Record<string, Uint8Array>> {
-  if (file.size > (profile === "source" ? MAX_SOURCE_ARCHIVE_BYTES : MAX_CODE_ARCHIVE_BYTES)) throw new Error("Import exceeds the 10 MiB limit.");
-  let total = 0;
-  let count = 0;
-  let selected = 0;
-  let metadataBytes = 0;
+/** Validate the directory before extraction and cancel the worker when the import is abandoned. */
+export async function readCodeArchive(file: File, profile: "full" | "source" = "full", signal?: AbortSignal): Promise<Record<string, Uint8Array>> {
+  const limits = profile === "source" ? IMPORT_LIMITS.archiveSource : IMPORT_LIMITS.archiveFull;
+  if (file.size > limits.maxCompressedBytes) throw new Error("Compressed archive exceeds the import size limit.");
+  signal?.throwIfAborted();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  signal?.throwIfAborted();
+  let total = 0, count = 0, selected = 0, metadataBytes = 0;
   const names = new Set<string>();
-  return unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: entry => {
-    const maxEntries = profile === "source" ? 5000 : MAX_ARCHIVE_ENTRIES;
-    if (++count > maxEntries) throw new Error(`Archive contains more than ${maxEntries} entries (limit for ${profile} import).`);
-    const name = entry.name.replace(/\\/g, "/");
-    if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === ".." || part === ".")) {
-      throw new Error(`Unsafe archive path: ${entry.name}`);
+  return new Promise((resolve, reject) => {
+    let terminate: (() => void) | undefined;
+    const abort = () => { terminate?.(); reject(signal?.reason ?? new DOMException("Import cancelled.", "AbortError")); };
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      terminate = unzip(bytes, { filter: entry => {
+        if (++count > limits.maxEntries) throw new Error(`Archive contains more than ${limits.maxEntries} entries.`);
+        const name = entry.name.replace(/\\/g, "/");
+        if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === ".." || part === "."))
+          throw new Error(`Unsafe archive path: ${entry.name}`);
+        const key = name.toLowerCase();
+        if (names.has(key)) throw new Error(`Conflicting archive path: ${name}`);
+        names.add(key);
+        if (!Number.isSafeInteger(entry.originalSize) || entry.originalSize < 0) throw new Error("Invalid archive size.");
+        metadataBytes += entry.originalSize;
+        if (metadataBytes > IMPORT_LIMITS.archiveSource.maxMetadataBytes) throw new Error("Archive metadata exceeds the safety limit.");
+        if (profile === "source" && (name.endsWith("/") || !sourceProfilePath(name))) return false;
+        if (++selected > IMPORT_LIMITS.archiveSource.maxSelectedFiles) throw new Error("Archive selects too many files.");
+        total += entry.originalSize;
+        if (!Number.isSafeInteger(total) || total > limits.maxExpandedBytes) throw new Error("Expanded archive exceeds the import size limit.");
+        return true;
+      } }, (error, result) => {
+        signal?.removeEventListener("abort", abort);
+        if (error) reject(error); else resolve(result);
+      });
+    } catch (error) {
+      signal?.removeEventListener("abort", abort);
+      terminate?.();
+      reject(error);
     }
-    const key = name.toLowerCase();
-    if (names.has(key)) throw new Error(`Conflicting archive path: ${name}`);
-    names.add(key);
-    if (!Number.isSafeInteger(entry.originalSize) || entry.originalSize < 0) throw new Error("Invalid archive size.");
-    metadataBytes += entry.originalSize;
-    if (profile === "source" && metadataBytes > 128 * 1024 * 1024) throw new Error("Archive metadata exceeds the safety limit.");
-    if (profile === "source" && (name.endsWith("/") || !sourceProfilePath(name))) return false;
-    const maxSelected = profile === "source" ? 2000 : MAX_ARCHIVE_ENTRIES;
-    if (++selected > maxSelected) throw new Error(`Archive selects more than ${maxSelected} files (limit for ${profile} import).`);
-    total += entry.originalSize;
-    const maxExpandedBytes = profile === "source" ? 16 * 1024 * 1024 : MAX_CODE_ARCHIVE_BYTES;
-    if (!Number.isSafeInteger(total) || total > maxExpandedBytes) throw new Error(`Expanded archive exceeds the ${Math.round(maxExpandedBytes / (1024 * 1024))} MiB limit (for ${profile} import).`);
-    return true;
-  } });
+  });
 }

@@ -62,7 +62,7 @@ for (const fixture of ["portfolio.zip", "dashboard.zip", "inventory.zip"]) {
         const compilerErrors = pageDiagnostics.filter(message => !dependencyResolutionErrors.includes(message));
         const importedProject = await page.evaluate(async () => {
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open("lycium-code-studio", 3);
+            const request = indexedDB.open("lycium-code-studio");
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
           });

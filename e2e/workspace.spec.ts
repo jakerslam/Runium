@@ -381,8 +381,16 @@ test("legacy project collection migrates without losing projects", async ({ page
       request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
     });
     const record = await new Promise<unknown>((resolve, reject) => {
-      const request = db.transaction("project-records").objectStore("project-records").get("legacy");
-      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      const tx = db.transaction(["project-records", "project-file-content"]);
+      const request = tx.objectStore("project-records").get("legacy");
+      request.onsuccess = () => {
+        const project = request.result;
+        const files = tx.objectStore("project-file-content").index("projectId").getAll("legacy");
+        files.onsuccess = () => resolve({ ...project, files: project.files.map((file: { id: string }) => ({
+          ...file, content: files.result.find((body: { id: string }) => body.id === file.id)?.content
+        })) });
+        files.onerror = () => reject(files.error);
+      }; request.onerror = () => reject(request.error);
     });
     db.close(); return record;
   });

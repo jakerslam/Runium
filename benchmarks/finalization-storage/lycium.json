@@ -1,0 +1,19 @@
+{
+  "scope": "Tracked local regular files excluding generated directories and sensitive configuration. Browser API import, byte verification, edit and reload. No code execution.",
+  "results": [
+    {
+      "name": "Lycium",
+      "tracked": 3470,
+      "excluded": 0,
+      "bytes": 85793648,
+      "archiveBytes": 33259553,
+      "importMs": 3692,
+      "saveMs": 2026,
+      "reloadMs": 573,
+      "files": 3470,
+      "mismatches": [],
+      "missing": [],
+      "editPersisted": true
+    }
+  ]
+}
