@@ -735,15 +735,16 @@
 .ly-workbench-activity button:focus-visible { z-index: 1; outline: 2px solid #75a8f8; outline-offset: -2px; }
 .ly-workbench-activity button svg { display: block; }
 .ly-workbench-group-actions { display: inline-flex; align-items: center; gap: 2px; padding: 0 3px; }
-.ly-workbench-group-active-title { display: none; min-width: 0; overflow: hidden; margin-right: auto; color: #cbd1dc; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ly-workbench-group-active-title { display: none; min-width: 0; overflow: hidden; margin-right: auto; color: var(--rn-text, #cbd1dc); font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ly-workbench-sidebar-group .dv-tabs-and-actions-container { background: var(--rn-surface, #17191e); color: var(--rn-text, #cbd1dc); border-bottom: 1px solid var(--rn-border, #292c33); }
 .ly-workbench-sidebar-group .dv-tabs-container { display: none; }
 .ly-workbench-sidebar-group .ly-workbench-group-active-title { display: inline-block; }
 .ly-workbench-sidebar-panel .cp-search-panel > header > strong,
 .ly-workbench-sidebar-panel .cp-history-panel > header > strong { display: none; }
 .ly-workbench-sidebar-panel .cp-history-panel > header:has(> strong:only-child),
 .ly-workbench-sidebar-panel .cp-dependencies > header { display: none; }
-.ly-workbench-group-tool { display: grid; width: 24px; height: 24px; place-items: center; border: 0; border-radius: 3px; background: transparent; color: #9298a4; cursor: pointer; }
-.ly-workbench-group-tool:hover,.ly-workbench-group-tool:focus-visible { outline: 0; background: #2a2e37; color: #fff; }
+.ly-workbench-group-tool { display: grid; width: 24px; height: 24px; place-items: center; border: 0; border-radius: 3px; background: transparent; color: var(--rn-text-secondary, #9298a4); cursor: pointer; }
+.ly-workbench-group-tool:hover,.ly-workbench-group-tool:focus-visible { outline: 0; background: var(--rn-surface-hover, #2a2e37); color: var(--rn-text, #fff); }
 
 /* Compact, container-responsive IDE panel primitives. Width queries follow the
    docked panel itself, so splitters and nested groups get the right density. */
