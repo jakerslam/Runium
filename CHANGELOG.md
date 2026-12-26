@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.4.1 (2026-12-26)
+
+### Fixes
+
+- **theme:** default app appearance to system instead of dark (#160) (3d37127)
+
 ## 0.4.0 (2026-12-26)
 
 ### Features
