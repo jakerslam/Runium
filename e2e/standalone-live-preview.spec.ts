@@ -26,7 +26,7 @@ test("detached preview follows browser edits and keeps a manual refresh control"
 
   await popup.getByRole("button", { name: "Refresh preview" }).click();
   await expect(preview.getByRole("heading", { name: "Detached preview updated" })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.locator(".cm-content").first().click();

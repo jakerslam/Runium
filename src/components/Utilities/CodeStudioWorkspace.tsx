@@ -292,18 +292,10 @@ export function CodeStudioWorkspace() {
   const [resolvedThemes, setResolvedThemes] = useState(() => applyThemePreferences(loadThemePreferences()));
   const editorTheme = resolvedThemes.editor;
   const setEditorTheme = useCallback((nextEditor: "dark" | "light") => {
-    const current = loadThemePreferences();
-    const updated = { ...current, editor: nextEditor };
-    saveThemePreferences(updated);
-    setResolvedThemes(applyThemePreferences(updated));
+    const updated = { ...loadThemePreferences(), editor: nextEditor }; saveThemePreferences(updated); setResolvedThemes(applyThemePreferences(updated));
   }, []);
   useEffect(() => {
-    const sync = () => setResolvedThemes(applyThemePreferences(loadThemePreferences()));
-    const onThemeChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ app: "light" | "dark"; editor: "light" | "dark"; terminal: "light" | "dark" }>).detail;
-      if (detail) setResolvedThemes(detail);
-      else sync();
-    };
+    const onThemeChange = (e: Event) => setResolvedThemes((e as CustomEvent).detail ?? applyThemePreferences(loadThemePreferences()));
     window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
@@ -2460,15 +2452,10 @@ export function CodeStudioWorkspace() {
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
     }} onCreateTestFile={() => {
-      const base = "example.test.ts";
-      if (activeProject.files.some(file => file.name === base)) {
-        openFile(activeProject.files.find(file => file.name === base)!.id);
-        return;
-      }
-      const next = writeProjectText(activeProject, base, "");
-      updateProject(() => next);
-      const created = next.files.find(file => file.name === base);
-      if (created) openFile(created.id);
+      const existing = activeProject.files.find(file => file.name === "example.test.ts");
+      if (existing) { openFile(existing.id); return; }
+      const next = writeProjectText(activeProject, "example.test.ts", ""); updateProject(() => next);
+      const created = next.files.find(file => file.name === "example.test.ts"); if (created) openFile(created.id);
     }} />;
     if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
