@@ -3,6 +3,29 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.9.0 (2026-12-26)
+
+### Features
+
+- **studio:** add type navigation and browser terminal commands (9cb0ce6)
+
+### Fixes
+
+- **export:** omit known secret files from portable project exports (75b15a9)
+- **workbench:** preserve sidebar and restore legacy layouts (846c748)
+- **studio:** reconcile equivalent agent revisions and viewport panels (6e28b1e)
+- **studio:** persist resolved drafts and verify repository edits (b3ca95b)
+- **home:** replay project creation and mobile navigation (22c0b2f)
+- **home:** use the current backup import in benchmarks (df4210f)
+- **studio:** restore workspaces and strengthen local development workflows (84b3e4c)
+
+### Maintenance
+
+- **parity:** record local runtime and repository verification (b549572)
+- **a11y:** audit settled reduced-motion surfaces (703c55e)
+- **studio:** retry concurrent agent revisions and validate stale hashes (eb1a16a)
+- **studio:** wait for autosave before reloading a closed panel (37f32e3)
+
 ## 0.8.0 (2026-12-26)
 
 ### Features
