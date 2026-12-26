@@ -1,7 +1,7 @@
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
-import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
+import { useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -814,13 +814,7 @@ export function CodeStudioWorkspace() {
     return () => window.clearTimeout(timeout);
   }, [projects, projectsLoaded, storageUnavailable, showStartScreen, flushLocal]);
 
-  // Persist the chosen version after the project-change effect has scheduled its
-  // save state. An immediate flush can otherwise be followed by "Saving…".
-  useEffect(() => {
-    if (!flushConflictChoiceRef.current) return;
-    flushConflictChoiceRef.current = false;
-    void flushLocalRef.current();
-  }, [projects]);
+  useConflictChoiceFlush(projects, flushConflictChoiceRef, flushLocalRef);
 
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
