@@ -1,4 +1,4 @@
-.cs-playground{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:var(--cp-bg,#181a1e);color:var(--cp-fg,#d8dee9)}
+.cs-playground{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:var(--rn-bg,#181a1e);color:var(--rn-text,#d8dee9)}
 .cs-playground button,.cs-playground select,.cs-playground input,.cs-playground textarea{font:inherit}
 .cs-playground button{cursor:pointer}
 .cs-playground-bar,.cs-playground-settings header,.cs-playground-editor header{display:flex;align-items:center;gap:8px}
@@ -42,8 +42,9 @@
 .cs-playground-preview .cp-dock-panel{height:100%;min-height:0}
 .cs-playground-results>div[hidden]{display:none}
 .cs-playground-results>div:not(.cs-playground-preview):not([hidden]){height:180px;min-height:80px;overflow:auto}
-.cs-console-toggle{width:100%;border-top:1px solid #ffffff20!important}
-.cs-playground-settings{padding:12px;max-height:48vh;overflow:auto;border-bottom:1px solid #ffffff30;font-size:13px}
+.cs-console-toggle{width:100%;border-top:1px solid var(--rn-border,#ffffff20)!important;background:var(--rn-surface,#17191e)!important;color:var(--rn-text,#e5e5e5)!important}
+.cs-playground-settings{padding:12px;max-height:48vh;overflow:auto;background:var(--rn-surface,#17191e);color:var(--rn-text,#e5e5e5);border-bottom:1px solid var(--rn-border,#ffffff30);font-size:13px}
+.cs-playground-settings :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select){background:var(--rn-bg,#101114);color:var(--rn-text,#e5e5e5);border:1px solid var(--rn-border,#3a3f47);border-radius:4px}
 .cs-playground-settings header{justify-content:space-between}
 .cs-playground-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
 .cs-playground-fields label{display:flex;flex-direction:column;gap:3px}

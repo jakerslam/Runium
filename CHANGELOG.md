@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.4 (2026-12-26)
+
+### Fixes
+
+- **theme:** migrate Vibe workspace tabs/changes, Console bar, and URL pill to tokens (#171) (0ddc0f6)
+
 ## 0.5.3 (2026-12-26)
 
 ### Fixes
