@@ -5,10 +5,16 @@ import { htmlLanguage } from "@codemirror/lang-html";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
+import type { ConversationMetadata, MessageIdentity } from "../../runtime/vibeCollaboration";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
-export type VibeMessage = { role: "user" | "assistant"; content: string; time: number };
-export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[] };
+export type VibeMessage = { role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
+export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[]; collaboration?: ConversationMetadata };
+export function VibeMessageAuthor({ message }: { message: VibeMessage }) {
+  const name = message.identity?.origin === "local" ? message.identity.author.displayName :
+    message.role === "user" ? "You" : message.role === "assistant" ? "Runium" : "Imported " + message.role;
+  return <strong>{name}</strong>;
+}
 export type VibeProposal = {
   op: "write" | "delete" | "rename" | "package-add" | "package-remove";
   path: string;
@@ -47,13 +53,14 @@ export function normalizeThread(value: unknown): VibeThread | null {
   const thread = value as Partial<VibeThread> & { messages?: unknown };
   if (!Array.isArray(thread.messages)) return null;
   const messages = thread.messages.filter((item): item is VibeMessage => !!item && typeof item === "object" &&
-    ((item as VibeMessage).role === "user" || (item as VibeMessage).role === "assistant") &&
+    (["user", "assistant", "system", "service"].includes((item as VibeMessage).role)) &&
     typeof (item as VibeMessage).content === "string" && typeof (item as VibeMessage).time === "number");
   return {
     id: typeof thread.id === "string" ? thread.id : crypto.randomUUID(),
     title: typeof thread.title === "string" && thread.title.trim() ? thread.title : "New conversation",
     updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
     messages,
+    ...(thread.collaboration ? { collaboration: thread.collaboration } : {}),
   };
 }
 

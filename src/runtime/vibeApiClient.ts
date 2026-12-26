@@ -56,7 +56,7 @@ export async function streamVibeChat(
     method: "POST",
     signal,
     headers: { "Content-Type": "application/json", "x-runium-provider-key": apiKey },
-    body: JSON.stringify({ action: "chat", provider, model, messages: messages.map(({ role, content }) => ({ role, content })) }),
+    body: JSON.stringify({ action: "chat", provider, model, messages: messages.filter(message => message.role === "user" || message.role === "assistant").map(({ role, content }) => ({ role, content })) }),
   });
   if (!response.ok) {
     let detail = `Provider request failed (HTTP ${response.status}).`;
