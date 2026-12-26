@@ -23,9 +23,11 @@ import { readConversationDraft, readConversationProposals, saveConversationDraft
 import { readVibeTasks, saveVibeTasks, readVibeActivity as readStoredVibeActivity, saveVibeActivity, type ThreadConfiguration, type VibeTask } from "./vibeTasks";
 import { VibeTaskNavigation } from "./VibeTaskNavigation";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
+import { VibeMessageActions } from "./VibeMessageActions";
+import { loadVibeCoordinationTasks, createVibeCoordinationTask, updateVibeCoordinationTask, deleteVibeCoordinationTask, archiveVibeCoordinationTask } from "./vibeCoordinationTasks";
 import { loadLocalProfile } from "../../runtime/localProfile";
 import { humanParticipant, memberOf, startLocalAgentSession, VIBE_AGENT, type ExecutionEvent } from "../../runtime/vibeCollaboration";
-import { localConversationRepository, withCollaboration } from "../../runtime/vibeConversationRepository";
+import { localConversationRepository, withCollaboration, associateConversationTask } from "../../runtime/vibeConversationRepository";
 import "./codeStudioVibeWorkspace.css";
 
 const MemoVibeMarkdown = React.memo(VibeMarkdown);
@@ -166,11 +168,15 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setTaskData(tasks);
     setLoadedProjectId(null);
     let current = true;
-    void localConversationRepository.load(project.id).then(saved => {
+    void Promise.all([localConversationRepository.load(project.id), loadVibeCoordinationTasks(project.id, tasks.tasks)]).then(([saved, coordinatedTasks]) => {
       if (!current) return;
-      const activeThread = saved?.active ?? withCollaboration(normalizeThread({ messages: [] })!);
+      setTaskData(previous => ({ ...previous, tasks: coordinatedTasks }));
+      const linkTask = (thread: VibeThread) => thread.taskId && coordinatedTasks.some(task => task.id === thread.taskId)
+        ? associateConversationTask(thread, project.id, { id: thread.taskId, projectId: project.id })
+        : thread.taskId ? { ...thread, taskId: undefined } : thread;
+      const activeThread = linkTask(saved?.active ?? withCollaboration(normalizeThread({ messages: [] })!));
       setThread(activeThread);
-      setThreadHistory(saved?.archived ?? []);
+      setThreadHistory((saved?.archived ?? []).map(linkTask));
       setProposals(readConversationProposals(project.id, activeThread.id));
       setActivity(activeThread.collaboration?.events.length ? activeThread.collaboration.events.slice(-20) : readVibeActivity(project.id, activeThread.id));
       setPrompt(readConversationDraft(project.id, activeThread.id) || localStorage.getItem(draftKey(project.id)) || "");
@@ -192,6 +198,28 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     } catch { /* Keep default layout. */ }
     return () => { current = false; };
   }, [project.id]);
+
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    let current = true;
+    const refresh = () => {
+      void loadVibeCoordinationTasks(project.id, []).then(tasks => {
+        if (current) setTaskData(previous => ({ ...previous, tasks: tasks.map(task => ({
+          ...task, findings: previous.tasks.find(item => item.id === task.id)?.findings ?? [],
+          previousStatus: previous.tasks.find(item => item.id === task.id)?.previousStatus,
+        })) }));
+      }).catch(() => { /* Preserve the current task list if coordination is unavailable. */ });
+    };
+    window.addEventListener("runium-coordination-changed", refresh);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      current = false;
+      window.removeEventListener("runium-coordination-changed", refresh);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [loadedProjectId, project.id]);
 
   const flushThread = useCallback(() => {
     if (threadSaveTimer.current !== null) window.clearTimeout(threadSaveTimer.current);
@@ -294,7 +322,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     });
   }, [safeFiles, projectAccess, contextIds, active?.id]);
   const sharedTask = taskData.tasks.find(task => task.id === thread.taskId);
-  const sharedCharacters = (sharedTask?.objective.length ?? 0) + (sharedTask?.findings ?? []).reduce((sum, finding) => sum + finding.content.length, 0);
+  const sharedCharacters = (sharedTask?.objective.length ?? 0) + (sharedTask?.acceptanceCriteria ?? []).join("\n").length + (sharedTask?.findings ?? []).reduce((sum, finding) => sum + finding.content.length, 0);
   const selectedCharacters = sharedCharacters + selectedFiles.reduce((sum, file) => sum + file.content.length, 0) + selectionContext.length + (includeDiagnostics ? diagnostics.reduce((sum, item) => sum + item.message.length + item.location.length, 0) : 0);
   const approxTokens = Math.ceil(selectedCharacters / 4);
   const historyCharacters = thread.messages.reduce((sum, message) => sum + message.content.length, 0);
@@ -375,7 +403,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => thread.messages.length || prompt.trim() || thread.taskId ? [...items.filter(item => item.id !== thread.id), previous] : items);
     saveConversationDraft(project.id, thread.id, prompt);
-    const next = withCollaboration(normalizeThread({ messages: [], taskId, title })!);
+    const initial = withCollaboration(normalizeThread({ messages: [], taskId, title })!);
+    const next = taskId ? associateConversationTask(initial, project.id, { id: taskId, projectId: project.id }) : initial;
     activeThreadId.current = next.id;
     setThread(next);
     setPrompt(""); setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
@@ -387,22 +416,31 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     if (!title) return;
     const objective = await studioPrompt("Task objective and acceptance criteria", "");
     if (objective === null) return;
-    const task: VibeTask = { id: crypto.randomUUID(), title, objective: objective.trim(), archived: false, createdAt: Date.now() };
-    setTaskData(previous => ({ ...previous, tasks: [...previous.tasks, task] }));
-    newConversation(task.id, "Implementation");
+    try {
+      const coordinated = await createVibeCoordinationTask(project.id, title, objective.trim());
+      setTaskData(previous => ({ ...previous, tasks: [...previous.tasks.filter(item => item.id !== coordinated.id), coordinated] }));
+      newConversation(coordinated.id, "Implementation");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not create task."); }
   };
   const editTask = async (task: VibeTask) => {
     const title = (await studioPrompt("Task name", task.title))?.trim();
     if (!title) return;
     const objective = await studioPrompt("Task objective and acceptance criteria", task.objective);
     if (objective === null) return;
-    setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, title, objective: objective.trim() } : item) }));
+    try {
+      const updated = await updateVibeCoordinationTask(project.id, task.id, { title, objective: objective.trim() });
+      setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, title: updated.title, objective: updated.objective } : item) }));
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update task."); }
   };
   const deleteTask = async (task: VibeTask) => {
-    if (!await studioConfirm('Delete "' + task.title + '"? Its conversations will be kept as standalone conversations.', "Delete task")) return;
+    if (!await studioConfirm('Delete "' + task.title + '"? This deletes the local Development Coordination task. Its conversations will be kept as standalone conversations.', "Delete task")) return;
+    try { await deleteVibeCoordinationTask(project.id, task.id); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Could not delete task."); return; }
     setTaskData(previous => ({ ...previous, tasks: previous.tasks.filter(item => item.id !== task.id) }));
-    setThread(previous => previous.taskId === task.id ? { ...previous, taskId: undefined } : previous);
-    setThreadHistory(previous => previous.map(item => item.taskId === task.id ? { ...item, taskId: undefined } : item));
+    const unlink = (item: VibeThread) => item.taskId === task.id ? { ...item, taskId: undefined,
+      collaboration: item.collaboration ? { ...item.collaboration, task: undefined } : undefined } : item;
+    setThread(unlink);
+    setThreadHistory(previous => previous.map(unlink));
   };
 
   const shareFinding = (content: string) => {
@@ -438,6 +476,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       identity: { id: crypto.randomUUID(), author: VIBE_AGENT, origin: "local", sessionId: session.id, replyToId: user.identity?.id } };
     const contextParts = selectedFiles.map(file => "File " + file.name + ":\n" + file.content);
     if (sharedTask?.objective) contextParts.unshift("Shared task objective (user supplied):\n" + sharedTask.objective);
+    if (sharedTask?.acceptanceCriteria?.length) contextParts.push("Task acceptance criteria (Development Coordination):\n" + sharedTask.acceptanceCriteria.join("\n"));
+    if (sharedTask?.baseCommit) contextParts.push("Task base revision (Development Coordination): " + sharedTask.baseCommit);
     for (const finding of sharedTask?.findings ?? []) contextParts.push("Shared finding from " + finding.source + " (user selected):\n" + finding.content);
     if (projectAccess && safeFiles.length > selectedFiles.length) contextParts.push("Other project files (contents not shared; ask the user to attach if needed): " + safeFiles.filter(file => !selectedFiles.includes(file)).slice(0, 500).map(file => file.name).join(", "));
     if (selectionContext) contextParts.push("Current editor selection from " + (selectionFile || active?.name || "active file") + ":\n" + selectionContext);
@@ -714,7 +754,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             onRenameThread={item => void renameConversation(item, item.id !== thread.id)}
             onDeleteThread={item => void deleteConversation(item)}
             onEdit={task => void editTask(task)}
-            onArchive={task => setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: !item.archived } : item) }))}
+            onArchive={task => { void archiveVibeCoordinationTask(project.id, task.id, !task.archived, task.previousStatus).then(updated => {
+              setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: updated.archived, previousStatus: updated.previousStatus } : item) }));
+            }).catch(reason => setError(reason instanceof Error ? reason.message : "Could not archive task.")); }}
             onDelete={task => void deleteTask(task)}/>
           {!thread.taskId && <><small className="rn-vibe-sidebar-label">Active</small>
           <div className="rn-vibe-sidebar-row is-selected">
@@ -780,6 +822,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               {shown && thread.taskId && message.role === "assistant" && !currentBusy && shown.length <= 20_000 &&
                 <button type="button" className="rn-vibe-share-finding" onClick={() => shareFinding(shown)}>Share with task</button>}
               {shown ? <MemoVibeMarkdown content={shown} onOpenFile={openReferencedFile} canOpenFile={canOpenReferencedFile}/> : currentBusy && message.role === "assistant" ? <div className="rn-vibe-thinking"><span/><span/><span/> Generating response</div> : null}
+              {shown && message.role === "assistant" && !currentBusy && <VibeMessageActions content={shown}/>}
             </article>;
           })}
           {showJumpToLatest && <button type="button" className="rn-vibe-jump-latest" onClick={jumpToLatest}>Jump to latest</button>}
