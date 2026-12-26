@@ -1,6 +1,6 @@
 {
   "name": "runium",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.0.0",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node scripts/version.mjs && node scripts/prepare.mjs && vite --host 0.0.0.0",
-    "build": "node scripts/version.mjs && node scripts/prepare.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/version.mjs && node scripts/prepare.mjs && tsc --noEmit -p tsconfig.build.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "check:commits": "node scripts/check-conventional-commits.mjs",
