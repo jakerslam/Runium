@@ -63,7 +63,7 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
       const path = raw.replace(/\\/g, "/");
       const clean = path;
       const textFile = isStudioTextFile(clean) || /\.markdown$/i.test(clean);
-      if (clean.split("/").slice(0, -1).some(part => ["node_modules", ".git", "dist", "coverage", ".vite", ".runium-data"].includes(part.toLowerCase()))) continue;
+      if (clean.split("/").slice(0, -1).some(part => ["node_modules", ".git", "coverage", ".vite", ".runium-data"].includes(part.toLowerCase()))) continue;
       const normalized = clean.toLowerCase();
       if (importedPaths.has(normalized)) throw new Error(`Conflicting archive path: ${clean}`);
       importedPaths.add(normalized);
