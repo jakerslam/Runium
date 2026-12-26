@@ -1269,6 +1269,7 @@ export function CodeStudioWorkspace() {
     const template = PRESETS[presetKey];
     if (!template) return;
     const nextProject = { ...makeProject(activeProject.name, presetKey), id: activeProject.id };
+    manuallyRunProject.current = nextProject; manualRunSequence.current++;
     updateProject(() => nextProject);
     setActiveFileId(nextProject.files[0]?.id ?? "");
     setRunProject(nextProject);
@@ -1406,7 +1407,6 @@ export function CodeStudioWorkspace() {
     setTabConflict(null);
     if (!useIncoming) void flushLocalRef.current();
   };
-
   const saveSnapshot = async (name?: string, description?: string) => {
     if (savingSnapshot) return;
     setSavingSnapshot(true);
