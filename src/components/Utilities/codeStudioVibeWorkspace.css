@@ -433,3 +433,63 @@
 .rn-local-ai-panel a { color:#bca5ff }
 .rn-vibe-local-active { font-size:12px; white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis }
 .rn-vibe-sr-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+/* Conversation navigation and inspection share the workspace without moving the global toolbar. */
+.rn-vibe-tasks { position: relative; gap: 7px; padding: 10px 8px; box-sizing: border-box; }
+.rn-vibe-sidebar-head { display: flex; min-height: 30px; align-items: center; justify-content: space-between; padding: 0 4px; }
+.rn-vibe-sidebar-head strong { color: var(--rn-text, var(--vibe-text)); font-size: 12px; font-weight: 600; }
+.rn-vibe-sidebar-icon { display: grid; width: 26px; height: 26px; flex: 0 0 26px; place-items: center; padding: 0; color: var(--rn-text-muted, var(--vibe-muted)); border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.rn-vibe-sidebar-icon:hover, .rn-vibe-sidebar-open:hover { background: var(--rn-surface-hover, var(--vibe-raised)); color: var(--rn-text, var(--vibe-text)); }
+.rn-vibe-new-conversation { display: flex; min-height: 32px; align-items: center; gap: 7px; padding: 5px 8px; color: var(--rn-text, var(--vibe-text)); border: 1px solid var(--rn-border, var(--vibe-line)); border-radius: 8px; background: transparent; font-size: 12px; cursor: pointer; }
+.rn-vibe-new-conversation:hover { background: var(--rn-surface-hover, var(--vibe-raised)); }
+.rn-vibe-sidebar-search { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 4px 7px; color: var(--vibe-muted); border: 1px solid transparent; border-radius: 7px; }
+.rn-vibe-sidebar-search:focus-within { border-color: var(--rn-border-strong, var(--vibe-line)); }
+.rn-vibe-sidebar-search svg { flex: 0 0 auto; }
+.rn-vibe-sidebar-search input { width: 100%; min-width: 0; padding: 2px 0; color: var(--rn-text, var(--vibe-text)); border: 0; outline: 0; background: transparent; font: inherit; font-size: 11px; }
+.rn-vibe-sidebar-list { min-height: 0; overflow: auto; }
+.rn-vibe-sidebar-label { display: block; padding: 12px 5px 5px; color: var(--rn-text-muted, var(--vibe-muted)); font-size: 10px; font-weight: 600; }
+.rn-vibe-sidebar-row { display: flex; min-width: 0; align-items: center; border-radius: 7px; }
+.rn-vibe-sidebar-row.is-selected { background: var(--rn-surface-selected, var(--vibe-raised)); }
+.rn-vibe-sidebar-open { display: grid; flex: 1; min-width: 0; gap: 2px; padding: 7px 5px; color: var(--rn-text, var(--vibe-text)); border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; }
+.rn-vibe-sidebar-open strong, .rn-vibe-header-context strong { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.rn-vibe-sidebar-open small, .rn-vibe-sidebar-empty { color: var(--rn-text-muted, var(--vibe-muted)); font-size: 10px; }
+.rn-vibe-sidebar-empty { margin: 4px 5px; }
+.rn-vibe-sidebar-resize { position: absolute; z-index: 5; inset: 0 -3px 0 auto; width: 6px; cursor: col-resize; touch-action: none; }
+.rn-vibe-sidebar-resize:hover, .rn-vibe-sidebar-resize:focus-visible { background: var(--rn-mode-vibe, #9275d7); }
+.rn-vibe-header-context { display: flex; min-width: 0; align-items: center; gap: 8px; margin-right: auto; color: var(--rn-text, var(--vibe-text)); }
+.rn-vibe-header-context small { color: var(--rn-text-muted, var(--vibe-muted)); font-size: 10px; }
+@media (min-width: 761px) {
+  .rn-vibe, .rn-vibe[data-collapsed="true"], .rn-vibe[data-inspector-open="false"] { grid-template-columns: min(var(--vibe-sidebar-width, 220px), 25vw) minmax(0, min(var(--vibe-chat-width, 50vw), calc(100% - min(var(--vibe-sidebar-width, 220px), 25vw) - 285px))) 5px minmax(280px, 1fr); }
+  .rn-vibe[data-inspector-open="false"] { grid-template-columns: var(--vibe-sidebar-width, 220px) minmax(0, 1fr) 0 0; }
+  .rn-vibe[data-collapsed="true"] { grid-template-columns: var(--vibe-sidebar-width, 220px) 38px minmax(0, 1fr); }
+  .rn-vibe[data-collapsed="true"][data-inspector-open="false"] { grid-template-columns: var(--vibe-sidebar-width, 220px) minmax(0, 1fr) 0 0; }
+  .rn-vibe-chat { grid-column: 2; grid-row: 2; }
+  .rn-vibe-chat-resize { grid-column: 3; grid-row: 2; }
+  .rn-vibe-workspace { grid-column: 4; grid-row: 2; }
+  .rn-vibe[data-collapsed="true"] .rn-vibe-workspace { grid-column: 3 / -1; }
+}
+@media (max-width: 760px) {
+  .rn-vibe-tasks { display: none; }
+  .rn-vibe[data-mobile-sidebar="true"] .rn-vibe-tasks { display: flex; position: absolute; z-index: 10; top: 36px; left: 0; bottom: 0; width: min(280px, 90%); background: var(--vibe-bg); box-shadow: 4px 0 16px #0003; }
+  .rn-vibe { position: relative; }
+  .rn-vibe-sidebar-resize { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rn-vibe { transition: none; } }
+
+.rn-vibe-empty-heading h2 { margin: 0; color: var(--rn-text, var(--vibe-text)); font-size: 17px; font-weight: 600; line-height: 1.35; }
+
+.cp-ide[data-theme="light"] .rn-vibe-message-meta strong { color: #526684; }
+.cp-ide[data-theme="light"] .rn-vibe-message-meta time,
+.cp-ide[data-theme="light"] .rn-vibe-activity li small,
+.cp-ide[data-theme="light"] .rn-vibe-activity li time { color: var(--vibe-muted); }
+.cp-ide[data-theme="light"] .rn-vibe-activity li strong { color: var(--vibe-text); }
+.cp-ide[data-theme="light"] .rn-vibe-change-summary { color: #35465c; background: #edf2f8; border-color: #cbd6e5; }
+.cp-ide[data-theme="light"] .rn-vibe-change-summary small { color: #536477; }
+.cp-ide[data-theme="light"] .rn-vibe-changes article,
+.cp-ide[data-theme="light"] .rn-vibe-code-block,
+.cp-ide[data-theme="light"] .rn-vibe-code-block > header,
+.cp-ide[data-theme="light"] .rn-vibe-source > nav { background: #f5f6f8; border-color: var(--vibe-line); }
+.cp-ide[data-theme="light"] .rn-vibe-changes pre,
+.cp-ide[data-theme="light"] .rn-vibe-code { color: #334155; background: #f1f3f6; }
+.cp-ide[data-theme="light"] .rn-vibe-file-link strong,
+.cp-ide[data-theme="light"] .rn-vibe-changes > header strong { color: var(--vibe-text); }

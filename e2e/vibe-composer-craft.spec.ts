@@ -32,12 +32,16 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await expect(input).toHaveValue("First line\nx");
   await page.reload();
   await expect(page.getByLabel("Message Runium")).toHaveValue("First line\nx");
-  await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Attach context" }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".rn-vibe-context-picker")).toHaveCount(0);
+  await expect(page.locator(".rn-vibe-context-chips")).toHaveCount(0);
+  await page.getByRole("button", { name: "Attach context" }).click();
+  await page.getByRole("button", { name: /Attach active file/ }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: /Remove index.html/ }).click();
   await expect(page.locator(".rn-vibe-context-chips")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 540 });

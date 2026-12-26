@@ -5,6 +5,12 @@ import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream 
 
 import { openSimpleFile } from "./helpers/simpleFile";
 
+async function showVibeSurface(page: Page, name: string) {
+  const button = page.getByRole("button", { name, exact: true });
+  if (await button.getAttribute("aria-pressed") !== "true") await button.click();
+}
+
+
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
   await page.screenshot({ path: `test-results/dogfood-${name}.png`, fullPage: true });
@@ -149,7 +155,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   expect(originalProject).toBeTruthy();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("region", { name: "Vibe Code workspace" })).toBeVisible();
-  await expect(page.getByLabel("Conversation history")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Conversation sidebar" })).toBeVisible();
   await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByLabel("Message Runium").fill("Explain the active project and suggest one small improvement."); interactions.count++;
@@ -186,50 +192,49 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Retry", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
   await expect(page.getByText("I prepared a reviewable change.")).toBeVisible();
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
+  await showVibeSurface(page, "Changes (1)");
   await page.screenshot({ path: "docs/design/evidence/vibe-code-review-1280.png", fullPage: true });
-  await page.getByRole("button", { name: "Source", exact: true }).click(); interactions.count++;
+  await showVibeSurface(page, "Source"); interactions.count++;
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click(); interactions.count++;
+  await showVibeSurface(page, "Changes (1)"); interactions.count++;
   await expect(page.locator(".rn-vibe-changes").getByRole("button", { name: "index.html" })).toBeVisible();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes", exact: true })).toBeVisible();
   await page.getByLabel("Message Runium").fill("Make one more change.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Source", exact: true }).click(); interactions.count++;
+  await showVibeSurface(page, "Source"); interactions.count++;
   await page.getByRole("textbox", { name: "Code editor index.html" }).fill("<main><h1>Manual edit</h1></main>"); interactions.count++;
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click(); interactions.count++;
+  await showVibeSurface(page, "Changes (1)"); interactions.count++;
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await expect(page.getByRole("alert")).toContainText("changed after the proposal");
   await page.getByRole("button", { name: "Reject", exact: true }).click();
   await page.getByLabel("Message Runium").fill("Rename script.js to main.js.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
+  await showVibeSurface(page, "Changes (1)");
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
-  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await showVibeSurface(page, "Source");
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^main\.js/ })).toBeVisible();
   await page.getByLabel("Message Runium").fill("Delete the stylesheet.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
+  await showVibeSurface(page, "Changes (1)");
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
-  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await showVibeSurface(page, "Source");
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^styles\.css/ })).toHaveCount(0);
   await page.getByLabel("Message Runium").fill("Add date-fns as a dependency.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
+  await showVibeSurface(page, "Changes (1)");
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Packages", exact: true }).click();
   await expect(page.getByText("date-fns", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await page.getByRole("button", { name: "New conversation" }).click();
-  await page.getByRole("button", { name: "Conversation history" }).click();
+  await page.locator(".rn-vibe-new-conversation").click();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-history-1280.png", fullPage: true });
-  await page.locator(".rn-vibe-history-open").filter({ hasText: "Explain the active project" }).click();
+  await page.locator(".rn-vibe-sidebar-open").filter({ hasText: "Explain the active project" }).click();
   await expect(page.getByText("Explain the active project and suggest one small improvement.")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 450 });
   const messages = page.locator(".rn-vibe-messages");
@@ -246,13 +251,12 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
   await expect(page.getByLabel("Message Runium")).toHaveValue("Cancel generation for test.");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  const resizeHandle = page.getByRole("separator", { name: "Resize conversation panel" });
+  const resizeHandle = page.getByRole("separator", { name: "Resize conversation sidebar" });
   const beforeKeyboardResize = await resizeHandle.boundingBox();
-  await resizeHandle.focus(); await page.keyboard.press("ArrowLeft");
-  const afterKeyboardResize = await resizeHandle.boundingBox();
-  expect(beforeKeyboardResize && afterKeyboardResize && afterKeyboardResize.x < beforeKeyboardResize.x).toBe(true);
-  await page.keyboard.press("ArrowRight");
-  await page.getByRole("button", { name: "Preview", exact: true }).click(); interactions.count++;
+  await resizeHandle.focus(); await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await resizeHandle.boundingBox())?.x ?? 0).toBeGreaterThan(beforeKeyboardResize!.x);
+  await page.keyboard.press("ArrowLeft");
+  await showVibeSurface(page, "Preview"); interactions.count++;
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Manual edit" })).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-vibe-empty-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -274,9 +278,9 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await expect(page.locator(".rn-project-submenu").filter({ hasText: "New project" }).locator("summary")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(projectPicker).toHaveAttribute("data-value", originalProject!);
-  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await showVibeSurface(page, "Source");
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Manual edit");
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await showVibeSurface(page, "Preview");
   await page.screenshot({ path: "test-results/dogfood-vibe-mobile-preview.png", fullPage: true });
   const mobilePreviewFits = await page.locator(".runium-preview-surface").evaluate(element => {
     const frame = element.querySelector("iframe"); return !!frame && frame.getBoundingClientRect().height <= element.getBoundingClientRect().height + 1;
@@ -330,7 +334,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
   await expect(page.getByRole("button", { name: "Accept all", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
   await expect(page.getByRole("button", { name: "Changes", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await showVibeSurface(page, "Preview");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "MarketDemand forecast" })).toBeVisible();
   await expect(preview.getByText("$", { exact: false }).first()).toBeVisible();
@@ -342,7 +346,7 @@ test("Vibe Code dogfood builds and reviews a useful MarketDemand utility", async
   await page.screenshot({ path: "test-results/dogfood-vibe-marketdemand-desktop.png", fullPage: true });
   await page.screenshot({ path: "docs/design/evidence/vibe-code-marketdemand-1440.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await showVibeSurface(page, "Preview");
   await expect(preview.getByRole("heading", { name: "MarketDemand forecast" })).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-vibe-marketdemand-mobile.png", fullPage: true });
   await page.screenshot({ path: "docs/design/evidence/vibe-code-marketdemand-390.png", fullPage: true });
@@ -358,7 +362,7 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await chooseVibeModel(page, "qwen3.5:397b");
   await chooseVibeModel(page, "qwen3-coder:480b");
-  await expect(page.locator(".rn-vibe-context-chips button")).toHaveCount(1);
+  await expect(page.locator(".rn-vibe-context-chips button")).toHaveCount(0);
   await page.getByRole("button", { name: "Attach context" }).click();
   await expect(page.getByText(/Choose which files to share with/)).toBeVisible();
   await page.getByRole("button", { name: "Clear files" }).click();
@@ -404,16 +408,14 @@ test("Vibe context, drafts, and panel geometry remain usable across viewport siz
   expect(zoomOverflow).toBeLessThanOrEqual(1);
   await page.evaluate(() => { document.documentElement.style.zoom = "100%"; });
   await page.setViewportSize({ width: 1440, height: 900 });
-  const resize = page.getByRole("separator", { name: "Resize conversation panel" });
+  const resize = page.getByRole("separator", { name: "Resize conversation sidebar" });
   const before = await resize.boundingBox();
-  await resize.focus();
-  await page.keyboard.press("ArrowRight");
-  const after = await resize.boundingBox();
-  expect(before && after && after.x > before.x).toBe(true);
-  await page.getByRole("button", { name: "Collapse conversation panel" }).click();
-  await expect(page.getByRole("separator", { name: "Resize conversation panel" })).toHaveCount(0);
+  await resize.focus(); await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await resize.boundingBox())?.x ?? 0).toBeGreaterThan(before!.x);
+  await page.getByRole("button", { name: "Collapse conversation sidebar" }).click();
+  await expect(resize).toHaveCount(0);
   await page.reload();
-  const restoreConversation = page.getByRole("complementary", { name: "Vibe Code conversation" }).getByRole("button", { name: "Restore conversation panel" });
+  const restoreConversation = page.getByRole("button", { name: "Expand conversation sidebar" });
   await expect(restoreConversation).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-collapsed-1440.png", fullPage: true });
   await restoreConversation.click();
