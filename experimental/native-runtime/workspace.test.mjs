@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { mkdtemp, rm, symlink, writeFile, readFile } from "node:fs/promises";
+import { mkdtemp, rm, symlink, writeFile, readFile, readdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { compare, decodeFiles, hash, materialize, readBytes, safePath, writeAtomic } from "./workspace.mjs";
 describe("experimental workspace", () => {
   it("rejects traversal, credentials, dependency directories and duplicate paths", () => {
-    for (const name of ["../x", "/tmp/x", "a\\b", ".env", "src/.env.local", ".git/config", "node_modules/x", "C:/x", ".npmrc"])
+    for (const name of ["../x", "/tmp/x", "a\\b", ".env", "src/.env.local", ".git/config", "node_modules/x", "C:/x", ".npmrc", "keys/server.pem", "id_ed25519", "config/credentials.json", "cert.p12"])
       expect(() => safePath(name)).toThrow();
     expect(() => decodeFiles([{ name: "a", content: "x" }, { name: "a", content: "y" }])).toThrow();
+  });
+  it("removes the temporary file when writing fails", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "runium-write-failure-"));
+    try {
+      await expect(writeAtomic(root, "file.txt", undefined, null)).rejects.toThrow();
+      expect(await readdir(root)).toEqual([]);
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
   it("preserves binary bytes, rejects symlinks and detects changed revisions", async () => {
     const parent = await mkdtemp(path.join(os.tmpdir(), "runium-native-test-"));

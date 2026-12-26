@@ -10,6 +10,17 @@ const libraries = Object.fromEntries(readdirSync(libraryDirectory)
   .map((name) => [name, readFileSync(join(libraryDirectory, name), "utf8")]));
 
 describe("Code Studio TypeScript language service", () => {
+  it("uses jsconfig for JavaScript checks and cross-file aliases, with tsconfig taking precedence", () => {
+    const service = createCodeStudioTypeScriptService(ts, libraries);
+    const app = { id: "app", name: "src/app.js", content: 'import { count } from "@/count";\ncount.toUpperCase();' };
+    const count = { id: "count", name: "src/count.js", content: "export const count = 42;" };
+    const config = { id: "jsconfig", name: "jsconfig.json", content: '{"compilerOptions":{"checkJs":true,"paths":{"@/*":["src/*"]}}}' };
+    service.update([app, count, config]);
+    expect(service.definition(app.name, app.content.lastIndexOf("count"))).toMatchObject({ fileId: "count" });
+    expect(service.diagnostics()).toEqual(expect.arrayContaining([expect.objectContaining({ fileId: "app", code: 2339 })]));
+    service.update([app, count, config, { id: "tsconfig", name: "tsconfig.json", content: "{}" }]);
+    expect(service.diagnostics().filter(item => item.fileId === "app")).toEqual([]);
+  });
   it("surfaces invalid project configuration and clears the error after repair", () => {
     const service = createCodeStudioTypeScriptService(ts, libraries);
     const config = { id: "config", name: "tsconfig.json", content: '{"extends":"external"}' };

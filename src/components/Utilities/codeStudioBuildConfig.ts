@@ -55,10 +55,11 @@ function readStudioConfig(
 
 /** Supported browser-build options only; never execute project configuration. */
 export function studioBuildConfig(project: { files: Pick<SandboxProject["files"][number], "name" | "content">[] }) {
-  const file = project.files.find(item => item.name === "tsconfig.json");
+  const file = project.files.find(item => item.name === "tsconfig.json")
+    ?? project.files.find(item => item.name === "jsconfig.json");
   const defaults: Record<string, unknown> = { jsx: "react-jsx", target: "ES2022", useDefineForClassFields: true };
   if (!file) return { compilerOptions: defaults, aliases: [] as [string, string[]][], baseUrl: "", hasBaseUrl: false };
-  const options = readStudioConfig(project.files, "tsconfig.json");
+  const options = readStudioConfig(project.files, file.name);
   if (options.paths !== undefined && (!options.paths || typeof options.paths !== "object" || Array.isArray(options.paths))) {
     throw new Error("tsconfig paths must be an object of path arrays.");
   }

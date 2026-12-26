@@ -39,7 +39,7 @@ type Props = {
   formatOnPaste?: boolean;
   automaticFormatting?: boolean;
   formattingFiles?: { name: string; content: string }[];
-  onChange: (value: string) => void;
+  onChange: (value: string, position: number) => void;
   onCursor: (line: number, column: number) => void;
   onRun: () => void;
   onFormatRequest: () => void;
@@ -325,7 +325,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
             const next = update.state.doc.toString();
             pendingValues.current = [...pendingValues.current.slice(-31), next];
             while (pendingValues.current.length > 1 && pendingValues.current.reduce((size, item) => size + item.length, 0) > 4_000_000) pendingValues.current.shift();
-            callbacks.current.onChange(next);
+            callbacks.current.onChange(next, update.state.selection.main.head);
             clearTimeout(automaticFormatTimer);
             if (callbacks.current.automaticFormatting && !readOnly && update.view.hasFocus
               && !update.transactions.some(transaction => transaction.isUserEvent("input.format") || transaction.isUserEvent("undo") || transaction.isUserEvent("redo"))) {

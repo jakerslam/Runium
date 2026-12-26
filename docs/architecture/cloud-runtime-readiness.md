@@ -17,3 +17,23 @@ Keep browser iframe sandboxing. A remote preview needs an authenticated, expirin
 ## Deferred
 
 Hosted provisioning, containers, scheduling, billing, GPU allocation, cross-device sync and a cloud preview proxy are not implemented. Resource reporting and cost controls must be defined with a real provider. Native-specific pairing and tool discovery remain in the Studio controller. Extract further interfaces only when a working adapter requires them.
+
+## Contract audit
+
+The common `DevelopmentProvider` currently covers capability discovery and
+status only. `AuthorizedDevelopmentProvider` extends it with workspace
+inspection, revision plans, synchronization, recovery, process start/stop,
+operation inspection, tools and disconnect. The browser implementation does
+not implement this authorized interface. Browser file editing, compilation,
+Git, tests and JavaScript debugging use their existing separate services.
+The native controller still owns local pairing and polling. These are useful
+seams, not a drop-in interchangeable runtime.
+
+Shared tests cover capability discovery, sensitive path filtering and ordering
+of observations. Native service tests cover authorization, workspace revisions,
+process lifecycle and recovery; browser tests cover editor, preview, Git and
+test behavior separately. There is no shared streaming transport, universal
+command API or equivalent browser/native execution. A future adapter needs
+service-specific contracts and shared conformance tests for the operations
+actually supported by both providers. In particular, cancellation and output
+reconnection require durable operation identities and ordered cursors.

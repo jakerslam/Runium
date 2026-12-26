@@ -62,7 +62,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   const lastNavigationSequenceRef = useRef(0);
   const activeFile = files.find((file) => file.id === activeFileId);
   const persistState = (nextOpenFileIds: string[], nextActiveFileId: string) => {
-    try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds: nextOpenFileIds, activeFileId: nextActiveFileId })); }
+    try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds: nextOpenFileIds, activeFileId: nextActiveFileId, pinnedFileIds: pinnedFileIds.filter(id => nextOpenFileIds.includes(id)) })); }
     catch { /* Tabs still work when browser storage is unavailable. */ }
   };
 

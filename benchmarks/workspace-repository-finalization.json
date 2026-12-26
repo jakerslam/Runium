@@ -1,0 +1,61 @@
+{
+  "scope": "Local UI source import and edit replay of tracked non-sensitive regular files; no execution or full project certification",
+  "results": [
+    {
+      "name": "Runium",
+      "interactions": 0,
+      "status": "exceeds-source-import-limits",
+      "elapsedMs": 862.59
+    },
+    {
+      "name": "PsychMap",
+      "interactions": 18,
+      "status": "imported",
+      "files": 70,
+      "bytes": 317585,
+      "archiveBytes": 119499,
+      "editPersisted": true,
+      "treeItems": 81,
+      "elapsedMs": 11766.47
+    },
+    {
+      "name": "Namespace Analyzer",
+      "interactions": 18,
+      "status": "imported",
+      "files": 111,
+      "bytes": 5343406,
+      "archiveBytes": 3922756,
+      "editPersisted": true,
+      "treeItems": 130,
+      "elapsedMs": 9890.45
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "interactions": 15,
+      "status": "imported",
+      "files": 30,
+      "bytes": 53035,
+      "archiveBytes": 21238,
+      "editPersisted": true,
+      "treeItems": 39,
+      "elapsedMs": 13538.67
+    },
+    {
+      "name": "Quark-LM",
+      "interactions": 15,
+      "status": "imported",
+      "files": 27,
+      "bytes": 207629,
+      "archiveBytes": 65783,
+      "editPersisted": true,
+      "treeItems": 35,
+      "elapsedMs": 19576.73
+    },
+    {
+      "name": "Lycium",
+      "interactions": 0,
+      "status": "exceeds-source-import-limits",
+      "elapsedMs": 1329.1
+    }
+  ]
+}
