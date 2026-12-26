@@ -112,3 +112,19 @@
 }
 
 .rn-preview-thumbnail-notice { position: fixed; right: 16px; bottom: 16px; z-index: 100; padding: 10px 14px; border: 1px solid var(--rn-border); border-radius: 8px; background: var(--rn-surface); color: var(--rn-text); box-shadow: 0 4px 16px #0004; font-size: 13px; }
+.cp-ide[data-theme="light"] .cp-preview-state,
+.cp-ide[data-theme="light"] .cp-statusbar {
+  color: var(--rn-text-secondary);
+}
+
+.cp-ide[data-theme="light"] .ly-workbench-layout-label .runium-select-trigger { color: var(--rn-text-secondary); }
+.cp-ide[data-theme="light"] .cs-playground-bar :is(button, .runium-select-trigger),
+.cp-ide[data-theme="light"] .ly-workbench-toolbar :is(button, .runium-select-trigger) {
+  color: var(--rn-text-secondary);
+}
+.cp-ide[data-theme="light"] .cp-file-name-open,
+.cp-ide[data-theme="light"] .cp-file-extension,
+.cp-ide[data-theme="light"] .cp-console-empty,
+.cp-ide[data-theme="light"] .cp-dock-panel .cp-btn {
+  color: var(--rn-text-secondary);
+}

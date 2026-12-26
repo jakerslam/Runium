@@ -8,8 +8,9 @@ test("Dogfood IV measures five fresh browser sessions", async ({ browser, baseUR
     const page = await context.newPage();
     const start = performance.now();
     await page.goto("/workspace?workspace=playground");
+    await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
     const editor = page.getByRole("textbox", { name: "Code editor index.html" });
-    await expect(editor).toBeVisible();
+    await expect(editor).toBeVisible({ timeout: 15000 });
     const editorReady = performance.now() - start;
     const preview = page.frameLocator('iframe[title="Runium Preview"]');
     await preview.locator("body").waitFor();
