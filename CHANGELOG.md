@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.1 (2026-12-26)
+
+### Fixes
+
+- **theme:** migrate activity bar, utility panels, and overlays to tokens (#163) (3f671ad)
+
 ## 0.5.0 (2026-12-26)
 
 ### Features
