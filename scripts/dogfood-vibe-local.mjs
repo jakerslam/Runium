@@ -66,6 +66,9 @@ try {
     await expect(page.locator(".rn-vibe-changes pre")).toContainText("reviewed");
     await accept.click();
     await expect(accept).toBeHidden();
+    const source = page.getByRole("button", { name: "Source", exact: true });
+    if (await source.getAttribute("aria-pressed") !== "true") await source.click();
+    await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("reviewed");
     console.log(JSON.stringify({ result: "reviewed proposal applied to isolated browser project", model }));
   }
 } finally {

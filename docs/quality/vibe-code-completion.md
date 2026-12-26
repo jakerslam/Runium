@@ -34,3 +34,24 @@ Baseline: origin/main f89c4a3 (0.7.0). Scope follows the completion campaign. Le
 ## Verification and release
 
 See [the verification record](vibe-completion-verification.md) for commands, measurements, evidence and release status. Do not infer deployment readiness from a build or tag alone.
+
+## Replacement blocker register
+
+| Blocker | Reproduction and impact | Root cause | Required capability and correction | Verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| Hosted live editing | Connect a hosted model and request an edit. Without a usable credential the workflow cannot be verified. | Provider authentication and model availability are external. | Run the existing connection and review workflow with authorized credentials. | Hosted HTTP fixtures pass; no live hosted request was made. | Externally blocked |
+| Concurrent autonomous writes | Two agents propose edits to the same file. Applying stale work must not overwrite a developer's changes. | The browser workspace has no independent writable worktree per agent. | Keep sequential execution and stale-source checks. Separate snapshots and explicit integration are needed for concurrent writers. | Review and stale-source unit and browser tests. | Deferred by authorization boundary |
+| Full repository execution | Import Runium source and attempt to run the entire application in the browser. | Browser preview cannot execute every native Node service and is subject to source limits. | Use the existing local development environment for full builds. Improve bounded import and inspection where supported. | Bounded source import, review and cross-view editing pass. Full application execution through the browser remains unverified. | Incomplete for full-repository execution |
+| Browser release failures | Run the full acceptance suite on the release candidate. Existing failures affect workspace navigation and layout. | Multiple shared workbench regressions and stale assertions were observed on clean main. | Coordinate fixes through the workspace and navigation PRs and rerun the full suite. | See the verification record and GitHub checks. | Incomplete |
+
+## Provider capability details
+
+| Integration | Models and streaming | Tools and file access | Edits and commands | Cancellation and recovery |
+| --- | --- | --- | --- | --- |
+| OpenAI, Gemini, Ollama Cloud | Catalog discovery and streaming through existing adapters. Hosted model availability depends on credentials. | Explicitly selected safe file contents. Read-only browser commands are bounded by the selected context or project access. | Text proposals require review and stale-source validation. No native shell access. | Abort supported. No provider-side session resumption. |
+| Local Ollama | Paired companion discovers verified local models. Streaming verified with qwen3.5:4b. | Explicit safe context through the paired bridge. | Structured responses for direct edit requests, followed by ordinary review. No terminal tool through the local inference adapter. | Abort supported. Interrupted conversations remain visible. |
+| External MCP agent | Existing separately paired agent connection. | Permission-scoped companion tools. | Capabilities depend on the client and granted permissions. External pairing does not enable the Vibe model chat API. | Client-dependent. |
+
+## Dogfood coverage
+
+The isolated Runium source import test uses `src/runtime/codeStudioDiff.ts`, a deterministic provider response, review, acceptance and cross-view inspection. It does not establish full repository execution or live hosted editing. The separate live Ollama test exercises an isolated HTML edit. Other named projects require available source and a compatible runtime before representative verification can be claimed.
