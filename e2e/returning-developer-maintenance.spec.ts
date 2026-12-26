@@ -22,15 +22,13 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
 
   // Dependency changes stay in Runium's package settings flow.
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const search = page.getByRole("searchbox", { name: "Search npm packages" });
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Packages", exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Search npm packages" });
   await search.fill("date-fns");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText(/date-fns@/).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
-  await expect(page.getByRole("button", { name: /date-fns@/ })).toBeVisible();
-  await page.getByRole("button", { name: "Close settings" }).click();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Add version", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: /Remove date-fns@/ })).toBeVisible();
   await page.getByRole("button", { name: "History", exact: true }).click();
   const history = page.locator("section[aria-label='Project History']");
   const historyCreation = history.locator(".cp-history-create");
