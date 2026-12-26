@@ -32,7 +32,7 @@ try {
       const backup = Buffer.from(JSON.stringify({ format: "runium-workspace", version: 1, createdAt: new Date().toISOString(), projects, library }));
       await page.getByRole("button", { name: "Import", exact: true }).click();
       const chooser = page.waitForEvent("filechooser");
-      await page.getByRole("button", { name: "Choose backup" }).click();
+      await page.getByRole("button", { name: /Project backup/ }).click();
       await (await chooser).setFiles({ name: "benchmark.runium.json", mimeType: "application/json", buffer: backup });
       await page.getByRole("dialog").getByRole("button", { name: "Import", exact: true }).click();
       await page.getByText(new RegExp(`^${count} projects?$`)).waitFor({ timeout: 120_000 });
