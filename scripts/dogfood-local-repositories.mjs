@@ -81,11 +81,43 @@ try {
       const tree = page.getByRole("tree", { name: "Project files" });
       await tree.waitFor();
       result.stage = "verify imported file";
-      const sample = Object.keys(files).find(path => /\.(py|svelte|tsx|ts|jsx|js)$/.test(path) && !["script.js"].includes(path));
+      const names = Object.keys(files);
+      const sample = names.find(path => /\.(py|tsx|ts|jsx|js)$/.test(path) && !["script.js"].includes(path)
+        && names.filter(other => basename(other) === basename(path)).length === 1);
       if (sample) {
         const expand = page.getByRole("button", { name: "Expand all", exact: true });
         if (await expand.isVisible()) await click(expand);
-        await tree.getByRole("button", { name: basename(sample), exact: true }).first().waitFor();
+        const fileButton = tree.getByRole("button", { name: basename(sample), exact: true }).first();
+        await fileButton.waitFor();
+        await click(fileButton);
+        result.stage = "edit and reload";
+        const editor = page.getByRole("textbox", { name: "Code editor " + sample, exact: true });
+        result.stage = "open editor";
+        await editor.waitFor();
+        await editor.press("ControlOrMeta+End");
+        const marker = sample.endsWith(".py") ? "# Runium corpus replay" : "// Runium corpus replay";
+        await page.keyboard.insertText("\n" + marker);
+        result.interactions++;
+        await editor.press("ControlOrMeta+s");
+        result.interactions++;
+        await page.getByText("Saved locally", { exact: true }).waitFor();
+        result.stage = "reload workspace";
+        await page.reload();
+        const pro = page.getByRole("button", { name: "Pro Dev", exact: true });
+        if (await pro.getAttribute("aria-pressed") !== "true") await click(pro);
+        const filesActivity = page.getByRole("button", { name: "Files", exact: true });
+        if (await filesActivity.getAttribute("aria-pressed") !== "true") await click(filesActivity);
+        const restoredTree = page.getByRole("tree", { name: "Project files" });
+        const expandRestored = page.getByRole("button", { name: "Expand all", exact: true });
+        if (await expandRestored.isVisible()) await click(expandRestored);
+        result.stage = "restore editor";
+        await click(restoredTree.getByRole("button", { name: basename(sample), exact: true }).first());
+        result.stage = "verify saved edit";
+        const restoredEditor = page.getByRole("textbox", { name: "Code editor " + sample, exact: true });
+        await restoredEditor.press("ControlOrMeta+End");
+        await restoredEditor.getByText(marker, { exact: false }).waitFor();
+        result.editPersisted = true;
+        delete result.stage;
       }
       result.treeItems = await tree.getByRole("treeitem").count();
       result.status = "imported";
@@ -100,4 +132,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log(JSON.stringify({ scope: "Local UI source import of tracked non-sensitive regular files; no execution or full project certification", results }, null, 2));
+console.log(JSON.stringify({ scope: "Local UI source import and edit replay of tracked non-sensitive regular files; no execution or full project certification", results }, null, 2));
