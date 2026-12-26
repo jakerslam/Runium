@@ -1,0 +1,312 @@
+{
+  "note": "Historical introduction dates and advisory associations are unknown where null. Review upstream requirements before removal.",
+  "overrides": [
+    {
+      "selector": "svelte",
+      "required": "5.55.7",
+      "reason": "Version alignment; original rationale requires verification.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    },
+    {
+      "selector": "postcss@<8.5.10",
+      "required": ">=8.5.10",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@vue/compiler-sfc@3.5.22",
+        "postcss-calc@11.3.1",
+        "postcss-custom-media@12.0.4",
+        "postcss-less@6.0.0",
+        "postcss-nested@7.0.2",
+        "postcss-safe-parser@7.1.0",
+        "postcss-scss@4.0.9",
+        "postcss-simple-vars@7.0.1",
+        "root@0.5.1",
+        "stylelint@17.13.0",
+        "sugarss@5.0.2",
+        "vite@7.3.8"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "esbuild@>=0.27.3 <0.28.1",
+      "required": ">=0.28.1",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1",
+        "vite@7.3.8"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    },
+    {
+      "selector": "postcss@<=8.5.11",
+      "required": ">=8.5.12",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@vue/compiler-sfc@3.5.22",
+        "postcss-calc@11.3.1",
+        "postcss-custom-media@12.0.4",
+        "postcss-less@6.0.0",
+        "postcss-nested@7.0.2",
+        "postcss-safe-parser@7.1.0",
+        "postcss-scss@4.0.9",
+        "postcss-simple-vars@7.0.1",
+        "root@0.5.1",
+        "stylelint@17.13.0",
+        "sugarss@5.0.2",
+        "vite@7.3.8"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "postcss@<=8.5.22",
+      "required": ">=8.5.23",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@vue/compiler-sfc@3.5.22",
+        "postcss-calc@11.3.1",
+        "postcss-custom-media@12.0.4",
+        "postcss-less@6.0.0",
+        "postcss-nested@7.0.2",
+        "postcss-safe-parser@7.1.0",
+        "postcss-scss@4.0.9",
+        "postcss-simple-vars@7.0.1",
+        "root@0.5.1",
+        "stylelint@17.13.0",
+        "sugarss@5.0.2",
+        "vite@7.3.8"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "postcss@<=8.5.17",
+      "required": ">=8.5.18",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@vue/compiler-sfc@3.5.22",
+        "postcss-calc@11.3.1",
+        "postcss-custom-media@12.0.4",
+        "postcss-less@6.0.0",
+        "postcss-nested@7.0.2",
+        "postcss-safe-parser@7.1.0",
+        "postcss-scss@4.0.9",
+        "postcss-simple-vars@7.0.1",
+        "root@0.5.1",
+        "stylelint@17.13.0",
+        "sugarss@5.0.2",
+        "vite@7.3.8"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "source-map-js@>=1.0.0 <1.2.2",
+      "required": ">=1.2.2",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@tailwindcss/node@4.3.5",
+        "@vue/compiler-core@3.5.22",
+        "@vue/compiler-sfc@3.5.22",
+        "css-tree@3.2.1",
+        "postcss@8.5.35",
+        "root@0.5.1",
+        "sass@1.93.3"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    },
+    {
+      "selector": "minimatch@>=7.0.0 <11.0.1",
+      "required": ">=11.0.1",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "glob@15.0.9"
+      ],
+      "compatibilityReview": "Forced major versions may exceed upstream ranges; test consumers before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "isomorphic-git@<=1.38.5",
+      "required": ">=1.38.6",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "isomorphic-git@<1.38.6",
+      "required": ">=1.38.6",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "glob@>=9.0.0 <13.0.7",
+      "required": ">=13.0.7",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "stylus@0.64.0"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    },
+    {
+      "selector": "isomorphic-git@<=1.38.6",
+      "required": ">=1.38.7",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "isomorphic-git@<1.38.8",
+      "required": ">=1.38.8",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "root@0.5.1"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "minimatch@>=7.4.0 <=11.0.7",
+      "required": ">=11.0.8",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "glob@15.0.9"
+      ],
+      "compatibilityReview": "Forced major versions may exceed upstream ranges; test consumers before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "css-what@>=3.0.0 <8.1.0",
+      "required": ">=8.1.0",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "cheerio-select@2.1.0",
+        "css-select@5.2.2"
+      ],
+      "compatibilityReview": "Forced major versions may exceed upstream ranges; test consumers before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "css-what@>=2.0.0 <8.1.0",
+      "required": ">=8.1.0",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "cheerio-select@2.1.0",
+        "css-select@5.2.2"
+      ],
+      "compatibilityReview": "Forced major versions may exceed upstream ranges; test consumers before changes.",
+      "overlapReview": "Multiple selectors affect this package; consolidate only after lockfile and compatibility review."
+    },
+    {
+      "selector": "semver@>=7.0.0 <7.8.6",
+      "required": ">=7.8.6",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@babel/core@7.29.21",
+        "@babel/helper-compilation-targets@7.29.17",
+        "global-agent@4.1.11",
+        "make-dir@2.1.0",
+        "root@0.5.1",
+        "sharp@0.35.6"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    },
+    {
+      "selector": "parse5@>=7.0.0 <8.1.1",
+      "required": ">=8.1.1",
+      "reason": "Version floor; verify advisory and upstream compatibility before changing.",
+      "advisory": null,
+      "introduced": null,
+      "lastVerified": "2026-12-26",
+      "removalCondition": "Remove only after upstream resolution meets the required version and regression tests pass.",
+      "observedParents": [
+        "@solidjs/babel-plugin@2.0.4",
+        "cheerio@1.2.0",
+        "parse5-htmlparser2-tree-adapter@7.1.0",
+        "parse5-parser-stream@7.1.2"
+      ],
+      "compatibilityReview": "Check resolved upstream ranges and consumer tests before changes."
+    }
+  ]
+}

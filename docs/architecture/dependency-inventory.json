@@ -1,0 +1,1372 @@
+[
+  {
+    "name": "@ai-sdk/openai",
+    "requested": "4.0.143",
+    "installed": "4.0.143",
+    "license": "Apache-2.0",
+    "scope": "production",
+    "domain": "AI and inference",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "api/vibe.ts"
+    ]
+  },
+  {
+    "name": "@astral-sh/ruff-wasm-web",
+    "requested": "0.17.8",
+    "installed": "0.17.8",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "@axe-core/playwright",
+    "requested": "4.14.1",
+    "installed": "4.14.1",
+    "license": "MPL-2.0",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@babel/standalone",
+    "requested": "^8.1.9",
+    "installed": "8.1.9",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundBabelCore.ts",
+      "src/runtime/codeStudioSolidCore.ts"
+    ]
+  },
+  {
+    "name": "@codemirror/autocomplete",
+    "requested": "^6.20.4",
+    "installed": "6.20.4",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/localCompletionExtension.ts"
+    ]
+  },
+  {
+    "name": "@codemirror/commands",
+    "requested": "^6.11.2",
+    "installed": "6.11.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lang-css",
+    "requested": "^6.3.1",
+    "installed": "6.3.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lang-html",
+    "requested": "^6.4.12",
+    "installed": "6.4.12",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lang-javascript",
+    "requested": "^6.2.5",
+    "installed": "6.2.5",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lang-markdown",
+    "requested": "^6.5.3",
+    "installed": "6.5.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lang-python",
+    "requested": "^6.2.1",
+    "installed": "6.2.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/language",
+    "requested": "^6.13.1",
+    "installed": "6.13.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/legacy-modes",
+    "requested": "6.5.5",
+    "installed": "6.5.5",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/lint",
+    "requested": "^6.8.5",
+    "installed": "6.9.8",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/merge",
+    "requested": "6.13.0",
+    "installed": "6.13.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioDiffReview.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/search",
+    "requested": "^6.7.3",
+    "installed": "6.7.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@codemirror/state",
+    "requested": "^6.7.6",
+    "installed": "6.7.6",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioDiffReview.tsx",
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/localCompletionExtension.ts"
+    ]
+  },
+  {
+    "name": "@codemirror/view",
+    "requested": "^6.44.2",
+    "installed": "6.44.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioDiffReview.tsx",
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/localCompletionExtension.ts"
+    ]
+  },
+  {
+    "name": "@emmetio/expand-abbreviation",
+    "requested": "0.7.3",
+    "installed": "0.7.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx"
+    ]
+  },
+  {
+    "name": "@huggingface/transformers",
+    "requested": "4.3.2",
+    "installed": "4.3.2",
+    "license": "Apache-2.0",
+    "scope": "production",
+    "domain": "AI and inference",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/localCompletion.worker.ts"
+    ]
+  },
+  {
+    "name": "@isomorphic-git/lightning-fs",
+    "requested": "4.6.2",
+    "installed": "4.6.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Git and filesystem",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioGit.ts"
+    ]
+  },
+  {
+    "name": "@lezer/highlight",
+    "requested": "1.2.5",
+    "installed": "1.2.5",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Editor infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx"
+    ]
+  },
+  {
+    "name": "@modelcontextprotocol/sdk",
+    "requested": "1.32.3",
+    "installed": "1.32.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "MCP",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "mcp/companion.mjs"
+    ]
+  },
+  {
+    "name": "@playwright/test",
+    "requested": "^1.66.1",
+    "installed": "1.66.1",
+    "license": "Apache-2.0",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@solidjs/babel-plugin",
+    "requested": "2.0.4",
+    "installed": "2.0.4",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioSolidCore.ts"
+    ]
+  },
+  {
+    "name": "@types/less",
+    "requested": "3.0.8",
+    "installed": "3.0.8",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@types/node",
+    "requested": "^24.10.0",
+    "installed": "24.19.5",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@types/nunjucks",
+    "requested": "^3.2.7",
+    "installed": "3.2.7",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@types/react",
+    "requested": "^19.2.2",
+    "installed": "19.3.4",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@types/react-dom",
+    "requested": "^19.2.2",
+    "installed": "19.3.0",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@types/semver",
+    "requested": "7.7.1",
+    "installed": "7.7.1",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing and types",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@vitejs/plugin-react",
+    "requested": "^5.0.0",
+    "installed": "5.2.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Build infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "@vue/compiler-sfc",
+    "requested": "3.5.22",
+    "installed": "3.5.22",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioVue.ts",
+      "src/types/vue-browser-compiler.d.ts"
+    ]
+  },
+  {
+    "name": "@xterm/addon-fit",
+    "requested": "0.11.0",
+    "installed": "0.11.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Terminal",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioTerminal.tsx"
+    ]
+  },
+  {
+    "name": "@xterm/addon-search",
+    "requested": "0.16.0",
+    "installed": "0.16.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Terminal",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioTerminal.tsx"
+    ]
+  },
+  {
+    "name": "@xterm/addon-web-links",
+    "requested": "0.12.0",
+    "installed": "0.12.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Terminal",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioTerminal.tsx"
+    ]
+  },
+  {
+    "name": "@xterm/xterm",
+    "requested": "6.0.0",
+    "installed": "6.0.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Terminal",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/CodeStudioTerminal.tsx"
+    ]
+  },
+  {
+    "name": "ai",
+    "requested": "7.1.17",
+    "installed": "7.1.17",
+    "license": "Apache-2.0",
+    "scope": "production",
+    "domain": "AI and inference",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "api/vibe.ts"
+    ]
+  },
+  {
+    "name": "assert",
+    "requested": "2.1.0",
+    "installed": "2.1.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "buffer",
+    "requested": "5.7.1",
+    "installed": "5.7.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioGit.ts"
+    ]
+  },
+  {
+    "name": "cheerio",
+    "requested": "^1.2.0",
+    "installed": "1.2.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "coffeescript",
+    "requested": "2.7.1",
+    "installed": "2.7.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts"
+    ]
+  },
+  {
+    "name": "dockview-react",
+    "requested": "8.11.1",
+    "installed": "8.11.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Application framework and UI",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Workbench/DockableWorkbench.tsx",
+      "src/components/Workbench/workbenchSashKeyboard.ts"
+    ]
+  },
+  {
+    "name": "esbuild",
+    "requested": "0.27.7",
+    "installed": "0.28.2",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Build infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "mcp/package/build.mjs",
+      "src/components/Utilities/codePlaygroundCompiler.test.ts",
+      "src/components/Utilities/codeStudioAssetQueries.test.ts",
+      "src/components/Utilities/codeStudioBuildConfig.test.ts",
+      "src/components/Utilities/playgroundClassicExport.test.ts",
+      "src/runtime/codeStudioPackageStyles.test.ts"
+    ]
+  },
+  {
+    "name": "esbuild-wasm",
+    "requested": "0.28.2",
+    "installed": "0.28.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Build infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codePlaygroundCompiler.test.ts",
+      "src/components/Utilities/codePlaygroundCompiler.ts"
+    ]
+  },
+  {
+    "name": "eslint-linter-browserify",
+    "requested": "10.17.0",
+    "installed": "10.17.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Formatting and linting",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "fflate",
+    "requested": "0.8.3",
+    "installed": "0.8.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioArchive.test.ts",
+      "src/components/Utilities/codeStudioArchive.ts",
+      "src/components/Utilities/codeStudioProjectImports.test.ts",
+      "src/components/Utilities/codeStudioProjectImports.ts",
+      "src/components/Utilities/playgroundImport.test.ts",
+      "src/components/Utilities/playgroundImport.ts",
+      "src/runtime/codeStudioExport.test.ts",
+      "src/runtime/codeStudioExport.ts",
+      "src/runtime/codeStudioGit.ts",
+      "src/runtime/codeStudioShare.test.ts",
+      "src/runtime/codeStudioShare.ts",
+      "src/runtime/runiumMcpWorkspace.test.ts"
+    ]
+  },
+  {
+    "name": "isomorphic-git",
+    "requested": "1.34.2",
+    "installed": "1.45.16",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Git and filesystem",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioGit.ts",
+      "src/runtime/codeStudioGitProtocol.test.ts",
+      "src/runtime/codeStudioGitTransport.ts"
+    ]
+  },
+  {
+    "name": "less",
+    "requested": "4.4.2",
+    "installed": "4.4.2",
+    "license": "Apache-2.0",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts"
+    ]
+  },
+  {
+    "name": "lightningcss-wasm",
+    "requested": "1.33.0",
+    "installed": "1.33.0",
+    "license": "MPL-2.0",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundCssProcessing.ts"
+    ]
+  },
+  {
+    "name": "lucide-react",
+    "requested": "^1.76.0",
+    "installed": "1.94.0",
+    "license": "ISC",
+    "scope": "production",
+    "domain": "UI icons",
+    "referencedByStartupSource": true,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/DevelopmentCoordination.tsx",
+      "src/components/FeedbackDialog.tsx",
+      "src/components/IntegrationsPage.tsx",
+      "src/components/ProjectLibrary.tsx",
+      "src/components/SettingsPage.tsx",
+      "src/components/SupabaseConnectionDialog.tsx",
+      "src/components/Utilities/AiConnectionPanels.tsx",
+      "src/components/Utilities/CodeStudioBuildOutput.tsx",
+      "src/components/Utilities/CodeStudioDebugConsole.tsx",
+      "src/components/Utilities/CodeStudioEditorGroup.tsx",
+      "src/components/Utilities/CodeStudioFileIcon.tsx",
+      "src/components/Utilities/CodeStudioNetworkPanel.tsx",
+      "src/components/Utilities/CodeStudioPanelPrimitives.tsx",
+      "src/components/Utilities/CodeStudioPlayground.tsx",
+      "src/components/Utilities/CodeStudioProblemsPanel.tsx",
+      "src/components/Utilities/CodeStudioProjectControls.tsx",
+      "src/components/Utilities/CodeStudioStepperPanel.tsx",
+      "src/components/Utilities/CodeStudioTerminal.tsx",
+      "src/components/Utilities/CodeStudioTestsPanel.tsx",
+      "src/components/Utilities/CodeStudioVibeWorkspace.tsx",
+      "src/components/Utilities/CodeStudioWorkspace.tsx",
+      "src/components/Utilities/LocalAiConnections.tsx",
+      "src/components/Utilities/NativeRuntimeSettings.tsx",
+      "src/components/Utilities/RuniumAiConnections.tsx",
+      "src/components/Utilities/RuniumDialog.tsx",
+      "src/components/Utilities/RuniumSelect.tsx",
+      "src/components/Utilities/SimpleDevLayoutPicker.tsx",
+      "src/components/Utilities/StudioToolbar.tsx",
+      "src/components/Utilities/codeStudioActivityItems.tsx",
+      "src/components/Utilities/codeStudioVibePresentation.tsx",
+      "src/components/Workbench/DockableWorkbench.tsx",
+      "src/components/coordination/CoordinationActorBadge.tsx",
+      "src/components/coordination/CoordinationBoard.tsx",
+      "src/components/coordination/CoordinationMergeQueue.tsx",
+      "src/components/coordination/CoordinationOverlapsPanel.tsx",
+      "src/components/coordination/CoordinationOverview.tsx",
+      "src/components/coordination/CoordinationTaskDetail.tsx",
+      "src/components/coordination/CoordinationTaskList.tsx",
+      "src/components/coordination/CoordinationTaskToolbar.tsx"
+    ]
+  },
+  {
+    "name": "marked",
+    "requested": "^18.4.1",
+    "installed": "18.4.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts"
+    ]
+  },
+  {
+    "name": "mjml-browser",
+    "requested": "^5.4.1",
+    "installed": "5.4.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundMjml.ts"
+    ]
+  },
+  {
+    "name": "nunjucks",
+    "requested": "^3.2.4",
+    "installed": "3.2.4",
+    "license": "BSD-2-Clause",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundNunjucks.ts"
+    ]
+  },
+  {
+    "name": "onnxruntime-web",
+    "requested": "1.31.0-dev.20260914-8d85527a0",
+    "installed": "1.31.0-dev.20260914-8d85527a0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/localCompletion.worker.ts"
+    ]
+  },
+  {
+    "name": "postcss",
+    "requested": "8.5.8",
+    "installed": "8.5.35",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/compiler/browserLinter.ts",
+      "src/components/Utilities/playgroundCssProcessing.ts",
+      "src/components/Utilities/playgroundPostcssCore.ts"
+    ]
+  },
+  {
+    "name": "postcss-calc",
+    "requested": "^11.3.1",
+    "installed": "11.3.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPostcssCore.ts"
+    ]
+  },
+  {
+    "name": "postcss-custom-media",
+    "requested": "^12.0.4",
+    "installed": "12.0.4",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPostcssCore.ts"
+    ]
+  },
+  {
+    "name": "postcss-nested",
+    "requested": "7.0.2",
+    "installed": "7.0.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundCssProcessing.ts",
+      "src/components/Utilities/playgroundPostcssCore.ts"
+    ]
+  },
+  {
+    "name": "postcss-scss",
+    "requested": "4.0.9",
+    "installed": "4.0.9",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "postcss-simple-vars",
+    "requested": "^7.0.1",
+    "installed": "7.0.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPostcssCore.ts"
+    ]
+  },
+  {
+    "name": "prettier",
+    "requested": "3.10.2",
+    "installed": "3.10.2",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Formatting and linting",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "pug-code-gen",
+    "requested": "3.0.4",
+    "installed": "3.0.4",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPug.worker.ts"
+    ]
+  },
+  {
+    "name": "pug-lexer",
+    "requested": "5.0.1",
+    "installed": "5.0.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPug.worker.ts"
+    ]
+  },
+  {
+    "name": "pug-parser",
+    "requested": "6.0.0",
+    "installed": "6.0.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPug.worker.ts"
+    ]
+  },
+  {
+    "name": "react",
+    "requested": "^19.2.0",
+    "installed": "19.3.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Application framework and UI",
+    "referencedByStartupSource": true,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/App.tsx",
+      "src/components/DevelopmentCoordination.tsx",
+      "src/components/FeedbackDialog.tsx",
+      "src/components/IntegrationsPage.tsx",
+      "src/components/ProjectLibrary.tsx",
+      "src/components/SettingsPage.tsx",
+      "src/components/SupabaseConnectionDialog.tsx",
+      "src/components/Utilities/ActionMenu.tsx",
+      "src/components/Utilities/AiConnectionPanels.tsx",
+      "src/components/Utilities/CodeStudioAssetPreview.tsx",
+      "src/components/Utilities/CodeStudioAssetsPanel.tsx",
+      "src/components/Utilities/CodeStudioBuildExtras.tsx",
+      "src/components/Utilities/CodeStudioBuildOutput.tsx",
+      "src/components/Utilities/CodeStudioCapabilitiesPanel.tsx",
+      "src/components/Utilities/CodeStudioCompiledSource.tsx",
+      "src/components/Utilities/CodeStudioDebugConsole.tsx",
+      "src/components/Utilities/CodeStudioDiffReview.tsx",
+      "src/components/Utilities/CodeStudioEditor.tsx",
+      "src/components/Utilities/CodeStudioEditorGroup.tsx",
+      "src/components/Utilities/CodeStudioEditorSurface.tsx",
+      "src/components/Utilities/CodeStudioEmbed.tsx",
+      "src/components/Utilities/CodeStudioGitPanel.tsx",
+      "src/components/Utilities/CodeStudioNetworkPanel.tsx",
+      "src/components/Utilities/CodeStudioPackageSettings.tsx",
+      "src/components/Utilities/CodeStudioPanelPrimitives.tsx",
+      "src/components/Utilities/CodeStudioPlayground.tsx",
+      "src/components/Utilities/CodeStudioPluginSettings.tsx",
+      "src/components/Utilities/CodeStudioPreviewSurface.test.tsx",
+      "src/components/Utilities/CodeStudioPreviewSurface.tsx",
+      "src/components/Utilities/CodeStudioProblemsPanel.tsx",
+      "src/components/Utilities/CodeStudioProjectControls.tsx",
+      "src/components/Utilities/CodeStudioPythonAgent.tsx",
+      "src/components/Utilities/CodeStudioPythonEmbed.tsx",
+      "src/components/Utilities/CodeStudioPythonPanel.tsx",
+      "src/components/Utilities/CodeStudioRevisionComparison.tsx",
+      "src/components/Utilities/CodeStudioSimpleFiles.tsx",
+      "src/components/Utilities/CodeStudioStaticSource.tsx",
+      "src/components/Utilities/CodeStudioStepperPanel.tsx",
+      "src/components/Utilities/CodeStudioTerminal.tsx",
+      "src/components/Utilities/CodeStudioTestsPanel.tsx",
+      "src/components/Utilities/CodeStudioVibeWorkspace.tsx",
+      "src/components/Utilities/CodeStudioWorkspace.tsx",
+      "src/components/Utilities/LocalAiConnections.tsx",
+      "src/components/Utilities/LocalCompletionSettings.tsx",
+      "src/components/Utilities/NativeProcessOutput.tsx",
+      "src/components/Utilities/NativeRuntimeSettings.tsx",
+      "src/components/Utilities/NotebookKernelFrame.tsx",
+      "src/components/Utilities/RuniumAiConnections.tsx",
+      "src/components/Utilities/RuniumDialog.tsx",
+      "src/components/Utilities/RuniumSelect.tsx",
+      "src/components/Utilities/SimpleDevLayoutPicker.tsx",
+      "src/components/Utilities/StudioBetaGuide.tsx",
+      "src/components/Utilities/StudioToolbar.tsx",
+      "src/components/Utilities/StudioWorkflowsDialog.tsx",
+      "src/components/Utilities/codeStudioActivityItems.tsx",
+      "src/components/Utilities/codeStudioExplorerDrag.ts",
+      "src/components/Utilities/codeStudioVibePresentation.tsx",
+      "src/components/Utilities/useDetachedPreview.ts",
+      "src/components/Utilities/useNativeRuntime.ts",
+      "src/components/Utilities/useVibeConnections.ts",
+      "src/components/Workbench/DockableWorkbench.tsx",
+      "src/components/coordination/CoordinationBoard.tsx"
+    ]
+  },
+  {
+    "name": "react-dom",
+    "requested": "^19.2.0",
+    "installed": "19.3.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Application framework and UI",
+    "referencedByStartupSource": true,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/ActionMenu.tsx",
+      "src/components/Utilities/CodeStudioEditorGroup.tsx",
+      "src/components/Utilities/CodeStudioPanelPrimitives.tsx",
+      "src/components/Utilities/CodeStudioPreviewSurface.test.tsx",
+      "src/components/Utilities/CodeStudioWorkspace.tsx",
+      "src/components/Utilities/LocalAiConnections.tsx",
+      "src/components/Utilities/RuniumDialog.tsx",
+      "src/components/Utilities/RuniumSelect.tsx",
+      "src/main.tsx"
+    ]
+  },
+  {
+    "name": "sass",
+    "requested": "1.93.3",
+    "installed": "1.93.3",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts",
+      "src/runtime/codeStudioSass.ts"
+    ]
+  },
+  {
+    "name": "semver",
+    "requested": "7.7.4",
+    "installed": "7.8.6",
+    "license": "ISC",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundManifest.ts",
+      "src/runtime/codeStudioBrowserPackages.ts",
+      "src/runtime/codeStudioCdnUrl.ts",
+      "src/runtime/codeStudioDependencies.ts"
+    ]
+  },
+  {
+    "name": "source-map-js",
+    "requested": "1.2.1",
+    "installed": "1.3.0",
+    "license": "BSD-3-Clause",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codePlaygroundCompiler.ts",
+      "src/components/Utilities/playgroundTailwindSourceMap.test.ts",
+      "src/components/Utilities/playgroundTailwindSourceMap.ts"
+    ]
+  },
+  {
+    "name": "sql-formatter",
+    "requested": "15.10.1",
+    "installed": "15.10.1",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "stylelint-bundle",
+    "requested": "17.13.0",
+    "installed": "17.13.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/codeStudioFormatting.ts"
+    ]
+  },
+  {
+    "name": "stylus-lang-bundle",
+    "requested": "0.64.0",
+    "installed": "0.64.0",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Language and compilation",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundStylus.worker.ts"
+    ]
+  },
+  {
+    "name": "svelte",
+    "requested": "5.55.7",
+    "installed": "5.55.7",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/runtime/codeStudioSvelte.ts"
+    ]
+  },
+  {
+    "name": "tailwindcss",
+    "requested": "4.3.5",
+    "installed": "4.3.5",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts",
+      "src/components/Utilities/playgroundTailwindSourceMap.ts"
+    ]
+  },
+  {
+    "name": "tailwindcss-iso",
+    "requested": "1.0.7",
+    "installed": "1.0.7",
+    "license": "ISC",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/components/Utilities/playgroundPipeline.ts"
+    ]
+  },
+  {
+    "name": "typescript",
+    "requested": "~5.9.3",
+    "installed": "5.9.3",
+    "license": "Apache-2.0",
+    "scope": "production",
+    "domain": "Build infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "src/compiler/typeScriptLint.test.ts",
+      "src/compiler/typeScriptLint.ts",
+      "src/components/Utilities/codeStudioTypeScriptService.test.ts",
+      "src/components/Utilities/codeStudioTypeScriptService.ts",
+      "src/components/Utilities/codeStudioTypecheck.worker.ts",
+      "src/runtime/codeStudioImportScanner.ts",
+      "src/runtime/codeStudioNpmSearch.ts"
+    ]
+  },
+  {
+    "name": "vite",
+    "requested": "^7.0.0",
+    "installed": "7.3.8",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Build infrastructure",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": []
+  },
+  {
+    "name": "vitest",
+    "requested": "^4.1.7",
+    "installed": "4.1.12",
+    "license": "MIT",
+    "scope": "development",
+    "domain": "Testing",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "mcp/local-ai.test.mjs",
+      "src/compiler/browserLinter.test.ts",
+      "src/compiler/compiler2.test.ts",
+      "src/compiler/typeScriptLint.test.ts",
+      "src/components/Utilities/CodeStudioPreviewSurface.test.tsx",
+      "src/components/Utilities/classicDocumentScripts.test.ts",
+      "src/components/Utilities/codePlaygroundCompiler.test.ts",
+      "src/components/Utilities/codeStudioArchive.test.ts",
+      "src/components/Utilities/codeStudioArtifact.test.ts",
+      "src/components/Utilities/codeStudioAssetQueries.test.ts",
+      "src/components/Utilities/codeStudioAssetUrls.test.ts",
+      "src/components/Utilities/codeStudioBuildConfig.test.ts",
+      "src/components/Utilities/codeStudioExplorerFiles.test.ts",
+      "src/components/Utilities/codeStudioFormatting.test.ts",
+      "src/components/Utilities/codeStudioHotUpdate.test.ts",
+      "src/components/Utilities/codeStudioLanguageEdits.test.ts",
+      "src/components/Utilities/codeStudioLanguageIntelligence.test.ts",
+      "src/components/Utilities/codeStudioPreviewAssets.test.ts",
+      "src/components/Utilities/codeStudioProjectImports.test.ts",
+      "src/components/Utilities/codeStudioStyleUpdate.test.ts",
+      "src/components/Utilities/codeStudioTests.test.ts",
+      "src/components/Utilities/codeStudioTypeScriptService.test.ts",
+      "src/components/Utilities/codeStudioUndo.test.ts",
+      "src/components/Utilities/codeStudioVibePresentation.test.tsx",
+      "src/components/Utilities/playgroundClassicExport.test.ts",
+      "src/components/Utilities/playgroundImport.test.ts",
+      "src/components/Utilities/playgroundMjml.test.ts",
+      "src/components/Utilities/playgroundNunjucks.test.ts",
+      "src/components/Utilities/playgroundPipeline.test.ts",
+      "src/components/Utilities/playgroundPlugins.test.ts",
+      "src/components/Utilities/playgroundProcessing.test.ts",
+      "src/components/Utilities/playgroundTailwindSourceMap.test.ts",
+      "src/components/Utilities/projectWriteReconciliation.test.ts",
+      "src/components/Utilities/studioSnippets.test.ts",
+      "src/runtime/browserFilesystemTerminal.test.ts",
+      "src/runtime/codeStudioAbort.test.ts",
+      "src/runtime/codeStudioAgent.test.ts",
+      "src/runtime/codeStudioAssets.test.ts",
+      "src/runtime/codeStudioBrowserPackages.test.ts",
+      "src/runtime/codeStudioBuildDiagnostics.test.ts",
+      "src/runtime/codeStudioCdnUrl.test.ts",
+      "src/runtime/codeStudioConsole.test.ts",
+      "src/runtime/codeStudioDependencies.test.ts",
+      "src/runtime/codeStudioDiff.test.ts",
+      "src/runtime/codeStudioExecutions.test.ts",
+      "src/runtime/codeStudioExport.test.ts",
+      "src/runtime/codeStudioFileContent.test.ts",
+      "src/runtime/codeStudioFilesystem.test.ts",
+      "src/runtime/codeStudioGitHub.test.ts",
+      "src/runtime/codeStudioGitProtocol.test.ts",
+      "src/runtime/codeStudioGitPublication.test.ts",
+      "src/runtime/codeStudioGitTransport.test.ts",
+      "src/runtime/codeStudioImportCompatibility.test.ts",
+      "src/runtime/codeStudioImportPolicy.test.ts",
+      "src/runtime/codeStudioLectureDemo.test.ts",
+      "src/runtime/codeStudioNpmSearch.test.ts",
+      "src/runtime/codeStudioOperations.test.ts",
+      "src/runtime/codeStudioPackageStyles.test.ts",
+      "src/runtime/codeStudioPreviewStorage.test.ts",
+      "src/runtime/codeStudioProjectSearch.test.ts",
+      "src/runtime/codeStudioPublish.test.ts",
+      "src/runtime/codeStudioPython.test.ts",
+      "src/runtime/codeStudioRevision.test.ts",
+      "src/runtime/codeStudioRuntimeEnvironment.test.ts",
+      "src/runtime/codeStudioShare.test.ts",
+      "src/runtime/codeStudioSolid.test.ts",
+      "src/runtime/codeStudioStack.test.ts",
+      "src/runtime/codeStudioStepper.test.ts",
+      "src/runtime/codeStudioSvelte.test.ts",
+      "src/runtime/codeStudioTemplates.test.ts",
+      "src/runtime/codeStudioTestDiscovery.test.ts",
+      "src/runtime/codeStudioTestProgress.test.ts",
+      "src/runtime/codeStudioVue.test.ts",
+      "src/runtime/codeStudioWatch.test.ts",
+      "src/runtime/companionDiscovery.test.ts",
+      "src/runtime/companionSessionRelease.test.ts",
+      "src/runtime/conventionalCommit.test.ts",
+      "src/runtime/coordination/coordination.test.ts",
+      "src/runtime/coordination/mergeQueueStacks.test.ts",
+      "src/runtime/coordination/overlapPresentation.test.ts",
+      "src/runtime/coordination/taskPresentation.test.ts",
+      "src/runtime/coordination/taskSelectors.test.ts",
+      "src/runtime/developmentProvider.test.ts",
+      "src/runtime/gitGateway.test.ts",
+      "src/runtime/localCompletionMetrics.test.ts",
+      "src/runtime/localCompletionProtocol.test.ts",
+      "src/runtime/localProfile.test.ts",
+      "src/runtime/mcpCompanionSecurity.test.ts",
+      "src/runtime/projectLibraryModel.test.ts",
+      "src/runtime/pythonCurriculumBenchmarks.test.ts",
+      "src/runtime/runiumMcpWorkspace.test.ts",
+      "src/runtime/semanticRelease.test.ts",
+      "src/runtime/simpleDevLayout.test.ts",
+      "src/runtime/studioCompletionContext.test.ts",
+      "src/runtime/studioWorkflows.test.ts",
+      "src/runtime/supabaseConnections.test.ts",
+      "src/runtime/terminalInput.test.ts",
+      "src/runtime/terminalSessionService.test.ts",
+      "src/runtime/themePreferences.test.ts",
+      "src/runtime/versionMetadata.test.ts",
+      "src/runtime/vibeApi.test.ts",
+      "src/runtime/vibeApiClient.test.ts",
+      "src/runtime/vibeConnectionFailure.test.ts",
+      "src/runtime/websiteSitemap.test.ts",
+      "src/runtime/workbenchModel.test.ts",
+      "src/runtime/workspaceBackup.test.ts",
+      "src/server/feedbackInbox.test.ts"
+    ]
+  },
+  {
+    "name": "zod",
+    "requested": "^4",
+    "installed": "4.6.7",
+    "license": "MIT",
+    "scope": "production",
+    "domain": "Runtime and utilities",
+    "referencedByStartupSource": false,
+    "maintenanceStatus": "Requires upstream review",
+    "bundleContribution": "See production bundle analysis",
+    "importers": [
+      "mcp/coordinationRegistry.mjs",
+      "mcp/registry.d.mts",
+      "mcp/registry.mjs",
+      "src/compiler/processorRegistry.ts",
+      "src/components/Utilities/codeStudioArtifact.ts",
+      "src/components/Utilities/playgroundPlugins.ts",
+      "src/runtime/coordination/mcpTools.ts",
+      "src/runtime/studioWorkflows.ts"
+    ]
+  }
+]

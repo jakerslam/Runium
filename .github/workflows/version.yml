@@ -33,6 +33,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: File-size ratchet
         run: node scripts/check-file-size.mjs
+      - name: Engineering health checks
+        run: |
+          node scripts/check-override-registry.mjs
+          node scripts/check-serverless-esm.mjs
       - name: Companion setup tests
         run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
       - name: Test
