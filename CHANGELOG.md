@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.4.0 (2026-12-26)
+
+### Features
+
+- **vibe:** default chat to 50% width and align user bubbles right (#159) (b4fc104)
+
 ## 0.3.1 (2026-12-26)
 
 ### Fixes
