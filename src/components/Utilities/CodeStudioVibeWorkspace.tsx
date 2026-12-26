@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, History, KeyRound, MoreHorizontal, Plug,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, KeyRound, Monitor, MoreHorizontal, Plug,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -602,9 +602,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     <main className="rn-vibe-workspace" aria-label="Development workspace">
       <nav className="rn-vibe-surfaces" aria-label="Development surfaces">
         <div aria-label="Development surface">
-          <button type="button" aria-pressed={surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
-          <button type="button" aria-pressed={surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
-          <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? <small>{proposals.length}</small> : null}</button>
+          <button type="button" title="Preview" aria-pressed={surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={13} aria-hidden="true"/> Preview</button>
+          <button type="button" title="Source code" aria-pressed={surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={13} aria-hidden="true"/> Source</button>
+          <button type="button" title="Proposed changes" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={13} aria-hidden="true"/> Changes{proposals.length ? <small>{proposals.length}</small> : null}</button>
         </div>
         <span className={busy ? "is-running" : ""}>{busy ? "Generating" : surface === "changes" ? proposals.length + " pending" : surface === "source" ? (active?.lang.toUpperCase() ?? "Source") : "Live preview"}</span>
       </nav>
