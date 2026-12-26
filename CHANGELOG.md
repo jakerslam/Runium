@@ -3,6 +3,24 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.13.1 (2026-12-26)
+
+### Fixes
+
+- **storage:** persist large projects incrementally (63584ae)
+- **import:** reject ambiguous archive paths (121e532)
+- **import:** retain authored dist files in portable archives (2be5ae4)
+- **workspace:** preserve interactive template previews (b8b0eb6)
+- **storage:** persist large projects incrementally (156099b)
+
+### Performance
+
+- **workspace:** index Explorer and incremental project saves (af065fe)
+
+### Maintenance
+
+- **workspace:** retain source size ratchet after integration (f3005c9)
+
 ## 0.13.0 (2026-12-26)
 
 ### Features
