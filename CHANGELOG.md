@@ -3,6 +3,22 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.11.1 (2026-12-26)
+
+### Fixes
+
+- **studio:** sync workflow access and live library previews (644a75b)
+- finalize workspace navigation and local runtime safeguards (3eae538)
+- finalize workspace navigation and local runtime safeguards (f37df7f)
+- **studio:** sync workflow access and live library previews (5e0eb1a)
+- **studio:** keep preview controls above animated surfaces (6ed31e4)
+- **studio:** keep preview controls above animated surfaces (a5b306c)
+
+### Maintenance
+
+- **studio:** extract Pro Dev toolbar controls (7a4efd4)
+- **studio:** extract Pro Dev toolbar controls (e8fd4ef)
+
 ## 0.11.0 (2026-12-26)
 
 ### Features
