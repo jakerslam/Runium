@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.6.0 (2026-12-26)
+
+### Features
+
+- **studio:** unify left sidebar wrappers, Light mode contrast, and 0.33s view transitions (#180) (ae44b46)
+
 ## 0.5.4 (2026-12-26)
 
 ### Fixes
