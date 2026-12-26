@@ -59,5 +59,6 @@ test("review and edit a bounded Runium source import across views", async ({ pag
   await expect(editor).toBeVisible();
   await editor.press("ControlOrMeta+f");
   await page.getByRole("textbox", { name: "Find" }).fill("Vibe dogfood review marker");
-  await expect(page.getByText("Vibe dogfood review marker", { exact: false }).first()).toBeAttached();
+  await page.getByRole("button", { name: "next", exact: true }).click();
+  await expect(editor).toContainText("Vibe dogfood review marker");
 });
