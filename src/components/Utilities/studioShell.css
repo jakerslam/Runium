@@ -102,3 +102,6 @@
   .cp-ide .rn-mode-switch button svg { transition: none; }
 }
 .rn-toolbar-popover { max-height:min(70vh, 420px); overflow:auto; }
+
+.cp-ide .rn-project-actions .rn-save-state { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; color: var(--studio-muted); font-size: 11px; white-space: nowrap; }
+.cp-ide .rn-project-actions .rn-save-error { color: #f87171; }

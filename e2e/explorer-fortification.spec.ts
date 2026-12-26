@@ -51,7 +51,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   await page.getByRole("button", { name: "Expand all", exact: true }).click();
   await expect(panelFile).toBeVisible();
 
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await page.reload();
   const advancedAfter = page.getByRole("button", { name: "Advanced Dev", exact: true });

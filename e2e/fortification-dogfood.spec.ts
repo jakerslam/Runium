@@ -25,7 +25,7 @@ for (const fixture of [
     const firstPreviewMs = Date.now() - start;
     await preview.getByRole("button", { name: fixture.action }).click();
     await expect(preview.locator("output")).toHaveText("1");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.keyboard.press("ControlOrMeta+s");
     await page.getByRole("link", { name: "Runium", exact: true }).click();
     await page.getByRole("button", { name: "Open " + fixture.name }).click();
     await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText(fixture.heading);

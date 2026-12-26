@@ -177,7 +177,7 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
@@ -202,7 +202,7 @@ test("Project menu groups actions and reveals utilities through submenus", async
   await expect(settingsDialog).toBeVisible();
   await expect(settingsDialog.getByRole("button", { name: "Close settings" })).toBeFocused();
   await expect(settings.getByText("Default development view")).toBeVisible();
-  await expect(settings.getByText("Autosave")).toBeVisible();
+  await expect(settings.getByLabel("Automatic formatting")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(settingsDialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Project Options" })).toBeFocused();
@@ -294,7 +294,7 @@ test("simple file creation survives switching to advanced and back", async ({ pa
 
 test("local project library manages favorites and metadata", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText(/Saved/).last()).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();
@@ -329,7 +329,7 @@ test("project library exposes storage status, backup recovery, and per-project e
     } });
   });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();
   await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
