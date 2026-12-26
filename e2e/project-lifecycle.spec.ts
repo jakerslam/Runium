@@ -36,6 +36,7 @@ test("GitHub import is reachable from Home and branch selection is clear", async
   await expect(page.getByLabel("GitHub branch")).toHaveValue("main");
   await page.getByLabel("GitHub branch").selectOption("preview");
   await expect(page.getByLabel("GitHub branch")).toHaveValue("preview");
+  await page.getByText("Advanced import options").click();
   await expect(page.getByText("Import full history, branches and tags", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.getByRole("button", { name: "Import from GitHub" }).click();

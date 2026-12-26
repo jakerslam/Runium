@@ -15,6 +15,16 @@ type ProviderAdapter = {
 };
 
 const adapters: Record<VibeProviderId, ProviderAdapter> = {
+  anthropic: {
+    id: "anthropic", baseURL: "https://api.anthropic.com/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.anthropic.com/v1", name: "anthropic-compat" }).chat(modelId as never),
+    filterModel: id => /^claude-/i.test(id),
+  },
+  openrouter: {
+    id: "openrouter", baseURL: "https://openrouter.ai/api/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", name: "openrouter" }).chat(modelId as never),
+    filterModel: id => !/(?:embedding|transcrib|tts|moderation)/i.test(id),
+  },
   openai: {
     id: "openai",
     baseURL: "https://api.openai.com/v1",
@@ -72,6 +82,7 @@ function json(res: ServerResponse, status: number, body: unknown) {
 
 function publicProviderError(status: number) {
   if (status === 401 || status === 403) return "The provider rejected this key or denied access to the selected account.";
+  if (status === 402) return "The provider requires credits or billing access. Check your provider account and try again.";
   if (status === 404) return "The provider could not find the selected model or endpoint.";
   if (status === 429) return "The provider rate limit or account limit was reached. Check your provider account and try again.";
   return `The provider request failed (HTTP ${status}). Check the provider and model settings.`;
@@ -112,6 +123,11 @@ function parseMessages(value: unknown): ChatMessage[] | null {
 }
 
 async function listModels(adapter: ProviderAdapter, apiKey: string, signal: AbortSignal): Promise<ProviderModel[]> {
+  if (adapter.id === "openrouter") {
+    // The public model catalog alone does not validate a key.
+    const verification = await fetch("https://openrouter.ai/api/v1/key", { signal, headers: { Authorization: `Bearer ${apiKey}` } });
+    if (!verification.ok) throw Object.assign(new Error("provider"), { providerStatus: verification.status });
+  }
   if (adapter.id === "google") {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
       method: "GET",
@@ -138,14 +154,17 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
       return [{ id: name, name: typeof item.displayName === "string" && item.displayName.trim() ? `${item.displayName} (${name})` : name }];
     }).slice(0, 500);
   }
+  const maxCatalogBytes = adapter.id === "openrouter" ? 4 * MAX_MODEL_CATALOG_BYTES : MAX_MODEL_CATALOG_BYTES;
   const response = await fetch(`${adapter.baseURL}/models`, {
     method: "GET",
     signal,
-    headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    headers: adapter.id === "anthropic"
+      ? { Accept: "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" }
+      : { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
   });
   if (!response.ok) throw Object.assign(new Error("provider"), { providerStatus: response.status });
   const contentLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > MAX_MODEL_CATALOG_BYTES) throw new Error("The provider model catalogue exceeded the response size limit.");
+  if (Number.isFinite(contentLength) && contentLength > maxCatalogBytes) throw new Error("The provider model catalogue exceeded the response size limit.");
   if (!response.body) throw new Error("The provider model catalogue was empty.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -155,7 +174,7 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
     const { value, done } = await reader.read();
     if (done) break;
     receivedBytes += value.byteLength;
-    if (receivedBytes > MAX_MODEL_CATALOG_BYTES) { await reader.cancel(); throw new Error("The provider model catalogue exceeded the response size limit."); }
+    if (receivedBytes > maxCatalogBytes) { await reader.cancel(); throw new Error("The provider model catalogue exceeded the response size limit."); }
     bodyText += decoder.decode(value, { stream: true });
   }
   bodyText += decoder.decode();
@@ -164,11 +183,11 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
   const seen = new Set<string>();
   return rows.flatMap(row => {
     if (!row || typeof row !== "object") return [];
-    const item = row as { id?: unknown; name?: unknown };
+    const item = row as { id?: unknown; name?: unknown; display_name?: unknown };
     const id = typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : "";
     if (!id || id.length > 200 || seen.has(id) || !adapter.filterModel(id)) return [];
     seen.add(id);
-    return [{ id, name: id }];
+    return [{ id, name: typeof item.display_name === "string" ? item.display_name : id }];
   }).slice(0, 500);
 }
 

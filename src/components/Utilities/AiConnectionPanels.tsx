@@ -1,12 +1,12 @@
 import { useState, type KeyboardEvent } from "react";
-import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, LockKeyhole, Plug } from "lucide-react";
+import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, Server, LockKeyhole, MousePointer2, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
 import { RuniumSelect } from "./RuniumSelect";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 
-export type ConnectionKind = "local" | "model" | "agent";
-export type AgentChoice = "Codex" | "Claude Code" | "Other MCP";
+export type ConnectionKind = "local" | "model" | "agent" | "tools";
+export type AgentChoice = "Codex" | "Claude Code" | "Cursor" | "Other MCP";
 export const permissionLabels: Record<ConnectionMode, string> = {
   read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
 };
@@ -21,14 +21,14 @@ export function MethodSelector({ value, onChange }: { value: ConnectionKind; onC
   function navigate(event: KeyboardEvent<HTMLButtonElement>, current: ConnectionKind) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const order: ConnectionKind[] = ["local", "model", "agent"];
+    const order: ConnectionKind[] = ["local", "model", "agent", "tools"];
     const index = order.indexOf(current);
-    const next = event.key === "Home" ? "local" : event.key === "End" ? "agent" : order[(index + (event.key === "ArrowRight" ? 1 : 2)) % 3]!;
+    const next = event.key === "Home" ? "local" : event.key === "End" ? "tools" : order[(index + (event.key === "ArrowRight" ? 1 : 3)) % 4]!;
     onChange(next);
     document.getElementById("rn-ai-tab-" + next)?.focus();
   }
   return <div className="rn-ai-methods" role="tablist" aria-label="Connection method">
-    {([["local", "Local AI", HardDrive], ["model", "API Key", KeyRound], ["agent", "External Agent", Plug]] as const).map(([id, label, Icon]) =>
+    {([["local", "Local AI", HardDrive], ["model", "API Key", KeyRound], ["agent", "External Agent", Plug], ["tools", "MCP Tools", Server]] as const).map(([id, label, Icon]) =>
       <button type="button" key={id} id={"rn-ai-tab-" + id} role="tab" aria-selected={value === id}
         aria-controls="rn-ai-panel" tabIndex={value === id ? 0 : -1} onKeyDown={event => navigate(event, id)}
         onClick={() => onChange(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
@@ -37,9 +37,9 @@ export function MethodSelector({ value, onChange }: { value: ConnectionKind; onC
 
 export function AgentSelector({ value, onChange }: { value: AgentChoice; onChange(value: AgentChoice): void }) {
   return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
-    {(["Codex", "Claude Code", "Other MCP"] as const).map(name =>
+    {(["Codex", "Claude Code", "Cursor", "Other MCP"] as const).map(name =>
       <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
-        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> :
+        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <MousePointer2 size={21} aria-hidden="true"/> :
           <span aria-hidden="true" className={"rn-ai-brand-mark " + (name === "Codex" ? "is-codex" : "is-claude")}/>}
         <span>{name}</span>
       </button>)}
@@ -80,6 +80,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   ];
   const agentCommand = agent === "Codex" ? "codex mcp add runium -- runium-mcp stdio"
     : agent === "Claude Code" ? "claude mcp add --transport stdio runium -- runium-mcp stdio"
+    : agent === "Cursor" ? JSON.stringify({ mcpServers: { runium: { command: "runium-mcp", args: ["stdio"] } } }, null, 2)
     : JSON.stringify({ command: "runium-mcp", args: ["stdio"] }, null, 2);
   const copy = async (command: string) => {
     try { await navigator.clipboard.writeText(command); setCopied("Command copied."); }
@@ -104,8 +105,8 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
       </label>
       {commands.slice(0, 2).map(block)}
       <h4>2. Configure {agent}</h4>
-      <p>{agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
-      {agent !== "Other MCP" && <><p>For guided setup, preview detected clients, then approve changes in your terminal.</p>{block(["Preview setup", "runium-mcp setup"])}{block(["Approve setup", "runium-mcp setup --apply"])}</>}
+      <p>{agent === "Cursor" ? "Merge the server entry below into ~/.cursor/mcp.json or your project’s .cursor/mcp.json. Preserve existing entries, then enable the server in Cursor." : agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
+      {(agent === "Codex" || agent === "Claude Code") && <><p>For guided setup, preview detected clients, then approve changes in your terminal.</p>{block(["Preview setup", "runium-mcp setup"])}{block(["Approve setup", "runium-mcp setup --apply"])}</>}
       {block([agent === "Other MCP" ? "Stdio server settings" : "Configure " + agent, agentCommand])}
       <h4>3. Start and pair</h4>
       <p>Keep the first terminal running. Connect in Runium and approve the request in the terminal. If local approval is unavailable, generate a code in a second terminal and use Manual pairing.</p>
@@ -113,7 +114,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
       <details><summary>Troubleshooting and removal</summary>
         <p>Check Node and the package path with the verification command. If pairing expires, generate a new code. Allow local network access if your browser asks.</p>
         {block(["Remove local package", "npm uninstall --global runium-local-mcp"])}
-        {agent !== "Other MCP" && block(["Remove client entry", agent === "Codex" ? "codex mcp remove runium" : "claude mcp remove runium"])}
+        {(agent === "Codex" || agent === "Claude Code") && block(["Remove client entry", agent === "Codex" ? "codex mcp remove runium" : "claude mcp remove runium"])}
       </details>
       <p role="status">{copied}</p>
     </div>
@@ -126,6 +127,8 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
     openai: "https://platform.openai.com/api-keys",
     google: "https://aistudio.google.com/apikey",
     ollama: "https://ollama.com/settings/keys",
+    anthropic: "https://console.anthropic.com/settings/keys",
+    openrouter: "https://openrouter.ai/settings/keys",
   };
   const usage = sessionUsageTotals.get(c.provider);
   return <section className="rn-ai-panel-content">
