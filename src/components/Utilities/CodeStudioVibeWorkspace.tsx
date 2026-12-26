@@ -24,6 +24,8 @@ import { readVibeTasks, saveVibeTasks, readVibeActivity as readStoredVibeActivit
 import { VibeTaskNavigation } from "./VibeTaskNavigation";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
 import { VibeMessageActions } from "./VibeMessageActions";
+import { VibeTurnActivity } from "./VibeTurnActivity";
+import { splitVibeResponse } from "./vibeResponsePresentation";
 import { loadVibeCoordinationTasks, createVibeCoordinationTask, updateVibeCoordinationTask, deleteVibeCoordinationTask, archiveVibeCoordinationTask } from "./vibeCoordinationTasks";
 import { loadLocalProfile } from "../../runtime/localProfile";
 import { humanParticipant, memberOf, startLocalAgentSession, VIBE_AGENT, type ExecutionEvent } from "../../runtime/vibeCollaboration";
@@ -56,7 +58,6 @@ const timeLabel = (time: number) => {
   return new Date(time).toLocaleDateString();
 };
 const maxChatWidth = () => typeof window !== "undefined" ? Math.max(620, Math.round(window.innerWidth * 0.75)) : 1080;
-const displayResponse = (text: string) => text.replace(/\n?\{\s*"changes"\s*:\s*\[[\s\S]*?\]\s*\}\s*$/, "").trim();
 function terminalRequest(text: string): string | undefined {
   const raw = text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
   try {
@@ -334,8 +335,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const requestTooLarge = selectedCharacters + historyCharacters + prompt.length > 235_000 || thread.messages.length >= 32 || (local.active && selectedCharacters + historyCharacters + prompt.length > (local.context - local.limit - 256) * 4);
   const excludedCount = project.files.length - safeFiles.length;
 
-  const addActivity = useCallback((label: string, state: Activity["state"], detail: string) => {
-    const entry: Activity = { id: crypto.randomUUID(), kind: "activity", sessionId: sessionId.current, label, state, detail, time: Date.now() };
+  const addActivity = useCallback((label: string, state: Activity["state"], detail: string, session?: string) => {
+    const entry: Activity = { id: crypto.randomUUID(), kind: "activity", sessionId: session ?? sessionId.current, label, state, detail, time: Date.now() };
     setThread(t => t.collaboration ? { ...t, collaboration: { ...t.collaboration, events: [...t.collaboration.events.slice(-199), entry] } } : t);
     setActivity(items => [...items.slice(-19), entry]);
     return entry.id;
@@ -529,7 +530,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     };
     const activityIds = [
       addOperationActivity("Request submitted", "done", "Sent " + question.length + " prompt characters."),
-      addOperationActivity("Project context attached", "done", selectedFiles.length + " file(s), " + (includeDiagnostics ? diagnostics.length + " diagnostic(s)" : "no diagnostics") + ", about " + approxTokens + " tokens."),
+      addOperationActivity(contextParts.length ? "Project context prepared" : "No project files attached", "done", selectedFiles.length + " file(s), " + (includeDiagnostics ? diagnostics.length + " diagnostic(s)" : "no diagnostics") + ", about " + approxTokens + " tokens."),
       addOperationActivity(providerName + " response", "running", (local.active ? local.model : model) + " is generating a streaming response."),
     ];
     let outcome: "completed" | "failed" | "cancelled" = "completed";
@@ -659,7 +660,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       return { ...currentProject, folders, files: [...currentProject.files, { id: crypto.randomUUID(), name: proposal.path, lang: extension === "css" ? "css" : ["js", "jsx", "ts", "tsx", "py"].includes(extension ?? "") ? "js" : "html", content: proposal.content! }] };
     });
     setProposals(items => items.filter(item => item !== proposal));
-    addActivity("Applied " + proposal.path, "done", "Saved a recovery checkpoint and applied the reviewed change.");
+    addActivity("Applied " + proposal.path, "done", "Saved a recovery checkpoint and applied the reviewed change.", thread.messages.at(-1)?.identity?.sessionId);
     return true;
   };
   const acceptAll = async () => {
@@ -675,14 +676,14 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       return latest.project;
     });
     setProposals(items => items.filter(item => !pending.includes(item)));
-    addActivity("Applied all proposed changes", "done", "Saved one recovery checkpoint and applied " + pending.length + " reviewed change(s) as a batch.");
+    addActivity("Applied all proposed changes", "done", "Saved one recovery checkpoint and applied " + pending.length + " reviewed change(s) as a batch.", thread.messages.at(-1)?.identity?.sessionId);
   };
   const reject = (proposal: VibeProposal) => {
     setProposals(items => items.filter(item => item !== proposal));
-    addActivity("Rejected " + proposal.path, "done", "The proposed change was discarded.");
+    addActivity("Rejected " + proposal.path, "done", "The proposed change was discarded.", thread.messages.at(-1)?.identity?.sessionId);
   };
   const rejectAll = () => {
-    if (proposals.length) addActivity("Rejected all proposals", "done", "Discarded " + proposals.length + " proposed change(s).");
+    if (proposals.length) addActivity("Rejected all proposals", "done", "Discarded " + proposals.length + " proposed change(s).", thread.messages.at(-1)?.identity?.sessionId);
     setProposals([]);
   };
 
@@ -771,12 +772,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             {thread.messages.length > 0 && <button type="button" className="rn-vibe-sidebar-icon" aria-label="Delete active conversation" title="Delete conversation" disabled={busy} onClick={() => void deleteConversation(thread)}><X size={14}/></button>}
           </div>
           </>}
-          <small className="rn-vibe-sidebar-label">Recent</small>
+          {matchingHistory.some(item => !item.taskId) && <small className="rn-vibe-sidebar-label">Recent</small>}
           {matchingHistory.filter(item => !item.taskId).length ? matchingHistory.filter(item => !item.taskId).map(item => <div className="rn-vibe-sidebar-row" key={item.id}>
             <button type="button" className="rn-vibe-sidebar-open" onClick={() => changeConversation(item)}><strong title={item.title}>{item.title}</strong><small>{timeLabel(item.updatedAt)}</small></button>
             <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Rename " + item.title} title="Rename conversation" onClick={() => void renameConversation(item, true)}><Pencil size={13}/></button>
             <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Delete " + item.title} title="Delete conversation" disabled={busy} onClick={() => void deleteConversation(item)}><X size={14}/></button>
-          </div>) : <p className="rn-vibe-sidebar-empty">{historySearch ? "No matching conversations." : "No recent conversations."}</p>}
+          </div>) : historySearch ? <p className="rn-vibe-sidebar-empty">No matching conversations.</p> : null}
         </div>
         <div className="rn-vibe-sidebar-resize" role="separator" tabIndex={0} aria-label="Resize conversation sidebar" aria-orientation="vertical" aria-valuemin={160} aria-valuemax={360} aria-valuenow={sidebarWidth}
           onPointerDown={event => { sidebarDrag.current = { left: event.currentTarget.parentElement!.getBoundingClientRect().left }; event.currentTarget.setPointerCapture(event.pointerId); }}
@@ -822,12 +823,24 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               <button type="button" onClick={() => { setIncludeDiagnostics(diagnostics.length > 0); suggestPrompt("Find and fix a bug in this project. Explain the proposed fix before applying it."); }}><Bug size={15}/><span>Find and fix a bug</span></button>
             </div>
           </div> : thread.messages.map((message, index) => {
-            const shown = displayResponse(message.content);
+            const presentation = message.role === "assistant"
+              ? splitVibeResponse(message.content, currentBusy && index === thread.messages.length - 1)
+              : { prose: message.content };
+            const shown = presentation.prose;
             return <article className={"rn-vibe-message is-" + message.role} key={message.time + ":" + index}>
               <div className="rn-vibe-message-meta"><VibeMessageAuthor message={message}/><time>{timeLabel(message.time)}</time></div>
               {shown && thread.taskId && message.role === "assistant" && !currentBusy && shown.length <= 20_000 &&
                 <button type="button" className="rn-vibe-share-finding" onClick={() => shareFinding(shown)}>Share with task</button>}
               {shown ? <MemoVibeMarkdown content={shown} onOpenFile={openReferencedFile} canOpenFile={canOpenReferencedFile}/> : currentBusy && message.role === "assistant" ? <div className="rn-vibe-thinking"><span/><span/><span/> Generating response</div> : null}
+              {"changes" in presentation && presentation.changes && !(index === thread.messages.length - 1 && proposals.length) && <details className="rn-vibe-payload">
+                <summary>Suggested file operations · {presentation.changes.length} {presentation.changes.length === 1 ? "file" : "files"}</summary>
+                <ul>{presentation.changes.map((change, i) => <li key={i}><span>{change.op}</span> {change.path}</li>)}</ul>
+                <details><summary>View raw response</summary><pre>{presentation.payload}</pre></details>
+              </details>}
+              {message.role === "assistant" && <VibeTurnActivity
+                events={message.identity?.sessionId ? (thread.collaboration?.events ?? activity).filter(event => event.sessionId === message.identity?.sessionId) : []}
+                proposals={index === thread.messages.length - 1 ? proposals : []}
+                onReview={() => setSurfaceView("changes")}/>}
               {shown && message.role === "assistant" && !currentBusy && <VibeMessageActions content={shown}/>}
             </article>;
           })}
@@ -839,8 +852,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         }}>View response</button><button type="button" onClick={stop}>Stop</button></div>}
         {thread.interrupted && !currentBusy && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>The previous response was interrupted. Send a new message to continue.</span><button type="button" onClick={() => setThread(previous => ({ ...previous, interrupted: false }))}>Dismiss</button></div>}
         <span className="rn-vibe-sr-status" role="status">{currentBusy ? "Generating response" : ""}</span>
-        {activity.length > 0 && <details className="rn-vibe-activity"><summary><Clock3 size={13}/><span>Activity</span><small>{activity.length} events</small><ChevronDown size={13}/></summary><ol>{activity.map(item => <li key={item.id} className={"is-" + item.state}><i aria-hidden="true">{item.state === "done" ? "✓" : item.state === "failed" ? "!" : item.state === "cancelled" ? "–" : item.state === "running" ? "…" : item.state === "review" ? "↗" : "·"}</i><div><strong>{item.label}</strong><small>{item.detail}</small></div><time>{new Date(item.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></li>)}</ol></details>}
-        {proposals.length > 0 && <button type="button" className="rn-vibe-change-summary" onClick={() => setSurfaceView("changes")}><span>{proposals.length} proposed change{proposals.length === 1 ? "" : "s"}</span><small>Review before applying</small><ChevronDown size={14}/></button>}
+        {activity.some(event => !event.sessionId || !thread.messages.some(message => message.identity?.sessionId === event.sessionId)) &&
+          <details className="rn-vibe-activity"><summary><Clock3 size={13}/><span>Other activity</span><ChevronDown size={13}/></summary>
+            <ol>{activity.filter(event => !event.sessionId || !thread.messages.some(message => message.identity?.sessionId === event.sessionId)).map(item =>
+              <li key={item.id}><div><strong>{item.label}</strong><small>{item.detail}</small></div></li>)}</ol>
+          </details>}
         {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && connected && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}
 
         <section className="rn-vibe-composer" aria-label="Message composer">
@@ -878,7 +894,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             {selectionContext && <span className="rn-vibe-chip"><FileCode2 size={12}/><span title={selectionFile}>Selection</span><button type="button" aria-label="Remove selection" onClick={() => { setSelectionContext(""); setSelectionFile(""); }}><X size={11}/></button></span>}
             {includeDiagnostics && <span className="rn-vibe-chip">Diagnostics · {diagnostics.length}<button type="button" aria-label="Remove diagnostics" onClick={() => setIncludeDiagnostics(false)}><X size={11}/></button></span>}
           </div>}
-          {!connected && thread.messages.length > 0 && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>{connectionGuidance}</span><button type="button" onClick={openConversationConnection}>Reconnect AI</button></div>}
+          {!connected && thread.messages.length > 0 && connection.connectionIssue && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>{connectionGuidance}</span></div>}
           <textarea ref={textarea} aria-label="Message Runium" placeholder="Describe what you want to build…" rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
             if (!connected) return;
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
@@ -892,7 +908,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
                   {providerModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </RuniumSelect></label>}
                 <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
-              </> : <><button type="button" className="rn-vibe-connect-action" aria-label="AI Connections" disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>Connect AI</button></>}
+              </> : <><button type="button" className="rn-vibe-connect-action" aria-label={thread.messages.length ? "Reconnect AI" : "AI Connections"} disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>{thread.messages.length ? "Reconnect AI" : "Connect AI"}</button></>}
             </div>
             <div className="rn-vibe-composer-submit">
               {currentBusy ? <button type="button" className="is-stop" aria-label="Stop generation" title="Stop generation" onClick={stop}><Square size={13}/></button> :

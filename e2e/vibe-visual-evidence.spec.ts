@@ -43,6 +43,17 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.locator(".rn-vibe-message.is-assistant")).toHaveCount(2);
     await shot("long-conversation");
+    if (theme === "light") {
+      await page.setViewportSize({ width: 1920, height: 900 });
+      await page.getByRole("button", { name: "Preview", exact: true }).click();
+      for (const width of [680, 820, 1200]) {
+        const treatment = await page.addStyleTag({ content: ".rn-vibe { --vibe-reading-width: " + width + "px !important; }" });
+        await shot("width-" + width);
+        await treatment.evaluate(element => element.remove());
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByRole("button", { name: "Preview", exact: true }).click();
+    }
     await page.getByRole("button", { name: "New conversation" }).click();
     await shot("sidebar");
     response = 'Review this change. ' + JSON.stringify({ changes: [{ op: "write", path: "notes.txt", content: "A reviewed note.\n" }] });
