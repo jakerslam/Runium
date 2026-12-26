@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.3.0 (2026-12-26)
+
+### Features
+
+- **studio:** default development view to Advanced Dev unless specified (#156) (9e98ce0)
+
+### Fixes
+
+- **theme:** migrate Vibe Code CSS surfaces and borders to semantic tokens (#155) (970e000)
+- **theme:** migrate core IDE shell in codePlayground.css to semantic tokens (#157) (6a82bbb)
+
 ## 0.2.1 (2026-12-26)
 
 ### Fixes
