@@ -3,6 +3,30 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.4 (2026-12-26)
+
+### Fixes
+
+- **theme:** migrate Vibe workspace tabs/changes, Console bar, and URL pill to tokens (#171) (0ddc0f6)
+
+## 0.5.3 (2026-12-26)
+
+### Fixes
+
+- **theme:** wire Dockview tab/header text contrast to semantic tokens (#168) (89a3014)
+
+## 0.5.2 (2026-12-26)
+
+### Fixes
+
+- **theme:** complete Light mode baseline for remaining bars and active row (#165) (8cbd72f)
+
+## 0.5.1 (2026-12-26)
+
+### Fixes
+
+- **theme:** migrate activity bar, utility panels, and overlays to tokens (#163) (3f671ad)
+
 ## 0.5.0 (2026-12-26)
 
 ### Features
