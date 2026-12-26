@@ -33,7 +33,7 @@ async function setup(page: Page) {
     });
   });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const options = page.getByRole("region", { name: "Project options" });
   await page.getByRole("button", { name: "Project Options" }).click();
   await options.getByRole("button", { name: "Project settings" }).click();
@@ -109,7 +109,7 @@ test("local models can be removed and deterministic completion remains available
 test("unavailable worker reports an error without disabling normal editing", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "Worker", { value: undefined }); });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings" }).click();
   const settings = page.getByRole("region", { name: "Project Settings" });
@@ -142,7 +142,7 @@ test("cached model activation does not request a download", async ({ page }) => 
     for (const file of ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"])
       await cache.put(base + file, new Response("{}"));
   });
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings" }).click();
   const settings = page.getByRole("region", { name: "Project Settings" });

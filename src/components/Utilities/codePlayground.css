@@ -750,7 +750,7 @@
    docked panel itself, so splitters and nested groups get the right density. */
 .cp-dock-panel { container: code-panel / size; }
 
-/* Shared compact geometry for Advanced Dev side panels. */
+/* Shared compact geometry for Pro Dev side panels. */
 .cp-dock-panel,
 .cp-dock-panel * { box-sizing: border-box; }
 .cp-dock-panel { min-width: 0; min-height: 0; overscroll-behavior: contain; }

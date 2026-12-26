@@ -11,7 +11,7 @@ test("Website starter exports optional essentials and creates a confirmed-URL si
   await chooseRuniumOption(page, page.getByRole("combobox", { name: "Create from template" }), "Website starter");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "My Website" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.locator("summary").filter({ hasText: "Website essentials" }).click();
   await page.getByRole("button", { name: "Create sitemap.xml" }).click();

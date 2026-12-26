@@ -23,7 +23,7 @@ try {
   await expect(page.getByLabel("GitHub branch")).toHaveValue("main");
   await page.getByRole("button", { name: "Import repository" }).click();
   await expect(page).toHaveURL(/#\/studio\//, { timeout: 90000 });
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true }).click();
   const panel = page.getByRole("region", { name: "Local Git" });
   await panel.getByLabel("New branch").fill(branch);
@@ -75,7 +75,7 @@ try {
   await second.getByLabel("GitHub branch").selectOption(branch);
   await second.getByRole("button", { name: "Import repository" }).click();
   await expect(second).toHaveURL(/#\/studio\//, { timeout: 90000 });
-  await second.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await second.getByRole("button", { name: "Pro Dev", exact: true }).click();
 
   const edit = async (tab, content) => {
     await tab.getByRole("button", { name: "Files", exact: true }).click();

@@ -41,7 +41,7 @@ for (const [name, file] of [["Overview","05-overview"],["Templates","06-template
 }
 await page.getByRole("button", { name: "Library", exact: true }).click();
 await page.getByRole("button", { name: "Open Portfolio" }).click();
-await page.getByRole("button", { name: "Advanced Dev", exact: true }).waitFor();
+await page.getByRole("button", { name: "Pro Dev", exact: true }).waitFor();
 await shot("08-studio-home-link");
 await page.getByRole("link", { name: "Runium", exact: true }).click();
 await page.getByRole("button", { name: "Open Portfolio" }).waitFor();

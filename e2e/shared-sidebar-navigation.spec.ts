@@ -13,7 +13,7 @@ const destinations = [
 
 async function activateAdvancedDev(page: Page) {
   await page.goto("/workspace");
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();
 }
@@ -184,7 +184,7 @@ test("activity rail keeps keyboard access and phones fall back to Simple Dev", a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(rail).toBeHidden();
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Simple Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

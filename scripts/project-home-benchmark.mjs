@@ -47,7 +47,7 @@ for (const count of [0, 1, 10, 50, 100, 500]) {
   if (count) {
     start = Date.now();
     await page.getByRole("button", { name: "Open Project 000" }).click();
-    await page.getByRole("button", { name: "Advanced Dev", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Pro Dev", exact: true }).waitFor();
     openMs = Date.now() - start;
   }
   results.push({ count, renderMs, searchMs, sortMs, listMs, scrollMs, openMs, ...storage });

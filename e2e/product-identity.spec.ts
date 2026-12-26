@@ -7,7 +7,7 @@ test("each development view has a clear identity and preserves the active projec
   await page.goto("/workspace");
 
   const shell = page.locator(".cp-ide");
-  const advancedActions = page.getByRole("group", { name: "Advanced Dev commands" });
+  const advancedActions = page.getByRole("group", { name: "Pro Dev commands" });
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const projectId = await projectPicker.getAttribute("data-value");
@@ -32,7 +32,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/product-identity-simple-1440.png", fullPage: true });
 
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(shell).toHaveAttribute("data-workspace-mode", "advanced");
   await expect.poll(() => page.locator('.rn-mode-switch button[data-view="advanced"] svg').evaluate(element => getComputedStyle(element).color)).toBe("rgb(117, 168, 248)");
   await expect(advancedActions.getByRole("button", { name: "Open file" })).toBeVisible();
@@ -85,9 +85,9 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/product-identity-simple-390.png", fullPage: true });
 
-  await expect(page.getByRole("button", { name: "Advanced Dev", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await page.setViewportSize({ width: 820, height: 844 });
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(shell).toHaveAttribute("data-workspace-mode", "advanced");
   await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();
   await expect(advancedActions.getByRole("button", { name: "Open file" })).toBeVisible();
@@ -100,7 +100,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(preview.getByRole("heading", { name: "Shared cross-view prototype" })).toBeVisible();
   await preview.getByRole("button", { name: "+", exact: true }).click();
   await expect(preview.locator("#count")).toHaveText("1");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Shared cross-view prototype");
   await expect(preview.getByRole("heading", { name: "Shared cross-view prototype" })).toBeVisible();
   await expect(preview.locator("#count")).toHaveText("1");

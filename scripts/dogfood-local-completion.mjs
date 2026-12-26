@@ -23,7 +23,7 @@ async function project(submenu, action, name) {
   }
 }
 async function task(name, source, expected, accept) {
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const tree = page.getByRole("tree", { name: "Project files" });
   if (!await tree.isVisible()) await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click({ force: true });
@@ -48,7 +48,7 @@ async function task(name, source, expected, accept) {
 }
 try {
   await page.goto(process.env.RUNIUM_DOGFOOD_URL || "http://127.0.0.1:5213");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings" }).click();
   const settings = page.getByRole("region", { name: "Project Settings" });

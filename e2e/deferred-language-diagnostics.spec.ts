@@ -12,7 +12,7 @@ test("Simple Dev defers the TypeScript worker until project diagnostics are open
   expect(typecheckWorkerRequested).toBe(false);
 
   const workerRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith("/code-studio/typecheck-worker.js"));
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await workerRequest;
   expect(typecheckWorkerRequested).toBe(true);
   await expect(page.getByRole("toolbar", { name: "Workspace views" })).toBeVisible();
