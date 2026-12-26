@@ -17,7 +17,7 @@ One local browser run measured 3,489 ms to open Vibe, 206 ms for a 120-section r
 
 ## Regression and release boundaries
 
-The integrated local browser run passed 241 tests with 15 skipped in 8.2 minutes. Earlier runs reported 41 failures, including representative failures reproduced on clean main. The integrated branch includes shared workspace fixes and updated acceptance tests. GitHub CI for the final commit remains to be verified. No Vercel production verification is claimed.
+The integrated local browser run passed 241 tests with 15 skipped in 8.2 minutes. Earlier runs reported 41 failures, including representative failures reproduced on clean main. The integrated branch includes shared workspace fixes and updated acceptance tests. GitHub browser, layout and visual replay checks passed for the PR. The subsequent main release workflow passed all jobs at f61ed4e, including browser tests. GitHub Pages deployed that commit successfully. Vercel remains rate limited and production is unverified.
 
 Concurrent autonomous writes remain deferred until isolated workspaces, conflict detection and explicit integration are available. Hosted live edits and full-repository agent Dogfood remain unverified. Bounded reviewed proposals work, but full replacement readiness is not established.
 
@@ -26,3 +26,7 @@ Concurrent autonomous writes remain deferred until isolated workspaces, conflict
 Production type checking, build, health and file-size ratchet results are recorded in the pull request. The final unit suite passed 501 tests with two workers after merging main 967c623 and connecting Development Coordination tasks. The focused development browser suite passed 23 tests after that merge, and the final production browser suite passed 26 tests. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
 
 The final local checks passed type checking, production build, health and the source-file ratchet. Vercel reported a deployment rate limit on the latest preview. Production deployment verification remains outstanding.
+
+## Release outcome
+
+PR #182 merged as 6d0d05f. The main release run at f61ed4e includes the later Pro Dev merge. The initial main runs were canceled by the newer push; the replacement release and Pages runs succeeded. See [release workflow](https://github.com/jakerslam/Runium/actions/runs/51930889257) and [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/51930889214).

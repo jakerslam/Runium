@@ -41,8 +41,8 @@ See [the verification record](vibe-completion-verification.md) for commands, mea
 | --- | --- | --- | --- | --- | --- |
 | Hosted live editing | Connect a hosted model and request an edit. Without a usable credential the workflow cannot be verified. | Provider authentication and model availability are external. | Run the existing connection and review workflow with authorized credentials. | Hosted HTTP fixtures pass; no live hosted request was made. | Externally blocked |
 | Concurrent autonomous writes | Two agents propose edits to the same file. Applying stale work must not overwrite a developer's changes. | The browser workspace has no independent writable worktree per agent. | Keep sequential execution and stale-source checks. Separate snapshots and explicit integration are needed for concurrent writers. | Review and stale-source unit and browser tests. | Deferred by authorization boundary |
-| Full repository execution | Import Runium source and attempt to run the entire application in the browser. | Browser preview cannot execute every native Node service and is subject to source limits. | Use the existing local development environment for full builds. Improve bounded import and inspection where supported. | Bounded source import, review and cross-view editing pass. Full application execution through the browser remains unverified. | Incomplete for full-repository execution |
-| Browser release failures | Run the full acceptance suite on the release candidate. Existing failures affect workspace navigation and layout. | Multiple shared workbench regressions and stale assertions were observed on clean main. | Coordinate fixes through the workspace and navigation PRs and rerun the full suite. | See the verification record and GitHub checks. | Incomplete |
+| Full repository execution | Import Runium source and attempt to run the entire application in the browser. | Browser preview cannot execute every native Node service and is subject to source limits. | Use the existing local development environment for full builds. Improve bounded import and inspection where supported. | Bounded source import, review and cross-view editing pass. Full application execution through the browser remains unverified. | Deferred by runtime boundary; full-repository execution unverified |
+| Browser release failures | Run the full acceptance suite on the release candidate. Existing failures affect workspace navigation and layout. | Multiple shared workbench regressions and stale assertions were observed on clean main. | Coordinate fixes through the workspace and navigation PRs and rerun the full suite. | The integrated browser and visual replay workflows passed, followed by the main-branch browser workflow. | Resolved |
 
 ## Provider capability details
 
@@ -60,3 +60,7 @@ The isolated Runium source import test uses `src/runtime/codeStudioDiff.ts`, a d
 ## Task coordination
 
 Vibe uses the browser-local Development Coordination provider for task creation, updates, archival and deletion. Existing Vibe task IDs are migrated once so their thread links survive. Conversation-specific findings and preferences remain in Vibe storage. Shared task criteria and the base revision are included when available. GitHub-backed coordination remains read-only in this workflow.
+
+## Release outcome
+
+PR #182 merged as `6d0d05f`. The subsequent main commit `f61ed4e` passed the release workflow, including browser tests, and deployed successfully to GitHub Pages. Vercel reported its build rate limit for the merged commit, so Vercel production remains externally blocked. The local live model verified a bounded source-edit workflow. Full application execution inside the browser remains outside the current runtime boundary.
