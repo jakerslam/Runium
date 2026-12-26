@@ -5,6 +5,8 @@ import { writeProjectText } from "../../runtime/codeStudioFilesystem";
 import { defaultWorkflows, readWorkflows, StudioWorkflows, WORKFLOW_FILE, workflowConfigSchema, type WorkflowHost, type WorkflowRun } from "../../runtime/studioWorkflows";
 import { StudioDevelopmentTasks } from "./StudioDevelopmentTasks";
 import type { NativeRuntimeController } from "./useNativeRuntime";
+import { recentWorkflowRuns, rememberWorkflowRun } from "../../runtime/studioWorkflowHistory";
+import type { StudioWorkflow } from "../../runtime/studioWorkflows";
 
 export function StudioWorkflowsDialog({ project, host, update, close, native, showTasks = false }: {
   project: SandboxProject; host: WorkflowHost;
@@ -28,6 +30,8 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("");
   const [nativeRunning, setNativeRunning] = useState(false);
+  const [recent, setRecent] = useState(() => recentWorkflowRuns(project.id));
+  const lastStart = useRef<(() => WorkflowRun) | null>(null);
   let names: string[] = [];
   try { names = Object.keys(readWorkflows(project).workflows); } catch { /* edit to repair */ }
   const name = names.includes(selected) ? selected : names[0] ?? "";
@@ -44,8 +48,18 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
     }, 150);
     return () => clearInterval(timer);
   }, [run?.id, run?.status]);
+  useEffect(() => {
+    if (run && run.status !== "running") {
+      rememberWorkflowRun(project.id, run);
+      setRecent(recentWorkflowRuns(project.id));
+    }
+  }, [project.id, run]);
+  const startDefinition = (label: string, workflow: StudioWorkflow) => {
+    lastStart.current = () => engine.current!.startDefinition(project, label, workflow);
+    setRun(lastStart.current());
+  };
   const start = () => {
-    try { setError(""); setRun(engine.current!.start(project, name)); }
+    try { setError(""); startDefinition(name, readWorkflows(project).workflows[name]!); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Workflow failed."); }
   };
   const save = () => {
@@ -67,7 +81,7 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
       <StudioDevelopmentTasks project={project} update={update}
         native={{ scripts: native.inspection?.scripts ?? {}, ready: native.active && native.workspace && Boolean(native.inspection) }}
         execute={native.executeTask} busy={run?.status === "running" || nativeRunning} onRunning={setNativeRunning}
-        runBrowser={(name, workflow) => setRun(engine.current!.startDefinition(project, name, workflow))}/>
+        runBrowser={startDefinition}/>
     </details>
     {!editing ? <>
       <label>Workflow <select value={name} onChange={e => setSelected(e.target.value)}>{names.map(n => <option key={n}>{n}</option>)}</select></label>
@@ -81,6 +95,12 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
       <div className="cp-toolbar-group"><button type="button" className="cp-btn cp-btn-primary" onClick={save}>Save configuration</button><button type="button" className="cp-btn" onClick={() => { setEditing(false); setError(""); }}>Cancel edit</button></div>
     </>}
     {error && <p role="alert">{error}</p>}
-    {run && <section aria-live="polite"><strong>{run.name} · {run.status}</strong><ol>{run.steps.map((s, i) => <li key={i}><details><summary>{s.type} · {s.status} · {s.durationMs} ms</summary><pre>{s.error ?? JSON.stringify(s.output, null, 2)}</pre></details></li>)}</ol></section>}
+    {run && <section aria-live="polite"><strong>{run.name} · {run.status}</strong><ol>{run.steps.map((s, i) => <li key={i}><details><summary>{s.type} · {s.status} · {s.durationMs} ms</summary><pre>{s.error ?? JSON.stringify(s.output, null, 2)}</pre></details></li>)}</ol>
+      {run.status !== "running" && <button className="cp-btn" onClick={() => { try { setRun(lastStart.current!()); } catch (reason) { setError(String(reason)); } }}>Run again</button>}
+    </section>}
+    {recent.length > 0 && <details><summary>Recent workflow results</summary>{recent.map(item => <details key={item.id}>
+      <summary>{item.name} · {item.status}</summary>
+      {item.steps.map((step, index) => <details key={index}><summary>{step.type} · {step.status} · {step.durationMs} ms</summary><pre>{step.error ?? JSON.stringify(step.output, null, 2)}</pre></details>)}
+    </details>)}</details>}
   </dialog>;
 }

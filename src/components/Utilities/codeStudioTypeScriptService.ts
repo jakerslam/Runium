@@ -325,9 +325,14 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
   }
 
   function architecture(fileName: string, entry?: string) {
+    const resolutions = new Map<string, string | undefined>();
     return inspectStudioArchitecture(ts, [...sourceFiles.values()], fileName, (specifier, from) => {
+      const key = from.slice(0, from.lastIndexOf("/") + 1) + "\0" + specifier;
+      if (resolutions.has(key)) return resolutions.get(key);
       const resolved = languageServiceHost.resolveModuleNames?.([specifier], projectPath(from), undefined, undefined, languageServiceHost.getCompilationSettings())?.[0];
-      return resolved ? scriptNames.get(normalize(resolved.resolvedFileName)) : undefined;
+      const target = resolved ? scriptNames.get(normalize(resolved.resolvedFileName)) : undefined;
+      resolutions.set(key, target);
+      return target;
     }, entry);
   }
   return { update, diagnostics, definition, intelligence, architecture };

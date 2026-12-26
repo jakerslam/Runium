@@ -56,6 +56,22 @@ describe("source architecture", () => {
   });
 });
 
+describe("semantic navigation", () => {
+  it("finds cross-file rename locations and call relationships", () => {
+    const service = createCodeStudioTypeScriptService(ts, {});
+    const source = "export function helper() { return 1; }";
+    service.update([
+      { id: "a", name: "src/a.ts", content: source },
+      { id: "b", name: "src/b.ts", content: "import { helper } from './a'; export function caller() { return helper(); }" },
+    ]);
+    const offset = source.indexOf("helper");
+    const rename = service.intelligence("rename", "src/a.ts", offset).locations ?? [];
+    expect(rename.map(item => item.fileName)).toEqual(expect.arrayContaining(["src/a.ts", "src/b.ts"]));
+    const incoming = service.intelligence("incomingCalls", "src/a.ts", offset).locations ?? [];
+    expect(incoming).toEqual(expect.arrayContaining([expect.objectContaining({ name: "caller" })]));
+  });
+});
+
 describe("Git text hunks", () => {
   it("applies only selected changes and preserves line endings at EOF", () => {
     const before = "a\nkeep\nb\n", after = "A\nkeep\nB\n";

@@ -17,9 +17,12 @@ test("discover and configure reusable development tasks", async ({ page }) => {
   await dialog.getByRole("combobox", { name: "Task", exact: true }).selectOption("task:Validate");
   await expect(dialog.getByText(/Order: Check → Validate/)).toBeVisible();
   await dialog.getByRole("button", { name: "Run task" }).click();
-  await expect(dialog.getByText("Validate · passed")).toBeVisible({ timeout: 30000 });
-  await expect(dialog.getByText(/diagnostics · passed/)).toBeVisible();
+  await expect(dialog.locator("strong").filter({ hasText: "Validate · passed" })).toBeVisible({ timeout: 30000 });
+  await expect(dialog.locator('section[aria-live="polite"]').getByText(/diagnostics · passed/)).toBeVisible();
   await dialog.getByRole("button", { name: "Close workflows" }).click();
+  await page.getByRole("button", { name: "Workflows", exact: true }).click();
+  await dialog.getByText("Recent workflow results").click();
+  await expect(dialog.getByText("Validate · passed")).toBeVisible();
 });
 
 test("inspect architecture from the command palette", async ({ page }) => {
@@ -33,6 +36,32 @@ test("inspect architecture from the command palette", async ({ page }) => {
   await expect(dialog.getByText(/source files analyzed/)).toBeVisible({ timeout: 30000 });
   await dialog.getByRole("button", { name: "dependents" }).click();
   await expect(dialog.getByRole("button", { name: "dependents" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("restore one file from local history", async ({ page }) => {
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  const editor = page.locator(".cp-editor-pane .cm-content").first();
+  const command = async (label: string) => {
+    await page.keyboard.press("Control+Shift+p");
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await palette.getByRole("searchbox").fill(label);
+    await palette.getByRole("option").filter({ hasText: label }).click();
+  };
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await page.keyboard.insertText("<h1>Before</h1>");
+  await command("Save Snapshot");
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await page.keyboard.insertText("<h1>After</h1>");
+  await command("Inspect Local File History");
+  const dialog = page.getByRole("dialog", { name: "Local file history" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Snapshot|My Project|Project/ }).first().click();
+  await dialog.getByRole("button", { name: "Restore this version" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(editor).toContainText("Before");
 });
 
 test("stage and unstage individual Git hunks without changing the editor", async ({ page }) => {

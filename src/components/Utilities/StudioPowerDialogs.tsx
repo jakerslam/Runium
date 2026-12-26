@@ -3,6 +3,28 @@ import type { SandboxProject, IdeFile } from "./codePlaygroundHelpers";
 import { loadProjectSnapshots, saveProjectSnapshot, type SandboxSnapshot } from "./codePlaygroundStorage";
 import { StudioArchitectureDialog } from "./StudioArchitectureDialog";
 import { StudioFileHistoryDialog } from "./StudioFileHistoryDialog";
+import type { PythonAgentHandle } from "./CodeStudioPythonAgent";
+import type { WorkflowHost } from "../../runtime/studioWorkflows";
+import type { StudioLanguageResult } from "./codeStudioTypeScriptService";
+
+export function StudioSymbolLocations({ locations, close, navigate }: {
+  locations: NonNullable<StudioLanguageResult["locations"]>;
+  close(): void; navigate(location: NonNullable<StudioLanguageResult["locations"]>[number]): void;
+}) {
+  if (!locations.length) return null;
+  return <section className="cp-capability-panel" aria-label="Symbol locations">
+    <header><strong>Symbol locations</strong><button type="button" className="cp-btn" onClick={close}>Close</button></header>
+    {locations.map((location, index) => <button type="button" className="cp-btn" key={index} onClick={() => navigate(location)}>
+      {location.name ?? location.fileName} · {location.line}:{location.column}</button>)}
+  </section>;
+}
+
+export function workspaceWorkflowHost(host: Omit<WorkflowHost, "python">, python: React.RefObject<PythonAgentHandle | null>): WorkflowHost {
+  return { ...host, python: async (project, path, test, signal) => {
+    if (!python.current) throw new Error("Python host unavailable.");
+    return python.current.run(project, path, test, signal);
+  } };
+}
 
 export function StudioPowerDialogs({ project, file, snapshots, architecture, history, librariesUrl, closeArchitecture, closeHistory, currentProject, update, refreshSnapshots, navigate }: {
   project: SandboxProject; file: IdeFile; snapshots: SandboxSnapshot[];

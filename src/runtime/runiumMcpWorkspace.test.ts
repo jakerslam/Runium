@@ -19,6 +19,21 @@ function fixture() {
 }
 
 describe("local MCP workspace", () => {
+  it("gates shared development tasks and scopes architecture to the project", async () => {
+    const f = fixture();
+    const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    expect(await reader.invoke("list_development_tasks", {})).toMatchObject({ tasks: expect.any(Array) });
+    await expect(reader.invoke("run_development_task", { id: "browser:diagnostics" })).rejects.toThrow("Permission");
+    f.host.architecture = async (_files, path) => ({
+      file: path, dependencies: [], dependents: [], cycles: [], filesAnalyzed: 1, truncated: false,
+    });
+    const path = f.current().files[0]!.name;
+    await expect(reader.invoke("inspect_source_architecture", { path })).resolves.toMatchObject({
+      projectId: f.current().id, file: path, revision: expect.any(String),
+    });
+    await expect(reader.invoke("inspect_source_architecture", { path: "../outside" })).rejects.toThrow();
+    reader.close();
+  });
   it("exports only requested safe source files in a bounded ZIP", async () => {
     const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
     const file = f.current().files[0]!;

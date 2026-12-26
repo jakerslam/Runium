@@ -37,7 +37,7 @@ import "./studioShell.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
-import { StudioPowerDialogs } from "./StudioPowerDialogs";
+import { StudioPowerDialogs, StudioSymbolLocations, workspaceWorkflowHost } from "./StudioPowerDialogs";
 import { RuniumAiConnections } from "./RuniumAiConnections";
 import { formatFileContents } from "./studioFileFormatting";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
@@ -2758,35 +2758,25 @@ export function CodeStudioWorkspace() {
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }).catch((error: unknown) => setLectureDemoStatus(String(error)));
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
-
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} snapshots={snapshots}
         architecture={powerDialog === "architecture"} history={powerDialog === "history"} librariesUrl={browserPathForRoute("/code-studio/typescript-libs.json")}
         closeArchitecture={() => setPowerDialog(null)} closeHistory={() => setPowerDialog(null)}
         currentProject={() => projectsRef.current.find(item => item.id === agentRuntimeRef.current.activeProjectId)}
         update={updateProject} refreshSnapshots={setSnapshots}
-        navigate={(id, from) => { openFile(id); setSearchSelection({ from, to: from, id: Date.now() }); }}/>}
-      {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} native={nativeRuntime} showTasks={showWorkflows === "tasks"} close={() => { setShowWorkflows(null); }} host={{
+        navigate={(id, from) => { openFile(id); setSearchSelection({ fileId: id, from, to: from, id: Date.now() }); }}/>}
+      {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} native={nativeRuntime} showTasks={showWorkflows === "tasks"} close={() => { setShowWorkflows(null); }} host={workspaceWorkflowHost({
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
         preview: () => { triggerRun(); return { started: true }; },
         previewStatus: () => ({ status: previewStopped || runProject?.id !== activeProject.id ? "stopped" : "running" }),
-        python: async (project, path, test, signal) => {
-          if (!pythonAgent.current) throw new Error("Python host unavailable.");
-          return pythonAgent.current.run(project, path, test, signal);
-        },
         checkpoint: () => saveProjectSnapshot(activeProject, true, { label: "Workflow checkpoint", always: true }),
-      }} />}
+      }, pythonAgent)} />}
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
-
-      {languageLocations.length > 0 && <section className="cp-capability-panel" aria-label="Symbol locations">
-        <header><strong>Symbol locations</strong><button type="button" className="cp-btn" onClick={() => setLanguageLocations([])}>Close</button></header>
-        {languageLocations.map((location, index) => <button type="button" className="cp-btn" key={index} onClick={() => {
-          jumpToSymbol({ fileId: location.fileId, from: location.start, to: location.start + location.length }, symbolOrigin.current); setLanguageLocations([]);
-        }}>{location.name ?? location.fileName} · {location.line}:{location.column}</button>)}
-      </section>}
+      <StudioSymbolLocations locations={languageLocations} close={() => setLanguageLocations([])} navigate={location => {
+        jumpToSymbol({ fileId: location.fileId, from: location.start, to: location.start + location.length }, symbolOrigin.current); setLanguageLocations([]);
+      }} />
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
-
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
         architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
         project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
@@ -2863,12 +2853,11 @@ export function CodeStudioWorkspace() {
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
         toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Pro Dev commands">
-          <button type="button" className="cp-btn" aria-label="Workflows" title="Development Workflows" onClick={() => setShowWorkflows(true)}><span>Workflows</span></button>
+          <button type="button" className="cp-btn" aria-label="Workflows" title="Development Workflows" onClick={() => setShowWorkflows("workflows")}><span>Workflows</span></button>
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}
       /></Suspense>)}</Suspense>
-
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
