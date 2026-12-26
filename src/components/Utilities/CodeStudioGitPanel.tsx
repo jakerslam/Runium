@@ -203,7 +203,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
       })}>Pull public origin</button></>}
-      {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
+      {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" disabled={busy} checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;
         const bytes = await repo.headFile(path);
