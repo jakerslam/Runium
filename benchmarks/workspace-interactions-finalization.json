@@ -1,0 +1,84 @@
+{
+  "environment": {
+    "platform": "macOS arm64",
+    "node": "24.22.1",
+    "browser": "Playwright Chromium",
+    "viewport": "1440x900 or 1440x960",
+    "conditions": "Two browser workers; concurrent local build and other replays. Wall times include automation."
+  },
+  "Workspace stress": {
+    "interactions": 153,
+    "viewSwitches": 50,
+    "viewSwitchP50Ms": 178,
+    "viewSwitchP95Ms": 613,
+    "resizes": 30,
+    "menuCycles": 30,
+    "maximizeRestoreCycles": 20,
+    "elapsedMs": 25820
+  },
+  "Dockview stress": {
+    "dockingOperations": 20,
+    "p50Ms": 267,
+    "p95Ms": 599,
+    "elapsedMs": 10012,
+    "pageErrors": 0
+  },
+  "DOGFOOD_IV_PERFORMANCE": {
+    "editorReady": {
+      "median": 1370,
+      "p95": 1859
+    },
+    "firstPreview": {
+      "median": 2481,
+      "p95": 2723
+    },
+    "editToPreview": {
+      "median": 207,
+      "p95": 359
+    },
+    "save": {
+      "median": 60,
+      "p95": 123
+    }
+  },
+  "DX benchmark": {
+    "startupJavaScript": {
+      "assetCount": 37,
+      "encodedBytes": 5023372,
+      "decodedBytes": 5023372,
+      "transferredBytes": 5034472
+    },
+    "workspaceToPreviewMs": 2398,
+    "previewLatenciesMs": [
+      1026,
+      401,
+      225,
+      231
+    ],
+    "fileSwitchMs": 88,
+    "largeFileLines": 2000,
+    "largeFileCharacters": 47779,
+    "clipboardPasteToVisibleMs": 233,
+    "pasteHandlerMs": 62.400000005960464,
+    "pasteToPaintMs": 71.80000001192093,
+    "heapBefore": 116000000,
+    "heapAfter": 116000000
+  },
+  "Vibe switch timings": {
+    "beforeHeapBytes": 35970536,
+    "midpointHeapBytes": 36753752,
+    "afterHeapBytes": 37656212,
+    "switchRoundTripMs": [
+      573,
+      343,
+      320,
+      489,
+      295,
+      525,
+      243,
+      266,
+      470,
+      312
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
 import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
@@ -210,7 +211,7 @@ export function CodeStudioWorkspace() {
   const [replaceQuery, setReplaceQuery] = useState("");
   const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
   const [searchRegex, setSearchRegex] = useState(false);
-  const [searchSelection, setSearchSelection] = useState<{ from: number; to: number; id: number }>();
+  const [searchSelection, setSearchSelection] = useState<{ fileId: string; from: number; to: number; id: number }>();
   const [showCompiledSource, setShowCompiledSource] = useState(false);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showProjectSettings, setShowProjectSettings] = useState(false);
@@ -1164,6 +1165,9 @@ export function CodeStudioWorkspace() {
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
   const recordEditorGroup = useCallback((instanceId: string, fileId: string) => { editorActiveFileIdsRef.current.set(instanceId, fileId); }, []);
   const workbenchHistory = useRef(new Map<string, WorkbenchHistory>());
+  const { symbolOrigin, lastEdits, jumpToSymbol, currentLocation, locationCommands, locationUnavailable } = useWorkspaceLocations({
+    projectId: activeProjectId, files, activeFile, cursor, openFile: id => openFile(id), select: setSearchSelection,
+  });
   const navigationHistory = workbenchHistory.current.get(activeProjectId) ?? new WorkbenchHistory();
   workbenchHistory.current.set(activeProjectId, navigationHistory); navigationHistory.initialize(activeFile.id);
   const selectFile = (fileId: string) => {
@@ -1215,7 +1219,6 @@ export function CodeStudioWorkspace() {
       window.dispatchEvent(new CustomEvent("runium-reveal-editor", { detail: targetInstanceId }));
     }
   };
-
   navigationActionsRef.current = direction => { const id = navigationHistory.move(direction); if (!id || !files.some(file => file.id === id)) return false; openFile(id); return true; };
 
   const triggerRun = () => {
@@ -1634,7 +1637,7 @@ export function CodeStudioWorkspace() {
 
   const openSearchResult = (result: (typeof searchResults)[number]) => {
     openFile(result.file.id);
-    setSearchSelection({ from: result.from, to: result.to, id: Date.now() });
+    setSearchSelection({ fileId: result.file.id, from: result.from, to: result.to, id: Date.now() });
   };
 
   const openConsoleLocation = (entry: ConsoleEntry) => {
@@ -1646,7 +1649,7 @@ export function CodeStudioWorkspace() {
     const lineLength = lines[entry.line - 1]?.length ?? 0;
     const from = lineStart + (entry.column ? Math.min(lineLength, Math.max(0, entry.column - 1)) : 0);
     openFile(file.id);
-    setSearchSelection({ from, to: entry.column ? from : lineStart + lineLength, id: Date.now() });
+    setSearchSelection({ fileId: file.id, from, to: entry.column ? from : lineStart + lineLength, id: Date.now() });
   };
   const openSyntaxLocation = (diagnostic: (typeof syntaxDiagnostics)[number]) => {
     const file = files.find((candidate) => candidate.id === diagnostic.fileId);
@@ -1654,13 +1657,16 @@ export function CodeStudioWorkspace() {
     const lines = file.content.split("\n");
     const from = lines.slice(0, Math.max(0, diagnostic.line - 1)).reduce((offset, line) => offset + line.length + 1, 0);
     openFile(file.id);
-    setSearchSelection({ from, to: from + (lines[diagnostic.line - 1]?.length ?? 0), id: Date.now() });
+    setSearchSelection({ fileId: file.id, from, to: from + (lines[diagnostic.line - 1]?.length ?? 0), id: Date.now() });
   };
   const queryLanguage = (fileName: string, position: number, kind: StudioLanguageQuery, completionIndex?: number) =>
     queryCodeStudioLanguage(studioLanguageFiles(activeProject), fileName, position, kind, browserPathForRoute("/code-studio/typescript-libs.json"), completionIndex);
   const languageAction = async (fileName: string, position: number, kind: "references" | "rename" | "symbols") => {
+    const origin = files.find(file => file.name === fileName);
     try {
       const result = await queryLanguage(fileName, position, kind);
+      if (agentRuntimeRef.current.activeProjectId !== activeProject.id) return;
+      if (origin) symbolOrigin.current = { fileId: origin.id, from: position, to: position };
       const locations = result.locations ?? [];
       if (kind !== "rename") { setLanguageLocations(locations); return; }
       if (!locations.length) return;
@@ -1677,16 +1683,16 @@ export function CodeStudioWorkspace() {
       window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
     } catch (error) { setLanguageServiceError(error instanceof Error ? error.message : "Language query failed."); }
   };
-
   const openTypeScriptSymbol = (fileName: string, offset: number) => {
     void findCodeStudioDefinition(studioLanguageFiles(activeProject), fileName, offset, browserPathForRoute("/code-studio/typescript-libs.json"))
       .then((definition) => {
-        if (!definition) return;
+        if (!definition || agentRuntimeRef.current.activeProjectId !== activeProject.id) return;
         const target = activeProject.files.find((file) => file.id === definition.fileId);
         if (!target) return;
         const from = target.content.split("\n").slice(0, definition.line - 1).reduce((sum, line) => sum + line.length + 1, 0) + definition.column - 1;
-        openFile(target.id);
-        setSearchSelection({ from, to: Math.min(target.content.length, from + 1), id: Date.now() });
+        const origin = files.find(file => file.name === fileName);
+        jumpToSymbol({ fileId: target.id, from, to: Math.min(target.content.length, from + 1) },
+          origin ? { fileId: origin.id, from: offset, to: offset } : undefined);
       })
       .catch((error: unknown) => setLanguageServiceError(error instanceof Error ? error.message : "Symbol navigation could not start."));
   };
@@ -1733,6 +1739,7 @@ export function CodeStudioWorkspace() {
   }, [quickOpen, symbolScope, quickQuery.query, activeProject, activeFile.name]);
   const commands = createWorkbenchCommands({
     back: () => { const id = navigationHistory.move(-1); if (id) openFile(id); }, forward: () => { const id = navigationHistory.move(1); if (id) openFile(id); },
+    ...locationCommands,
     ...Object.fromEntries(["split-right", "split-down", "close-tab", "reopen-tab", "pin-tab"].map(command => [command, () => window.dispatchEvent(new CustomEvent("runium-editor-group-command", { detail: { instanceId: activeEditorInstanceRef.current, command } }))])),
     symbols: () => { void languageAction(activeFile.name, 0, "symbols"); }, "organize-imports": organizeActiveImports,
     snippets: () => { const existing = files.find(file => file.name === STUDIO_SNIPPET_FILE);
@@ -1748,7 +1755,7 @@ export function CodeStudioWorkspace() {
     "new-folder": () => { openWorkbenchPanel("explorer"); setCreatingFolder(true); setNewFolderName(""); },
     snapshot: () => { void saveSnapshot().catch(() => setSaveState("error")); },
     download: () => downloadArchive(activeProject.name, files, activeProject.folders ?? []),
-  }, { back: navigationHistory.canBack ? "" : "No previous file", forward: navigationHistory.canForward ? "" : "No next file" });
+  }, { back: navigationHistory.canBack ? "" : "No previous file", forward: navigationHistory.canForward ? "" : "No next file", ...locationUnavailable });
   const runWorkbenchCommand = (command: (typeof commands)[number]) => {
     if (command.unavailable) return;
     recordWorkbenchRecent(activeProject.id, "commands", command.id); command.run();
@@ -1757,7 +1764,7 @@ export function CodeStudioWorkspace() {
   const lineItem = { id: "line", label: `Go to line ${lineNumber}`, detail: activeFile.name, run: () => {
     const lines = activeFile.content.split("\n"), line = Math.max(1, Math.min(lines.length, lineNumber));
     const from = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
-    setSearchSelection({ from, to: from, id: Date.now() });
+    setSearchSelection({ fileId: activeFile.id, from, to: from, id: Date.now() });
   } };
   const quickOpenItems = !quickOpen ? [] : quickQuery.kind === "commands"
     ? rankWorkbenchItems(commands, quickQuery.query, c => `${c.category}: ${c.label} ${c.keywords ?? ""}`, readWorkbenchRecent(activeProject.id, "commands"), c => c.id)
@@ -1765,7 +1772,7 @@ export function CodeStudioWorkspace() {
     : quickQuery.kind === "line" ? (Number.isInteger(lineNumber) && lineNumber > 0 ? [lineItem] : [])
     : symbolScope ? rankWorkbenchItems(quickSymbols.filter(s => symbolScope === "workspace" || s.fileId === activeFile.id), quickQuery.query, s => s.name ?? "")
       .slice(0, 30).map(s => ({ id: s.fileId + ":" + s.start, label: s.name ?? "Symbol", detail: s.fileName, run: () => {
-        openFile(s.fileId); setSearchSelection({ from: s.start, to: s.start + s.length, id: Date.now() });
+        jumpToSymbol({ fileId: s.fileId, from: s.start, to: s.start + s.length }, currentLocation());
       } }))
     : rankWorkbenchItems(files, quickQuery.query, f => f.name, readWorkbenchRecent(activeProject.id, "files"), f => f.id)
       .slice(0, 30).map(file => ({ id: file.id, label: file.name, detail: "File", run: () => openFile(file.id) }));
@@ -2155,13 +2162,16 @@ export function CodeStudioWorkspace() {
     wordWrap={wordWrap}
     indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
-    selection={isActive && searchSelection && file.id === activeFileId ? searchSelection : undefined}
+    selection={isActive && searchSelection?.fileId === file.id ? searchSelection : undefined}
     formatRequest={0}
     formatSelection={false}
     automaticFormatting={formatOnSave}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
-    onChange={(value) => updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }))}
+    onChange={(value, position) => {
+      lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
+      updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }));
+    }}
     onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}
     onRun={triggerRun}
     onFormatRequest={isActive ? () => requestFormat(false, file.id) : () => undefined}
@@ -2177,8 +2187,8 @@ export function CodeStudioWorkspace() {
           const source = target && files.find(candidate => candidate.id === target.fileId);
           if (!target || !source) { setFormatStatus("No project type definition found."); return; }
           const from = target.start;
-          openFile(source.id);
-          setSearchSelection({ from, to: Math.min(source.content.length, from + target.length), id: Date.now() });
+          jumpToSymbol({ fileId: source.id, from, to: Math.min(source.content.length, from + target.length) },
+            { fileId: file.id, from: position, to: position });
         }).catch(error => setLanguageServiceError(error instanceof Error ? error.message : "Type navigation failed."));
         return;
       }
@@ -2462,7 +2472,7 @@ export function CodeStudioWorkspace() {
       if (!file) return;
       openFile(file.id);
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
-      setSearchSelection({ from, to: from, id: Date.now() });
+      setSearchSelection({ fileId: file.id, from, to: from, id: Date.now() });
     }} onCreateTestFile={() => {
       const existing = activeProject.files.find(file => file.name === "example.test.ts");
       if (existing) { openFile(existing.id); return; }
@@ -2762,7 +2772,7 @@ export function CodeStudioWorkspace() {
       {languageLocations.length > 0 && <section className="cp-capability-panel" aria-label="Symbol locations">
         <header><strong>Symbol locations</strong><button type="button" className="cp-btn" onClick={() => setLanguageLocations([])}>Close</button></header>
         {languageLocations.map((location, index) => <button type="button" className="cp-btn" key={index} onClick={() => {
-          openFile(location.fileId); setSearchSelection({ from: location.start, to: location.start + location.length, id: Date.now() }); setLanguageLocations([]);
+          jumpToSymbol({ fileId: location.fileId, from: location.start, to: location.start + location.length }, symbolOrigin.current); setLanguageLocations([]);
         }}>{location.name ?? location.fileName} · {location.line}:{location.column}</button>)}
       </section>}
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
