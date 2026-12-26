@@ -399,6 +399,7 @@ export function ProjectLibrary() {
               <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); downloadJson("runium-profile.json", exportProfileBundle()); }}><Download size={15} /><span>Export profile</span></button>
             </div>
           )}
+          <FeedbackDialog iconOnly={collapsed} />
           <button type="button" className="home-profile-trigger" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} title={`${profile.displayName} (Local profile)`}>
             <span className="home-avatar is-sm" aria-hidden="true">
               {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
