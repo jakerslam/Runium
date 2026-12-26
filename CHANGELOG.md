@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.2 (2026-12-26)
+
+### Fixes
+
+- **theme:** complete Light mode baseline for remaining bars and active row (#165) (8cbd72f)
+
 ## 0.5.1 (2026-12-26)
 
 ### Fixes
