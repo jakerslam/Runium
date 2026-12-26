@@ -19,6 +19,8 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
 
   // Dependency changes stay in Runium's package settings flow.

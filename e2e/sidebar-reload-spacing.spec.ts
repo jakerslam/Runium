@@ -23,6 +23,7 @@ test("restored activity sidebar has no vertical header gutter", async ({ page })
     }, position);
     expect(changed).toBe(true);
     await page.reload();
+    await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
     await expect(rail).toBeVisible();
     const group = page.locator(".ly-workbench-sidebar-group");
     await expect(group).toHaveClass(/dv-groupview-header-top/);

@@ -90,7 +90,8 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   const sourceMarker = "<!-- sidebar navigation keeps edits -->";
   await htmlEditor.fill(`${originalSource}\n${sourceMarker}`);
   await expect(htmlEditor).toContainText(sourceMarker);
-  await page.waitForTimeout(1200);
+  // Allow the preview rebuild triggered by the edit to settle before testing navigation.
+  await page.waitForTimeout(3000);
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.locator("#count")).toBeVisible();
   await preview.getByRole("button", { name: "+", exact: true }).click();

@@ -48,7 +48,7 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await find.fill("color: #8a8a8a;");
   await find.press("Escape");
   await expect(editor).toBeFocused();
-  await page.keyboard.type("color: #8b8b8b;");
+  await page.keyboard.insertText("color: #8b8b8b;");
   await editor.press("ControlOrMeta+f");
   await find.fill("color: #8b8b8b;");
   await expect(find).toBeVisible();
