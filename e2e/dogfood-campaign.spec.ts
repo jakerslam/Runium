@@ -972,7 +972,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   const restoredSecond = page.locator(".cp-editor-pane").last();
   await expect(restoredFirst.getByRole("group", { name: "Open files" }).getByRole("button", { name: "src/alpha/Panel.tsx", exact: true })).toBeVisible();
   await expect(restoredSecond.getByRole("group", { name: "Open files" }).getByRole("button", { name: "index.html", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("ten-file continuity marker");
+  await expect(restoredSecond.getByRole("textbox", { name: "Code editor index.html" })).toContainText("ten-file continuity marker");
   await page.screenshot({ path: "test-results/editor-tabs-ten-file-restored.png", fullPage: true });
   test.info().annotations.push({ type: "usability", description: "Created and opened twelve files through Runium controls across nested directories, including duplicate basenames and a long path; switched and edited index.html; created a second group; opened Terminal; refreshed; and verified files, source, and both groups restored." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });
