@@ -76,3 +76,35 @@ test("opt-in preview capture persists and appears in grid and list without a liv
     await card.screenshot({ path: "docs/quality/evidence/thumbnails/fallback-grid.png" });
   }
 });
+
+test("credential screens retain the previous thumbnail", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Add panel", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Preview\b/ }).click();
+  const tools = page.getByRole("button", { name: "Preview tools and settings" });
+  await tools.click();
+  await page.getByRole("button", { name: "Enable automatic thumbnails" }).click();
+  await page.getByRole("button", { name: "Enable automatic thumbnails", exact: true }).click();
+  await tools.click();
+  await expect(page.getByRole("status").filter({ hasText: "Thumbnail updated locally." })).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Runium", exact: true }).click();
+  await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Library", exact: true }).click();
+  const card = page.getByRole("button", { name: "Open My Sandbox", exact: true });
+  await expect(card.locator("img")).toBeVisible();
+  const previous = await card.locator("img").getAttribute("src");
+  await card.click();
+  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
+  await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill(
+    '<label>Password<input type="password"></label><p id="count">0</p><button id="dec">-</button><button id="inc">+</button>'
+  );
+  await expect(page.frameLocator('iframe[title="Runium Preview"]').getByLabel("Password")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(2500);
+  await page.getByRole("link", { name: "Runium", exact: true }).click();
+  await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Library", exact: true }).click();
+  await expect(card.locator("img")).toHaveAttribute("src", previous!);
+});
