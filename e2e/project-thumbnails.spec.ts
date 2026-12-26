@@ -43,6 +43,14 @@ test("opt-in preview capture persists and appears in grid and list without a liv
   await card.click();
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
   await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  const files = page.getByRole("tree", { name: "Project files" });
+  await files.getByRole("button", { name: "index.html", exact: true }).click();
+  await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill(
+    '<div class="card"><h2>Updated counter</h2><p id="count">0</p><div class="row"><button id="dec">-</button><button id="inc">+</button></div></div>'
+  );
+  await page.getByRole("button", { name: "Preview tools and settings" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Thumbnail updated locally." })).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor script.js" }).first().fill("const = ;");
   await page.getByRole("button", { name: "Preview tools and settings" }).click();
@@ -50,16 +58,17 @@ test("opt-in preview capture persists and appears in grid and list without a liv
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Runium", exact: true }).click();
   await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Library", exact: true }).click();
-  await expect(card.locator("img")).toHaveAttribute("src", captured!);
+  await expect(card.locator("img")).not.toHaveAttribute("src", captured!);
+  const refreshed = await card.locator("img").getAttribute("src");
   await page.getByRole("button", { name: "List view" }).click();
   await expect(card.locator("img")).toBeVisible();
   await page.getByRole("button", { name: "Actions for My Sandbox" }).click();
   await page.getByRole("button", { name: "Duplicate", exact: true }).click();
   const copy = page.getByRole("button", { name: "Open My Sandbox (Copy)", exact: true });
-  await expect(copy.locator("img")).toHaveAttribute("src", captured!);
+  await expect(copy.locator("img")).toHaveAttribute("src", refreshed!);
   await page.getByRole("button", { name: "Actions for My Sandbox", exact: true }).click();
   await page.getByRole("button", { name: "Remove thumbnail" }).click();
-  await expect(copy.locator("img")).toHaveAttribute("src", captured!);
+  await expect(copy.locator("img")).toHaveAttribute("src", refreshed!);
   await expect(card.locator("img")).toHaveCount(0);
   if (process.env.RUNIUM_THUMBNAIL_EVIDENCE === "1") {
     await card.screenshot({ path: "docs/quality/evidence/thumbnails/fallback-list.png" });

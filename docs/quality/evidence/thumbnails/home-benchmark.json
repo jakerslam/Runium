@@ -1,0 +1,29 @@
+{
+  "method": "Chromium 1440x900, isolated UI-created projects, single sample per size, includes Playwright overhead; fallback art only",
+  "results": [
+    {
+      "count": 10,
+      "renderMs": 527,
+      "searchMs": 52,
+      "scrollMs": 30
+    },
+    {
+      "count": 50,
+      "renderMs": 1340,
+      "searchMs": 163,
+      "scrollMs": 70
+    },
+    {
+      "count": 100,
+      "renderMs": 496,
+      "searchMs": 141,
+      "scrollMs": 78
+    },
+    {
+      "count": 250,
+      "renderMs": 2623,
+      "searchMs": 364,
+      "scrollMs": 211
+    }
+  ]
+}

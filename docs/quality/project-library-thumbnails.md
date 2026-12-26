@@ -33,7 +33,8 @@ The Chromium UI replay in `e2e/project-thumbnails.spec.ts` covers opt-in,
 successful capture, reload, failed-build retention, grid/list, duplication and
 removal, and checks that Home has no preview iframe. The production build also
 passed the capture and persistence replay before the duplication case was added.
-The duplication replay uncovered a card refresh race and passed after the fix.
+The duplication replay uncovered a card refresh race and passed after the fix. The
+replay also verifies refresh after a successful source edit.
 
 Evidence is in [the thumbnail evidence directory](./evidence/thumbnails/).
 The example is Runium's synthetic counter, captured from its actual preview.
@@ -46,3 +47,10 @@ constrained-device performance remain to be measured.
 To replay locally, run `pnpm exec playwright test e2e/project-thumbnails.spec.ts
 --workers=1` with the normal Playwright server configuration. Set
 `RUNIUM_THUMBNAIL_EVIDENCE=1` to regenerate the synthetic evidence.
+
+The [home benchmark](./evidence/thumbnails/home-benchmark.json) creates
+10, 50, 100 and 250 isolated projects through the UI. It measures one
+Chromium run per size at 1440 × 900 with fallback art and Playwright overhead.
+A repeatable run is available through `node scripts/benchmark-project-thumbnails.mjs`
+with `RUNIUM_BENCH_URL` pointing at a running server. This does not measure
+collections containing hundreds of real screenshots.
