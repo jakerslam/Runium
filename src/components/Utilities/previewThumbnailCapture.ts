@@ -9,6 +9,8 @@ export async function capturePreviewThumbnail(): Promise<string> {
   const height = Math.floor(width * 9 / 16);
   if (width < 100 || height < 60) throw new Error("Preview is too small.");
   const source = document.body;
+  if (source.querySelector('input[type="password"], input[autocomplete*="password" i], input[autocomplete="one-time-code" i]'))
+    throw new Error("Credential screens cannot be captured.");
   const originals = [source, ...source.querySelectorAll<HTMLElement>("*")];
   if (originals.length > 800 || !source.innerText.trim() && !source.querySelector("img, canvas, svg")) throw new Error("No supported visible content.");
   if (source.querySelector('[aria-busy="true"], [role="progressbar"]') || /^loading[. …]*$/i.test(source.innerText.trim())) throw new Error("Preview is loading.");

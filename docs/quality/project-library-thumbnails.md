@@ -16,7 +16,7 @@ automatic capture disabled.
 After a successful preview settles, the existing sandbox bridge serializes visible
 DOM styles and rasterizes the preview locally through SVG and canvas. It crops to
 16:9 and stores a 640 × 360 WebP in a separate IndexedDB store. Form values are
-excluded. The host checks the frame, token, request and preview revision before
+excluded, and password and one-time-code screens are never captured. The host checks the frame, token, request and preview revision before
 accepting a result. No remote screenshot service or additional iframe is used.
 A failed build or unsupported capture retains the previous image. Deleting a
 project permanently removes its cached image; a recoverable deletion retains it.
