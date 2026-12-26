@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 async function openAdvanced(page: import("@playwright/test").Page) {
@@ -9,12 +10,12 @@ async function openAdvanced(page: import("@playwright/test").Page) {
 
 test("Add panel opens in the viewport after Explorer is focused", async ({ page }) => {
   await openAdvanced(page);
-  await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("button", { name: "Add panel", exact: true }).click();
   await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search\b/ }).click();
   const searchGroup = page.locator('.dv-groupview[data-workbench-panel-types~="search"]');
   await expect(searchGroup).toBeVisible();
-  await expect(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
   await expect(page.locator(".ly-workbench-sidebar-pane")).toBeVisible();
   await expect(searchGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
@@ -36,7 +37,7 @@ test("Add panel opens in the viewport after closing the viewport panels", async 
   await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search\b/ }).click();
   const searchGroup = page.locator('.dv-groupview[data-workbench-panel-types~="search"]');
   await expect(searchGroup).toBeVisible();
-  await expect(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   await expect(searchGroup.getByRole("button", { name: /left-activity/ })).toHaveCount(0);
 });
 

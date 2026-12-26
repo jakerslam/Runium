@@ -1,10 +1,11 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 test("Explorer shows nested folders and groups package and config files", async ({ page }) => {
   await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   const tree = page.getByRole("tree", { name: "Project files" });
   const create = async (name: string) => {
     await page.getByRole("button", { name: "New file", exact: true }).click();

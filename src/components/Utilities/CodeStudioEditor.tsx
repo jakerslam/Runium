@@ -48,7 +48,7 @@ type Props = {
   onOpenFile: (name: string) => boolean;
   onOpenSymbol: (position: number) => void;
   onLanguageQuery: (kind: StudioLanguageQuery, position: number, completionIndex?: number) => Promise<StudioLanguageResult>;
-  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports", position: number) => void;
+  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports" | "typeDefinition", position: number) => void;
 };
 
 const editorStates = new Map<string, EditorState>();
@@ -302,6 +302,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
           { key: "Mod-Shift-a", run: view => { callbacks.current.onLanguageAction("fixes", view.state.selection.main.head); return true; } },
           { key: "F12", run: view => { callbacks.current.onOpenSymbol(view.state.selection.main.head); return true; } },
           { key: "Shift-F10", run: view => { const position = view.state.selection.main.head; const rect = view.coordsAtPos(position); if (!rect) return false; setContextMenu({ x: rect.left, y: rect.bottom, position }); return true; } },
+          { key: "Mod-Alt-F12", run: view => { callbacks.current.onLanguageAction("typeDefinition", view.state.selection.main.head); return true; } },
           { key: "F2", run: view => { callbacks.current.onLanguageAction("rename", view.state.selection.main.head); return true; } },
           { key: "Shift-F12", run: view => { callbacks.current.onLanguageAction("references", view.state.selection.main.head); return true; } },
           { key: "Mod-Enter", run: () => { callbacks.current.onRun(); return true; } }, { key: "Mod-Shift-f", run: () => { callbacks.current.onFormatRequest(); return true; } }, { key: "Tab", run: (view) => {

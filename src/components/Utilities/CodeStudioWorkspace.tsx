@@ -36,6 +36,7 @@ import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
 import { RuniumAiConnections } from "./RuniumAiConnections";
+import { formatFileContents } from "./studioFileFormatting";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
 import { lintProjectFiles } from "../../compiler/browserLinter";
 import { isStudioStyleOnlyUpdate } from "./codeStudioStyleUpdate";
@@ -92,34 +93,6 @@ import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioPro
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
-
-function formattingFileName(file: SandboxProject["files"][number], project?: SandboxProject) {
-  if (!project) return file.name;
-  const config = playgroundConfig(project);
-  if (file.lang === "html" && config.html !== "html") return config.html === "markdown" ? "index.md" : "index.pug";
-  if (file.lang === "css" && config.css !== "css") return `styles.${config.css === "stylus" ? "styl" : config.css}`;
-  if (file.name === "script.js" && config.javascript !== "javascript" && config.javascript !== "coffee") return `script.${({ typescript: "ts", jsx: "jsx", tsx: "tsx" })[config.javascript]}`;
-  return file.name;
-}
-
-async function formatFileContents(files: SandboxProject["files"], projectFiles: SandboxProject["files"], project?: SandboxProject) {
-  const formatting = await import("./codeStudioFormatting");
-  const results = await Promise.all(files.map(async file => {
-    const fileName = formattingFileName(file, project);
-    if (file.content.startsWith("data:") || !formatting.formatterForFile(fileName)) return { file, formatted: file.content, error: null as string | null };
-    try {
-      const result = await formatting.formatCode(file.content, fileName, 0, { projectFiles });
-      return { file, formatted: result.formatted, error: null as string | null };
-    } catch (error) {
-      return { file, formatted: file.content, error: error instanceof Error ? error.message : "Formatter failed." };
-    }
-  }));
-  return {
-    files: results.map(result => result.formatted === result.file.content ? result.file : { ...result.file, content: result.formatted }),
-    changes: results.filter(result => result.formatted !== result.file.content).map(result => ({ path: result.file.name, before: result.file.content, after: result.formatted })),
-    errors: results.filter(result => result.error).map(result => `${result.file.name}: ${result.error}`),
-  };
-}
 
 function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
   return left.length === right.length && left.every(file => {
@@ -515,24 +488,25 @@ export function CodeStudioWorkspace() {
       setOpenFileActionsId(null);
       fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger")?.focus();
     };
-    const closeOnViewportChange = () => {
-      const trigger = fileActionsRef.current?.querySelector<HTMLElement>(".cp-file-actions-trigger");
+    const repositionMenu = (event: Event) => {
+      if (event.type === "scroll" && event.target instanceof Element && !event.target.contains(fileActionsRef.current)) return;
+      const trigger = fileActionsRef.current?.querySelector<HTMLButtonElement>(".cp-file-actions-trigger");
       if (!trigger) return;
-      const rect = trigger.getBoundingClientRect(), height = openFileActionsId?.startsWith("folder:") ? 205 : 140;
-      const left = Math.max(8, Math.min(rect.right - 160, window.innerWidth - 168));
-      const top = rect.bottom + 4 + height <= window.innerHeight ? rect.bottom + 4 : Math.max(8, rect.top - height - 4);
-      setFileMenuPosition(current => current.left === left && current.top === top ? current : { left, top });
+      const rect = trigger.getBoundingClientRect();
+      const width = 160, height = openFileActionsId.startsWith("folder:") ? 205 : 140, gap = 4;
+      setFileMenuPosition({ left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
+        top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap) });
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
-    document.addEventListener("scroll", closeOnViewportChange, true);
-    window.addEventListener("resize", closeOnViewportChange);
-    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    document.addEventListener("scroll", repositionMenu, true);
+    window.addEventListener("resize", repositionMenu);
+    fileMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
-      document.removeEventListener("scroll", closeOnViewportChange, true);
-      window.removeEventListener("resize", closeOnViewportChange);
+      document.removeEventListener("scroll", repositionMenu, true);
+      window.removeEventListener("resize", repositionMenu);
     };
   }, [openFileActionsId]);
 
@@ -2187,6 +2161,17 @@ export function CodeStudioWorkspace() {
     onOpenSymbol={(position) => openTypeScriptSymbol(file.name, position)}
     onLanguageQuery={(kind, position, index) => queryLanguage(file.name, position, kind, index)}
     onLanguageAction={(kind, position) => {
+      if (kind === "typeDefinition") {
+        void queryLanguage(file.name, position, kind).then(result => {
+          const target = result.locations?.[0];
+          const source = target && files.find(candidate => candidate.id === target.fileId);
+          if (!target || !source) { setFormatStatus("No project type definition found."); return; }
+          const from = target.start;
+          openFile(source.id);
+          setSearchSelection({ from, to: Math.min(source.content.length, from + target.length), id: Date.now() });
+        }).catch(error => setLanguageServiceError(error instanceof Error ? error.message : "Type navigation failed."));
+        return;
+      }
       if (kind !== "fixes" && kind !== "organizeImports") { void languageAction(file.name, position, kind); return; }
       void queryLanguage(file.name, position, kind).then(async result => {
         const fixes = result.fixes ?? [];

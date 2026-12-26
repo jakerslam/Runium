@@ -31,7 +31,7 @@ function tokenize(command: string): string[] {
 
 export const resolveProjectPath = projectPath;
 
-const terminalCommands = ["help", "pwd", "clear", "ls", "cd", "mkdir", "touch", "cat", "echo", "find", "grep", "head", "tail", "wc", "sort", "uniq", "cp", "mv", "rm"];
+const terminalCommands = ["tree", "less", "printf", "history", "env", "printenv", "which", "help", "pwd", "clear", "ls", "cd", "mkdir", "touch", "cat", "echo", "find", "grep", "head", "tail", "wc", "sort", "uniq", "cp", "mv", "rm"];
 
 /** Complete the current unquoted token using only the project filesystem. */
 export function completeBrowserTerminal(input: string, cwd: string, project: SandboxProject): { prefix: string; matches: string[] } {
@@ -90,9 +90,54 @@ function executeSingleCommand(command: string, session: Readonly<TerminalSession
         "  cat path · cp source destination · mv source destination · rm [-r] path",
         "  find [path] · grep [-i] [-n] text [file] · head/tail [-n count] [file] · wc [-l|-w|-c] [file]",
         "  sort [-r] [file] · uniq [-c] [file] · echo text · clear · help",
+        "  tree [path] · less [file] · printf format [values] · history · env · printenv [name] · which command",
         "  Text pipes (|), output redirection (> or >>), clear · help",
         "This is not an operating-system shell. npm, network, and process commands are not available.",
       ]);
+    case "history": return output(session.history.map((item, index) => `  ${index + 1}  ${item}`));
+    case "env":
+    case "printenv": {
+      const values: Record<string, string> = { PWD: cwd, RUNIUM_RUNTIME: "browser" };
+      if (name === "env" && parameters.length) throw new Error("env: arguments are not supported.");
+      if (parameters.length > 1) throw new Error("printenv: expected at most one variable.");
+      return output(parameters.length ? (Object.hasOwn(values, parameters[0]) ? [values[parameters[0]]] : []) : Object.entries(values).map(([key, value]) => key + "=" + value));
+    }
+    case "which":
+      if (!parameters.length) throw new Error("which: missing command.");
+      return output(parameters.filter(command => terminalCommands.includes(command)).map(command => "browser:" + command));
+    case "printf": {
+      if (!parameters.length) throw new Error("printf: missing format.");
+      let index = 1;
+      const format = parameters[0];
+      if (format.replace(/%[s%]/g, "").includes("%")) throw new Error("printf: only %s and %% are supported.");
+      const text = format.replace(/\\([nt\\])|%[s%]/g, (match, escape: string | undefined) => {
+        if (escape) return escape === "n" ? "\n" : escape === "t" ? "\t" : "\\";
+        return match === "%%" ? "%" : parameters[index++] ?? "";
+      });
+      const lines = text.split("\n");
+      if (text.endsWith("\n")) lines.pop();
+      return output(lines);
+    }
+    case "tree": {
+      if (parameters.length > 1) throw new Error("tree: expected at most one path.");
+      const root = target(parameters[0] ?? ".");
+      if (!folders.has(root)) throw new Error("tree: directory does not exist.");
+      const prefix = root === "/" ? "/" : root + "/";
+      const paths = [...new Set([...folders, ...project.files.map(file => "/" + file.name)])]
+        .filter(path => path.startsWith(prefix) && path !== root).sort((a, b) => a.localeCompare(b));
+      return output([root, ...paths.map(path => {
+        const relative = path.slice(prefix.length);
+        const parts = relative.split("/");
+        return "  ".repeat(parts.length - 1) + (folders.has(path) ? parts.at(-1) + "/" : parts.at(-1));
+      })]);
+    }
+    case "less": {
+      if (parameters.length > 1) throw new Error("less: expected at most one file.");
+      const file = parameters[0] ? fileAt(target(parameters[0])) : undefined;
+      if (parameters[0] && !file) throw new Error("less: file does not exist.");
+      if (file?.content.startsWith("data:")) throw new Error("less: binary file.");
+      return output(file ? file.content.split("\n") : stdin);
+    }
     case "pwd": return output([cwd]);
     case "clear": return { cwd, output: [], clearOutput: true };
     case "ls": {
@@ -309,7 +354,7 @@ export function executeBrowserFilesystemCommand(command: string, session: Readon
       lines = [];
       break;
     }
-    if ((operators[i] === "|" || previous === "|") && !/^(echo|cat|grep|head|tail|find|wc|sort|uniq)(?:\s|$)/.test(segments[i])) {
+    if ((operators[i] === "|" || previous === "|") && !/^(echo|printf|cat|less|grep|head|tail|find|wc|sort|uniq)(?:\s|$)/.test(segments[i])) {
       throw new Error("Only text commands can be piped.");
     }
     const result = executeSingleCommand(segments[i], { ...session, cwd }, { project }, lines);

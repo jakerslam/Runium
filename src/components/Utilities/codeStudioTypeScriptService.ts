@@ -3,7 +3,7 @@ import { studioBuildConfig, studioAliasPaths } from "./codeStudioBuildConfig";
 
 export type TypeScriptProjectFile = { id: string; name: string; content: string };
 export type TypeScriptDiagnostic = { fileId: string; fileName: string; line: number; column: number; code: number; message: string };
-export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "documentSymbols" | "signature" | "fixes" | "organizeImports";
+export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "documentSymbols" | "signature" | "fixes" | "organizeImports" | "typeDefinition";
 export type StudioCodeFix = { description: string; changes: { fileName: string; start: number; length: number; text: string }[] };
 export type StudioLanguageResult = {
   completions?: string[];
@@ -272,6 +272,10 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       const info = service.getQuickInfoAtPosition(path, offset);
       return { hover: info ? ts.displayPartsToString(info.displayParts) : undefined };
     }
+    if (kind === "typeDefinition") return { locations: (service.getTypeDefinitionAtPosition(path, offset) ?? []).flatMap(item => {
+      const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
+      return result ? [result] : [];
+    }) };
     if (kind === "references") return { locations: (service.getReferencesAtPosition(path, offset) ?? []).flatMap(item => {
       const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
       return result ? [result] : [];

@@ -282,10 +282,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       ...(reference ? { referencePanelId: reference.id, direction: "within" as const } : {}),
     }, undefined, true);
     setCatalogOpen(false);
-  }, [defaultPresetId, definitions, presetById, setPanel]);
+  }, [activeSidebarType, activityViewKey, defaultPresetId, definitions, presetById, setPanel, sidebarDockedTypes]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      const viewportPanel = apiRef.current?.panels.find(panel => (panel.params as WorkbenchPanelParams).type === definition.id);
+      if (viewportPanel) {
+        viewportPanel.api.setActive();
+        setCatalogOpen(false);
+        return;
+      }
       if (sidebarOpen && activeSidebarType === definition.id) {
         setSidebarOpen(false);
       } else {
@@ -456,7 +462,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version === layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
@@ -734,7 +740,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
                 <span>{activeSidebarDef?.title ?? "Files"}</span>
                 <button type="button" className="ly-workbench-group-tool" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={13} /></button>
               </header>
-              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel">
+              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel" data-workbench-panel-type={activeSidebarType} data-workbench-instance={`sidebar-${activeSidebarType}`}>
                 {renderPanel({ type: activeSidebarType, instanceId: `sidebar-${activeSidebarType}`, visible: true, onClose: () => setSidebarOpen(false) })}
               </div>
             </div>
@@ -743,6 +749,9 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
               role="separator"
               aria-orientation="vertical"
               aria-label="Resize sidebar"
+              aria-valuemin={160}
+              aria-valuemax={480}
+              aria-valuenow={sidebarWidth}
               tabIndex={0}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);

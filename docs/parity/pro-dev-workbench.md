@@ -10,7 +10,7 @@ Levels: L0 missing, L1 partial, L2 functional, L3 behaviorally verified, L4 reli
 | Quick Open | Path search, recent files, > commands, @ document, # workspace, : line | Symbol service supports JS/TS; no Python symbol provider | Select files and locations without mouse | navigation test and repository replay, L3 for files |
 | Navigation | File history with back/forward and Alt+Left/Right | Cursor and last edit history are not tracked | Back/forward restore file; new navigation clears forward history | history unit and browser test, L3 |
 | Editor | CodeMirror pairing, indentation, folding, search, multiple cursors and selection | Context menu exposes supported JS/TS actions; column selection uses CodeMirror | Edit, undo, add cursors and fold | editor craftsmanship suite, L2 pending clean rerun |
-| Language intelligence | JS/TS worker completion, hover, signatures, definitions, references, rename and fixes | Other languages have syntax only; type definition and full code actions remain incomplete | Navigate and review actual language edits | existing completion test; L2 |
+| Language intelligence | JS/TS worker completion, hover, signatures, definitions, type definitions, references, rename and fixes | Other languages have syntax only; full code actions remain incomplete | Navigate and review actual language edits | existing completion test; L2 |
 | Tabs | Split, reorder, move, close, reopen and pin; state stored per group | Pin protects against bulk close, explicit close still works | Restore pinned tabs and shared file content | navigation browser test; L3 for pin |
 | Explorer | Nested tree, inline rename, extension confirmation, drag and bulk selection | Copy and paste and large tree virtualization remain partial | Preserve paths; prevent overwrite and confirm destructive changes | explorer regression suite, L2 pending clean rerun |
 | Search | Case, regex, word and path filters, grouped results, review and selected replacement with snapshot | Regex worker cancels on timeout; literal search is synchronous | Filter results, review files, reject changed project | search unit and browser workflow, L3 when browser passes |
@@ -39,6 +39,8 @@ Open file: Ctrl/Cmd+P. Commands: Ctrl/Cmd+Shift+P or `>`. Document symbols: `@`;
 The local replay script `scripts/dogfood-pro-workbench.mjs` seeds bounded tracked source samples into isolated browser storage. Seven repositories were replayed; file search, navigation, splitting, editing and reload restored both editor groups and the edit in each. These samples do not prove complete import, dependency installation, runtime execution or full repository compatibility. The Python-only samples have no TypeScript symbols. See [replay results](pro-dev-evidence/replay.jsonl) for commits, sample sizes and timing. Quick Open measurements ranged from 7 to 372 ms; timings include browser automation and were collected under concurrent load. They are not hardware-independent benchmarks.
 
 Local verification: 114 unit files and 485 tests passed; type checking, production build and file-size checks passed. The focused browser run passed 13 checks, and the desktop size check passed at 1024, 1280, 1440, 1920 and 2560 pixels.
+
+After reconciling the local parity workbench changes, 490 unit tests and nine focused browser checks passed, along with type checking and the file-size check.
 
 ## Remaining work and boundaries
 

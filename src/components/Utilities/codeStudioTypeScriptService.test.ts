@@ -134,6 +134,15 @@ describe("Code Studio TypeScript language service", () => {
     expect(service.definition(app.name, appContent.indexOf("getUser();"))).toMatchObject({ fileId: "user", fileName: "src/user.ts", line: 2 });
   });
 
+  it("navigates to the declared type across files", () => {
+    const service = createCodeStudioTypeScriptService(ts, libraries);
+    const model = { id: "model", name: "model.ts", content: "export interface User { name: string }" };
+    const app = { id: "app", name: "app.ts", content: "import type { User } from './model';\nconst user: User = { name: 'Ada' };\nuser.name;" };
+    service.update([model, app]);
+    expect(service.intelligence("typeDefinition", app.name, app.content.lastIndexOf("user.name")).locations)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ fileId: "model", fileName: "model.ts" })]));
+  });
+
   it("returns project-wide references, rename spans, hover and completions", () => {
     const service = createCodeStudioTypeScriptService(ts, libraries);
     const source = { id: "a", name: "a.ts", content: "export const count = 1;" };

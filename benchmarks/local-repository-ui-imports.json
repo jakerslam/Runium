@@ -1,0 +1,45 @@
+{
+  "scope": "Local UI source import of tracked non-sensitive regular files; no execution or full project certification",
+  "results": [
+    {
+      "name": "PsychMap",
+      "interactions": 13,
+      "status": "imported",
+      "files": 70,
+      "bytes": 317585,
+      "archiveBytes": 119499,
+      "treeItems": 81,
+      "elapsedMs": 5750.97
+    },
+    {
+      "name": "Quark-LM",
+      "interactions": 10,
+      "status": "imported",
+      "files": 22,
+      "bytes": 149405,
+      "archiveBytes": 48257,
+      "treeItems": 30,
+      "elapsedMs": 10323.29
+    },
+    {
+      "name": "Namespace Analyzer",
+      "interactions": 13,
+      "status": "imported",
+      "files": 111,
+      "bytes": 5343406,
+      "archiveBytes": 3922756,
+      "treeItems": 130,
+      "elapsedMs": 5706.58
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "interactions": 10,
+      "status": "imported",
+      "files": 30,
+      "bytes": 53035,
+      "archiveBytes": 21238,
+      "treeItems": 39,
+      "elapsedMs": 11129.78
+    }
+  ]
+}

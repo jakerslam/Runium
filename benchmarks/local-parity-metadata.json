@@ -1,0 +1,49 @@
+{
+  "scope": "metadata scan only; no file contents, IndexedDB, or UI rendering",
+  "node": "v24.22.1",
+  "synthetic": [
+    {
+      "workload": "100 files / 2 MiB target",
+      "scanned": 100,
+      "bytes": 2097100,
+      "ms": 0.52,
+      "heapDeltaBytes": 132656
+    },
+    {
+      "workload": "500 files / 10 MiB target",
+      "scanned": 500,
+      "bytes": 10485500,
+      "ms": 1,
+      "heapDeltaBytes": 94096
+    },
+    {
+      "workload": "2000 files / 50 MiB target",
+      "scanned": 2000,
+      "bytes": 52428000,
+      "ms": 2.01,
+      "heapDeltaBytes": 450864
+    },
+    {
+      "workload": "5000 files / 100 MiB target",
+      "scanned": 5000,
+      "bytes": 104855000,
+      "ms": 7.15,
+      "heapDeltaBytes": 3398000
+    },
+    {
+      "workload": "10000 files / 250 MiB target",
+      "scanned": 10000,
+      "bytes": 262140000,
+      "ms": 8.72,
+      "heapDeltaBytes": 1788480
+    }
+  ],
+  "repository": {
+    "files": 1173,
+    "bytes": 35151853,
+    "selected": 1173,
+    "excluded": 0,
+    "sensitive": 0,
+    "scanMs": 1.06
+  }
+}

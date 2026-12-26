@@ -70,7 +70,7 @@ test("backup round trip preserves source and organization across browser profile
   await page.getByRole("button", { name: "Save details" }).click();
   await page.getByRole("button", { name: "Actions for Portable website" }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export backup" }).click();
+  await page.getByRole("button", { name: /Export backup/ }).click();
   const bytes = await readFile((await (await download).path())!);
   const backup = JSON.parse(bytes.toString());
   expect(backup.library.projects[backup.projects[0].id]).toMatchObject({ favorite: true, collection: "Portfolio", tags: ["web", "demo"] });
@@ -79,8 +79,9 @@ test("backup round trip preserves source and organization across browser profile
   try {
     const restored = await context.newPage();
     await restored.goto(new URL("/#/home/import", page.url()).href);
+    await restored.getByRole("button", { name: "Import", exact: true }).click();
     const chooser = restored.waitForEvent("filechooser");
-    await restored.getByRole("button", { name: "Choose backup" }).click();
+    await restored.getByRole("button", { name: /Project backup/ }).click();
     await (await chooser).setFiles({ name: "workspace.json", mimeType: "application/json", buffer: bytes });
     const confirmation = restored.getByRole("dialog");
     await expect(confirmation.getByText("Import 1 project(s) as new copies?")).toBeVisible();

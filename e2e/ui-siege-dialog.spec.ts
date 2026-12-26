@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 
 test("file selection restores a closed editor after reload", async ({ page }) => {
@@ -6,7 +7,7 @@ test("file selection restores a closed editor after reload", async ({ page }) =>
   await page.getByRole("button", { name: "Close Editor", exact: true }).click();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.locator(".cp-explorer").getByRole("button", { name: "script.js", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toBeVisible();
   await expect(page.locator(".cp-editor-pane .cm-content").first()).toContainText("increment");
