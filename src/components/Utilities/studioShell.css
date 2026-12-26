@@ -110,3 +110,20 @@
 .cp-ide[data-theme="light"] .rn-mode-switch button:not([aria-pressed="true"]) {
   color: var(--rn-text-secondary);
 }
+
+.cp-ide[data-theme="light"] .cp-preview-state,
+.cp-ide[data-theme="light"] .cp-statusbar {
+  color: var(--rn-text-secondary);
+}
+
+.cp-ide[data-theme="light"] .ly-workbench-layout-label .runium-select-trigger { color: var(--rn-text-secondary); }
+.cp-ide[data-theme="light"] .cs-playground-bar :is(button, .runium-select-trigger),
+.cp-ide[data-theme="light"] .ly-workbench-toolbar :is(button, .runium-select-trigger) {
+  color: var(--rn-text-secondary);
+}
+.cp-ide[data-theme="light"] .cp-file-name-open,
+.cp-ide[data-theme="light"] .cp-file-extension,
+.cp-ide[data-theme="light"] .cp-console-empty,
+.cp-ide[data-theme="light"] .cp-dock-panel .cp-btn {
+  color: var(--rn-text-secondary);
+}

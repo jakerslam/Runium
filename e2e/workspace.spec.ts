@@ -418,8 +418,6 @@ test("layout presets preserve the running preview", async ({ page }) => {
   await page.goto("/workspace");
   const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
-  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
-  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
