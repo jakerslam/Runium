@@ -51,8 +51,8 @@ test("dogfood landing template through creation, edit, preview, save, and export
 
   await chooseProjectTemplate(page, "Responsive landing page"); metrics.count += 2;
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
-  await openSimpleFile(page, "style.css");
-  const css = page.getByRole("textbox", { name: "Code editor style.css" });
+  await openSimpleFile(page, "styles.css");
+  const css = page.getByRole("textbox", { name: "Code editor styles.css" });
   await openSimpleFile(page, "script.js");
   await expect(html).toContainText("<main class=\"hero\">\n");
   await expect(css).toContainText("body {\n");
