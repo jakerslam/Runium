@@ -2,7 +2,7 @@
 
 ## Behavioral evidence
 
-- The focused browser suite passed 20 tests, including independent task and thread drafts, switching during generation, reviewed changes, source references, Git changes, preview continuity, mobile controls and provider recovery.
+- The focused production browser suite passed 26 tests, including independent task and thread drafts, switching during generation, reviewed changes, source references, Git changes, preview continuity, mobile controls and provider recovery.
 - Axe WCAG 2 A/AA and 2.1 A/AA checks passed on the populated Vibe workspace in light and dark modes with reduced motion enabled. This automated check does not replace an independent assistive-technology review.
 - A bounded real Runium source file was imported, reviewed through a deterministic provider fixture, accepted and inspected across Pro Dev and Vibe Code. See `e2e/vibe-runium-dogfood.spec.ts`.
 - Git comparison uses repository HEAD and current editor buffers, and identifies preexisting changes separately from proposals. Browser and unit tests cover this path.
@@ -23,6 +23,6 @@ Concurrent autonomous writes remain deferred until isolated workspaces, conflict
 
 ## Checks
 
-Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 495 tests before the final targeted-replacement test with two workers after merging main 967c623 and connecting Development Coordination tasks. The focused browser suite passed 19 tests after that merge. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
+Production type checking, build, health and file-size ratchet results are recorded in the pull request. The final unit suite passed 501 tests with two workers after merging main 967c623 and connecting Development Coordination tasks. The focused development browser suite passed 23 tests after that merge, and the final production browser suite passed 26 tests. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
 
 The final local checks passed type checking, production build, health and the source-file ratchet. Vercel reported a deployment rate limit on the latest preview. Production deployment verification remains outstanding.
