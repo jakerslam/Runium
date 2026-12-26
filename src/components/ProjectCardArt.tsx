@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Code2, Package, Server, Terminal, Cpu } from "lucide-react";
 import { loadProjectThumbnail, isThumbnailImage } from "./Utilities/codePlaygroundStorage";
+import { ProjectCardPreview } from "./ProjectCardPreview";
 import type { SandboxProject } from "./Utilities/codePlaygroundHelpers";
 
 export function thumbnailKind(project: SandboxProject, technology: string) {
@@ -13,28 +14,32 @@ export function thumbnailKind(project: SandboxProject, technology: string) {
   return "project";
 }
 
-/** Lazy local lookup. Cards never start or embed a project runtime. */
+/** Respect saved thumbnails and render a live preview when no image is saved. */
 export function ProjectCardArt({ project, technology, designated }: {
   project: SandboxProject; technology: string; designated?: string;
 }) {
   const element = useRef<HTMLSpanElement>(null);
   const [cached, setCached] = useState<string>();
+  const [loaded, setLoaded] = useState(false);
+  const [automatic, setAutomatic] = useState(true);
   const [failed, setFailed] = useState<string>();
   useEffect(() => {
     let cancelled = false;
     const load = () => { void loadProjectThumbnail(project.id).then(record => {
-      if (!cancelled) setCached(isThumbnailImage(record?.image) ? record.image : undefined);
-    }).catch(() => { /* The designated image or fallback remains available. */ }); };
+      if (!cancelled) { setCached(isThumbnailImage(record?.image) ? record.image : undefined); setAutomatic(record?.automatic !== false); setLoaded(true); }
+    }).catch(() => { if (!cancelled) setLoaded(true); }); };
     const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { observer?.disconnect(); load(); }
     }, { rootMargin: "160px" });
     if (observer && element.current) observer.observe(element.current); else load();
     return () => { cancelled = true; observer?.disconnect(); };
   }, [project.id]);
-  const image = [cached, designated].find(value => isThumbnailImage(value) && value !== failed);
+  const image = [designated, cached].find(value => isThumbnailImage(value) && value !== failed);
   const kind = thumbnailKind(project, technology);
   const Icon = kind === "python" ? Cpu : kind === "docs" ? BookOpen : kind === "server" ? Server : kind === "cli" ? Terminal : kind === "package" ? Package : Code2;
+  const fallback = image ? <img src={image} alt="" loading="lazy" decoding="async" onError={() => setFailed(image)} /> : <Icon size={34} strokeWidth={1.6} aria-hidden="true" />;
+  const live = loaded && !image && automatic && project.files.some(file => /\.(html?|jsx|tsx|vue|svelte)$/i.test(file.name));
   return <span ref={element} className={`home-card-art thumb-${kind}`}>
-    {image ? <img src={image} alt="" loading="lazy" decoding="async" onError={() => setFailed(image)} /> : <Icon size={34} strokeWidth={1.6} aria-hidden="true" />}
+    {live ? <ProjectCardPreview projectId={project.id} fallback={fallback} /> : fallback}
   </span>;
 }
