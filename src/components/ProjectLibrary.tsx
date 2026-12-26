@@ -12,6 +12,7 @@ import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, wr
 import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
+import { nextProjectCopyName } from "../runtime/projectCopyName";
 import { RuniumSpinner } from "./Utilities/RuniumSpinner";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
@@ -207,7 +208,7 @@ export function ProjectLibrary() {
     } else if (action === "duplicate") {
       const full = await loadLibraryProject(p.id).catch(() => null);
       if (!full) { setError("Could not load project source."); return; }
-      const copy = { ...structuredClone(full), id: crypto.randomUUID(), name: p.name + " (Copy)" };
+      const copy = { ...structuredClone(full), id: crypto.randomUUID(), name: nextProjectCopyName(p.name, projects.map(project => project.name)) };
       if (await save([...projects, copy])) {
         addMetadata([copy.id]);
         if (m.thumbnail) patch(copy.id, { thumbnail: m.thumbnail });
