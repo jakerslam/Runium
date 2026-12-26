@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.2.1 (2026-12-26)
+
+### Fixes
+
+- **studio:** unify theme ownership, restore typecheck, and add e2e coverage (#154) (377852f)
+
 ## 0.2.0 (2026-12-25)
 
 ### Features
