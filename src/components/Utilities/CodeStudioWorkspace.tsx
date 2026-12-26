@@ -549,7 +549,6 @@ export function CodeStudioWorkspace() {
       document.removeEventListener("keydown", handleMenuKey);
     };
   }, [showAddMenu]);
-
   const inspectCurrentPreview = (selector?: string) => new Promise<Record<string, unknown>>((resolve, reject) => {
         const requestId = crypto.randomUUID();
         const timeout = window.setTimeout(() => { inspectionRequestsRef.current.delete(requestId); reject(new Error("Preview inspection timed out.")); }, 5000);
@@ -792,7 +791,6 @@ export function CodeStudioWorkspace() {
     };
     return () => { channel.close(); broadcastChannelRef.current = null; };
   }, [projectsLoaded]);
-
   const flushLocal = useLocalProjectPersistence({
     projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef,
     projectsLoaded, storageUnavailable, setSaveState, setSaveError, setTabConflict,
@@ -916,7 +914,6 @@ export function CodeStudioWorkspace() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
   const nativeRuntime = useNativeRuntime(activeProject, fn => updateProject(fn), () => saveSnapshot("Before native synchronization", "Native workspace changes"));
   nativeRef.current = nativeRuntime;
@@ -991,7 +988,6 @@ export function CodeStudioWorkspace() {
     }, 500);
     return () => { cancelled = true; controller.abort(); window.clearTimeout(lintTimeout); window.clearTimeout(typeTimeout); };
   }, [activeProject.files, activeProject.browserTypeFiles, activeProject.packages, playgroundMode, vibeMode]);
-
   const updateProject = (updater: (p: SandboxProject) => SandboxProject) => {
     const capture = pendingUndoCapture.current;
     pendingUndoCapture.current = false;
@@ -1061,7 +1057,6 @@ export function CodeStudioWorkspace() {
     let cancelledStyleUpdate = false;
     return () => { cancelledStyleUpdate = true; clearTimeout(t); };
   }, [activeProject, autoRun, pendingShared, debounceMs, previewStopped, sessionToken]);
-
   const previewProject = runProject ?? activeProject;
 
   useEffect(() => {
@@ -1157,7 +1152,6 @@ export function CodeStudioWorkspace() {
   }, [blobUrls]);
 
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
-
   const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
     editorActiveFileIdsRef.current.set(instanceId, fileId);
@@ -1216,7 +1210,6 @@ export function CodeStudioWorkspace() {
     if (targetInstanceId) setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId, targetInstanceId });
     else pendingEditorFileRef.current = fileId;
   });
-
   const openFile = (id: string) => {
     selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
@@ -1230,7 +1223,6 @@ export function CodeStudioWorkspace() {
     }
   };
   navigationActionsRef.current = direction => { const id = navigationHistory.move(direction); if (!id || !files.some(file => file.id === id)) return false; openFile(id); return true; };
-
   const triggerRun = () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
     if (clearOnRun) { logsRef.current = []; setLogs([]); }
@@ -1421,26 +1413,22 @@ export function CodeStudioWorkspace() {
       setSavingSnapshot(false);
     }
   };
-
   const editSnapshotDetails = async (snapshot: SandboxSnapshot, label: string, description: string) => {
     await updateProjectSnapshotDetails(activeProject.id, snapshot.id, { label, description });
     setSnapshots(await loadProjectSnapshots(activeProject.id));
   };
-
   const previewSnapshot = (snapshot: SandboxSnapshot) => {
     setPreviewingSnapshotId(snapshot.id);
     setRunProject(structuredClone(snapshot.project));
     setPreviewStopped(false);
     setRunKey(key => key + 1);
   };
-
   const returnToCurrentPreview = () => {
     setPreviewingSnapshotId(null);
     setRunProject(activeProject);
     setPreviewStopped(false);
     setRunKey(key => key + 1);
   };
-
   const forkSnapshot = async (snapshot: SandboxSnapshot) => {
     try {
       const revisionId = snapshot.contentHash ?? await studioProjectRevisionId(snapshot.project);
