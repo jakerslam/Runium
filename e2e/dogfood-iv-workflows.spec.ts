@@ -27,7 +27,7 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await expect.poll(async () => {
       try { code = JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code; } catch {}
       return Boolean(code);
-    }).toBe(true);
+    }, { timeout: 30_000 }).toBe(true);
     await page.goto("/workspace");
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();

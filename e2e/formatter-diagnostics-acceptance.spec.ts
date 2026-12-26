@@ -82,7 +82,7 @@ test("rendered formatter document, selection, config, and error paths", async ({
 
   const invalid = await setEditorSource(page, "script.js", "const = ;\n");
   await invalid.press("ControlOrMeta+Shift+f");
-  await expect(page.getByText(/Unexpected token|Unexpected keyword|Unexpected character|Expression expected|Could not parse/i)).toBeVisible();
+  await expect(page.getByText(/Unexpected token|Unexpected keyword|Unexpected character|Expression expected|Could not parse/i).first()).toBeVisible();
   await expect(invalid).toContainText("const = ;");
 });
 
@@ -118,6 +118,8 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   await runCommand(page, "Open Project Settings");
   await settings.getByLabel("Automatic formatting").uncheck();
   if (await editorTab.isVisible()) await editorTab.click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
   await editor.fill("const review='undo me'\n");
   await runCommand(page, "Save Snapshot");
   await expect(page.getByRole("status").filter({ hasText: /snapshot/i })).toBeVisible({ timeout: 5_000 }).catch(() => undefined);

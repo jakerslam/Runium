@@ -232,6 +232,11 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
     if (!api) return;
+    if (sidebarDockedTypes.has(definition.id) && activeSidebarType === definition.id &&
+      !window.matchMedia("(max-width: 760px)").matches) {
+      setActiveType("explorer");
+      try { window.localStorage.setItem(activityViewKey, "explorer"); } catch { /* ignore */ }
+    }
     if (!definition.multiple) {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) { existing.api.setActive(); setCatalogOpen(false); return; }
@@ -274,10 +279,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       ...(reference ? { referencePanelId: reference.id, direction: "within" as const } : {}),
     }, undefined, true);
     setCatalogOpen(false);
-  }, [defaultPresetId, definitions, presetById, setPanel]);
+  }, [activeSidebarType, activityViewKey, defaultPresetId, definitions, presetById, setPanel, sidebarDockedTypes]);
 
   const focusActivityDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      const viewportPanel = apiRef.current?.panels.find(panel => (panel.params as WorkbenchPanelParams).type === definition.id);
+      if (viewportPanel) {
+        viewportPanel.api.setActive();
+        setCatalogOpen(false);
+        return;
+      }
       if (sidebarOpen && activeSidebarType === definition.id) {
         setSidebarOpen(false);
       } else {
