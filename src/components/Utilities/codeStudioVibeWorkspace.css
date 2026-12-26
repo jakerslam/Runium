@@ -6,7 +6,7 @@
   --vibe-muted: #97a3b2;
   --vibe-text: #e1e7ef;
   display: grid;
-  grid-template-columns: 220px minmax(280px, var(--vibe-chat-width, 1fr)) 5px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr) 5px clamp(320px, 28vw, 420px);
   min-width: 0;
   min-height: 0;
   flex: 1;
