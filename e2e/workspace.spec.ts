@@ -280,14 +280,17 @@ test("authored exercise checks run in the embed", async ({ page }) => {
 
 test("simple file creation survives switching to advanced and back", async ({ page }) => {
   await page.goto("/workspace?workspace=playground");
-  await page.getByRole("button", { name: "Files", exact: false }).filter({ hasText: /Files/ }).first().click();
-  await page.getByRole("textbox", { name: "New path" }).fill("src/helper.js");
+  const files = page.getByRole("button", { name: "Files", exact: true });
+  if (await files.getAttribute("aria-expanded") !== "true") await files.click();
   await page.getByRole("button", { name: "New file", exact: true }).click();
+  const input = page.locator(".cp-explorer-create-input");
+  await input.fill("src/helper.js");
+  await input.press("Enter");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
-  await page.getByRole("button", { name: /Files/ }).first().click();
-  await expect(page.getByRole("button", { name: "src/helper.js", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Close files" }).click();
+  if (await files.getAttribute("aria-expanded") !== "true") await files.click();
+  await expect(page.locator(".cs-simple-fileview").getByRole("button", { name: "helper.js", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close FileView" }).click();
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
 });
@@ -374,7 +377,7 @@ test("legacy project collection migrates without losing projects", async ({ page
   await expect(page.getByRole("button", { name: "Open Legacy project" })).toBeVisible();
   const stored = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("lycium-code-studio", 3);
+      const request = indexedDB.open("lycium-code-studio");
       request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
     });
     const record = await new Promise<unknown>((resolve, reject) => {
