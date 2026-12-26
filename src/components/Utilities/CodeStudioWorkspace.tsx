@@ -36,6 +36,7 @@ import "./studioShell.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
+import { StudioPowerDialogs } from "./StudioPowerDialogs";
 import { RuniumAiConnections } from "./RuniumAiConnections";
 import { formatFileContents } from "./studioFileFormatting";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
@@ -55,7 +56,7 @@ import { StudioSettingsSearch } from "./StudioSettingsSearch";
 import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
 import { analyzeProjectImports, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
-import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject } from "./codeStudioTypecheckClient";
+import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject, inspectCodeStudioArchitecture } from "./codeStudioTypecheckClient";
 import { studioLanguageFiles } from "../../runtime/codeStudioBrowserPackages";
 import type { TypeScriptDiagnostic, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
 import { browserPathForRoute } from "../../utils/courseRouting";
@@ -198,7 +199,8 @@ export function CodeStudioWorkspace() {
   };
   const [tabConflict, setTabConflict] = useState<{ current: SandboxProject; incoming: SandboxProject | null } | null>(null);
   const [showGuide, setShowGuide] = useState(false);
-  const [showWorkflows, setShowWorkflows] = useState(false);
+  const [showWorkflows, setShowWorkflows] = useState<"tasks" | "workflows" | null>(null);
+  const [powerDialog, setPowerDialog] = useState<"architecture" | "history" | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState("");
   const [quickOpenMode, setQuickOpenMode] = useState<"files" | "commands">("files");
@@ -1658,7 +1660,7 @@ export function CodeStudioWorkspace() {
   };
   const queryLanguage = (fileName: string, position: number, kind: StudioLanguageQuery, completionIndex?: number) =>
     queryCodeStudioLanguage(studioLanguageFiles(activeProject), fileName, position, kind, browserPathForRoute("/code-studio/typescript-libs.json"), completionIndex);
-  const languageAction = async (fileName: string, position: number, kind: "references" | "rename" | "symbols") => {
+  const languageAction = async (fileName: string, position: number, kind: "references" | "rename" | "symbols" | "implementation" | "incomingCalls" | "outgoingCalls") => {
     try {
       const result = await queryLanguage(fileName, position, kind);
       const locations = result.locations ?? [];
@@ -1739,7 +1741,8 @@ export function CodeStudioWorkspace() {
       if (existing) { openFile(existing.id); return; }
       const next = writeProjectText(activeProject, STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER);
       updateProject(() => next); openFile(next.files.find(file => file.name === STUDIO_SNIPPET_FILE)!.id); },
-    workflows: () => setShowWorkflows(true), run: triggerRun, format: () => requestFormat(),
+    workflows: () => setShowWorkflows("workflows"), architecture: () => setPowerDialog("architecture"), "file-history": () => setPowerDialog("history"), run: triggerRun, format: () => requestFormat(),
+    "development-tasks": () => { setShowWorkflows("tasks"); },
     "format-selection": () => requestFormat(true), "format-project": () => { void formatProjectWithPreview(); },
     "fix-all": () => { void fixAllAutoFixableProblems(); }, stop: () => setPreviewStopped(true),
     autorun: () => setAutoRun(enabled => !enabled),
@@ -2738,7 +2741,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows(true)} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
           const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
@@ -2747,7 +2750,13 @@ export function CodeStudioWorkspace() {
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
 
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
-      {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} close={() => setShowWorkflows(false)} host={{
+      {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} snapshots={snapshots}
+        architecture={powerDialog === "architecture"} history={powerDialog === "history"} librariesUrl={browserPathForRoute("/code-studio/typescript-libs.json")}
+        closeArchitecture={() => setPowerDialog(null)} closeHistory={() => setPowerDialog(null)}
+        currentProject={() => projectsRef.current.find(item => item.id === agentRuntimeRef.current.activeProjectId)}
+        update={updateProject} refreshSnapshots={setSnapshots}
+        navigate={(id, from) => { openFile(id); setSearchSelection({ from, to: from, id: Date.now() }); }}/>}
+      {showWorkflows && <StudioWorkflowsDialog key={activeProject.id} project={activeProject} update={updateProject} native={nativeRuntime} showTasks={showWorkflows === "tasks"} close={() => { setShowWorkflows(null); }} host={{
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
         preview: () => { triggerRun(); return { started: true }; },
         previewStatus: () => ({ status: previewStopped || runProject?.id !== activeProject.id ? "stopped" : "running" }),
@@ -2769,6 +2778,7 @@ export function CodeStudioWorkspace() {
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
 
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
+        architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
         project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
         activeFile: () => activeFileId,
         replace: async (expected, next, valid) => {

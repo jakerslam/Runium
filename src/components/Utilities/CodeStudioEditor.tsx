@@ -48,7 +48,7 @@ type Props = {
   onOpenFile: (name: string) => boolean;
   onOpenSymbol: (position: number) => void;
   onLanguageQuery: (kind: StudioLanguageQuery, position: number, completionIndex?: number) => Promise<StudioLanguageResult>;
-  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports" | "typeDefinition", position: number) => void;
+  onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports" | "typeDefinition" | "implementation" | "incomingCalls" | "outgoingCalls", position: number) => void;
 };
 
 const editorStates = new Map<string, EditorState>();
@@ -464,6 +464,9 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     if (language) menuActions.push(
       { label: "Go to definition", shortcut: "F12", run: () => callbacks.current.onOpenSymbol(position) },
       { label: "Find references", shortcut: "Shift+F12", run: () => callbacks.current.onLanguageAction("references", position) },
+      { label: "Go to implementation", run: () => callbacks.current.onLanguageAction("implementation", position) },
+      { label: "Show incoming calls", run: () => callbacks.current.onLanguageAction("incomingCalls", position) },
+      { label: "Show outgoing calls", run: () => callbacks.current.onLanguageAction("outgoingCalls", position) },
       { label: "Rename symbol", shortcut: "F2", disabled: readOnly, run: () => callbacks.current.onLanguageAction("rename", position) },
       { label: "Quick fixes", disabled: readOnly, run: () => callbacks.current.onLanguageAction("fixes", position) },
     );

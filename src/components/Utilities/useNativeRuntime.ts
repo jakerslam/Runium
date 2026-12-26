@@ -114,6 +114,29 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     await client.current.start(kind, inspection); await refresh();
   });
   const stop = (id: string) => run(async () => { await client.current?.stop(id); await refresh(); });
+  const executeTask = async (kind: "build" | "test" | "dev" | "server", signal: AbortSignal) => {
+    const c = client.current, inspected = inspection;
+    if (!c || !inspected || !workspace) throw new Error("Connect and inspect the native workspace first.");
+    signal.throwIfAborted();
+    const { id } = await c.start(kind, inspected);
+    const abort = () => { void c.stop(id).catch(() => {}); };
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    try {
+      for (;;) {
+        signal.throwIfAborted();
+        const operation = await c.getOperation(id);
+        if (!operation) throw new Error("Native operation status is unavailable. Inspect the native panel before retrying.");
+        if (operation.state !== "running" || ((kind === "dev" || kind === "server") && operation.ready)) {
+          return { ...operation, failed: operation.state !== "running" && operation.exitCode !== 0 };
+        }
+        await new Promise<void>(resolve => window.setTimeout(resolve, 500));
+      }
+    } finally {
+      signal.removeEventListener("abort", abort);
+      if (client.current === c) await refresh();
+    }
+  };
   const startFullStack = () => run(async () => {
     const c = client.current, inspected = inspection;
     if (!c || !inspected) return;
@@ -160,7 +183,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   const browser = () => { void disconnect(); };
   return { enabled, active, paired, workspace, location, tools, operations, inspection, plan, choices, error, working, autoSync, setAutoSync, nativeChanged, watchUnavailable, recoveries, recovery, reviewRecovery, applyRecovery, cancelRecovery: () => setRecovery(null),
     preview: preview && /^http:\/\/127\.0\.0\.1:\d+$/.test(preview) ? preview : undefined,
-    pair, materialize, inspect, start, startFullStack, stop, stopAll, reviewSync, applySync, disconnect, browser,
+    pair, materialize, inspect, start, executeTask, startFullStack, stop, stopAll, reviewSync, applySync, disconnect, browser,
     choose: (name: string, choice: string) => setChoices(old => ({ ...old, [name]: choice })), cancelPlan: () => setPlan(null) };
 }
 export type NativeRuntimeController = ReturnType<typeof useNativeRuntime>;

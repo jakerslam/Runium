@@ -196,6 +196,10 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       connection.current = c; setExpiresAt(c.expires); setCode(""); setStatus("Connected"); addEvent("Workspace authorized", "Connected");
       const createWorkspace = (agent: Agent) => {
         const workspace: RuniumMcpWorkspace = new RuniumMcpWorkspace({
+        architecture: (files, path) => {
+          if (!hostRef.current.architecture) throw new Error("Architecture inspection unavailable.");
+          return hostRef.current.architecture(files, path);
+        },
         project: () => hostRef.current.project(), activeFile: () => hostRef.current.activeFile(),
         replace: (...args) => hostRef.current.replace(...args), checkpoint: () => hostRef.current.checkpoint(),
         checkpoints: () => hostRef.current.checkpoints(), checkpointProject: id => hostRef.current.checkpointProject(id),

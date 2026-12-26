@@ -1,9 +1,10 @@
 import type * as TypeScript from "typescript";
 import { studioBuildConfig, studioAliasPaths } from "./codeStudioBuildConfig";
+import { inspectStudioArchitecture } from "../../runtime/studioArchitecture";
 
 export type TypeScriptProjectFile = { id: string; name: string; content: string };
 export type TypeScriptDiagnostic = { fileId: string; fileName: string; line: number; column: number; code: number; message: string };
-export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "documentSymbols" | "signature" | "fixes" | "organizeImports" | "typeDefinition";
+export type StudioLanguageQuery = "completion" | "completionDetails" | "hover" | "references" | "rename" | "symbols" | "documentSymbols" | "signature" | "fixes" | "organizeImports" | "typeDefinition" | "implementation" | "incomingCalls" | "outgoingCalls";
 export type StudioCodeFix = { description: string; changes: { fileName: string; start: number; length: number; text: string }[] };
 export type StudioLanguageResult = {
   completions?: string[];
@@ -280,6 +281,19 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
       return result ? [result] : [];
     }) };
+    if (kind === "implementation") return { locations: (service.getImplementationAtPosition(path, offset) ?? []).flatMap(item => {
+      const result = location(item.fileName, item.textSpan.start, item.textSpan.length);
+      return result ? [result] : [];
+    }) };
+    if (kind === "incomingCalls" || kind === "outgoingCalls") {
+      const items = kind === "incomingCalls"
+        ? service.provideCallHierarchyIncomingCalls(path, offset).map(call => call.from)
+        : service.provideCallHierarchyOutgoingCalls(path, offset).map(call => call.to);
+      return { locations: items.flatMap(item => {
+        const result = location(item.file, item.selectionSpan.start, item.selectionSpan.length, { name: item.name });
+        return result ? [result] : [];
+      }) };
+    }
     if (kind === "rename") {
       const info = service.getRenameInfo(path, offset, { allowRenameOfImportPath: false });
       if (!info.canRename) throw new Error(info.localizedErrorMessage);
@@ -310,5 +324,11 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
     return { locations: locations.slice(0, 200) };
   }
 
-  return { update, diagnostics, definition, intelligence };
+  function architecture(fileName: string, entry?: string) {
+    return inspectStudioArchitecture(ts, [...sourceFiles.values()], fileName, (specifier, from) => {
+      const resolved = languageServiceHost.resolveModuleNames?.([specifier], projectPath(from), undefined, undefined, languageServiceHost.getCompilationSettings())?.[0];
+      return resolved ? scriptNames.get(normalize(resolved.resolvedFileName)) : undefined;
+    }, entry);
+  }
+  return { update, diagnostics, definition, intelligence, architecture };
 }

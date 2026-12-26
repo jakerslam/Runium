@@ -3,7 +3,7 @@ import { createCodeStudioTypeScriptService, type TypeScriptProjectFile, type Stu
 import { lintTypeScriptProject } from "../../compiler/typeScriptLint";
 import { scanStudioImports } from "../../runtime/codeStudioImportScanner";
 
-type Request = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
+type Request = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports" | "architecture"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
 let servicePromise: Promise<ReturnType<typeof createCodeStudioTypeScriptService>> | undefined;
 let initializedUrl = "";
 
@@ -36,7 +36,7 @@ self.addEventListener("message", (event: MessageEvent<Request>) => {
   }
   void getService(request.librariesUrl).then((service) => {
     service.update(request.files);
-    const result = request.action === "analyze"
+    const result = request.action === "architecture" ? service.architecture(request.fileName ?? "") : request.action === "analyze"
       ? service.diagnostics()
       : request.action === "intelligence"
         ? service.intelligence(request.kind ?? "hover", request.fileName ?? "", request.offset ?? 0, request.completionIndex, request.symbolQuery)

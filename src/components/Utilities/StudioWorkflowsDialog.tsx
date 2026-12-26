@@ -3,9 +3,13 @@ import React, { useEffect, useRef, useState } from "react";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { writeProjectText } from "../../runtime/codeStudioFilesystem";
 import { defaultWorkflows, readWorkflows, StudioWorkflows, WORKFLOW_FILE, workflowConfigSchema, type WorkflowHost, type WorkflowRun } from "../../runtime/studioWorkflows";
+import { StudioDevelopmentTasks } from "./StudioDevelopmentTasks";
+import type { NativeRuntimeController } from "./useNativeRuntime";
 
-export function StudioWorkflowsDialog({ project, host, update, close }: {
+export function StudioWorkflowsDialog({ project, host, update, close, native, showTasks = false }: {
   project: SandboxProject; host: WorkflowHost;
+  native: NativeRuntimeController;
+  showTasks?: boolean;
   update(fn: (project: SandboxProject) => SandboxProject): void; close(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,6 +27,7 @@ export function StudioWorkflowsDialog({ project, host, update, close }: {
   const [run, setRun] = useState<WorkflowRun | null>(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("");
+  const [nativeRunning, setNativeRunning] = useState(false);
   let names: string[] = [];
   try { names = Object.keys(readWorkflows(project).workflows); } catch { /* edit to repair */ }
   const name = names.includes(selected) ? selected : names[0] ?? "";
@@ -57,10 +62,17 @@ export function StudioWorkflowsDialog({ project, host, update, close }: {
   return <dialog ref={dialog} className="runium-workflows-dialog" aria-label="Development workflows" onCancel={event => { event.preventDefault(); close(); }}>
     <header><h2>Development workflows</h2><button type="button" className="cp-btn" onClick={close} aria-label="Close workflows">Close</button></header>
     <p>Run reusable, project-local development steps.</p>
+    <details open={showTasks || undefined}>
+      <summary>Discover and configure development tasks</summary>
+      <StudioDevelopmentTasks project={project} update={update}
+        native={{ scripts: native.inspection?.scripts ?? {}, ready: native.active && native.workspace && Boolean(native.inspection) }}
+        execute={native.executeTask} busy={run?.status === "running" || nativeRunning} onRunning={setNativeRunning}
+        runBrowser={(name, workflow) => setRun(engine.current!.startDefinition(project, name, workflow))}/>
+    </details>
     {!editing ? <>
       <label>Workflow <select value={name} onChange={e => setSelected(e.target.value)}>{names.map(n => <option key={n}>{n}</option>)}</select></label>
       <div className="cp-toolbar-group">
-        <button type="button" className="cp-btn cp-btn-primary" disabled={!name || run?.status === "running"} onClick={start}>Run workflow</button>
+        <button type="button" className="cp-btn cp-btn-primary" disabled={!name || run?.status === "running" || nativeRunning} onClick={start}>Run workflow</button>
         {run?.status === "running" && <button type="button" className="cp-btn" onClick={() => engine.current!.cancel(run.id)}>Cancel run</button>}
         <button type="button" className="cp-btn" onClick={() => { setDraft(project.files.find(f => f.name === WORKFLOW_FILE)?.content ?? JSON.stringify(defaultWorkflows, null, 2)); setEditing(true); }}>Edit configuration</button>
       </div>
