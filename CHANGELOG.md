@@ -3,6 +3,35 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.11.0 (2026-12-26)
+
+### Features
+
+- **vibe:** refine workspace surfaces and toolbar architecture (dce0e41)
+- **studio:** unify left sidebar wrappers, Light mode contrast, and 0.33s view transitions (2de1042)
+
+### Fixes
+
+- **workspace:** preserve shared state and gate stable releases (f0d3238)
+- **workspace:** verify shared workspace continuity and release integrity (f39b89c)
+
+### Maintenance
+
+- **studio:** merge existing workspace toolbar architecture (63a0388)
+- **preview:** verify failure reports with retained previews (4a293e5)
+- **python:** wait for runtime sidebar after project creation (e8a1518)
+- **vibe:** record integrated release verification (74210c0)
+- **vibe:** record integrated release verification (3af231e)
+- **dogfood:** scope restored editor assertion to its group (60e4205)
+- **workspace:** merge shared workspace reliability integration (f39b89c)
+- **python:** locate runtime panel across workbench layouts (188d696)
+- **python:** merge runtime panel locator correction (0900dce)
+- **python:** locate runtime panel across workbench layouts (0900dce)
+
+### Other changes
+
+- merge: reconcile shared reliability with current main (93c8b0d)
+
 ## 0.10.0 (2026-12-26)
 
 ### Features
