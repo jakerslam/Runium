@@ -1,5 +1,6 @@
+import { openSimpleFile } from "./helpers/simpleFile";
 import { expect, test } from "@playwright/test";
-import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
+import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { clickProjectSubmenuAction, chooseProjectTemplate } from "./helpers/projectMenu";
 
 test("app state stored in localStorage survives preview and Runium reloads", async ({ page }) => {
@@ -15,9 +16,8 @@ test("app state stored in localStorage survives preview and Runium reloads", asy
   <h1>Saved count: <output id="count"></output></h1>
   <button id="increment">Increment</button>
 </main>`);
-  await page.getByRole("button", { name: "Select file for panel 1" }).click();
-  await page.getByRole("menuitem", { name: "script.js" }).click();
-  await page.locator("[data-simple-panel-id]").first().getByRole("textbox", { name: "Code editor script.js" }).fill(`const count = document.querySelector("#count");
+  await openSimpleFile(page, "script.js");
+  await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`const count = document.querySelector("#count");
 let value = Number(localStorage.getItem("count") ?? 0);
 count.textContent = String(value);
 document.querySelector("#increment").addEventListener("click", () => {
