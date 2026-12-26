@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Problems navigation follows an HTML warning and clears after the source is fixed", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
 
   const editor = page.locator(".cm-content[contenteditable='true']:visible").first();
   await editor.click();

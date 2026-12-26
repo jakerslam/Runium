@@ -4,7 +4,7 @@ import { clickProjectSubmenuAction, openProjectSubmenu } from "./helpers/project
 
 test("Project History snapshots, compares, restores, and preserves pre-restore recovery", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
 
   const history = page.locator("section[aria-label='Project History']");
@@ -32,7 +32,7 @@ test("Project History snapshots, compares, restores, and preserves pre-restore r
   await history.getByRole("button", { name: "Save snapshot" }).click();
   await expect(history.getByText("After edits", { exact: true }).first()).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
   const reloadedHistory = page.locator("section[aria-label='Project History']");
   const beforeEdits = reloadedHistory.locator("article").filter({ hasText: "Before edits" }).first();

@@ -6,7 +6,7 @@ test("tab context actions split panels into nested groups and keep the layout us
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
 
   const problemsTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   const initialGroupCount = await page.locator(".dv-tabs-and-actions-container").count();
@@ -73,7 +73,7 @@ test("tab context actions split panels into nested groups and keep the layout us
 test("edge drag shows the prospective split before release", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const source = page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   const editor = page.locator(".dv-groupview").filter({ has: page.locator('.dv-tab[aria-label="Editor"]') }).first();
   await expect(source).toBeVisible();
@@ -106,7 +106,7 @@ test("edge drag shows the prospective split before release", async ({ page }) =>
 test("Explorer edge group collapses and reopens at its saved width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const explorer = page.locator('.dv-groupview[data-workbench-panel-types~="explorer"]');
   const before = (await explorer.boundingBox())?.width ?? 0;
   expect(before).toBeGreaterThan(150);
@@ -122,7 +122,7 @@ test("Explorer edge group collapses and reopens at its saved width", async ({ pa
 test("Dockview tabs reorder within a group and survive workspace reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const diagnostics = page.locator('.dv-groupview[data-workbench-panel-types~="problems"]');
   const tabLabels = () => diagnostics.locator(".dv-tab").evaluateAll((tabs) => tabs.map(tab => tab.getAttribute("aria-label")));
   const source = diagnostics.locator('.dv-tab[aria-label="Tests"]');
@@ -136,14 +136,14 @@ test("Dockview tabs reorder within a group and survive workspace reload", async 
   await page.screenshot({ path: "docs/design/evidence/workbench-tab-ordering.png", fullPage: true });
 
   await page.reload();
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect.poll(tabLabels).toEqual(reordered);
 });
 
 test("Dockview maximize and restore keep the preview and neighboring panels recoverable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const problemsTab = page.locator('.dv-tab[aria-label="Problems"]');
   const preview = page.getByTitle("Runium Preview");
   await expect(preview).toBeVisible();

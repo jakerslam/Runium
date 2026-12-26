@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("Simple and Advanced Dev primary surfaces have no WCAG 2 A/AA automated violations", async ({ page }) => {
+test("Simple and Pro Dev primary surfaces have no WCAG 2 A/AA automated violations", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/workspace?workspace=playground");
   const audit = async (surface: string) => {
@@ -14,6 +14,6 @@ test("Simple and Advanced Dev primary surfaces have no WCAG 2 A/AA automated vio
 
   await expect(page.getByRole("button", { name: "Simple Dev", exact: true })).toBeVisible();
   await audit("simple-primary");
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await audit("advanced-primary");
 });

@@ -38,7 +38,7 @@ try {
       await page.goto(target);
       if (task === "E") {
         if (!process.env.RUNIUM_DOGFOOD_ARCHIVE) throw Error("Set RUNIUM_DOGFOOD_ARCHIVE to the disposable source ZIP.");
-        await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+        await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
         await page.locator('input[type=file][accept*=".zip"]').setInputFiles(process.env.RUNIUM_DOGFOOD_ARCHIVE);
         const sourceOnly = page.getByRole("button", { name: "Import source only" });
         try { await sourceOnly.click({ timeout: 3000 }); } catch { /* Standard import succeeded. */ }

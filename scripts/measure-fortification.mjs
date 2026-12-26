@@ -23,7 +23,7 @@ for (const phase of ["cold", "warm"]) {
   await page.waitForLoadState("networkidle");
   samples.push({ phase, editorReadyMs, ...await resourceSummary() });
 }
-for (const mode of ["Vibe Code", "Advanced Dev", "Simple Dev"]) {
+for (const mode of ["Vibe Code", "Pro Dev", "Simple Dev"]) {
   const before = await resourceSummary();
   const start = time();
   await page.getByRole("button", { name: mode, exact: true }).click();
@@ -37,7 +37,7 @@ for (const mode of ["Vibe Code", "Advanced Dev", "Simple Dev"]) {
 }
 const start = time();
 for (let i = 0; i < 10; i++) {
-  for (const mode of ["Vibe Code", "Advanced Dev", "Simple Dev"]) {
+  for (const mode of ["Vibe Code", "Pro Dev", "Simple Dev"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     if (mode === "Vibe Code") await page.getByLabel("Message Runium").waitFor();
     else await page.locator(".cm-content").first().waitFor();

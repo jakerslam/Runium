@@ -8,7 +8,7 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   const analyzerSource = readFileSync("e2e/fixtures/marketdemand/analyzer.py", "utf8");
   await page.goto("/workspace");
   page.setDefaultTimeout(15_000);
-  const advancedMode = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advancedMode = page.getByRole("button", { name: "Pro Dev", exact: true });
   await advancedMode.click();
   await expect(advancedMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Problems", { exact: true }).first()).toBeVisible();

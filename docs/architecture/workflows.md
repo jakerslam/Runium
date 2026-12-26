@@ -1,6 +1,6 @@
 # Development workflows
 
-Advanced Dev exposes Workflows in the project toolbar and command palette. Edit the JSON configuration, save it to the project, select a workflow and run it. Results show each step and cancellation stops the run. Simple Dev keeps its ordinary Run button.
+Pro Dev exposes Workflows in the project toolbar and command palette. Edit the JSON configuration, save it to the project, select a workflow and run it. Results show each step and cancellation stops the run. Simple Dev keeps its ordinary Run button.
 
 The project file `runium.workflows.json` travels with source exports and backups. The version 1 format accepts up to 30 named workflows and 20 steps each. Supported types are diagnostics, build, test, preview, preview-status, python and checkpoint. Test accepts a project-relative path and optional name filter. Python requires a project-relative entry. Each step can specify a timeoutMs from 100 to 120000. Set stopOnFailure to false to continue after a failed step.
 

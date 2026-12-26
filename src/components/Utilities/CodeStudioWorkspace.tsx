@@ -164,6 +164,7 @@ declare global {
 }
 
 import { FileIcon } from "./CodeStudioFileIcon";
+import type { SimpleExplorerActions } from "../../runtime/simpleDevLayout";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
 
 export function CodeStudioWorkspace() {
@@ -273,7 +274,7 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
-  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"); }, [vibeMode, playgroundMode]);
+  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(false);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
@@ -1998,13 +1999,14 @@ export function CodeStudioWorkspace() {
     });
     setOpenFileActionsId(current => current === id ? null : id);
   };
-  const renderFileActions = (file: SandboxProject["files"][number]) => {
+  const renderFileActions = (file: SandboxProject["files"][number], actions?: SimpleExplorerActions) => {
     const isOpen = openFileActionsId === file.id;
     return <div className="cp-file-overflow" ref={isOpen ? fileActionsRef : null}>
       <button type="button" className="cp-file-actions-trigger" aria-label={`File actions for ${file.name}`} aria-expanded={isOpen} aria-controls={`cp-file-actions-${file.id}`} title="File actions" onClick={(event) => toggleFileMenu(event.currentTarget, file.id)}>
         <MoreVertical size={14} />
       </button>
       {isOpen && createPortal(<div id={`cp-file-actions-${file.id}`} className="cp-file-overflow-panel" role="group" aria-label={`Actions for ${file.name}`} ref={fileMenuRef} style={fileMenuPosition} onKeyDown={navigateFileMenu}>
+        {actions && <><button type="button" onClick={() => { setOpenFileActionsId(null); (actions.newPanel ?? actions.open)(file.id); }}>Open in new panel</button><button type="button" onClick={() => { setOpenFileActionsId(null); actions.replace(file.id); }}>Replace active panel</button></>}
         <button type="button" onClick={() => beginRenameFile(file)}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFile(file); }}><Copy size={13} />Duplicate</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); void navigator.clipboard?.writeText(file.name); }}><Copy size={13} />Copy path</button>
@@ -2026,7 +2028,7 @@ export function CodeStudioWorkspace() {
     const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
     buttons[next]?.focus();
   };
-  const renderFileLabel = (file: SandboxProject["files"][number]) => {
+  const renderFileLabel = (file: SandboxProject["files"][number], actions?: SimpleExplorerActions) => {
     const { stem, extension } = fileLeafParts(file);
     const leaf = file.name.split("/").at(-1) ?? file.name;
     const hasDuplicateBasename = files.filter((candidate) => (candidate.name.split("/").at(-1) ?? candidate.name) === leaf).length > 1;
@@ -2034,7 +2036,7 @@ export function CodeStudioWorkspace() {
     const dirtyMark = isFileDirty(file) ? " •" : "";
     return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`} onClick={(event) => {
       // The icon and row padding should open the file too. Rename and extension controls stay independent.
-      if (!isRenaming && !(event.target as Element).closest("button, input")) openFile(file.id);
+      if (!isRenaming && !(event.target as Element).closest("button, input")) (actions?.open ?? openFile)(file.id);
     }}>
       <FileIcon name={file.name} />
       {isRenaming
@@ -2045,7 +2047,7 @@ export function CodeStudioWorkspace() {
           if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); focusFileRow(file.id); }
           if (event.key === "Escape") { event.preventDefault(); setRenamingFileExtensionId(null); setRenamingFileId(null); setRenamingFileStem(""); focusFileRow(file.id); }
         }} />
-        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => openFile(file.id)} title="Open file">{stem}</button>}
+        : <button type="button" data-file-name-id={file.id} className="cp-file-name-open" aria-label={hasDuplicateBasename ? file.name : leaf} onClick={() => (actions?.open ?? openFile)(file.id)} title="Open file">{stem}</button>}
       {isRenaming
         ? renamingFileExtensionId === file.id
           ? <input className="cp-file-extension-input" aria-label={`Rename extension for ${file.name}`} autoFocus onFocus={(event) => event.currentTarget.select()} value={renamingFileExtension} placeholder=".ext" onChange={(event) => setRenamingFileExtension(event.target.value)} onBlur={() => { void commitRenameFileExtension(file); }} onKeyDown={(event) => {
@@ -2086,7 +2088,7 @@ export function CodeStudioWorkspace() {
     }
     transferInExplorer(folder, nextPath, "move");
   };
-  const renderFolder = (folder: string): React.ReactNode => {
+  const renderFolder = (folder: string, actions?: SimpleExplorerActions): React.ReactNode => {
     const isCollapsed = Boolean(collapsedFolders[folder]);
     return <div key={folder} className="cp-folder-node" role="treeitem" aria-expanded={!isCollapsed}>
       <div className={`cp-folder-row${dragOverFolder === folder ? " is-drop-target" : ""}`}>
@@ -2097,11 +2099,11 @@ export function CodeStudioWorkspace() {
         {renderFolderActions(folder)}
       </div>
       {!isCollapsed && <div role="group" className="cp-folder-children">
-        {folderChildren(folder).map((child) => renderFolder(child))}
+        {folderChildren(folder).map((child) => renderFolder(child, actions))}
         {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested">
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; use file actions to rename">{renderFileLabel(file)}</div>
-          {renderFileActions(file)}
+          <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; use file actions to rename">{renderFileLabel(file, actions)}</div>
+          {renderFileActions(file, actions)}
         </div>)}
       </div>}
     </div>;
@@ -2255,7 +2257,7 @@ export function CodeStudioWorkspace() {
     ...logs.filter((entry) => entry.level === "error").map((entry, index) => ({ id: `runtime-${entry.time}-${index}`, kind: "Runtime", location: entry.fileName ? `${entry.fileName}:${entry.line ?? "?"}` : "Preview", message: entry.text, severity: "error" as const, onSelect: () => openConsoleLocation(entry) })),
   ];
 
-  const renderWorkbenchPanel = ({ type, instanceId, visible, onClose }: { type: string; instanceId: string; visible: boolean; onClose: () => void }): React.ReactNode => {
+  const renderWorkbenchPanel = ({ type, instanceId, visible, onClose, simpleActions }: { type: string; instanceId: string; visible: boolean; onClose: () => void; simpleActions?: SimpleExplorerActions }): React.ReactNode => {
     if (type === "explorer") return <aside className="cp-explorer cp-dock-panel" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropPaths(readExplorerDrop(event), ""); }}>
       <div className="cp-explorer-heading"><span>Explorer</span><button type="button" className="cp-icon-btn" onClick={() => setShowSearch(value => !value)} title="Search files" aria-label="Search files"><Search size={15} /></button></div>
       <div className="cp-explorer-toolbar">
@@ -2335,11 +2337,11 @@ export function CodeStudioWorkspace() {
             {section !== "project" && <button type="button" className="cp-explorer-section" aria-expanded={!collapsed} onClick={() => setCollapsedExplorerSections(current => ({ ...current, [section]: !current[section] }))}>
               {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}{section === "packages" ? "Package files" : "Config files"}
             </button>}
-            {!collapsed && <>{folders.map(folder => renderFolder(folder))}
+            {!collapsed && <>{folders.map(folder => renderFolder(folder, simpleActions))}
               {rootFiles.map(file => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
                 {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
-                <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; use file actions to rename">{renderFileLabel(file)}</div>
-                {renderFileActions(file)}
+                <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; use file actions to rename">{renderFileLabel(file, simpleActions)}</div>
+                {renderFileActions(file, simpleActions)}
               </div>)}
             </>}
           </React.Fragment>;
@@ -2548,8 +2550,8 @@ export function CodeStudioWorkspace() {
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
       <NativeRuntimeSettings runtime={nativeRuntime}/>
       <fieldset><legend>General</legend>
-        <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Advanced Dev</option></RuniumSelect></label>
-        <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Advanced Dev on phone-sized screens</label>
+        <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Pro Dev</option></RuniumSelect></label>
+        <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
       </fieldset>
       <fieldset><legend>Editor</legend>
         <label><input type="checkbox" checked={wordWrap} onChange={(event) => setWordWrap(event.target.checked)} /> Word wrap</label>
@@ -2780,28 +2782,9 @@ export function CodeStudioWorkspace() {
           return adapters.git(operation, args);
         },
       }} />
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{vibeMode ? <CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={setVibeStatus} /> : playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
-        onFileOperation={(operation, path, destination) => {
-          try {
-            let next = activeProject;
-            if (operation === "file") {
-              const name = projectPath(path).slice(1);
-              const parent = name.split("/").slice(0, -1).join("/");
-              if (parent) next = createProjectDirectory(next, parent, true);
-              next = writeProjectText(next, name, "");
-            } else if (operation === "folder") next = createProjectDirectory(next, path, true);
-            else if (operation === "delete") next = removeProjectPath(next, path, true);
-            else next = transferProjectPath(next, path, destination!, operation);
-            rememberFileOperation(activeProject);
-            updateProject(() => next);
-            const selected = operation === "file" ? next.files.find(file => file.name === projectPath(path).slice(1)) : undefined;
-            if (selected) setActiveFileId(selected.id);
-            else if (!next.files.some(file => file.id === activeFileId)) setActiveFileId(next.files[0]!.id);
-            return true;
-          } catch (error) { void studioAlert(error instanceof Error ? error.message : "File operation failed."); return false; }
-        }}
         error={previewError} onDismissError={() => setPreviewError("")}
         preview={renderWorkbenchPanel({ type: "preview", instanceId: "playground-preview", visible: true, onClose: () => undefined })}
         consolePanel={renderWorkbenchPanel({ type: "debug-console", instanceId: "playground-console", visible: true, onClose: () => undefined })}
@@ -2823,7 +2806,7 @@ export function CodeStudioWorkspace() {
         renderPanel={renderWorkbenchPanel}
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
-        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Advanced Dev commands">
+        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Pro Dev commands">
           <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
           <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
         </div>}

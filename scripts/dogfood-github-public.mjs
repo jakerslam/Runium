@@ -13,7 +13,7 @@ try {
   await page.getByRole("button", { name: "Import repository" }).click();
   await expect(page).toHaveURL(/#\/studio\//, { timeout: 90000 });
   const importMs = Math.round(performance.now() - start);
-  await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.getByRole("button", { name: "New file", exact: true }).click();
   await page.getByPlaceholder("src/utils.js").fill("index.html");
@@ -26,7 +26,7 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
-  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(preview.getByRole("heading", { name: "Runium public workflow" })).toBeVisible();

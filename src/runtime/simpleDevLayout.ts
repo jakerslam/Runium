@@ -13,7 +13,15 @@ export interface SimpleDevLayoutState {
   panels: SimpleDevPanel[];
   previewVisible: boolean;
   maximizedPanelId?: string;
+  recentFileIds?: string[];
+  panelSizes?: Record<string, number>;
+  arrangement?: "top" | "left" | "stacked" | "preview" | "editors";
+  ratio?: number;
+  fileViewOpen?: boolean;
+  fileViewWidth?: number;
 }
+
+export type SimpleExplorerActions = { open: (id: string) => void; replace: (id: string) => void; newPanel?: (id: string) => void };
 
 export const SIMPLE_DEV_PRESETS: [SimpleDevPreset, string][] = [
   ["classic", "Classic"],
@@ -95,7 +103,7 @@ export function reconcileSimpleDevLayout(
   layout: SimpleDevLayoutState,
   files: SandboxProject["files"],
 ): SimpleDevLayoutState {
-  const validIds = new Set(textFiles(files).map(f => f.id));
+  const validIds = new Set(files.map(f => f.id));
   const surviving = layout.panels.filter(panel => validIds.has(panel.fileId));
   if (surviving.length === 0) {
     return createDefaultSimpleDevLayout(files, layout.preset === "custom" ? "classic" : layout.preset);
@@ -103,7 +111,8 @@ export function reconcileSimpleDevLayout(
   const maximizedPanelId = layout.maximizedPanelId && surviving.some(p => p.id === layout.maximizedPanelId)
     ? layout.maximizedPanelId
     : undefined;
-  return { ...layout, version: 1, panels: surviving, maximizedPanelId };
+  const recentFileIds = [...new Set(layout.recentFileIds ?? [])].filter(id => validIds.has(id)).slice(0, 12);
+  return { ...layout, version: 1, panels: surviving, maximizedPanelId, recentFileIds };
 }
 
 /** Adds a new panel referencing an existing file ID without duplicating document state. */
@@ -146,8 +155,14 @@ export function setSimpleDevPreset(
   files: SandboxProject["files"],
 ): SimpleDevLayoutState {
   if (preset === "custom") return { ...layout, preset: "custom" };
-  const next = createDefaultSimpleDevLayout(files, preset);
-  return { ...next, previewVisible: preset === "focused" ? false : true };
+  const panels = [...layout.panels];
+  if (preset === "quad") {
+    for (const file of textFiles(files)) {
+      if (panels.length >= 4) break;
+      if (!panels.some(panel => panel.fileId === file.id)) panels.push({ id: newPanelId(), fileId: file.id });
+    }
+  }
+  return { ...layout, panels, preset, previewVisible: preset !== "focused", arrangement: preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top" };
 }
 
 export function loadDefaultSimpleDevPreset(): SimpleDevPreset {
@@ -174,8 +189,16 @@ export function loadSimpleDevLayout(projectId: string, files: SandboxProject["fi
         const panels = parsed.panels.filter(
           (p): p is SimpleDevPanel => !!p && typeof p.id === "string" && typeof p.fileId === "string",
         );
+        let legacy: { layout?: string; ratio?: number; panelSizes?: number[] } = {};
+        try { legacy = JSON.parse(localStorage.getItem("lycium.code-studio.playground.layout.v1") ?? "{}"); } catch { /* optional legacy preferences */ }
+        const arrangement = parsed.arrangement && ["top", "left", "stacked", "preview", "editors"].includes(parsed.arrangement)
+          ? parsed.arrangement : legacy.layout === "left" || legacy.layout === "right" ? "left"
+            : legacy.layout === "stacked" ? "stacked" : legacy.layout === "preview" ? "preview" : legacy.layout === "editors" ? "editors" : "top";
+        const panelSizes = parsed.panelSizes ?? Object.fromEntries(panels.map((panel, index) => [panel.id, Math.max(0.25, Math.min(3, legacy.panelSizes?.[index] ?? 1))]));
         return reconcileSimpleDevLayout(
           {
+            ...parsed,
+            arrangement, panelSizes, ratio: Math.max(20, Math.min(80, parsed.ratio ?? legacy.ratio ?? 50)),
             version: 1,
             preset,
             panels,
@@ -194,4 +217,15 @@ export function saveSimpleDevLayout(projectId: string, layout: SimpleDevLayoutSt
   try {
     localStorage.setItem(PROJECT_LAYOUT_PREFIX + projectId, JSON.stringify({ ...layout, version: 1 }));
   } catch { /* optional */ }
+}
+
+/** Track deliberate file navigation without changing document identity. */
+export function recordSimpleDevRecent(layout: SimpleDevLayoutState, fileId: string): SimpleDevLayoutState {
+  return { ...layout, recentFileIds: [fileId, ...(layout.recentFileIds ?? []).filter(id => id !== fileId)].slice(0, 12) };
+}
+
+export function simpleDevRecentFiles(layout: SimpleDevLayoutState, files: SandboxProject["files"]) {
+  const byId = new Map(files.map(file => [file.id, file]));
+  return [...new Set([...layout.recentFileIds ?? [], ...layout.panels.map(p => p.fileId)])]
+    .flatMap(id => { const file = byId.get(id); return file ? [file] : []; }).slice(0, 12);
 }
