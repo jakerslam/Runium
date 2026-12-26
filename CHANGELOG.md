@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.3 (2026-12-26)
+
+### Fixes
+
+- **theme:** wire Dockview tab/header text contrast to semantic tokens (#168) (89a3014)
+
 ## 0.5.2 (2026-12-26)
 
 ### Fixes
