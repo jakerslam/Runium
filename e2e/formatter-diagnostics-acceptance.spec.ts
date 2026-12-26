@@ -1,3 +1,4 @@
+import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test } from "@playwright/test";
 import { openProjectSubmenu } from "./helpers/projectMenu";
 
@@ -30,7 +31,7 @@ async function setEditorSource(page: import("@playwright/test").Page, fileName: 
 }
 
 async function createFile(page: import("@playwright/test").Page, path: string) {
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("button", { name: "Explorer actions" }).click();
   await page.getByRole("menuitem", { name: "New File" }).click();
   const input = page.locator(".cp-explorer-create-input");

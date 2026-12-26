@@ -81,7 +81,7 @@ test("folders, archive, duplication and source export preserve project contents"
   await expect(page.getByRole("button", { name: "Open Python tool (Copy)" })).toBeVisible();
   await page.getByRole("button", { name: "Actions for Python tool (Copy)" }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export backup" }).click();
+  await page.getByRole("button", { name: /Export backup/ }).click();
   const file = await (await download).path();
   const { readFile } = await import("node:fs/promises");
   const backup = JSON.parse(await readFile(file!, "utf8"));

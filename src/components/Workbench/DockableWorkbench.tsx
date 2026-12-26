@@ -232,14 +232,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
     const api = apiRef.current;
     if (!api) return;
-    if (sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
-      setActiveType(definition.id);
-      try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* ignore */ }
-      setSidebarOpen(true);
-      setCatalogOpen(false);
-      catalogTargetGroup.current = null;
-      return;
-    }
     if (!definition.multiple) {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
       if (existing) { existing.api.setActive(); setCatalogOpen(false); return; }
@@ -456,7 +448,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     let restored = false;
     try {
       const stored = JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null") as { version?: number; layout?: unknown; selectedLayoutId?: string } | null;
-      if (stored?.layout && typeof stored.version === "number" && stored.version === layoutVersion) {
+      if (stored?.layout && typeof stored.version === "number" && stored.version <= layoutVersion) {
         if (isWorkbenchLayoutCompatible(stored.layout, supportedTypes)) {
           if (stored.version < layoutVersion && stored.selectedLayoutId === defaultPresetId) {
             localStorage.setItem(layoutStorageKey, JSON.stringify({ ...stored, version: layoutVersion }));
@@ -515,7 +507,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
-      if (params && activityItems.some((item) => item.type === params.type)) {
+      if (params && activityItems.some((item) => item.type === params.type)
+        && (!sidebarDockedTypes.has(params.type) || window.matchMedia("(max-width: 760px)").matches)) {
         setActiveType(params.type);
         try { window.localStorage.setItem(activityViewKey, params.type); } catch { /* The visible activity state still updates in memory. */ }
       }
@@ -734,7 +727,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
                 <span>{activeSidebarDef?.title ?? "Files"}</span>
                 <button type="button" className="ly-workbench-group-tool" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={13} /></button>
               </header>
-              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel">
+              <div className="ly-workbench-sidebar-body ly-workbench-sidebar-panel" data-workbench-panel-type={activeSidebarType} data-workbench-instance={`sidebar-${activeSidebarType}`}>
                 {renderPanel({ type: activeSidebarType, instanceId: `sidebar-${activeSidebarType}`, visible: true, onClose: () => setSidebarOpen(false) })}
               </div>
             </div>
@@ -743,6 +736,9 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
               role="separator"
               aria-orientation="vertical"
               aria-label="Resize sidebar"
+              aria-valuemin={160}
+              aria-valuemax={480}
+              aria-valuenow={sidebarWidth}
               tabIndex={0}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);

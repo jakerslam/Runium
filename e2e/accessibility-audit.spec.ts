@@ -5,6 +5,7 @@ test("Simple and Pro Dev primary surfaces have no WCAG 2 A/AA automated violatio
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/workspace?workspace=playground");
   const audit = async (surface: string) => {
+    await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
