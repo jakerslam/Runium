@@ -132,7 +132,15 @@ export function useVibeConnections() {
       setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }
   };
-  return { local, useApi: () => setLocalActive(false), provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
+  const configuredModels = Object.entries(modelsByProvider).flatMap(([id, models]) =>
+    isVibeProviderId(id) && verifiedKeys[id] && verifiedKeys[id] === apiKeys[id]
+      ? (models ?? []).map(item => ({ provider: id, ...item })) : []);
+  const selectConfiguredModel = (id: VibeProviderId, selected: string) => {
+    if (!configuredModels.some(item => item.provider === id && item.id === selected)) return;
+    setLocalActive(false); setConnectionIssue(null); setConnectionError(""); setConnectionNotice("");
+    setModelPreferences(current => ({ ...current, provider: id, models: { ...current.models, [id]: selected } }));
+  };
+  return { configuredModels, selectConfiguredModel, local, useApi: () => setLocalActive(false), provider, model, apiKey, providerModels, connected, modelVerified, providerName, status,
     restoreThreadSelection, setProvider, setModel: (next: string) => {
       setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,

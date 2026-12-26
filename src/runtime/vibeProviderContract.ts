@@ -26,6 +26,16 @@ export const VIBE_PROVIDER_CATALOG = {
     supportsStreaming: true,
     contextModality: "text-only",
   },
+  anthropic: {
+    id: "anthropic", name: "Anthropic", keyLabel: "Anthropic API key",
+    keyPlaceholder: "Paste your Claude API key", endpointLabel: "Claude API",
+    supportsStreaming: true, contextModality: "text-only",
+  },
+  openrouter: {
+    id: "openrouter", name: "OpenRouter", keyLabel: "OpenRouter API key",
+    keyPlaceholder: "Paste your OpenRouter key", endpointLabel: "OpenRouter",
+    supportsStreaming: true, contextModality: "text-only",
+  },
 } as const;
 
 export type VibeProviderId = keyof typeof VIBE_PROVIDER_CATALOG;

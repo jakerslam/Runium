@@ -6,14 +6,15 @@ import { htmlLanguage } from "@codemirror/lang-html";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
-import type { ConversationMetadata, MessageIdentity } from "../../runtime/vibeCollaboration";
+import { VIBE_AGENT, type ConversationMetadata, type MessageIdentity } from "../../runtime/vibeCollaboration";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
-export type VibeMessage = { role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
+export type VibeReviewRecord = { path: string; status: "Applied" | "Rejected"; added: number; removed: number };
+export type VibeMessage = { review?: VibeReviewRecord[]; role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
 export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[]; taskId?: string; interrupted?: boolean; collaboration?: ConversationMetadata };
-export function VibeMessageAuthor({ message }: { message: VibeMessage }) {
-  const name = message.identity?.origin === "local" ? message.identity.author.displayName :
-    message.role === "user" ? "You" : message.role === "assistant" ? "Runium" : "Imported " + message.role;
+export function VibeMessageAuthor({ message, agentLabel = false }: { message: VibeMessage; agentLabel?: boolean }) {
+  const name = message.identity?.origin === "local" ? agentLabel && message.identity.author.id === VIBE_AGENT.id ? "Runium Agent" : message.identity.author.displayName :
+    message.role === "user" ? "You" : message.role === "assistant" ? "Runium Agent" : "Imported " + message.role;
   return <strong>{name}</strong>;
 }
 export type VibeProposal = {
@@ -60,7 +61,12 @@ export function normalizeThread(value: unknown): VibeThread | null {
     id: typeof thread.id === "string" ? thread.id : crypto.randomUUID(),
     title: typeof thread.title === "string" && thread.title.trim() ? thread.title : "New conversation",
     updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
-    messages,
+    messages: messages.map(message => ({
+      ...message,
+      review: Array.isArray(message.review) ? message.review.filter(record => record &&
+        typeof record.path === "string" && (record.status === "Applied" || record.status === "Rejected") &&
+        Number.isFinite(record.added) && record.added >= 0 && Number.isFinite(record.removed) && record.removed >= 0).slice(0, 100) : undefined,
+    })),
     collaboration: thread.collaboration,
     taskId: typeof thread.taskId === "string" ? thread.taskId : undefined,
     interrupted: thread.interrupted === true || (thread as { running?: unknown }).running === true || undefined,

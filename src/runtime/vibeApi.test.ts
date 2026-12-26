@@ -26,7 +26,7 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(response.statusCode).toBe(200);
     const payload = JSON.parse(response.body) as { providers: { id: string; credentialMode: string }[]; keyPersistence: string };
     expect(payload.keyPersistence).toBe("none");
-    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google"]);
+    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google", "anthropic", "openrouter"]);
     expect(payload.providers.every(provider => provider.credentialMode === "bring-your-own-key")).toBe(true);
     expect(response.body).not.toContain("OPENAI_API_KEY");
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -59,6 +59,45 @@ describe("Vibe bring-your-own-key gateway", () => {
       { id: "fallback-name", name: "fallback-name" },
     ]);
     expect(response.body).not.toContain("test-session-key-123");
+  });
+
+  it("discovers Anthropic models using native authentication", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      data: [{ id: "claude-test", display_name: "Claude Test" }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" },
+      body: { action: "models", provider: "anthropic" } }), response);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.anthropic.com/v1/models");
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>)["x-api-key"]).toBe("fixture-key");
+    expect(JSON.parse(response.body).models).toEqual([{ id: "claude-test", name: "Claude Test" }]);
+    expect(response.body).not.toContain("fixture-key");
+  });
+
+  it("verifies OpenRouter credentials before reading its public catalog", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" },
+      body: { action: "models", provider: "openrouter" } }), response);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://openrouter.ai/api/v1/key");
+    expect(response.statusCode).toBe(401);
+    expect(response.body).not.toContain("fixture-key");
+  });
+
+  it("loads OpenRouter models after verifying the key", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('{"data":{"label":"fixture"}}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{"data":[{"id":"provider/model","name":"Fixture"}]}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" },
+      body: { action: "models", provider: "openrouter" } }), response);
+    expect(fetchMock.mock.calls.map(call => call[0])).toEqual(["https://openrouter.ai/api/v1/key", "https://openrouter.ai/api/v1/models"]);
+    expect(JSON.parse(response.body).models[0].id).toBe("provider/model");
+    expect(response.body).not.toContain("fixture-key");
   });
 
   it("loads Gemini text generation models through Google's native model catalogue", async () => {

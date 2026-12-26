@@ -3,6 +3,22 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.13.0 (2026-12-26)
+
+### Features
+
+- **connectivity:** streamline GitHub, AI and MCP setup (50e6778)
+
+### Fixes
+
+- **vibe:** refine conversation hierarchy and change review (176978c)
+- **studio:** flush resolved tab conflicts after save scheduling (b62de7a)
+- **vibe:** refine conversation hierarchy and change review (2ec06c2)
+
+### Maintenance
+
+- **studio:** isolate conflict flush effect (dec2e7d)
+
 ## 0.12.0 (2026-12-26)
 
 ### Features

@@ -21,14 +21,15 @@ test("conversation navigation, drafts and sidebar layout survive view changes", 
   await expect(draft).toHaveValue("Second task draft");
   await sidebar.getByRole("searchbox", { name: "Search conversations" }).fill("");
   const resize = sidebar.getByRole("separator", { name: "Resize conversation sidebar" });
+  const initialWidth = Number(await resize.getAttribute("aria-valuenow"));
   await resize.focus();
   await resize.press("ArrowRight");
-  await expect(resize).toHaveAttribute("aria-valuenow", "236");
+  await expect(resize).toHaveAttribute("aria-valuenow", String(initialWidth + 16));
   await sidebar.getByRole("button", { name: "Collapse conversation sidebar" }).click();
   await sidebar.getByRole("button", { name: "Expand conversation sidebar" }).click();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await expect(resize).toHaveAttribute("aria-valuenow", "236");
+  await expect(resize).toHaveAttribute("aria-valuenow", String(initialWidth + 16));
 });
 
 test("review remains pending across view switches and preview stays mounted between panels", async ({ page }) => {

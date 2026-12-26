@@ -16,6 +16,9 @@ import { nextProjectCopyName } from "../runtime/projectCopyName";
 import { RuniumSpinner } from "./Utilities/RuniumSpinner";
 import { DevelopmentCoordination } from "./DevelopmentCoordination";
 import { IntegrationsPage } from "./IntegrationsPage";
+import { GitHubAccountPanel, GitHubRepositoryBrowser } from "./GitHubConnectionPanel";
+import { useGitHubConnection } from "../runtime/githubConnection";
+import { parseGitHubImport, githubClient } from "../runtime/codeStudioGitHub";
 import { SettingsPage, SETTINGS_TABS, type SettingsTab } from "./SettingsPage";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
 import { exportProfileBundle, loadLocalProfile, profileInitials, saveLocalProfile, type LocalProfile } from "../runtime/localProfile";
@@ -79,7 +82,8 @@ export function ProjectLibrary() {
   const [selected, setSelected] = useState<string[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(60);
   const [gitUrl, setGitUrl] = useState("");
-  const [gitToken, setGitToken] = useState("");
+  const gitAccount = useGitHubConnection();
+  const gitToken = gitAccount?.token ?? "";
   const [gitBranch, setGitBranch] = useState("");
   const [gitBranches, setGitBranches] = useState<string[]>([]);
   const [gitFullHistory, setGitFullHistory] = useState(false);
@@ -260,6 +264,21 @@ export function ProjectLibrary() {
       }
     }
   }
+  async function importGitHub(input: string) {
+    if (busy) return;
+    setBusy(true); setError(""); setGitUrl(input);
+    const controller = new AbortController(); setGitController(controller);
+    try {
+      const parsed = parseGitHubImport(input);
+      const base = makeProject(parsed.repository.split("/")[1]!, "blank"); base.files = [];
+      const repo = await (await import("../runtime/codeStudioGit")).openStudioGit(base);
+      await repo.cloneGitHub(parsed.repository, parsed.ref ?? (input === gitUrl ? gitBranch || undefined : undefined), gitToken, controller.signal, gitFullHistory);
+      const project = await repo.readWorkingTree(base);
+      if (await save([...projects, project])) { setPage("library"); openProject(project.id, true); }
+    } catch (reason) { setError(controller.signal.aborted ? "Import cancelled. Existing projects were preserved." : reason instanceof Error ? reason.message : "Import failed."); }
+    finally { setBusy(false); setGitController(null); }
+  }
+
   function chooseFile(kind: typeof importKind.current) {
     importKind.current = kind;
     const input = fileRef.current; if (!input) return;
@@ -524,29 +543,21 @@ export function ProjectLibrary() {
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div></>}
-        {page === "github" && <div className="home-template-grid home-github-page"><article><GithubMark size={23} /><h1>Import from GitHub</h1><p>Import a public repository without signing in. For private repositories, use a fine-grained token with repository contents access. Tokens stay in this browser tab.</p>
-          <form onSubmit={async e => {
-            e.preventDefault(); setBusy(true); setError("");
-            try {
-              const base = makeProject(gitUrl.trim().split("/").filter(Boolean).at(-1)?.replace(/\.git$/, "") || "Git project", "blank");
-              base.files = [];
-              const repo = await (await import("../runtime/codeStudioGit")).openStudioGit(base);
-              const controller = new AbortController(); setGitController(controller);
-              await repo.cloneGitHub(gitUrl.trim(), gitBranch || undefined, gitToken, controller.signal, gitFullHistory);
-              const project = await repo.readWorkingTree(base);
-              if (await save([...projects, project])) { setPage("library"); openProject(project.id, true); }
-            } catch (reason) { setError(reason instanceof Error ? reason.message : "Import failed."); }
-            finally { setBusy(false); setGitController(null); }
-          }}><label>Repository URL<input type="url" required value={gitUrl} onChange={e => { setGitUrl(e.target.value); setGitBranches([]); setGitBranch(""); }} placeholder="https://github.com/owner/repo" /></label>
+        {page === "github" && <div className="home-template-grid home-github-page"><article><GithubMark size={23} /><h1>Import from GitHub</h1><p>Choose a connected repository or paste a public GitHub URL.</p>
+          <GitHubAccountPanel/>
+          <GitHubRepositoryBrowser busy={busy} onImport={repository => void importGitHub(repository)}/>
+          <form onSubmit={event => { event.preventDefault(); void importGitHub(gitUrl); }}>
+            <label>Repository URL<input type="text" required value={gitUrl} onChange={e => { setGitUrl(e.target.value); setGitBranches([]); setGitBranch(""); }} placeholder="https://github.com/owner/repo" /></label>
             <button disabled={busy || !gitUrl.trim()} type="button" onClick={async () => {
               setBusy(true); setError("");
-              try { const result = await (await import("../runtime/codeStudioGitHub")).githubClient(gitToken).branches(gitUrl.trim()); setGitBranches(result.branches); setGitBranch(result.defaultBranch); }
+              try { const parsed = parseGitHubImport(gitUrl); const result = await githubClient(gitToken).branches(parsed.repository); setGitBranches(result.branches); setGitBranch(parsed.ref ?? result.defaultBranch); }
               catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load GitHub branches."); }
               finally { setBusy(false); }
             }}>Load branches</button>
-            {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{gitBranches.map(branch => <option key={branch}>{branch}</option>)}</select></label>}
-            <details><summary>Private repository access</summary><label>Fine-grained GitHub token<input type="password" autoComplete="off" value={gitToken} onChange={e => setGitToken(e.target.value)} placeholder="Optional for public repositories" /></label><small>Use the smallest repository access needed. The token stays in memory. Git operations forward it through Runium’s Git gateway to GitHub.</small></details>
-            <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
+            {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{[...new Set([gitBranch, ...gitBranches])].map(branch => <option key={branch}>{branch}</option>)}</select></label>}
+            <details><summary>Advanced import options</summary>
+              <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
+            </details>
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}

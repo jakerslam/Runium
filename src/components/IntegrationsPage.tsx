@@ -3,6 +3,9 @@ import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Server } from "l
 import { GithubMark } from "./Utilities/GithubMark";
 import { loadSupabaseConnections } from "../runtime/supabaseConnections";
 import { SupabaseConnectionDialog } from "./SupabaseConnectionDialog";
+import { GitHubAccountPanel } from "./GitHubConnectionPanel";
+import { ProviderDirectory } from "./ProviderDirectory";
+import { useGitHubConnection } from "../runtime/githubConnection";
 
 interface IntegrationsPageProps {
   onNavigate: (page: "github" | "development" | "settings") => void;
@@ -33,6 +36,10 @@ function renderIcon(icon: IntegrationItem["icon"]) {
 export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
   const [supabaseConnections, setSupabaseConnections] = useState(loadSupabaseConnections);
   const [supabaseOpen, setSupabaseOpen] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
+  const [providersOpen, setProvidersOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const github = useGitHubConnection();
   const items: IntegrationItem[] = [
     {
       id: "supabase",
@@ -50,10 +57,10 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       name: "GitHub Repositories",
       category: "Source control",
       purpose: "Import repositories with branch selection, push changes, and inspect open pull requests.",
-      status: "Available (token in memory only)",
-      statusTone: "ready",
-      actionLabel: "Import from GitHub",
-      onAction: () => onNavigate("github"),
+      status: github ? "Connected as " + github.login : "Not connected",
+      statusTone: github ? "ready" : "optional",
+      actionLabel: github ? "Manage" : "Connect",
+      onAction: () => setGithubOpen(true),
       icon: "github",
     },
     {
@@ -71,11 +78,11 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       id: "ai-providers",
       name: "AI Model Providers",
       category: "AI & Agents",
-      purpose: "Connect OpenAI, Gemini, OpenRouter, or Ollama Cloud inside Vibe Code for project-aware change review.",
+      purpose: "Connect OpenAI, Anthropic, Gemini, OpenRouter, or Ollama Cloud inside Vibe Code for project-aware change review.",
       status: "Configure per session in Vibe Code",
       statusTone: "optional",
-      actionLabel: "Open Workspace",
-      href: import.meta.env.BASE_URL + "workspace",
+      actionLabel: "Choose provider",
+      onAction: () => setProvidersOpen(value => !value),
       icon: "ai",
     },
     {
@@ -83,11 +90,17 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       name: "Local Companion & MCP",
       category: "AI & Agents",
       purpose: "Pair external coding agents (Codex, Claude Code, Gemini) with per-client permissions and revocation.",
-      status: "Experimental · local companion required",
+      status: "Local companion required for external agents",
       statusTone: "experimental",
-      actionLabel: "Open Workspace",
-      href: import.meta.env.BASE_URL + "workspace",
+      actionLabel: "Set up agent",
+      href: import.meta.env.BASE_URL + "workspace?connect=agent",
       icon: "mcp",
+    },
+    {
+      id: "mcp-tools", name: "External MCP Tools", category: "AI & Agents",
+      purpose: "Connect a trusted HTTP MCP server to use its tools with explicit approval.",
+      status: "Project scoped", statusTone: "optional", actionLabel: "Connect tools",
+      href: import.meta.env.BASE_URL + "workspace?connect=tools", icon: "mcp",
     },
     {
       id: "pages",
@@ -108,8 +121,14 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       <p className="home-subtitle">
         Manage connections actually supported by Runium. No account is required for local projects.
       </p>
+      <label className="rn-integration-search">Search integrations <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or category"/></label>
+      {providersOpen && <ProviderDirectory/>}
+      {githubOpen && <div className="home-settings"><GitHubAccountPanel/>
+        <button type="button" onClick={() => onNavigate("github")}>Import a repository</button>
+        <button type="button" onClick={() => setGithubOpen(false)}>Close</button>
+      </div>}
       <div className="home-integration-grid">
-        {items.map(item => (
+        {items.filter(item => (item.name + " " + item.category).toLowerCase().includes(search.toLowerCase().trim())).map(item => (
           <article key={item.id} className="home-integration-card">
             <div className="home-integration-head">
               <span className="home-integration-icon">{renderIcon(item.icon)}</span>
