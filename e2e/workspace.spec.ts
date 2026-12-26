@@ -388,6 +388,8 @@ test("legacy project collection migrates without losing projects", async ({ page
 
 test("custom preview dimensions apply and reset", async ({ page }) => {
   await page.goto("/workspace");
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByText("Size", { exact: true }).click();
   await page.getByRole("spinbutton", { name: "Width (px)" }).fill("640");
   await page.getByRole("spinbutton", { name: "Height (px)" }).fill("480");
@@ -414,18 +416,24 @@ test("embedded console forwards debug and unhandled rejections", async ({ page }
 
 test("layout presets preserve the running preview", async ({ page }) => {
   await page.goto("/workspace");
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "+" }).click();
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
-  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Editor only");
-  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Preview only");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Debugging");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Preview focused");
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
-  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Side by side");
+  await chooseRuniumOption(page, page.getByLabel("Workspace layout", { exact: true }), "Default development");
   await expect(preview.getByText("1", { exact: true })).toBeVisible();
 });
 
 test("simple editor preferences persist", async ({ page }) => {
   await page.goto("/workspace");
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("Indent using"), "Tabs");
@@ -465,6 +473,8 @@ test("classic scripts share globals in authored order", async ({ page }) => {
 
 test("Babel and custom PostCSS plugins transform preview without mutating source", async ({ page }) => {
   await page.goto("/workspace");
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
 
@@ -517,6 +527,8 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
 
 test("mixed-technology project auto-detects processors and exposes Build manifest", async ({ page }) => {
   await page.goto("/workspace");
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("HTML preprocessor"), "Markdown");
@@ -595,6 +607,8 @@ test("custom templates persist, duplicate, and delete in the Project Library", a
 
 test("custom JSX pragma (h) and interactive state render in preview", async ({ page }) => {
   await page.goto("/workspace");
+  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
+  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
   await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();
