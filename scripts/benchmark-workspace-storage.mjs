@@ -58,6 +58,7 @@ try {
       await page.reload();
       const reload = await page.evaluate(async () => {
         const { loadSandboxProjects, saveSandboxProjects } = await import("/src/components/Utilities/codePlaygroundStorage.ts");
+        const { snapshotProject } = await import("/src/components/Utilities/projectFileStorage.ts");
         const start = performance.now();
         const projects = await loadSandboxProjects();
         const loadMs = Math.round(performance.now() - start);
@@ -67,7 +68,7 @@ try {
         const openStart = performance.now();
         const original = file.content;
         const lookupMs = Math.round(performance.now() - openStart);
-        const baseline = projects.map(p => ({ ...p, files: p.files.map(f => ({ ...f })) }));
+        const baseline = projects.map(snapshotProject);
         file.content += "\n// edited";
         const saveStart = performance.now();
         await saveSandboxProjects(projects, baseline);

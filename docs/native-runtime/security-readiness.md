@@ -40,6 +40,7 @@ ordinary programs with the user's OS permissions. It is not an OS sandbox.
 ## Verification
 
 See [native verification](verification.md) for the trusted full-stack run.
-The finalization replay reached install but failed because registry access was
-disabled in this environment. Unit tests establish only their exercised
-safeguards, not security certification.
+The current macOS trusted fixture replay passed with an installed pnpm 10
+executable on PATH. The isolated companion home cannot download Corepack
+tools. The replay establishes only the exercised safeguards, not security
+certification or production activation.

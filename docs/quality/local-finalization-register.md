@@ -20,9 +20,24 @@ Chromium sampled heap and animation-frame gaps. These samples can miss
 synchronous allocations and do not measure editor rendering, actual explorer
 latency, or cancellation latency. The browser may compress repetitive text,
 so storage usage is not representative of binary assets. The largest workload
-completed import, save, reload and edit, with a 658 ms sampled frame gap and
-1,374 ms edit save. These results do not establish an interactive performance
+completed import, save, reload and edit, with a 768 ms sampled frame gap and
+1,630 ms edit save. These results do not establish an interactive performance
 guarantee at that size.
+
+[Explorer interaction results](../../benchmarks/finalization-storage/interaction-after.json)
+measure actual UI opening, autosave and folder cancellation. Pagination and
+indexed lookups reduced the 10,000-file Explorer startup from 11,142 ms to
+3,621 ms in single runs. Opening changed from a direct tree click to Quick Open
+after pagination, so the 36,723 ms and 15,468 ms observations are not equivalent
+operations. The final revision measured 8,170 ms for Explorer, 16,493 ms for
+Quick Open, 17,243 ms for edit and autosave, and 2,016 ms for cancellation at
+10,000 files. These runs included concurrent verification and local development
+server overhead. Interactive targets remain unmet at this size. The current
+workspace eagerly hydrates and analyzes the project in browser memory. A lazy
+file model and incremental language-service synchronization require a separate
+architecture change before this size can be certified for daily use.
+[Runium UI replay](../../benchmarks/finalization-storage/runium-ui.json)
+imported the tracked tree and verified an edit after reload.
 
 The [repository replay](../../benchmarks/finalization-storage/repositories.json)
 and [Lycium replay](../../benchmarks/finalization-storage/lycium.json) verify
@@ -60,7 +75,7 @@ entries. Folder reads use bounded batches.
 | 13 Tests | Browser discovery and execution have existing acceptance coverage. Arbitrary native runners remain gated. |
 | 14 Imports | Larger bounded archives, files, lockfiles and binary preservation supported. HexLand exceeds the cap. |
 | 15 Storage | Separate bodies and history deduplication verified. Whole-project hydration remains an opening and memory limitation. |
-| 16 Benchmarks | Five target sizes measured in the synthetic results above. Explorer rendering and cancellation latency remain unmeasured. |
+| 16 Benchmarks | Five target sizes measured in the synthetic results above. [UI measurements](../../benchmarks/finalization-storage/interaction-after.json) show remaining large-project latency. |
 | 17 Repositories | Six tracked repository replays passed. HexLand exceeds the retained limit. See replay files above. |
 | 18 Vibe audit | [Vibe completion](vibe-code-completion.md) and [visual fidelity](vibe-visual-craftsmanship-siege.md) record existing functionality. |
 | 19 Live provider | Local Ollama qwen3.5:4b returned a response and an accepted proposal in an isolated browser. qwen2.5:0.5b returned an invalid edit. Hosted inference needs authorized credentials. |
@@ -68,7 +83,7 @@ entries. Folder reads use bounded batches.
 | 21 Isolation | Revision-aware proposals exist. Concurrent isolated agent worktrees and automatic integration remain deferred. |
 | 22 Collaboration | [Collaboration architecture](../architecture/collaboration-readiness.md) preserves identity, provenance and authorization boundaries. |
 | 23 Native maturity | [Native verification](../native-runtime/verification.md) records trusted fixture coverage. Production activation remains closed. |
-| 24 Local workflows | Trusted native fixture evidence is limited to its recorded environment. Full platform coverage remains open. |
+| 24 Local workflows | [Trusted native replay](../native-runtime/evidence/results.json) passed install, preview, hot reload, sync, test, build, restart, cleanup and reopen on macOS. The installed pnpm executable was supplied on PATH because the isolated companion home cannot download Corepack tools. Other platforms remain unverified. |
 | 25 Native security | [Security readiness](../native-runtime/security-readiness.md) records safeguards and remaining races, process containment and secret risks. |
 | 26 Native activation | Deferred pending independent security review and owner approval. |
 | 27 Provider contracts | [Provider audit](../architecture/development-providers.md) and [cloud readiness](../architecture/cloud-runtime-readiness.md) identify actual contracts. |
@@ -79,11 +94,11 @@ entries. Folder reads use bounded batches.
 | 32 Adaptive views | Existing responsive layouts and dockable panels are covered by browser tests. Physical device review remains external. |
 | 33 Baselines | [Synthetic storage measurements](../../benchmarks/finalization-storage/synthetic.json) and [performance report](campaign-performance.md). |
 | 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. Full hydration remains costly. |
-| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Further lazy access and UI measurements remain open. |
-| 36 Green baseline | Unit, typecheck, health and production build checks run for this candidate. Release validation must pass after integration. |
-| 37 Protection | Classic main protection returned HTTP 404 with “Branch not protected”. Rulesets require separate verification. See [protection guidance](repository-protection.md). |
+| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Lazy file access and incremental language-service synchronization are deferred to a separate workspace architecture change. Large-project interactive targets remain unmet. |
+| 36 Green baseline | Unit, typecheck, health and production build checks passed locally. A focused production browser run passed 24 tests. Release validation must pass after integration. |
+| 37 Protection | Classic main protection returned HTTP 404 with “Branch not protected”. The visible ruleset list was empty. Administration changes require owner approval. See the exact settings in the protection guide. See [protection guidance](repository-protection.md). |
 | 38 Release | Automated semantic release remains the repository workflow. Verify the exact merged revision and release run. |
-| 39 Deployment | Verify the exact merged revision on the production alias after deployment. Prior evidence is in [production verification](production-verification.md). |
+| 39 Deployment | Verify the exact merged revision on the production alias after deployment. The [baseline replay](../../benchmarks/finalization-storage/production-baseline.json) passed. Repeat after merge. |
 | 40 Runium through Runium | Full tracked source imported and edited through browser APIs. This does not certify native build or deployment from the workspace. |
 | 41 Replacement blockers | Large project hydration, native execution, hosted providers and independent review remain open. |
 | 42 Sustained sessions | Existing [interaction performance](campaign-performance.md) provides bounded tests. Physical prolonged sessions remain unverified. |
@@ -95,4 +110,4 @@ entries. Folder reads use bounded batches.
 | 48 Exclusions | No new product views, hosted compute, unrestricted agents, billing or extension host added. |
 | 49 Autonomy | Routine fixes and verification proceed independently. Native activation and administration changes require owner decisions. |
 | 50 Deliverables | This register links the available evidence. Merge, production and beta decisions remain separately tracked. |
-| 51 Stop condition | The campaign is not fully closed while the open verification and performance items above remain unresolved. |
+| 51 Stop condition | Supported local workflows are verified within the stated limits. Large-project interactive performance requires the deferred architecture work in section 35. Native activation, hosted execution, physical accessibility and independent review remain explicitly gated or externally blocked. Merge and production verification are tracked in sections 38–39. |

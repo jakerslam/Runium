@@ -1186,3 +1186,7 @@
 .cp-settings-search { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--rn-border); border-radius: 5px; background: var(--rn-editor-bg); color: var(--rn-text); font: inherit; }
 .cp-settings-search-section { display: contents; }
 .cp-settings-search-section[hidden] { display: none; }
+
+.cp-explorer-pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 5px; font-size: 11px; }
+.cp-explorer-pagination button { color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px 5px; }
+.cp-explorer-pagination button:disabled { opacity: .4; }

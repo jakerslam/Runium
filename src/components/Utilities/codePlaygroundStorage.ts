@@ -1,5 +1,5 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
-import { PROJECT_FILES, projectMetadata, putProjectFiles, readProjectFiles, migrateProjectFiles, sameProject, snapshotProject } from "./projectFileStorage";
+import { PROJECT_FILES, projectMetadata, putProjectFiles, readProjectFiles, migrateProjectFiles, sameProject, snapshotProject, projectRevision, storedRevision, storedProject, markProjectRevision } from "./projectFileStorage";
 import { SNAPSHOT_FILES, prepareSnapshotFiles, putSnapshotFiles, hydrateSnapshotProject, pruneSnapshotFiles, type SnapshotFiles } from "./projectSnapshotFiles";
 
 const DATABASE_NAME = "lycium-code-studio";
@@ -34,7 +34,7 @@ export async function loadLibraryProjects(): Promise<SandboxProject[]> {
   try {
     projects = await new Promise<SandboxProject[]>((resolve, reject) => {
       const request = database.transaction(RECORD_STORE, "readonly").objectStore(RECORD_STORE).getAll();
-      request.onsuccess = () => resolve(request.result as SandboxProject[]);
+      request.onsuccess = () => resolve((request.result as SandboxProject[]).map(projectMetadata));
       request.onerror = () => reject(request.error);
     });
   } finally { database.close(); }
@@ -225,11 +225,17 @@ async function writeSandboxProjects(projects: SandboxProject[], baseline?: Sandb
         for (const id of ids) {
           const old = before.get(id), next = after.get(id), current = stored.get(id);
           if (baseline && sameProject(old, next)) {
-            if (current && next) committed.push(next);
+            if (current && next) {
+              if (projectRevision(old) === storedRevision(current)) markProjectRevision(next, storedRevision(current));
+              committed.push(next);
+            }
             else if (current) pending.push(readProjectFiles(files, current).then(p => { committed.push(p); }));
             continue;
           }
-          const work = current ? readProjectFiles(files, current) : Promise.resolve(undefined);
+          // A matching revision proves the baseline is still current. Read only
+          // changed bodies when writing, and hydrate on conflicts or older callers.
+          const trusted = current && old && projectRevision(old) !== undefined && projectRevision(old) === storedRevision(current);
+          const work = trusted ? Promise.resolve(old) : current ? readProjectFiles(files, current) : Promise.resolve(undefined);
           pending.push(work.then(previous => {
             if (baseline && !sameProject(previous, old) && !sameProject(previous, next))
               throw new Error("Project changed in another tab. Export your changes or resolve the conflict before saving.");
@@ -240,7 +246,9 @@ async function writeSandboxProjects(projects: SandboxProject[], baseline?: Sandb
               return;
             }
             putProjectFiles(files, next, previous);
-            if (!current || JSON.stringify(current) !== JSON.stringify(projectMetadata(next))) records.put(projectMetadata(next));
+            const revision = current ? storedRevision(current) + 1 : 1;
+            records.put(storedProject(next, revision));
+            markProjectRevision(next, revision);
             committed.push(next);
             changed.push(next);
           }));

@@ -2,13 +2,24 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 
 export const PROJECT_FILES = "project-file-content";
 type FileRecord = { projectId: string; id: string; content: string };
+type StoredProject = SandboxProject & { _storageRevision?: number };
+const revisions = new WeakMap<SandboxProject, number>();
+export function projectRevision(project?: SandboxProject) { return project && revisions.get(project); }
+export function storedRevision(project: SandboxProject) { return (project as StoredProject)._storageRevision ?? 0; }
+export function markProjectRevision(project: SandboxProject, revision: number) { revisions.set(project, revision); return project; }
+export function storedProject(project: SandboxProject, revision: number): StoredProject {
+  return { ...projectMetadata(project), _storageRevision: revision };
+}
 
 export function projectMetadata(project: SandboxProject): SandboxProject {
-  return { ...project, files: project.files.map(file => ({ ...file, content: "" })) };
+  const { _storageRevision: _revision, ...metadata } = project as StoredProject;
+  return { ...metadata, files: project.files.map(file => ({ ...file, content: "" })) };
 }
 
 export function snapshotProject(project: SandboxProject): SandboxProject {
-  return { ...structuredClone(projectMetadata(project)), files: project.files.map(file => ({ ...file })) };
+  const snapshot = { ...structuredClone(projectMetadata(project)), files: project.files.map(file => ({ ...file })) };
+  const revision = projectRevision(project);
+  return revision === undefined ? snapshot : markProjectRevision(snapshot, revision);
 }
 
 // File bodies are immutable strings. Comparing them directly avoids serializing entire projects.
@@ -39,7 +50,7 @@ export function readProjectFiles(store: IDBObjectStore, metadata: SandboxProject
         reject(new Error("Project file contents are missing from local storage."));
         return;
       }
-      resolve({ ...metadata, files: metadata.files.map(file => ({ ...file, content: files.get(file.id)! })) });
+      resolve(markProjectRevision({ ...projectMetadata(metadata), files: metadata.files.map(file => ({ ...file, content: files.get(file.id)! })) }, storedRevision(metadata)));
     };
   });
 }

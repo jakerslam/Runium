@@ -33,13 +33,20 @@ try {
     db.close();
     const edited = { ...loaded, files: loaded.files.map(file => file.id === "a" ? { ...file, content: "edited" } : file) };
     const writes = [];
+    let fullBodyReads = 0;
+    const originalGetAll = IDBIndex.prototype.getAll;
+    IDBIndex.prototype.getAll = function(...args) {
+      if (this.objectStore.name === "project-file-content") fullBodyReads++;
+      return originalGetAll.apply(this, args);
+    };
     const originalPut = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(value, ...args) {
       if (this.name === "project-file-content") writes.push(value.id);
       return originalPut.call(this, value, ...args);
     };
     try { await storage.saveSandboxProjects([edited], [loaded]); }
-    finally { IDBObjectStore.prototype.put = originalPut; }
+    finally { IDBObjectStore.prototype.put = originalPut; IDBIndex.prototype.getAll = originalGetAll; }
+    check(fullBodyReads === 0, "Unchanged file bodies were read during an incremental save");
     check(writes.length === 1 && writes[0] === "a", "Unchanged file bodies were rewritten");
     check((await storage.loadLibraryProject(project.id)).files[0].content === "edited", "Edit was not persisted");
     let conflict = false;

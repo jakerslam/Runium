@@ -41,7 +41,8 @@ export function useLocalProjectPersistence({
       try {
         const committed = await saveSandboxProjects(snapshot, baseline);
         for (const project of removed) knownProjectsRef.current.set(project.id, null);
-        for (const project of snapshot) knownProjectsRef.current.set(project.id, snapshotProject(project));
+        const committedById = new Map(committed.map(project => [project.id, project]));
+        for (const project of snapshot) knownProjectsRef.current.set(project.id, snapshotProject(committedById.get(project.id) ?? project));
         for (const project of changed) recordLibraryActivity(project.id, "modified");
         broadcastChannelRef.current?.postMessage(committed);
         setSaveError("");

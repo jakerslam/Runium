@@ -31,6 +31,7 @@ import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
+import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -58,7 +59,7 @@ import { runStudioRegex } from "../../runtime/codeStudioSearchClient";
 import { StudioSettingsSearch } from "./StudioSettingsSearch";
 import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
-import { analyzeProjectImports, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
+import { analyzeProjectImportsAsync, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
 import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject, inspectCodeStudioArchitecture } from "./codeStudioTypecheckClient";
 import { studioLanguageFiles } from "../../runtime/codeStudioBrowserPackages";
 import type { TypeScriptDiagnostic, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
@@ -444,6 +445,7 @@ export function CodeStudioWorkspace() {
   const fileUploadRef = useRef<HTMLInputElement>(null);
   const folderUploadRef = useRef<HTMLInputElement>(null);
   const archiveUploadRef = useRef<HTMLInputElement>(null);
+  const [importController, setImportController] = useState<AbortController | null>(null);
   const addMenuRef = useRef<HTMLDivElement>(null);
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -943,16 +945,19 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     activeEditorFileIdRef.current = activeFile.id;
   }, [activeProjectId, activeFile.id]);
+  const savedProject = knownProjectsRef.current.get(activeProject.id);
+  const savedFiles = React.useMemo(() => new Map(savedProject?.files.map(file => [file.id, file])), [savedProject]);
+  const explorerIndex = React.useMemo(() => indexExplorerFiles(files), [files]);
   const isFileDirty = (file: SandboxProject["files"][number]) => {
-    const savedProject = knownProjectsRef.current.get(activeProject.id);
-    const savedFile = savedProject?.files.find((candidate) => candidate.id === file.id);
+    const savedFile = savedFiles.get(file.id);
     return !savedFile || savedFile.name !== file.name || savedFile.content !== file.content;
   };
 
   useEffect(() => {
     const projectFiles = activeProject.files;
-    const importDiags = analyzeProjectImports(projectFiles);
-    setProjectDiagnostics(importDiags);
+    const controller = new AbortController();
+    const importDiagnostics = analyzeProjectImportsAsync(projectFiles, controller.signal).catch(() => []);
+    void importDiagnostics.then(diagnostics => { if (!controller.signal.aborted) setProjectDiagnostics(diagnostics); });
     const hasCode = projectFiles.some((file) => /\.[cm]?[jt]sx?$/.test(file.name) && !file.content.startsWith("data:"));
     const hasTypeScript = projectFiles.some((file) => /\.(?:ts|tsx|mts|cts)$/i.test(file.name) && !file.content.startsWith("data:"));
     const isSimpleJavaScriptProject = playgroundMode && !vibeMode && !hasTypeScript;
@@ -961,7 +966,8 @@ export function CodeStudioWorkspace() {
     const languageFiles = studioLanguageFiles(activeProject);
     const lintTimeout = window.setTimeout(() => {
       void import("./codeStudioFormatting").then(({ lintJavaScriptProject, lintPythonProject }) => Promise.all([lintProjectFiles(activeProject), hasTypeScript ? lintCodeStudioProject(languageFiles) : Promise.resolve([]), lintJavaScriptProject(projectFiles), lintPythonProject(projectFiles), lintStyleProject(projectFiles), lintSqlProject(projectFiles)]))
-        .then(([localLint, scriptLint, eslintLint, pythonLint, styleLint, sqlLint]) => {
+        .then(async ([localLint, scriptLint, eslintLint, pythonLint, styleLint, sqlLint]) => {
+          const importDiags = await importDiagnostics;
           if (cancelled) return;
           const lintDiags: ProjectLanguageDiagnostic[] = [...localLint, ...scriptLint, ...eslintLint, ...pythonLint, ...styleLint, ...sqlLint].map(d => {
             const file = projectFiles.find(f => f.name === d.file);
@@ -973,14 +979,14 @@ export function CodeStudioWorkspace() {
     }, 250);
     if (!shouldAnalyzeProject) {
       setTypeDiagnostics([]); setLanguageServiceError("");
-      return () => { cancelled = true; window.clearTimeout(lintTimeout); };
+      return () => { cancelled = true; controller.abort(); window.clearTimeout(lintTimeout); };
     }
     const typeTimeout = window.setTimeout(() => {
       void analyzeCodeStudioProject(languageFiles, browserPathForRoute("/code-studio/typescript-libs.json"))
         .then((diagnostics) => { if (!cancelled) { setTypeDiagnostics(diagnostics); setLanguageServiceError(""); } })
         .catch((error: unknown) => { if (!cancelled) setLanguageServiceError(error instanceof Error ? error.message : "Type checking could not start."); });
     }, 500);
-    return () => { cancelled = true; window.clearTimeout(lintTimeout); window.clearTimeout(typeTimeout); };
+    return () => { cancelled = true; controller.abort(); window.clearTimeout(lintTimeout); window.clearTimeout(typeTimeout); };
   }, [activeProject.files, activeProject.browserTypeFiles, activeProject.packages, playgroundMode, vibeMode]);
 
   const updateProject = (updater: (p: SandboxProject) => SandboxProject) => {
@@ -1815,8 +1821,10 @@ export function CodeStudioWorkspace() {
   };
   const uploadFiles = async (uploaded: FileList | null) => {
     if (!uploaded?.length) return;
-    try { await importFiles(await readStudioUploads(uploaded), [], "replace"); }
-    catch (error) { void studioAlert(error instanceof Error ? error.message : "Import failed."); }
+    const controller = new AbortController(); setImportController(controller);
+    try { const incoming = await readStudioUploads(uploaded, controller.signal); setImportController(null); await importFiles(incoming, [], "replace"); }
+    catch (error) { if (!controller.signal.aborted) void studioAlert(error instanceof Error ? error.message : "Import failed."); }
+    finally { setImportController(null); }
   };
   const connectLocalFolder = async () => {
     try {
@@ -1910,10 +1918,11 @@ export function CodeStudioWorkspace() {
   };
   const importArchive = async (archive: File | undefined) => {
     if (!archive) return;
-    const result = await readStudioArchive(archive);
-    await importFiles(result.files, result.folders, "keep-both");
+    const controller = new AbortController(); setImportController(controller);
+    try { const result = await readStudioArchive(archive, controller.signal); setImportController(null); await importFiles(result.files, result.folders, "keep-both"); }
+    catch (error) { if (!controller.signal.aborted) throw error; }
+    finally { setImportController(null); }
   };
-
   const explorerFolders = [...projectDirectories(activeProject)].filter(path => path !== "/").map(path => path.slice(1)).filter(path => showHiddenExplorerFiles || !isHiddenExplorerPath(path)).sort();
   const revealExplorerFile = () => {
     const ancestors: Record<string, boolean> = {};
@@ -1926,10 +1935,7 @@ export function CodeStudioWorkspace() {
     const parent = candidate.includes("/") ? candidate.slice(0, candidate.lastIndexOf("/")) : "";
     return parent === folder;
   });
-  const directFolderFiles = (folder: string) => files.filter((file) => {
-    const parent = file.name.includes("/") ? file.name.slice(0, file.name.lastIndexOf("/")) : "";
-    return parent === folder && (showHiddenExplorerFiles || !isHiddenExplorerPath(file.name));
-  });
+  const directFolderFiles = (folder: string) => (explorerIndex.byParent.get(folder) ?? []).filter(file => showHiddenExplorerFiles || !isHiddenExplorerPath(file.name));
   const fileLeafParts = (file: SandboxProject["files"][number]) => {
     const leaf = file.name.split("/").at(-1) ?? file.name;
     const dot = leaf.lastIndexOf(".");
@@ -2062,7 +2068,7 @@ export function CodeStudioWorkspace() {
   const renderFileLabel = (file: SandboxProject["files"][number], actions?: SimpleExplorerActions) => {
     const { stem, extension } = fileLeafParts(file);
     const leaf = file.name.split("/").at(-1) ?? file.name;
-    const hasDuplicateBasename = files.filter((candidate) => (candidate.name.split("/").at(-1) ?? candidate.name) === leaf).length > 1;
+    const hasDuplicateBasename = (explorerIndex.basenameCounts.get(leaf) ?? 0) > 1;
     const isRenaming = renamingFileId === file.id;
     const dirtyMark = isFileDirty(file) ? " •" : "";
     return <div className={`cp-file-label${isRenaming ? " is-renaming" : ""}`} onClick={(event) => {
@@ -2131,11 +2137,11 @@ export function CodeStudioWorkspace() {
       </div>
       {!isCollapsed && <div role="group" className="cp-folder-children">
         {folderChildren(folder).map((child) => renderFolder(child, actions))}
-        {directFolderFiles(folder).map((file) => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested">
+        {<ExplorerFilePage files={directFolderFiles(folder)} activeId={activeFile.id} render={file => <div key={file.id} role="treeitem" aria-selected={activeFile.id === file.id} className="cp-file-row cp-file-row-nested">
           {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
           <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={(event) => { startExplorerDrag(event, file.name, selectedPaths); }} title="Drag to move; use file actions to rename">{renderFileLabel(file, actions)}</div>
           {renderFileActions(file, actions)}
-        </div>)}
+        </div>} />}
       </div>}
     </div>;
   };
@@ -2343,6 +2349,7 @@ export function CodeStudioWorkspace() {
       </section>}
       <input ref={fileUploadRef} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
       <input ref={(node) => { folderUploadRef.current = node; node?.setAttribute("webkitdirectory", ""); }} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
+      {importController && <button type="button" className="cp-btn" onClick={() => importController.abort()}>Cancel import</button>}
       <input ref={archiveUploadRef} hidden type="file" accept=".zip,application/zip" onChange={(event) => { void importArchive(event.currentTarget.files?.[0]).catch((error: unknown) => studioAlert(error instanceof Error ? error.message : "The ZIP archive could not be imported.")); event.currentTarget.value = ""; }} />
       {creatingFolder && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src" value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} onBlur={commitNewFolder} onKeyDown={(event) => { if (event.key === "Enter") commitNewFolder(); if (event.key === "Escape") { setCreatingFolder(false); setNewFolderName(""); } }} />}
       {creatingFile && <input className="cp-explorer-create-input" type="text" autoFocus placeholder="src/utils.js" value={newFileName} onChange={(event) => setNewFileName(event.target.value)} onBlur={commitNewFile} onKeyDown={(event) => { if (event.key === "Enter") commitNewFile(); if (event.key === "Escape") { setCreatingFile(false); setNewFileName(""); } }} />}
@@ -2383,11 +2390,11 @@ export function CodeStudioWorkspace() {
               {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}{section === "packages" ? "Package files" : "Config files"}
             </button>}
             {!collapsed && <>{folders.map(folder => renderFolder(folder, simpleActions))}
-              {rootFiles.map(file => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
+              {<ExplorerFilePage files={rootFiles} activeId={activeFile.id} render={file => <div key={file.id} className="cp-file-row" role="treeitem" aria-selected={activeFile.id === file.id}>
                 {selectionMode && <input type="checkbox" aria-label={`Select file ${file.name}`} checked={selectedPaths.includes(file.name)} onChange={() => togglePathSelection(file.name)} />}
                 <div className={`cp-file-btn cp-file-entry${activeFile.id === file.id ? " is-active" : ""}`} draggable onDragStart={event => startExplorerDrag(event, file.name, selectedPaths)} title="Drag to move; use file actions to rename">{renderFileLabel(file, simpleActions)}</div>
                 {renderFileActions(file, simpleActions)}
-              </div>)}
+              </div>} />}
             </>}
           </React.Fragment>;
         })}
