@@ -54,4 +54,4 @@ See [the verification record](vibe-completion-verification.md) for commands, mea
 
 ## Dogfood coverage
 
-The isolated Runium source import test uses `src/runtime/codeStudioDiff.ts`, a deterministic provider response, review, acceptance and cross-view inspection. It does not establish full repository execution or live hosted editing. The separate live Ollama test exercises an isolated HTML edit. Other named projects require available source and a compatible runtime before representative verification can be claimed.
+The isolated Runium source import test uses `src/runtime/codeStudioDiff.ts`, a deterministic provider response, review, acceptance and cross-view inspection. It does not establish full repository execution or live hosted editing. The separate live Ollama test exercises an isolated HTML edit. Opt-in browser tests also imported tracked source from PsychMap, Namespace Analyzer and Lyceum, attached it, reviewed a fixture-generated annotation and verified the accepted content in Source. These tests do not run the full applications or verify live model reasoning. Quark-LM and HexLand were not available in the local project directory.

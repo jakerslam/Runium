@@ -23,4 +23,4 @@ Concurrent autonomous writes remain deferred until isolated workspaces, conflict
 
 ## Checks
 
-Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 485 tests with two workers. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
+Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 492 tests with two workers after merging main 967c623. The focused browser suite passed 19 tests after that merge. Three additional opt-in bounded source reviews passed for PsychMap, Namespace Analyzer and Lyceum using fixture responses. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.
