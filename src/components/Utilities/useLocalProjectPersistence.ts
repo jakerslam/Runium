@@ -1,4 +1,4 @@
-import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { loadSandboxProjects, saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -81,4 +81,18 @@ export function useLocalProjectPersistence({
   }, [projectsLoaded, storageUnavailable, projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef, setSaveState, setSaveError, setTabConflict]);
   flushLocalRef.current = flushLocal;
   return flushLocal;
+}
+
+// Flush the selected version after the project-change effect schedules saving.
+// Otherwise an earlier flush can be followed by a stale "Saving…" state.
+export function useConflictChoiceFlush(
+  projects: SandboxProject[],
+  requested: RefObject<boolean>,
+  flush: RefObject<() => Promise<boolean>>,
+) {
+  useEffect(() => {
+    if (!requested.current) return;
+    requested.current = false;
+    void flush.current();
+  }, [projects, requested, flush]);
 }

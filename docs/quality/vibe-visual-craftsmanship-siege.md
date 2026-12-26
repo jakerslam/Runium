@@ -1,5 +1,38 @@
 # Vibe Code visual craftsmanship
 
+## Visual fidelity follow-up
+
+The earlier release below left the conversation hierarchy too close to the original interface. This follow-up changes the sidebar, contextual header, message attribution, review cards and composer. The global navigation and existing inspection surfaces remain in place.
+
+### Locked comparisons
+
+The following pairs use the same project, fixture response, 1440 × 900 viewport, 300-pixel sidebar and closed inspector. Both were captured through the rendered interface.
+
+| Theme | Before | After |
+| --- | --- | --- |
+| Light | [Before](evidence/vibe-visual-fidelity/before-light-locked.png) | [After](evidence/vibe-visual-fidelity/after-light-locked.png) |
+| Dark | [Before](evidence/vibe-visual-fidelity/before-dark-locked.png) | [After](evidence/vibe-visual-fidelity/after-dark-locked.png) |
+
+Additional [lifecycle evidence](evidence/vibe-visual-fidelity/) covers streaming, review, applied changes, restoration, narrow layouts, inspection surfaces and simulated failures. Provider responses are deterministic fixtures. These screenshots do not establish a live provider execution or successful agent-run tests.
+
+### Decisions and changes
+
+- The previous sidebar gave two creation actions prominent full-width buttons. Conversation creation now sits in the header, search has a clear field boundary, and standalone conversations are grouped by date. Task navigation remains available. New workspaces start with a wider sidebar while saved widths are retained.
+- The conversation header and inspection controls share one row. The reading column and composer retain their common width. Human messages use a compact right-aligned surface and the Runium agent has a distinct mark and recorded session status.
+- Transport details are collapsed. Proposed changes have a file summary, individual expandable diffs and an explicit route to the existing approval inspector. Applied and rejected file summaries are saved with the response. Existing checkpoint and revision checks still govern application.
+- Inline diffs are rendered on expansion to avoid doing duplicate work for large proposals. Keyboard focus and native disclosure controls remain available.
+- The supplied workspace and activity mockups informed the hierarchy. The public reference inventory in the historical section below remains applicable. A full-width prose column and permanently expanded transport details were rejected for readability and density.
+
+### Verification
+
+- Full unit suite passed 524 tests, with one skipped. The production build, TypeScript checks, source-file ratchet and engineering health checks passed.
+- Browser regression coverage includes light and dark accessibility scans, conversation navigation and resizing, proposal approval and restoration, cross-view continuity and keyboard-driven diff inspection.
+- The fixture benchmark observed a 696 ms large-diff opening and 128–214 ms warm conversation round trips during the parallel run. These include browser automation overhead and vary with machine load.
+- A separate rendered screenshot review checked the locked comparisons, narrow layout and both themes. A contrast issue in the copy action and nested interactive diff controls were found and corrected.
+- Live provider execution and real agent-run verification summaries remain unverified without an authorized provider session. Existing execution records are shown truthfully.
+
+## Earlier release and reference inventory
+
 ## Scope and baseline
 
 The campaign uses the rendered local workspace with disposable browser contexts and deterministic provider responses. The baseline was captured from `5e0eb1a` at 1440 × 900 in light and dark themes. The supplied owner references show the intended conversation hierarchy and expandable execution rows. They are design mockups and do not establish live execution behavior.

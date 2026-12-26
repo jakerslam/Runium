@@ -1,7 +1,7 @@
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
-import { useLocalProjectPersistence } from "./useLocalProjectPersistence";
+import { useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -438,6 +438,7 @@ export function CodeStudioWorkspace() {
   const pendingSince = useRef<number | null>(null);
   const [saveError, setSaveError] = useState("");
   const conflictRef = useRef(false);
+  const flushConflictChoiceRef = useRef(false);
   const flushLocalRef = useRef<() => Promise<boolean>>(async () => false);
   const saveBaseline = () => [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
@@ -812,6 +813,8 @@ export function CodeStudioWorkspace() {
     }, delay);
     return () => window.clearTimeout(timeout);
   }, [projects, projectsLoaded, storageUnavailable, showStartScreen, flushLocal]);
+
+  useConflictChoiceFlush(projects, flushConflictChoiceRef, flushLocalRef);
 
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
@@ -1398,11 +1401,11 @@ export function CodeStudioWorkspace() {
     const mergedJson = JSON.stringify(merged);
     if (useIncoming) remoteProjectsRef.current = mergedJson;
     projectsRef.current = merged;
+    flushConflictChoiceRef.current = !useIncoming;
     setProjects(merged);
     if (chosen) setActiveProjectId(chosen.id);
     else if (!merged.some((project) => project.id === activeProjectId) && merged[0]) setActiveProjectId(merged[0].id);
     setTabConflict(null);
-    if (!useIncoming) void flushLocalRef.current();
   };
 
   const saveSnapshot = async (name?: string, description?: string) => {
