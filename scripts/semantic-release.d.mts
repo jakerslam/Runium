@@ -35,5 +35,6 @@ export function planRelease(input: {
 export function renderChangelogSection(version: string, commits: ReleaseCommit[], date?: string): string;
 export function upsertChangelog(existing: string, section: string): string;
 export function writePackageVersion(packagePath: string, version: string): void;
+export function expandCommitsForRelease(commits: ReleaseCommit[]): ReleaseCommit[];
 export function latestStableTag(tags: string[]): string | null;
 export function collectReleasePlan(options?: { forceLevel?: string | null; cwd?: string }): ReleasePlan & { latestTag: string | null };

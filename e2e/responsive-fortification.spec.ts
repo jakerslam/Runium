@@ -4,7 +4,7 @@ test("library creation and development modes remain reachable across viewport si
   for (const width of [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/#/home/library");
-    await page.getByRole("button", { name: "New project", exact: true }).first().click();
+    await page.getByRole("button", { name: /^(New project|New)$/ }).first().click();
     const dialog = page.getByRole("dialog", { name: "New project" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Project name")).toBeVisible();

@@ -1,3 +1,4 @@
+import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
 import { useVibeConnections } from "./useVibeConnections";
@@ -288,7 +289,16 @@ export function CodeStudioWorkspace() {
   const [fontSize, setFontSize] = useState(13);
   const [indentSize, setIndentSize] = useState(2);
   const [indentStyle, setIndentStyle] = useState<"spaces" | "tabs">("spaces");
-  const [editorTheme, setEditorTheme] = useState<"dark" | "light">("dark");
+  const [resolvedThemes, setResolvedThemes] = useState(() => applyThemePreferences(loadThemePreferences()));
+  const editorTheme = resolvedThemes.editor;
+  const setEditorTheme = useCallback((nextEditor: "dark" | "light") => {
+    const updated = { ...loadThemePreferences(), editor: nextEditor }; saveThemePreferences(updated); setResolvedThemes(applyThemePreferences(updated));
+  }, []);
+  useEffect(() => {
+    const onThemeChange = (e: Event) => setResolvedThemes((e as CustomEvent).detail ?? applyThemePreferences(loadThemePreferences()));
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
   const lastPreviewProject = useRef<SandboxProject | null>(null);
   const manuallyRunProject = useRef<SandboxProject | null>(null);
   const manualRunSequence = useRef(0);
@@ -305,13 +315,12 @@ export function CodeStudioWorkspace() {
       if ([12, 13, 14, 16].includes(prefs.fontSize)) setFontSize(prefs.fontSize);
       if (prefs.indentStyle === "tabs") setIndentStyle("tabs");
       if ([2, 4, 8].includes(prefs.indentSize)) setIndentSize(prefs.indentSize);
-      if (prefs.editorTheme === "light" || prefs.editorTheme === "dark") setEditorTheme(prefs.editorTheme);
     } catch { /* use defaults */ }
     setModeLoaded(true);
   }, []);
   useEffect(() => {
-    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme }));
-  }, [modeLoaded, defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle, editorTheme]);
+    if (modeLoaded) localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle }));
+  }, [modeLoaded, defaultSimple, advancedOnSmallScreens, autoSave, debounceMs, formatOnSave, formatOnPaste, wordWrap, fontSize, indentSize, indentStyle]);
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
     const update = () => setPhoneViewport(query.matches);
@@ -1489,7 +1498,21 @@ export function CodeStudioWorkspace() {
     const trimmed = newFileName.trim();
     if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
     try {
-      addFileWithPath(trimmed);
+      const name = projectPath(trimmed.split("/").at(-1)?.includes(".") ? trimmed : trimmed + ".js").slice(1);
+      if (activeProject.files.some(file => file.name === name)) throw new Error("File already exists.");
+      const parent = name.split("/").slice(0, -1).join("/");
+      const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
+      const next = writeProjectText(prepared, name, "");
+      updateProject(() => next);
+      if (parent) {
+        const parts = parent.split("/");
+        setCollapsedFolders(old => {
+          const copy = { ...old };
+          for (let i = 0; i < parts.length; i++) delete copy[parts.slice(0, i + 1).join("/")];
+          return copy;
+        });
+      }
+      openFile(next.files.find(file => file.name === name)!.id);
       setCreatingFile(false);
       setNewFileName("");
     } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid file path."); }
@@ -1498,10 +1521,15 @@ export function CodeStudioWorkspace() {
   const commitNewFolder = () => {
     if (!newFolderName.trim() || newFolderName.trim().endsWith("/")) { setCreatingFolder(false); setNewFolderName(""); return; }
     try {
-      const next = createProjectDirectory(activeProject, newFolderName.trim(), true);
+      const folderPath = projectPath(newFolderName.trim()).slice(1);
+      const next = createProjectDirectory(activeProject, folderPath, true);
       updateProject(() => next);
-      setCollapsedFolders({});
-      setCollapsedExplorerSections({});
+      const parts = folderPath.split("/");
+      setCollapsedFolders(old => {
+        const copy = { ...old };
+        for (let i = 0; i < parts.length; i++) delete copy[parts.slice(0, i + 1).join("/")];
+        return copy;
+      });
       setCreatingFolder(false);
       setNewFolderName("");
     } catch (error) { void studioAlert(error instanceof Error ? error.message : "Invalid folder path."); }
@@ -2406,7 +2434,7 @@ export function CodeStudioWorkspace() {
     if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
 
     if (type === "network") return <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "auto" }}><CodeStudioNetworkPanel entries={networkEntries} onClear={() => setNetworkEntries([])} />
-      <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "#14161a", color: "#d5d8de", padding: 6 }}>
+      <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "var(--rn-surface)", color: "var(--rn-text)", borderTop: "1px solid var(--rn-border)", padding: 6 }}>
       <details><summary>Runtime performance events ({performanceEntries.length})</summary>
         <p>Browser-observed navigation, paint and long tasks where supported. Not a CPU profiler.</p>
         <button type="button" onClick={() => setPerformanceEntries([])}>Clear events</button>
@@ -2423,7 +2451,12 @@ export function CodeStudioWorkspace() {
       openFile(file.id);
       const from = file.content.split("\n").slice(0, location.line - 1).reduce((total, line) => total + line.length + 1, 0) + location.column - 1;
       setSearchSelection({ from, to: from, id: Date.now() });
-    }} onCreateTestFile={() => void addFileWithPath("example.test.ts")} />;
+    }} onCreateTestFile={() => {
+      const existing = activeProject.files.find(file => file.name === "example.test.ts");
+      if (existing) { openFile(existing.id); return; }
+      const next = writeProjectText(activeProject, "example.test.ts", ""); updateProject(() => next);
+      const created = next.files.find(file => file.name === "example.test.ts"); if (created) openFile(created.id);
+    }} />;
     if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
@@ -2611,7 +2644,7 @@ export function CodeStudioWorkspace() {
   };
 
   return (
-    <div className="cp-ide" data-theme={editorTheme} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
+    <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       {saveState === "error" && <div className="cp-toolbar" role="alert">
         <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : "Changes could not be saved. Another tab may have changed this project, or storage may be full."}</span>
@@ -2630,7 +2663,7 @@ export function CodeStudioWorkspace() {
       )}
       <CodeStudioPreviewSurface expanded={previewFullscreen} frameRef={iframeRef} srcDoc={srcDoc} nativeUrl={nativeRuntime.active ? nativeRuntime.preview : undefined} stopped={nativeRuntime.active ? !nativeRuntime.preview : previewStopped} width={viewport} height={viewportHeight} onLoad={() => { executionHistory.current.transition(executionId.current, "running"); refreshExecutions(); }} />
       {pendingShared && (
-        <div className="cp-toolbar" style={{ background: "#1e293b", borderBottom: "1px solid #3b82f6" }}>
+        <div className="cp-toolbar" style={{ background: "var(--rn-surface-elevated)", borderBottom: "1px solid var(--rn-mode-advanced)" }}>
           <span style={{ fontSize: "12px" }}>Shared project detected ({pendingShared.files.length} files). Review before running untrusted code.</span>
           <div className="cp-toolbar-group">
             <button type="button" onClick={() => { void previewSharedProject(); }} className="cp-btn">Preview read-only</button>
