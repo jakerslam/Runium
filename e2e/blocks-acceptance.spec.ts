@@ -3,7 +3,7 @@ import { chooseRuniumOption } from "./helpers/runiumSelect";
 import { openProjectSubmenu } from "./helpers/projectMenu";
 
 test("file Blocks transform a multifile project in order and survive reload", async ({ page }) => {
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   const replace = async (index: number, source: string) => {
@@ -45,7 +45,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
   }
 
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.locator(".rn-save-state")).toHaveText("Saved");
+  await expect(page.locator(".rn-save-state")).toHaveText("Saved locally");
   await page.reload();
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");

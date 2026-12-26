@@ -3,19 +3,19 @@ import { readFile } from "node:fs/promises";
 
 test("Home helps a new user create a project, resume it, import and find templates", async ({ page }) => {
   await page.goto("/#/home/overview");
-  await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
-  await page.getByRole("button", { name: "Browse templates" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.getByRole("button", { name: "Create from template" }).click();
   await expect(page.getByRole("heading", { name: "Templates", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Home", exact: true }).click();
-  await page.getByRole("button", { name: "Import files" }).click();
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Home", exact: true }).click();
-  await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByRole("button", { name: "Create a project", exact: true }).click();
   await page.getByLabel("Project name").fill("First website");
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(/#\/studio\//);
   await page.getByRole("link", { name: "Runium", exact: true }).click();
-  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open First website" })).toBeVisible();
   await page.getByRole("button", { name: "Open First website" }).click();
   await expect(page).toHaveURL(/#\/studio\//);
@@ -29,7 +29,7 @@ test("GitHub import is reachable from Home and branch selection is clear", async
     return route.fulfill({ json: { default_branch: "main" }, headers: cors });
   });
   await page.goto("/#/home/overview");
-  await page.getByRole("button", { name: "Import from GitHub" }).click();
+  await page.getByRole("button", { name: "Clone Git repository" }).click();
   await expect(page.getByRole("heading", { name: "Import from GitHub" })).toBeVisible();
   await page.getByLabel("Repository URL").fill("https://github.com/example/demo");
   await page.getByRole("button", { name: "Load branches" }).click();
@@ -56,7 +56,7 @@ test("GitHub import remains usable at narrow and wide viewport widths", async ({
 test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto("/#/home/overview");
-  await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.getByRole("button", { name: "Create a project", exact: true }).click();
   await page.getByLabel("Project name").fill("Portable website");
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(/#\/studio\//);

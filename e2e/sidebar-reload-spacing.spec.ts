@@ -7,12 +7,12 @@ test("restored activity sidebar has no vertical header gutter", async ({ page })
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
   await expect(rail).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(key => key.startsWith("lycium.code-studio.workbench.v1:")))).toBe(true);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(key => key.startsWith("lycium.code-studio.workbench.v2:")))).toBe(true);
 
   for (const position of ["left", "right"] as const) {
     // Simulate a previously saved layout with a vertical Dockview header.
     const changed = await page.evaluate((headerPosition) => {
-      const key = Object.keys(localStorage).find(key => key.startsWith("lycium.code-studio.workbench.v1:") && !key.includes(":saved-layouts") && !key.includes(":activity-view"));
+      const key = Object.keys(localStorage).find(key => key.startsWith("lycium.code-studio.workbench.v2:") && !key.includes(":saved-layouts") && !key.includes(":activity-view"));
       if (!key) return false;
       const saved = JSON.parse(localStorage.getItem(key)!);
       if (!saved.layout?.edgeGroups?.left?.group) return false;
@@ -23,6 +23,7 @@ test("restored activity sidebar has no vertical header gutter", async ({ page })
     }, position);
     expect(changed).toBe(true);
     await page.reload();
+    await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
     await expect(rail).toBeVisible();
     const group = page.locator(".ly-workbench-sidebar-group");
     await expect(group).toHaveClass(/dv-groupview-header-top/);

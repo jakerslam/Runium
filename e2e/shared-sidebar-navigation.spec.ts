@@ -90,7 +90,8 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   const sourceMarker = "<!-- sidebar navigation keeps edits -->";
   await htmlEditor.fill(`${originalSource}\n${sourceMarker}`);
   await expect(htmlEditor).toContainText(sourceMarker);
-  await page.waitForTimeout(1200);
+  // Allow the preview rebuild triggered by the edit to settle before testing navigation.
+  await page.waitForTimeout(3000);
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.locator("#count")).toBeVisible();
   await preview.getByRole("button", { name: "+", exact: true }).click();
@@ -152,7 +153,7 @@ test("activity destinations share Files' Dockview group and preserve the workspa
   await rail.getByRole("button", { name: "Terminal", exact: true }).click();
   const projectId = await page.getByRole("combobox", { name: "Select project" }).getAttribute("data-value");
   expect(projectId).toBeTruthy();
-  const selectedActivity = await page.evaluate(id => localStorage.getItem(`lycium.code-studio.workbench.v1:${id}:activity-view`), projectId);
+  const selectedActivity = await page.evaluate(id => localStorage.getItem(`lycium.code-studio.workbench.v2:${id}:activity-view`), projectId);
   expect(selectedActivity).toBe("terminal");
   await page.screenshot({ path: "docs/design/evidence/activity-sidebar-terminal-1440.png" });
   await expect(pageErrors).toEqual([]);

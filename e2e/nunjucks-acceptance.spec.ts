@@ -33,7 +33,7 @@ test("Nunjucks compiles project templates consistently in preview and export", a
 });
 
 test("standalone project settings validate Nunjucks template context JSON", async ({ page }) => {
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const settingsButton = page.getByRole("button", { name: "Settings", exact: true });
   await expect(settingsButton).toBeVisible({ timeout: 20_000 });
   await settingsButton.click();
