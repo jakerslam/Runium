@@ -1,7 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { acceptRuniumDialog } from "./helpers/runiumSelect";
+import { acceptRuniumDialog, chooseRuniumOption } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
+
+/** Open a file in the visible Simple Dev editor, adding a panel when necessary. */
+async function openSimpleFile(page: Page, name: string) {
+  await page.getByRole("combobox", { name: "Select file for panel 1" }).waitFor();
+  const editor = page.getByRole("textbox", { name: "Code editor " + name });
+  if (await editor.isVisible()) return;
+  const panels = page.getByRole("combobox", { name: /Select file for panel/ });
+  const next = (await panels.count()) + 1;
+  await page.getByRole("button", { name: "Add editor panel" }).click();
+  await chooseRuniumOption(page, page.getByRole("combobox", { name: "Select file for panel " + next, exact: true }), name);
+  await expect(editor).toBeVisible();
+}
 
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
@@ -29,7 +41,7 @@ async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
 
   // New Project uses the product's normal naming dialog and creates an isolated project.
   await clickProjectSubmenuAction(page, "New project", "Web project"); metrics.count += 2;
@@ -39,7 +51,9 @@ test("dogfood landing template through creation, edit, preview, save, and export
 
   await chooseProjectTemplate(page, "Responsive landing page"); metrics.count += 2;
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
-  const css = page.getByRole("textbox", { name: "Code editor styles.css" });
+  await openSimpleFile(page, "style.css");
+  const css = page.getByRole("textbox", { name: "Code editor style.css" });
+  await openSimpleFile(page, "script.js");
   await expect(html).toContainText("<main class=\"hero\">\n");
   await expect(css).toContainText("body {\n");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
@@ -184,7 +198,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-review-1280.png", fullPage: true });
   await page.getByRole("button", { name: "Source", exact: true }).click(); interactions.count++;
-  await expect(page.getByRole("navigation", { name: "Project files" })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click(); interactions.count++;
   await expect(page.locator(".rn-vibe-changes").getByRole("button", { name: "index.html" })).toBeVisible();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
@@ -204,14 +218,14 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await page.getByRole("button", { name: "Source", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "main.js", exact: true })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^main\.js/ })).toBeVisible();
   await page.getByLabel("Message Runium").fill("Delete the stylesheet.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await page.getByRole("button", { name: "Source", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^styles\.css/ })).toHaveCount(0);
   await page.getByLabel("Message Runium").fill("Add date-fns as a dependency.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
@@ -226,10 +240,14 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.screenshot({ path: "docs/design/evidence/vibe-code-history-1280.png", fullPage: true });
   await page.locator(".rn-vibe-history-open").filter({ hasText: "Explain the active project" }).click();
   await expect(page.getByText("Explain the active project and suggest one small improvement.")).toBeVisible();
-  await page.locator(".rn-vibe-messages").evaluate(element => { element.scrollTop = 0; });
+  await page.setViewportSize({ width: 1280, height: 450 });
+  const messages = page.locator(".rn-vibe-messages");
+  await messages.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await messages.evaluate(element => { element.scrollTop = 0; });
   await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
   await page.getByRole("button", { name: "Jump to latest" }).click();
   await expect.poll(() => page.locator(".rn-vibe-messages").evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(100);
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByLabel("Message Runium").fill("Cancel generation for test.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Stop generation" })).toBeVisible();
@@ -497,10 +515,11 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
     await expect(trigger).toBeFocused();
   }
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click(); interactions++;
+  const htmlPanel = page.locator(".cs-playground-editor").filter({ has: page.getByRole("textbox", { name: "Code editor index.html" }) });
   for (let i = 0; i < 20; i++) {
-    await page.getByRole("button", { name: "Maximize html editor" }).click(); interactions++;
-    await expect(page.getByRole("button", { name: "Restore html editor" })).toBeVisible();
-    await page.getByRole("button", { name: "Restore html editor" }).click(); interactions++;
+    await htmlPanel.getByRole("button", { name: "Maximize editor panel" }).click(); interactions++;
+    await expect(htmlPanel.getByRole("button", { name: "Restore editor panel" })).toBeVisible();
+    await htmlPanel.getByRole("button", { name: "Restore editor panel" }).click(); interactions++;
   }
   await page.screenshot({ path: "test-results/dogfood-control-stress-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -522,13 +541,12 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Advanced Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
   const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   const targetGroup = (name: string) => page.locator(".dv-tabs-and-actions-container").filter({ hasText: name }).first();
   await expect(panelTab()).toBeVisible();
   await page.screenshot({ path: "test-results/dockview-stress-before.png", fullPage: true });
   for (let index = 0; index < 20; index++) {
-    const destinationName = index % 2 === 0 ? "Editor" : "Debug Console";
+    const destinationName = index % 2 === 0 ? "Editor" : "Console";
     const destination = targetGroup(destinationName);
     const bounds = await destination.boundingBox();
     expect(bounds, `dock target ${destinationName} has a visible target zone`).not.toBeNull();
@@ -555,7 +573,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
     await expect(destination.locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
     if (index === 0 || index === 9) await page.screenshot({ path: `test-results/dockview-stress-${index + 1}.png`, fullPage: true });
   }
-  await expect(targetGroup("Debug Console").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
+  await expect(targetGroup("Console").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
   await expect(targetGroup("Editor").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toHaveCount(0);
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
@@ -571,8 +589,9 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await openSimpleFile(page, "script.js");
   const javascript = page.getByRole("textbox", { name: "Code editor script.js" });
 
   await expect(preview.getByRole("button", { name: "+" })).toBeVisible();
@@ -608,7 +627,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   test.setTimeout(120_000);
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
@@ -748,7 +767,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
 
 test("editor find shortcut opens and dismisses without losing editor focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   await editor.click();
   await editor.press("ControlOrMeta+f");
@@ -1058,7 +1077,7 @@ test("project prompt moves focus into the dialog and restores it after Escape", 
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   const burst = Array.from({ length: 120 }, (_, index) => `const sample${index} = ${index};`).join("\n");
   const start = Date.now();
