@@ -1397,11 +1397,12 @@ export function CodeStudioWorkspace() {
     conflictRef.current = false;
     const mergedJson = JSON.stringify(merged);
     if (useIncoming) remoteProjectsRef.current = mergedJson;
+    projectsRef.current = merged;
     setProjects(merged);
     if (chosen) setActiveProjectId(chosen.id);
     else if (!merged.some((project) => project.id === activeProjectId) && merged[0]) setActiveProjectId(merged[0].id);
     setTabConflict(null);
-    if (!useIncoming) window.setTimeout(() => { void flushLocalRef.current(); }, 0);
+    if (!useIncoming) void flushLocalRef.current();
   };
 
   const saveSnapshot = async (name?: string, description?: string) => {
