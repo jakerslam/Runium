@@ -96,7 +96,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [moreOpen, setMoreOpen] = useState(false);
   const [chatSize, setChatSize] = useState(() => {
     try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number }; if (typeof value.width === "number") return Math.max(280, Math.min(maxChatWidth(), value.width)); } catch { /* Use a responsive default. */ }
-    return Math.round((typeof window === "undefined" ? 1200 : window.innerWidth) * 0.3);
+    return Math.round((typeof window === "undefined" ? 1200 : window.innerWidth) * 0.5);
   });
   const [collapsed, setCollapsed] = useState(() => {
     try { return Boolean((JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { collapsed?: boolean }).collapsed); } catch { return false; }

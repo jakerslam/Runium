@@ -6,7 +6,7 @@
   --vibe-muted: #97a3b2;
   --vibe-text: #e1e7ef;
   display: grid;
-  grid-template-columns: minmax(280px, var(--vibe-chat-width, 30vw)) 5px minmax(0, 1fr);
+  grid-template-columns: minmax(280px, var(--vibe-chat-width, 50vw)) 5px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   flex: 1;
@@ -133,8 +133,8 @@
 .rn-vibe-suggestions button { display: grid; gap: 3px; padding: 9px 10px; color: #d4dce6; border: 1px solid transparent; border-radius: 6px; background: transparent; text-align: left; font-size: 11px; cursor: pointer; }
 .rn-vibe-suggestions button:hover { border-color: var(--rn-border, #34404e); background: var(--rn-surface-hover, #1d252e); }
 .rn-vibe-suggestions span { color: #929eac; font-size: 10px; }
-.rn-vibe-message { min-width: 0; max-width: 100%; color: #dce3ec; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.rn-vibe-message.is-user { padding: 10px 11px; border: 1px solid var(--rn-border, #313b48); border-radius: 7px; background: var(--rn-surface-elevated, #1b222b); }
+.rn-vibe-message { min-width: 0; width: min(100%, 92%); max-width: 100%; align-self: center; color: var(--rn-text, #dce3ec); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.rn-vibe-message.is-user { align-self: flex-end; width: fit-content; max-width: 78%; padding: 10px 14px; border: 1px solid var(--rn-border, #313b48); border-radius: 14px 14px 4px 14px; background: var(--rn-surface-elevated, #1b222b); }
 .rn-vibe-message-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .rn-vibe-message-meta strong { color: #a9c5ed; font-size: 10px; font-weight: 600; }
 .rn-vibe-message-meta time { color: #788594; font-size: 9px; }
@@ -256,7 +256,7 @@
 .rn-vibe-mobile-nav { display: none; }
 .cp-ide:has(.rn-vibe) .runium-preview-surface .cp-iframe { min-height: 0; }
 @media (min-width: 761px) and (max-width: 1100px) {
-  .rn-vibe { grid-template-columns: minmax(280px, var(--vibe-chat-width, 34vw)) 5px minmax(0,1fr); }
+  .rn-vibe { grid-template-columns: minmax(280px, var(--vibe-chat-width, 50vw)) 5px minmax(0,1fr); }
   .rn-vibe[data-collapsed="true"] { grid-template-columns: 38px minmax(0,1fr); }
   .rn-vibe-provider-state { max-width: 74px; }
   .rn-vibe-surfaces { padding-inline: 7px; }
