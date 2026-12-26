@@ -58,4 +58,19 @@ test("theme preferences unify root and workspace appearance with computed colors
   expect(mixedTokens.editorBg).toBe("#ffffff");
   expect(mixedTokens.terminalBg).toBe("#111111");
   await page.screenshot({ path: "test-results/theme-dark-workspace.png" });
+
+  // Verify System mode follows browser prefers-color-scheme live without reload
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "runium:theme:v1",
+      JSON.stringify({ app: "system", editor: "match", terminal: "match" }),
+    );
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".cp-ide")).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".cp-ide")).toHaveAttribute("data-theme", "dark");
 });
