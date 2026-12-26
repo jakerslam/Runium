@@ -46,6 +46,7 @@ function writeLocalStore(next: LocalStore, expectedRevision: number): void {
     throw new Error("Coordination state changed in another tab. Refresh and try again.");
   }
   localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...next, revision: current.revision + 1 }));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("runium-coordination-changed"));
 }
 
 function inferActorKind(login: string): ActorKind {
@@ -97,6 +98,22 @@ export class LocalCoordinationProvider implements CoordinationProvider {
       deployments: [],
       notice: "Local-only mode: tasks are stored in this browser and are not shared across independent agents or devices.",
     };
+  }
+
+  /** Preserve IDs when migrating existing local task references. */
+  async restoreLocalTask(task: DevelopmentTask): Promise<void> {
+    if (task.source !== "local" || (this.projectId !== "*" && task.projectId !== this.projectId)) throw new Error("Invalid local task.");
+    const store = readLocalStore();
+    if (store.tasks.some(item => item.id === task.id)) return;
+    writeLocalStore({ ...store, tasks: [task, ...store.tasks] }, store.revision);
+  }
+
+  async deleteLocalTask(id: string, expectedRevision: number): Promise<void> {
+    const store = readLocalStore();
+    const task = store.tasks.find(item => item.id === id && (this.projectId === "*" || item.projectId === this.projectId));
+    if (!task || task.source !== "local") throw new Error("Local task not found.");
+    if (task.revision !== expectedRevision) throw new Error("Task was updated in another tab. Refresh before deleting.");
+    writeLocalStore({ ...store, tasks: store.tasks.filter(item => item.id !== id) }, store.revision);
   }
 
   async createTask(input: TaskInput): Promise<DevelopmentTask> {

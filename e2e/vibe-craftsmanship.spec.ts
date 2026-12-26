@@ -77,3 +77,25 @@ test("an in-flight response survives switching development views", async ({ page
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await expect(page.locator(".rn-vibe-message.is-assistant")).toContainText("Response after switching views.");
 });
+
+test("copy a response and expand technical details without executing HTML", async ({ page }) => {
+  const { connectVibe, installVibeProviderMock, vibeEventStream } = await import("./helpers/vibe");
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => {
+      (window as Window & { copiedVibeText?: string }).copiedVibeText = text;
+    } } });
+  });
+  const response = "Review complete.\n\n<details>\n<summary>Technical details</summary>\n\n**Tests passed**\n\n</details>";
+  await installVibeProviderMock(page, route => route.fulfill({ contentType: "text/event-stream", body: vibeEventStream(response) }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  await page.getByRole("textbox", { name: "Message Runium" }).fill("Review the project");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page.getByText("Technical details", { exact: true }).click();
+  await expect(page.getByText("Tests passed", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Copy message" }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { copiedVibeText?: string }).copiedVibeText)).toBe(response);
+});

@@ -10,6 +10,10 @@ test("tasks retain independent threads and drafts after reload", async ({ page }
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("textbox", { name: "Value" }).fill("Validate imports without losing files");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem("runium:coordination:local:v1") ?? "{}") as { tasks?: { title: string; description: string }[] };
+    return store.tasks?.find(task => task.title === "Import improvements")?.description;
+  })).toBe("Validate imports without losing files");
   await page.getByRole("textbox", { name: "Message Runium" }).fill("Implementation draft");
   await sidebar.getByRole("button", { name: "New thread" }).click();
   await page.getByRole("textbox", { name: "Value" }).fill("Review");

@@ -1,4 +1,5 @@
-export type VibeTask = { id: string; title: string; objective: string; archived: boolean; createdAt: number; findings?: { id: string; threadId: string; source: string; content: string }[] };
+import type { TaskStatus } from "../../runtime/coordination/model";
+export type VibeTask = { id: string; title: string; objective: string; archived: boolean; createdAt: number; acceptanceCriteria?: string[]; baseCommit?: string; revision?: number; status?: TaskStatus; previousStatus?: TaskStatus; findings?: { id: string; threadId: string; source: string; content: string }[] };
 export type ThreadConfiguration = {
   provider?: string;
   model?: string;
