@@ -57,10 +57,10 @@
 @keyframes rn-view-enter-vibe { from { opacity: 0; } to { opacity: 1; } }
 .cp-ide[data-workspace-mode] .cs-playground,
 .cp-ide[data-workspace-mode] .rn-vibe,
-.cp-ide[data-workspace-mode] .ly-workbench { animation: rn-view-enter 0.33s ease-out both; }
-.cp-ide[data-workspace-mode="simple"] .runium-preview-surface { animation: rn-view-enter-simple 0.33s ease-out both; }
-.cp-ide[data-workspace-mode="advanced"] .runium-preview-surface { animation: rn-view-enter-advanced 0.33s ease-out both; }
-.cp-ide[data-workspace-mode="vibe"] .runium-preview-surface { animation: rn-view-enter-vibe 0.33s ease-out both; }
+.cp-ide[data-workspace-mode] .ly-workbench { animation: rn-view-enter 0.33s ease-out; }
+.cp-ide[data-workspace-mode="simple"] .runium-preview-surface { animation: rn-view-enter-simple 0.33s ease-out; }
+.cp-ide[data-workspace-mode="advanced"] .runium-preview-surface { animation: rn-view-enter-advanced 0.33s ease-out; }
+.cp-ide[data-workspace-mode="vibe"] .runium-preview-surface { animation: rn-view-enter-vibe 0.33s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .rn-mode-switch button, .rn-mode-switch button svg { transition: none; }
   .cp-ide[data-workspace-mode] .cs-playground,
