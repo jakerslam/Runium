@@ -105,3 +105,7 @@
 
 .cp-ide .rn-project-actions .rn-save-state { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; color: var(--studio-muted); font-size: 11px; white-space: nowrap; }
 .cp-ide .rn-project-actions .rn-save-error { color: #f87171; }
+
+.cp-ide[data-theme="light"] .rn-mode-switch button:not([aria-pressed="true"]) {
+  color: var(--rn-text-secondary);
+}
