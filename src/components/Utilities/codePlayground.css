@@ -1163,3 +1163,26 @@
 .runium-expanded-preview > header strong { margin-right: auto; }
 .runium-expanded-preview-slot { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .runium-preview-surface.is-expanded { z-index: 101; }
+
+.cp-search-filters { color: var(--rn-text-muted, #aeb7c3); font-size: 11px; }
+.cp-search-filters summary, .cp-project-search-results summary { cursor: pointer; padding: 5px 2px; }
+.cp-search-filters[open] { display: grid; gap: 6px; }
+.cp-search-filters label { display: flex; align-items: center; gap: 6px; }
+.cp-search-filters label input:not([type="checkbox"]) { min-width: 0; flex: 1; border: 1px solid var(--rn-border, #444); border-radius: 4px; padding: 4px; background: transparent; color: inherit; }
+.cp-project-search-results details > button { display: grid; width: 100%; min-width: 0; text-align: left; padding: 5px 8px 5px 14px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.cp-project-search-results details > button:hover { background: var(--rn-hover, #30343a); }
+.cp-project-search-results mark { color: inherit; background: #4079bc66; }
+.cp-search-replace:has(.cp-replace-review) { flex-wrap: wrap; }
+.cp-replace-review { width: 100%; min-width: 0; display: grid; gap: 5px; padding: 8px; border: 1px solid var(--rn-border, #444); border-radius: 5px; }
+.cp-replace-review pre { max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10px; }
+.cp-editor-context-menu { position: fixed; min-width: 215px; z-index: 10000; }
+.cp-editor-context-menu button { display: flex; justify-content: space-between; gap: 12px; }
+.cp-editor-context-menu button small { opacity: .7; }
+.cp-quick-open { color: var(--rn-text, #e5e5e5); }
+.cp-quick-open > input { color: var(--rn-text, #e5e5e5); border-bottom-color: var(--rn-border, #303030); }
+.cp-quick-open > input::placeholder { color: var(--rn-text-muted, #999); }
+.cp-quick-open > div > button { color: var(--rn-text, #e5e5e5); }
+.cp-quick-open > div > button > small { color: var(--rn-text-muted, #999); }
+.cp-settings-search { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--rn-border); border-radius: 5px; background: var(--rn-editor-bg); color: var(--rn-text); font: inherit; }
+.cp-settings-search-section { display: contents; }
+.cp-settings-search-section[hidden] { display: none; }

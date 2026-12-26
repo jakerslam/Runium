@@ -28,3 +28,21 @@ describe("project search", () => {
     expect(() => replaceStudioMatches(project, { ...options, query: "[" }, "")).toThrow();
   });
 });
+
+it("applies whole words and path filters consistently to search and replacement", () => {
+  const files = [
+    { id: "s", name: "src/a.ts", lang: "js" as const, content: "cat cats $cat cat!" },
+    { id: "t", name: "src/a.test.ts", lang: "js" as const, content: "cat" },
+    { id: "u", name: "other.js", lang: "js" as const, content: "cat" },
+  ];
+  const options = { query: "cat", caseSensitive: true, regex: false, wholeWord: true, include: "src/**/*.ts, src/*.ts", exclude: "*.test.ts" };
+  const input = { ...project, files };
+  expect(searchStudioProject(input, options).map(r => r.file.id)).toEqual(["s", "s"]);
+  expect(replaceStudioMatches(input, options, "dog").files.map(f => f.content)).toEqual(["dog cats $cat dog!", "cat", "cat"]);
+});
+
+it("searches file names without allowing content replacement", () => {
+  const options = { query: "a.js", caseSensitive: false, regex: false, filename: true };
+  expect(searchStudioProject(project, options).map(result => result.file.id)).toEqual(["a"]);
+  expect(() => replaceStudioMatches(project, options, "changed")).toThrow("Filename search");
+});

@@ -3,7 +3,7 @@ import type { LintDiagnostic } from "../../compiler/browserLinter";
 import type { StudioImportScanResult } from "../../runtime/codeStudioImportScanner";
 
 type Response = { id: number; result?: unknown; error?: string };
-type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; packages?: string[] };
+type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
 type Pending = { resolve: (value: Response) => void; reject: (error: Error) => void };
 let worker: Worker | null = null;
 let nextRequestId = 0;
@@ -47,8 +47,8 @@ export function findCodeStudioDefinition(files: TypeScriptProjectFile[], fileNam
   return request<TypeScriptDefinition | null>({ action: "definition", files, fileName, offset, librariesUrl });
 }
 
-export function queryCodeStudioLanguage(files: TypeScriptProjectFile[], fileName: string, offset: number, kind: StudioLanguageQuery, librariesUrl: string, completionIndex?: number) {
-  return request<StudioLanguageResult>({ action: "intelligence", files, fileName, offset, kind, librariesUrl, completionIndex });
+export function queryCodeStudioLanguage(files: TypeScriptProjectFile[], fileName: string, offset: number, kind: StudioLanguageQuery, librariesUrl: string, completionIndex?: number, symbolQuery?: string) {
+  return request<StudioLanguageResult>({ action: "intelligence", files, fileName, offset, kind, librariesUrl, completionIndex, symbolQuery });
 }
 
 export function lintCodeStudioProject(files: TypeScriptProjectFile[]) {
