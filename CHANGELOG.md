@@ -3,6 +3,32 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.12.0 (2026-12-26)
+
+### Features
+
+- **pro-dev:** add reusable tasks and engineering inspection (899cbf9)
+- **vibe:** polish conversation activity and change review (7fab4c4)
+- **pro-dev:** expand tasks and engineering inspection (fb5f48e)
+- **vibe:** polish conversation activity and change review (5aad095)
+
+### Fixes
+
+- **pro-dev:** prevent Git selection during refresh (be38aa5)
+- **pro-dev:** avoid duplicate current workflow results (91d4029)
+
+### Maintenance
+
+- **pro-dev:** verify power workflows and document runtime limits (f97a5bf)
+- **vibe:** record verification and release evidence (b3fda8f)
+
+### Other changes
+
+- # Conflicts: (df5665e)
+- #	src/components/Utilities/CodeStudioWorkspace.tsx (df5665e)
+- # Conflicts: (ed17f13)
+- #	src/components/Utilities/CodeStudioWorkspace.tsx (ed17f13)
+
 ## 0.11.1 (2026-12-26)
 
 ### Fixes
