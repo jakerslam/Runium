@@ -19,6 +19,7 @@ import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
+import { ProDevCommands } from "./ProDevCommands";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
 
 import { studioPreviewCss } from "./codeStudioPreviewAssets";
@@ -28,7 +29,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems, readWorkbenchRecent, recordWorkbenchRecent } from "../../runtime/proWorkbenchNavigation";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, ChevronsDownUp, Command, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
 import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
@@ -2852,11 +2853,7 @@ export function CodeStudioWorkspace() {
         renderPanel={renderWorkbenchPanel}
         onActivePanelChange={handleActiveWorkbenchPanelChange}
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
-        toolbarActions={<div className="rn-advanced-actions" role="group" aria-label="Pro Dev commands">
-          <button type="button" className="cp-btn" aria-label="Workflows" title="Development Workflows" onClick={() => setShowWorkflows("workflows")}><span>Workflows</span></button>
-          <button type="button" className="cp-btn" aria-label="Open file" title="Open file · Ctrl/Cmd+P" onClick={event => openQuickOpen("files", event.currentTarget)}><Search size={13} aria-hidden="true" /><span>Open file</span></button>
-          <button type="button" className="cp-btn" aria-label="Command palette" title="Command palette · Ctrl/Cmd+Shift+P" onClick={event => openQuickOpen("commands", event.currentTarget)}><Command size={13} aria-hidden="true" /><span>Command palette</span></button>
-        </div>}
+        toolbarActions={<ProDevCommands onWorkflows={() => setShowWorkflows("workflows")} onQuickOpen={openQuickOpen} />}
       /></Suspense>)}</Suspense>
       <footer className="cp-statusbar">
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
