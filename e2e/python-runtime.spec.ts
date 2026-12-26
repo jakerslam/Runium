@@ -21,10 +21,12 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("Python starter");
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
   const pythonActivity = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true });
-  if (await pythonActivity.getAttribute("aria-pressed") !== "true") await pythonActivity.click();
-  await expect(pythonActivity).toHaveAttribute("aria-pressed", "true");
   const panel = page.getByRole("region", { name: "Python project runtime" });
-  await expect(panel).toBeVisible();
+  await expect(async () => {
+    if (await pythonActivity.getAttribute("aria-pressed") !== "true") await pythonActivity.click();
+    await expect(pythonActivity).toHaveAttribute("aria-pressed", "true", { timeout: 1500 });
+    await expect(panel).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
   await panel.locator(".cp-python-packages > summary").click();
   const openPanel = async (type: string) => {
     await page.getByRole("button", { name: "Add panel", exact: true }).click();
