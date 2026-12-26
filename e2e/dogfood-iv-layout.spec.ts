@@ -121,9 +121,11 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.getByRole("heading", { name: "Signal dashboard" })).toBeVisible();
   // A pending auto-run must not replace a manually started document.
-  await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(element => {
-    element.ownerDocument.documentElement.dataset.manualRun = "stable";
-  });
+  await expect(async () => {
+    await preview.getByRole("heading", { name: "Signal dashboard" }).evaluate(element => {
+      element.ownerDocument.documentElement.dataset.manualRun = "stable";
+    });
+  }).toPass({ timeout: 10000 });
   const search = preview.getByRole("textbox", { name: "Search metrics" });
   // The first preview can be replaced while the initial build settles.
   // Verify the filtered UI before continuing, retrying only the same input.
@@ -143,8 +145,8 @@ test("exact dashboard archive persists and survives source ZIP export and reimpo
   await preview.getByRole("combobox", { name: "Period" }).selectOption("Week");
   await expect(preview.getByRole("heading", { name: "43%" })).toBeVisible();
   await preview.getByRole("combobox", { name: "Period" }).selectOption("All");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   const reloadedAdvanced = page.getByRole("button", { name: "Pro Dev" });
   if (await reloadedAdvanced.getAttribute("aria-pressed") !== "true") await reloadedAdvanced.click();

@@ -7,9 +7,10 @@ test("Dogfood IV measures five fresh browser sessions", async ({ browser, baseUR
     const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const start = performance.now();
-    await page.goto("/workspace");
+    await page.goto("/workspace?workspace=playground");
+    await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
     const editor = page.getByRole("textbox", { name: "Code editor index.html" });
-    await expect(editor).toBeVisible();
+    await expect(editor).toBeVisible({ timeout: 15000 });
     const editorReady = performance.now() - start;
     const preview = page.frameLocator('iframe[title="Runium Preview"]');
     await preview.locator("body").waitFor();
@@ -22,8 +23,8 @@ test("Dogfood IV measures five fresh browser sessions", async ({ browser, baseUR
     await expect(preview.getByRole("heading", { name: "Measured preview " + i })).toBeVisible();
     const editToPreview = performance.now() - run;
     const save = performance.now();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
     samples.push({ editorReady, firstPreview, editToPreview, save: performance.now() - save });
     await context.close();
   }

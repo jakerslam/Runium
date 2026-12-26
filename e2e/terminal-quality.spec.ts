@@ -14,12 +14,12 @@ async function openTerminal(page: Page) {
 
 async function runCommand(page: Page, command: string) {
   const screen = page.locator(".xterm-rows").first();
-  const promptsBefore = await screen.evaluate(element => (element.textContent?.match(/My Sandbox:\/ \$ /g) ?? []).length);
   const input = page.locator(".xterm-helper-textarea").first();
   await input.click();
   await page.keyboard.insertText(command);
+  await expect.poll(async () => (await screen.innerText()).replace(/\s+/g, " ")).toContain(command);
   await page.keyboard.press("Enter");
-  await expect.poll(() => screen.evaluate(element => (element.textContent?.match(/My Sandbox:\/ \$ /g) ?? []).length)).toBeGreaterThan(promptsBefore);
+  await expect.poll(async () => (await screen.innerText()).trimEnd()).toMatch(/My Sandbox:\/ \$$/);
 }
 
 test("browser filesystem terminal supports realistic file work, safe multiline paste, sessions and search", async ({ page }) => {
@@ -42,7 +42,6 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   // second line as another terminal command.
   const terminalInput = page.locator(".xterm-helper-textarea").first();
   const screen = page.locator(".xterm-rows").first();
-  const promptsBeforePaste = await screen.evaluate(element => (element.textContent?.match(/My Sandbox:\/ \$ /g) ?? []).length);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const copyRow = page.locator(".xterm-rows > div").filter({ hasText: "created app/src" }).first();
   const copyBounds = await copyRow.boundingBox();
@@ -59,7 +58,7 @@ test("browser filesystem terminal supports realistic file work, safe multiline p
   await page.keyboard.press("ControlOrMeta+V");
   await expect.poll(async () => (await screen.innerText()).replace(/\s+/g, " ")).toContain("echo first line echo second line > app/src/paste.txt");
   await page.keyboard.press("Enter");
-  await expect.poll(() => screen.evaluate(element => (element.textContent?.match(/My Sandbox:\/ \$ /g) ?? []).length)).toBeGreaterThan(promptsBeforePaste);
+  await expect.poll(async () => (await screen.innerText()).trimEnd()).toMatch(/My Sandbox:\/ \$$/);
 
   const rail = page.getByRole("toolbar", { name: "Workspace views" });
   await rail.getByRole("button", { name: "Files", exact: true }).click();

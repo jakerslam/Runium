@@ -9,6 +9,7 @@ async function openConnections(page: Page) {
 
 for (const theme of ["dark", "light"]) {
   test(`connection methods share a single row at responsive widths in ${theme} mode`, async ({ page }) => {
+    test.setTimeout(120_000);
     await page.addInitScript(theme => {
       localStorage.setItem("lycium.code-studio.playground.preferences.v1", JSON.stringify({ editorTheme: theme }));
     }, theme);

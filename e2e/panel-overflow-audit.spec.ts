@@ -8,8 +8,8 @@ test("Pro Dev panel overflow controls open accessibly inside the viewport", asyn
 
   const panels = [
     { label: "Preview tools and settings" },
-    { label: "Console settings and actions", tab: "Debug Console" },
-    { label: "Build output settings and actions", tab: "Build Output" },
+    { label: "Console settings and actions", tab: "Console" },
+    { label: "Output settings and actions", tab: "Output" },
     { label: "Terminal session actions", tab: "Terminal" },
   ];
   const inspected: string[] = [];

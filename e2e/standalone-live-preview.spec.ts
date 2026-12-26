@@ -8,9 +8,8 @@ test("detached preview follows browser edits and keeps a manual refresh control"
   await panelCatalog.getByRole("button", { name: /^Preview\b/ }).click();
   const previewTools = page.getByRole("toolbar", { name: "Preview controls" }).getByRole("button", { name: "Preview tools and settings" });
   await expect(previewTools).toBeVisible();
-  await previewTools.click();
   const popupPromise = page.waitForEvent("popup");
-  await page.getByRole("group", { name: "Preview tools and settings" }).getByRole("button", { name: "Open in new tab" }).click();
+  await page.getByRole("toolbar", { name: "Preview controls" }).getByRole("button", { name: "Open in new tab" }).click();
   const popup = await popupPromise;
   const preview = popup.frameLocator("iframe[title$='preview']");
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
@@ -26,7 +25,7 @@ test("detached preview follows browser edits and keeps a manual refresh control"
 
   await popup.getByRole("button", { name: "Refresh preview" }).click();
   await expect(preview.getByRole("heading", { name: "Detached preview updated" })).toBeVisible();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.locator(".cm-content").first().click();

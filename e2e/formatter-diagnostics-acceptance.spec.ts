@@ -91,7 +91,7 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   await expect(editor).toContainText("const saved='format me'");
   await runCommand(page, "Open Project Settings");
   const settings = page.getByRole("region", { name: "Project Settings" });
-  const formatOnSave = settings.getByLabel("Format on save");
+  const formatOnSave = settings.getByLabel("Automatic formatting");
   await expect(formatOnSave).toBeVisible();
   await formatOnSave.check();
   const editorTab = page.getByRole("tab", { name: "Editor", exact: true }).first();
@@ -115,7 +115,7 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   await expect(editor).toContainText("const pasted = 'format me';");
 
   await runCommand(page, "Open Project Settings");
-  await settings.getByLabel("Format on save").uncheck();
+  await settings.getByLabel("Automatic formatting").uncheck();
   if (await editorTab.isVisible()) await editorTab.click();
   await editor.fill("const review='undo me'\n");
   await runCommand(page, "Save Snapshot");
@@ -131,7 +131,7 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   const review = page.locator(".cp-change-review-panel");
   await expect(review.getByText("Review formatting preview")).toBeVisible();
   await expect(review.locator(".cp-diff-editor")).toBeVisible();
-  await review.getByRole("button", { name: /Apply (all )?formatting/ }).click();
+  await review.getByRole("button", { name: "Apply all formatting", exact: true }).click();
   await expect(review.getByText("No proposed changes waiting for review.")).toBeVisible();
   await page.getByRole("tab", { name: "Editor", exact: true }).first().click();
   await expect(editor).toContainText("const review = 'undo me';");

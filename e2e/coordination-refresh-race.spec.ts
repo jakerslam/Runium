@@ -12,7 +12,7 @@ test("a late GitHub refresh does not replace the local task board", async ({ pag
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/home/development");
-  await expect(page.getByRole("heading", { name: "Development Coordination" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Local only", exact: true }).click();
   await expect(page.getByText(/Local-only mode/i)).toBeVisible();
 

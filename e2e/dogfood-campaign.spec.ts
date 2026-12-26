@@ -3,6 +3,8 @@ import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
+import { openSimpleFile } from "./helpers/simpleFile";
+
 /** Reusable, UI-only dogfood harness. A named disposable project isolates each run. */
 async function checkpoint(page: Page, name: string, interactions: { count: number; started: number }) {
   await page.screenshot({ path: `test-results/dogfood-${name}.png`, fullPage: true });
@@ -29,7 +31,7 @@ async function tabTo(page: Page, locator: ReturnType<Page["getByRole"]>, maxTabs
 test("dogfood landing template through creation, edit, preview, save, and export", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
 
   // New Project uses the product's normal naming dialog and creates an isolated project.
   await clickProjectSubmenuAction(page, "New project", "Web project"); metrics.count += 2;
@@ -40,7 +42,9 @@ test("dogfood landing template through creation, edit, preview, save, and export
   await chooseProjectTemplate(page, "Responsive landing page"); metrics.count += 2;
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   const html = page.getByRole("textbox", { name: "Code editor index.html" });
+  await openSimpleFile(page, "styles.css");
   const css = page.getByRole("textbox", { name: "Code editor styles.css" });
+  await openSimpleFile(page, "script.js");
   await expect(html).toContainText("<main class=\"hero\">\n");
   await expect(css).toContainText("body {\n");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
@@ -119,8 +123,8 @@ else connectSignup();`); metrics.count++;
     message: "the rendered preview should finish resizing to the 390px viewport",
     timeout: 10_000,
   }).toBeLessThanOrEqual(390);
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible(); metrics.count++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
@@ -185,7 +189,7 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.screenshot({ path: "docs/design/evidence/vibe-code-review-1280.png", fullPage: true });
   await page.getByRole("button", { name: "Source", exact: true }).click(); interactions.count++;
-  await expect(page.getByRole("navigation", { name: "Project files" })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click(); interactions.count++;
   await expect(page.locator(".rn-vibe-changes").getByRole("button", { name: "index.html" })).toBeVisible();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
@@ -205,14 +209,14 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await page.getByRole("button", { name: "Source", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "main.js", exact: true })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^main\.js/ })).toBeVisible();
   await page.getByLabel("Message Runium").fill("Delete the stylesheet.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
   await page.getByRole("button", { name: "Changes (1)", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click(); interactions.count++;
   await page.getByRole("button", { name: "Source", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Project files" }).getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tree", { name: "Project files" }).getByRole("treeitem", { name: /^styles\.css/ })).toHaveCount(0);
   await page.getByLabel("Message Runium").fill("Add date-fns as a dependency.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Changes (1)" })).toBeVisible();
@@ -227,10 +231,14 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   await page.screenshot({ path: "docs/design/evidence/vibe-code-history-1280.png", fullPage: true });
   await page.locator(".rn-vibe-history-open").filter({ hasText: "Explain the active project" }).click();
   await expect(page.getByText("Explain the active project and suggest one small improvement.")).toBeVisible();
-  await page.locator(".rn-vibe-messages").evaluate(element => { element.scrollTop = 0; });
+  await page.setViewportSize({ width: 1280, height: 450 });
+  const messages = page.locator(".rn-vibe-messages");
+  await messages.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await messages.evaluate(element => { element.scrollTop = 0; });
   await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
   await page.getByRole("button", { name: "Jump to latest" }).click();
   await expect.poll(() => page.locator(".rn-vibe-messages").evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(100);
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByLabel("Message Runium").fill("Cancel generation for test.");
   await page.getByRole("button", { name: "Send message" }).click(); interactions.count++;
   await expect(page.getByRole("button", { name: "Stop generation" })).toBeVisible();
@@ -498,10 +506,11 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
     await expect(trigger).toBeFocused();
   }
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click(); interactions++;
+  const htmlPanel = page.locator(".cs-playground-editor").filter({ has: page.getByRole("textbox", { name: "Code editor index.html" }) });
   for (let i = 0; i < 20; i++) {
-    await page.getByRole("button", { name: "Maximize html editor" }).click(); interactions++;
-    await expect(page.getByRole("button", { name: "Restore html editor" })).toBeVisible();
-    await page.getByRole("button", { name: "Restore html editor" }).click(); interactions++;
+    await htmlPanel.getByRole("button", { name: "Maximize editor panel" }).click(); interactions++;
+    await expect(htmlPanel.getByRole("button", { name: "Restore editor panel" })).toBeVisible();
+    await htmlPanel.getByRole("button", { name: "Restore editor panel" }).click(); interactions++;
   }
   await page.screenshot({ path: "test-results/dogfood-control-stress-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -523,13 +532,12 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
   const panelTab = () => page.locator(".dv-tab").filter({ hasText: /^Problems$/ });
   const targetGroup = (name: string) => page.locator(".dv-tabs-and-actions-container").filter({ hasText: name }).first();
   await expect(panelTab()).toBeVisible();
   await page.screenshot({ path: "test-results/dockview-stress-before.png", fullPage: true });
   for (let index = 0; index < 20; index++) {
-    const destinationName = index % 2 === 0 ? "Editor" : "Debug Console";
+    const destinationName = index % 2 === 0 ? "Editor" : "Console";
     const destination = targetGroup(destinationName);
     const bounds = await destination.boundingBox();
     expect(bounds, `dock target ${destinationName} has a visible target zone`).not.toBeNull();
@@ -556,7 +564,7 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
     await expect(destination.locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
     if (index === 0 || index === 9) await page.screenshot({ path: `test-results/dockview-stress-${index + 1}.png`, fullPage: true });
   }
-  await expect(targetGroup("Debug Console").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
+  await expect(targetGroup("Console").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toBeVisible();
   await expect(targetGroup("Editor").locator(".dv-tab").filter({ hasText: /^Problems$/ })).toHaveCount(0);
   await expect(page.getByTitle("Runium Preview")).toBeVisible();
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
@@ -572,8 +580,9 @@ test("Dockview stress: 20 panel docking rearrangements preserve both groups", as
 test("dogfood interactive JavaScript, runtime error recovery, and project continuity", async ({ page }) => {
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
+  await openSimpleFile(page, "script.js");
   const javascript = page.getByRole("textbox", { name: "Code editor script.js" });
 
   await expect(preview.getByRole("button", { name: "+" })).toBeVisible();
@@ -588,16 +597,20 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
   await expect(errors).toContainText("dogfood recovery marker");
   await checkpoint(page, "javascript-error-visible", metrics);
 
-  await page.getByRole("button", { name: "script.js", exact: true }).click(); metrics.count++;
+  await openSimpleFile(page, "script.js"); metrics.count++;
   await javascript.fill("document.body.innerHTML = '<main><h1>Recovered preview</h1></main>';"); metrics.count++;
   await expect(javascript).toContainText("Recovered preview");
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Recovered preview" })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await expect(javascript).toContainText("Recovered preview");
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toContainText("Recovered preview");
+  const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code editor script.js" }).first()).toContainText("Recovered preview");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Recovered preview" })).toBeVisible();
   await checkpoint(page, "javascript-recovered-reopened", metrics);
 
@@ -609,7 +622,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   test.setTimeout(120_000);
   const metrics = { count: 0, started: performance.now() };
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
@@ -683,9 +696,12 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await checkpoint(page, "react-multifile-before-reopen", metrics);
 
   await page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "catalog.ts", exact: true }).click(); metrics.count++;
-  await page.getByRole("button", { name: "Save", exact: true }).click(); metrics.count++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
+  const advancedAfterReload = page.getByRole("button", { name: "Pro Dev", exact: true });
+  if (await advancedAfterReload.getAttribute("aria-pressed") !== "true") await advancedAfterReload.click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "catalog.ts", exact: true }).click();
   const reopenedCatalog = page.getByRole("textbox", { name: "Code editor catalog.ts" });
   await expect(reopenedCatalog).toContainText('"Software"');
   await expect(page.getByRole("tree", { name: "Project files" })).toContainText("BookSearch.tsx");
@@ -749,7 +765,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
 
 test("editor find shortcut opens and dismisses without losing editor focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   await editor.click();
   await editor.press("ControlOrMeta+f");
@@ -843,8 +859,8 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await appEditor.pressSequentially("\n// persistent editor tab marker"); interactions++;
   await expect(appEditor).toContainText("persistent editor tab marker");
   await expect(appTab).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Save", exact: true }).click(); interactions++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s"); interactions++;
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
   const restoredGroup = page.getByRole("group", { name: "Open files" });
   for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(restoredGroup.getByRole("button", { name, exact: true })).toBeVisible();
@@ -932,8 +948,8 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await expect(tabs.getByRole("button", { name: "src/beta/Panel.tsx", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/editor-tabs-ten-file-project.png", fullPage: true });
 
-  await page.getByRole("button", { name: "Save", exact: true }).click(); interactions++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s"); interactions++;
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await firstGroup.getByRole("button", { name: "Split editor right", exact: true }).click(); interactions++;
   await expect(page.locator(".cp-editor-pane")).toHaveCount(2);
   const secondGroup = page.locator(".cp-editor-pane").last();
@@ -1033,7 +1049,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await page.keyboard.press("ControlOrMeta+End"); keyPresses++;
   await page.keyboard.type("\n// keyboard-only dogfood marker"); keyPresses += 31;
   await page.keyboard.press("ControlOrMeta+s"); keyPresses++;
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter"); keyPresses++;
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
 
@@ -1059,7 +1075,7 @@ test("project prompt moves focus into the dialog and restores it after Escape", 
 
 test("editor accepts a sustained typing burst without losing source", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   const editor = page.getByRole("textbox", { name: "Code editor script.js" });
   const burst = Array.from({ length: 120 }, (_, index) => `const sample${index} = ${index};`).join("\n");
   const start = Date.now();

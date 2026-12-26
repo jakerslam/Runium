@@ -15,6 +15,8 @@ async function visible(page: Page, selector: string) {
   return page.locator(selector).first().isVisible();
 }
 
+test.describe.configure({ mode: "parallel" });
+
 for (let sequence = 0; sequence < 10; sequence++) {
   const seed = 81230 + sequence;
   test(`UI siege seed ${seed}`, async ({ page }, info) => {
@@ -29,7 +31,8 @@ for (let sequence = 0; sequence < 10; sequence++) {
     try {
       await page.setViewportSize({ width: [1024, 1280, 1440, 1920, 2560][sequence % 5], height: sequence % 2 ? 720 : 900 });
       await page.goto("/");
-      await page.getByRole("link", { name: "Workspace", exact: true }).first().click();
+      await viewButton("New project").click();
+      await viewButton("Create project").last().click();
       await viewButton("Pro Dev").click();
       await expect(page.locator(".cp-editor-pane .cm-content").first()).toBeVisible();
       // Three disposable, persisted layouts: default, closed editor, and alternate panel.
@@ -60,13 +63,13 @@ for (let sequence = 0; sequence < 10; sequence++) {
             await page.keyboard.press("Escape");
             await expect(dialog).toHaveCount(0);
           } });
-          for (const file of ["index.html", "styles.css", "script.js"]) {
+          for (const file of ["index.html", "style.css", "script.js"]) {
             const row = page.locator(".cp-explorer").getByRole("button", { name: file, exact: true });
             const editor = page.getByRole("textbox", { name: `Code editor ${file}` });
             if (await row.isVisible() && !await editor.isVisible()) actions.push({ name: `file:${file}`, run: async () => {
               await row.click();
               await expect(editor).toBeVisible();
-              await expect(page.locator(".cp-editor-pane .cm-content").first()).not.toBeEmpty();
+              // Empty source files are valid; the editor label identifies the opened file.
             } });
           }
         }

@@ -19,11 +19,14 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
   await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true }).click();
   const panel = page.getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
   await panel.locator(".cp-python-packages > summary").click();
   const openPanel = async (type: string) => {
-    await page.evaluate(panelType => window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: panelType })), type);
+    await page.getByRole("button", { name: "Add panel", exact: true }).click();
+    const catalog = page.getByRole("dialog", { name: "Add a workspace panel" });
+    await catalog.getByRole("button", { name: new RegExp("^" + type + "\\b", "i") }).click();
   };
   const editor = page.locator('.cm-content[aria-label="Code editor main.py"]:visible').first();
   const replaceEditorContents = async (source: string) => {

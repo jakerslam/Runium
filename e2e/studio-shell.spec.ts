@@ -13,7 +13,7 @@ test("shared Studio navigation and actions remain available across views", async
     expect(Math.abs(await center() - initialCenter)).toBeLessThan(2);
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(48);
   }
-  await header.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await header.getByRole("button", { name: "Stop", exact: true }).click();
   await header.getByRole("button", { name: "Run", exact: true }).click();
   await header.getByRole("button", { name: "Publish", exact: true }).click();

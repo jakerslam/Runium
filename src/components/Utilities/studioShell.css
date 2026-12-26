@@ -10,7 +10,8 @@
 .rn-studio-brand:hover { color: var(--rn-accent); }
 .cp-ide .rn-project-identity > button { min-width: 0; max-width: 200px; background: transparent; border: 0; color: var(--studio-text); padding: 0 6px; }
 .rn-project-control { display: flex; align-items: center; min-width: 0; max-width: 220px; }
-.rn-project-control .runium-select { min-width: 0; }
+.rn-project-control .runium-select { min-width: 0; flex: 0 1 auto; }
+.cp-ide .rn-project-control > button { flex: none; }
 .cp-ide .rn-project-control .runium-select-trigger { min-height: 30px; min-width: 0; max-width: 175px; border: 0; padding: 0 5px; background: transparent; color: var(--studio-text); font-weight: 600; }
 .rn-project-control .runium-select-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-ide .rn-project-control > button { min-height: 30px; padding: 0 4px; border: 0; background: transparent; color: var(--studio-muted); }
@@ -102,3 +103,39 @@
   .cp-ide .rn-mode-switch button svg { transition: none; }
 }
 .rn-toolbar-popover { max-height:min(70vh, 420px); overflow:auto; }
+
+.cp-ide .rn-project-actions .rn-save-state { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; color: var(--studio-muted); font-size: 11px; white-space: nowrap; }
+.cp-ide .rn-project-actions .rn-save-error { color: #f87171; }
+
+.cp-ide[data-theme="light"] .rn-mode-switch button:not([aria-pressed="true"]) {
+  color: var(--rn-text-secondary);
+}
+
+.cp-ide[data-theme="light"] .cp-preview-state,
+.cp-ide[data-theme="light"] .cp-statusbar {
+  color: var(--rn-text-secondary);
+}
+
+.cp-ide[data-theme="light"] .ly-workbench-layout-label .runium-select-trigger { color: var(--rn-text-secondary); }
+.cp-ide[data-theme="light"] .cs-playground-bar :is(button, .runium-select-trigger),
+.cp-ide[data-theme="light"] .ly-workbench-toolbar :is(button, .runium-select-trigger) {
+  color: var(--rn-text-secondary);
+}
+.cp-ide[data-theme="light"] .cp-file-name-open,
+.cp-ide[data-theme="light"] .cp-file-extension,
+.cp-ide[data-theme="light"] .cp-console-empty,
+.cp-ide[data-theme="light"] .cp-dock-panel .cp-btn {
+  color: var(--rn-text-secondary);
+}
+@media (max-width: 400px) {
+  .cp-ide .rn-project-actions .rn-save-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cp-ide .rn-project-control .runium-select { flex: 1 1 auto; }
+}

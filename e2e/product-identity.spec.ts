@@ -3,6 +3,7 @@ import { chooseVibeModel, connectVibe, installVibeProviderMock } from "./helpers
 
 test("each development view has a clear identity and preserves the active project", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await installVibeProviderMock(page);
   await page.goto("/workspace");
 
@@ -11,6 +12,9 @@ test("each development view has a clear identity and preserves the active projec
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   const projectPicker = page.getByRole("combobox", { name: "Select project" });
   const projectId = await projectPicker.getAttribute("data-value");
+  await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+  await expect(shell).toHaveAttribute("data-workspace-mode", "simple");
 
   await page.getByRole("button", { name: "Project Options" }).click();
   const projectOptions = page.getByRole("region", { name: "Project options" });

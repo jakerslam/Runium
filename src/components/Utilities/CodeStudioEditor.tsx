@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { clearLocalSuggestion, localCompletionExtension } from "./localCompletionExtension";
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippetCompletion, type CompletionContext } from "@codemirror/autocomplete";
 import { readStudioSnippets, STUDIO_SNIPPET_FILE } from "./studioSnippets";
-import { defaultKeymap, history, historyKeymap, indentWithTab, toggleTabFocusMode } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, toggleTabFocusMode } from "@codemirror/commands";
 import { css } from "@codemirror/lang-css";
 import { html, autoCloseTags } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { markdown } from "@codemirror/lang-markdown";
 import { python } from "@codemirror/lang-python";
-import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, HighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { pug } from "@codemirror/legacy-modes/mode/pug";
 import { stylus } from "@codemirror/legacy-modes/mode/stylus";
@@ -18,7 +18,7 @@ import { lintGutter, linter } from "@codemirror/lint";
 import { expand as expandEmmet } from "@emmetio/expand-abbreviation";
 import { search, searchKeymap } from "@codemirror/search";
 import type { StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
-import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { drawSelection, hoverTooltip, showTooltip, type Tooltip, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 
 type Props = {
@@ -36,6 +36,7 @@ type Props = {
   formatRequest: number;
   formatSelection?: boolean;
   formatOnPaste?: boolean;
+  automaticFormatting?: boolean;
   formattingFiles?: { name: string; content: string }[];
   onChange: (value: string) => void;
   onCursor: (line: number, column: number) => void;
@@ -64,6 +65,17 @@ const signatureTip = StateField.define<Tooltip | null>({
   },
   provide: field => showTooltip.from(field),
 });
+
+const lightHighlightStyle = HighlightStyle.define([
+  { tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: "#a626a4" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#a11" },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "#6639ba" },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#59636e", fontStyle: "italic" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#6639ba" },
+  { tag: [tags.tagName, tags.typeName, tags.className], color: "#006644" },
+  { tag: [tags.attributeName, tags.propertyName, tags.variableName], color: "#0550ae" },
+  { tag: [tags.operator, tags.punctuation], color: "#424a53" },
+]);
 
 const darkHighlightStyle = HighlightStyle.define([
   { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword, tags.modifier], color: "#ff7b72" },
@@ -116,19 +128,24 @@ function formatEditorDocument(
   void import("./codeStudioFormatting").then(({ formatCode }) => formatCode(source, editorName, selection.head, {
     projectFiles,
     range: formatSelection ? { from: selection.from, to: selection.to } : undefined,
-  })).then(({ formatted, cursorOffset }) => {
+  })).then(async ({ formatted }) => {
     if (!view.dom.isConnected || view.state.doc.toString() !== source) {
       reportStatus("Document changed while formatting. Run Format again.");
       return;
     }
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: formatted }, selection: { anchor: cursorOffset } });
+    const { mapCursorOffset } = await import("./codeStudioFormatting");
+    if (!view.dom.isConnected || view.state.doc.toString() !== source || formatted === source) return;
+    const selection = EditorSelection.create(view.state.selection.ranges.map(range =>
+      EditorSelection.range(mapCursorOffset(source, formatted, range.anchor), mapCursorOffset(source, formatted, range.head))
+    ), view.state.selection.mainIndex);
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: formatted }, selection, userEvent: "input.format", annotations: isolateHistory.of("full") });
     reportStatus(formatSelection ? "Formatted selection" : "Formatted document");
   }).catch((error: unknown) => {
     reportStatus(error instanceof Error ? error.message : "Could not format this file.");
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -136,7 +153,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   const pendingValues = useRef<string[]>([]);
   const syncingValue = useRef(false);
   const [tabFocus, setTabFocus] = useState(false);
-  const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles });
+  const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles });
   const compartments = useMemo(() => {
     const key = `${fileId}:${(syntaxName ?? name).split(".").at(-1)?.toLowerCase()}`;
     let value = editorCompartments.get(key);
@@ -147,7 +164,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     return value;
   }, [fileId, syntaxName, name]);
   const { wrap: wrapCompartment, indent: indentCompartment, theme: themeCompartment } = compartments;
-  callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, formattingFiles };
+  callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles };
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {
     const lowerName = editorName.toLowerCase();
@@ -170,9 +187,8 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     const cacheKey = `${fileId}:${editorName.split(".").at(-1)?.toLowerCase()}`;
     const savedState = editorStates.get(cacheKey);
     let signatureTimer: ReturnType<typeof setTimeout> | undefined;
-    const initialState = savedState && savedState.doc.toString() === value ? savedState : EditorState.create({
-      doc: value,
-      extensions: [
+    let automaticFormatTimer: ReturnType<typeof setTimeout> | undefined;
+    const extensions = [
         EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), EditorState.allowMultipleSelections.of(true),
         lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), drawSelection(), bracketMatching(), closeBrackets(), history(),
         ...(/\.html?$/.test(editorName.toLowerCase()) ? [autoCloseTags] : []),
@@ -238,7 +254,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
         })] : []),
         language,
         ...(readOnly ? [] : [localCompletionExtension()]),
-        indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]),
+        indentCompartment.of(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))), wrapCompartment.of(wordWrap ? EditorView.lineWrapping : []), themeCompartment.of([editorTheme === "light" ? lightTheme : darkTheme, editorTheme === "light" ? syntaxHighlighting(lightHighlightStyle, { fallback: true }) : syntaxHighlighting(darkHighlightStyle, { fallback: true })]),
         EditorView.contentAttributes.of({ "aria-label": `Code editor ${name}`, spellcheck: "false" }),
         EditorView.domEventHandlers({ paste: (event, view) => {
           if (!callbacks.current.formatOnPaste || readOnly) return false;
@@ -304,14 +320,34 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
             pendingValues.current = [...pendingValues.current.slice(-31), next];
             while (pendingValues.current.length > 1 && pendingValues.current.reduce((size, item) => size + item.length, 0) > 4_000_000) pendingValues.current.shift();
             callbacks.current.onChange(next);
+            clearTimeout(automaticFormatTimer);
+            if (callbacks.current.automaticFormatting && !readOnly && update.view.hasFocus
+              && !update.transactions.some(transaction => transaction.isUserEvent("input.format") || transaction.isUserEvent("undo") || transaction.isUserEvent("redo"))) {
+              automaticFormatTimer = setTimeout(() => {
+                const view = viewRef.current;
+                if (!view?.hasFocus || !view.dom.isConnected || !callbacks.current.automaticFormatting || view.state.doc.toString() !== next) return;
+                void import("./codeStudioFormatting").then(async ({ formatCode, mapCursorOffset }) => {
+                  const result = await formatCode(next, editorName, 0, { projectFiles: callbacks.current.formattingFiles });
+                  if (!view.dom.isConnected || !view.hasFocus || !callbacks.current.automaticFormatting || view.state.doc.toString() !== next || result.formatted === next) return;
+                  const selection = EditorSelection.create(view.state.selection.ranges.map(range =>
+                    EditorSelection.range(mapCursorOffset(next, result.formatted, range.anchor), mapCursorOffset(next, result.formatted, range.head))
+                  ), view.state.selection.mainIndex);
+                  view.dispatch({ changes: { from: 0, to: next.length, insert: result.formatted }, selection, userEvent: "input.format", annotations: isolateHistory.of("full") });
+                }).catch(() => { /* Incomplete source remains untouched. */ });
+              }, 1800);
+            }
           }
           if (update.selectionSet) {
             const cursor = update.state.doc.lineAt(update.state.selection.main.head);
             callbacks.current.onCursor(cursor.number, update.state.selection.main.head - cursor.from + 1);
           }
         }),
-      ],
-    });
+    ];
+    // Cached states retain undo history, but their listeners belong to the
+    // previous editor instance. Reconfigure them for this mounted view.
+    const initialState = savedState && savedState.doc.toString() === value
+      ? savedState.update({ effects: StateEffect.reconfigure.of(extensions) }).state
+      : EditorState.create({ doc: value, extensions });
     const view = new EditorView({
       parent: hostRef.current,
       state: initialState,
@@ -321,6 +357,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
     if (savedScroll) { view.scrollDOM.scrollTop = savedScroll.top; view.scrollDOM.scrollLeft = savedScroll.left; }
     return () => {
       clearTimeout(signatureTimer);
+      clearTimeout(automaticFormatTimer);
       clearLocalSuggestion(view);
       editorStates.set(cacheKey, view.state);
       scrollPositions.set(cacheKey, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
@@ -376,7 +413,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   }, [wordWrap, wrapCompartment]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: themeCompartment.reconfigure([editorTheme === "light" ? lightTheme : darkTheme, syntaxHighlighting(editorTheme === "light" ? defaultHighlightStyle : darkHighlightStyle, { fallback: true })]) });
+    viewRef.current?.dispatch({ effects: themeCompartment.reconfigure([editorTheme === "light" ? lightTheme : darkTheme, editorTheme === "light" ? syntaxHighlighting(lightHighlightStyle, { fallback: true }) : syntaxHighlighting(darkHighlightStyle, { fallback: true })]) });
   }, [editorTheme, themeCompartment]);
 
   useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))) }); }, [indentSize, indentStyle, indentCompartment]);

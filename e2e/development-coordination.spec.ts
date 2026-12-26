@@ -5,7 +5,7 @@ test("Development Coordination: local task board, overlap detection, Advanced to
   await page.goto("/#/home/overview");
 
   await page.getByRole("button", { name: "Development", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Development Coordination" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Local only", exact: true }).click();
   await expect(page.getByText(/Local-only mode/i)).toBeVisible();

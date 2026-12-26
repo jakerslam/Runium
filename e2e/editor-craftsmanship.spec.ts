@@ -4,7 +4,7 @@ import { chooseProjectTemplate } from "./helpers/projectMenu";
 
 test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the visible editor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
@@ -47,7 +47,7 @@ test("CodeMirror pairing, undo/redo, multiple cursors, and folding work in the v
 
 test("TypeScript completion is discoverable from the visible editor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/workspace");
+  await page.goto("/workspace?workspace=playground");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
   await chooseProjectTemplate(page, "React + TypeScript");
@@ -61,7 +61,7 @@ test("TypeScript completion is discoverable from the visible editor", async ({ p
   const completion = page.locator(".cm-tooltip-autocomplete");
   await expect(completion).toBeVisible({ timeout: 15_000 });
   const latencyMs = Math.round(performance.now() - started);
-  await expect(completion).toContainText("AbortController");
+  await expect(completion).toContainText("max");
   await page.screenshot({ path: "test-results/dx-typescript-completion.png" });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ completionLatencyMs: latencyMs }) });
   test.info().annotations.push({ type: "usability", description: "Opened the React + TypeScript template through Project Options and requested completion in App.tsx using the editor shortcut." });

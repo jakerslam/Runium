@@ -47,7 +47,8 @@ test("file Blocks transform a multifile project in order and survive reload", as
     await input.press("Enter");
   }
 
-  await expect(page.locator(".rn-save-state")).toHaveText("Saved");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator(".rn-save-state")).toHaveText("Saved locally");
   await page.reload();
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");

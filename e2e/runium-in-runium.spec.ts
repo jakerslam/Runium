@@ -4,11 +4,10 @@ import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
-  // Keep the dogfood import focused on the source tree and test fixtures. The
-  // full repository includes design evidence images that exceed the importer’s
-  // 10 MiB expanded-archive limit, even though they are irrelevant to this test.
+  // The source tree and project metadata fit the importer's 512-entry limit.
+  // The full repository and browser test fixtures exceed it.
   const sourceArchive = execFileSync("git", [
-    "archive", "--format=zip", "HEAD", "src", "e2e", "pnpm-lock.yaml", "README.md", "package.json", "index.html",
+    "archive", "--format=zip", "HEAD", "src", "pnpm-lock.yaml", "README.md", "package.json", "index.html",
   ], { maxBuffer: 20 * 1024 * 1024 });
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/workspace");
@@ -49,14 +48,14 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   await find.fill("color: #8a8a8a;");
   await find.press("Escape");
   await expect(editor).toBeFocused();
-  await page.keyboard.type("color: #8b8b8b;");
+  await page.keyboard.insertText("color: #8b8b8b;");
   await editor.press("ControlOrMeta+f");
   await find.fill("color: #8b8b8b;");
   await expect(find).toBeVisible();
   await find.press("Escape");
   await expect(editor).toBeFocused();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/runium-in-runium-source-edit.png", fullPage: true });
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
