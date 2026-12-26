@@ -615,7 +615,11 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await expect(javascript).toContainText("Recovered preview");
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Code editor script.js" })).toContainText("Recovered preview");
+  const advanced = page.getByRole("button", { name: "Advanced Dev", exact: true });
+  if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();
+  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }).click();
+  await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code editor script.js" }).first()).toContainText("Recovered preview");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Recovered preview" })).toBeVisible();
   await checkpoint(page, "javascript-recovered-reopened", metrics);
 
