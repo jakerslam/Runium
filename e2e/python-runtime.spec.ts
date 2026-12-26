@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { buildPythonCurriculumBenchmarkProgram } from "../src/runtime/pythonCurriculumBenchmarks";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
+import { ensureActivityOpen } from "./helpers/activity";
 
 test("runs Python projects, scientific packages, MarketDemand analysis, and curriculum contracts", async ({ page }) => {
   test.setTimeout(360_000);
@@ -19,8 +20,8 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await newProjectDialog.getByRole("textbox", { name: "Value" }).fill("Python starter");
   await newProjectDialog.getByRole("button", { name: "Save", exact: true }).click();
   if (await advancedMode.getAttribute("aria-pressed") !== "true") await advancedMode.click();
-  await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true }).click();
-  const panel = page.getByRole("region", { name: "Python project runtime" });
+  await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Python", exact: true }));
+  const panel = page.getByRole("complementary").getByRole("region", { name: "Python project runtime" });
   await expect(panel).toBeVisible();
   await panel.locator(".cp-python-packages > summary").click();
   const openPanel = async (type: string) => {
@@ -43,7 +44,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await expect(editor).toBeVisible();
   await expect(editor).toContainText("Hello from Runium Python");
   await replaceEditorContents("import numpy as np\nvalues = np.array([1, 2, 3])\nprint('numpy-sum:', int(values.sum()))");
-  await openPanel("python");
   await expect(panel).toBeVisible();
   await panel.getByRole("checkbox", { name: "numpy", exact: true }).check();
   const run = panel.getByRole("button", { name: "Run Python" });
@@ -55,7 +55,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
 
   await openPanel("editor");
   await replaceEditorContents("name = input('Name: ')\nage = input('Age: ')\nprint('input-values:', name, age)");
-  await openPanel("python");
   await panel.getByLabel("Program input (one line per input() call)").fill("Zoë 🌱\n42\n");
   await run.click();
   await expect(panel.locator("pre")).toContainText("input-values: Zoë 🌱 42", { timeout: 30_000 });
@@ -63,7 +62,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await panel.getByRole("checkbox", { name: "matplotlib", exact: true }).check();
   await openPanel("editor");
   await replaceEditorContents("import matplotlib.pyplot as plt\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [2, 4, 3])\nax.set_title('curriculum chart')\nfig2, ax2 = plt.subplots()\nax2.bar([1, 2], [3, 4])\nax2.set_title('second chart')\nplt.show()");
-  await openPanel("python");
   const plotStarted = Date.now();
   await run.click();
   await expect(panel.getByRole("img", { name: "Python figure 1" })).toBeVisible({ timeout: 90_000 });
@@ -72,7 +70,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
 
   await openPanel("editor");
   await replaceEditorContents(buildPythonCurriculumBenchmarkProgram());
-  await openPanel("python");
   await panel.getByLabel("Program input (one line per input() call)").fill("");
   await run.click();
   await expect(panel.locator("pre")).toContainText("python-curriculum-benchmarks: 150 cases, 450 solutions checked", { timeout: 90_000 });
@@ -92,7 +89,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   ].join("\n");
   await openPanel("editor");
   await replaceEditorContents(marketDemandProgram);
-  await openPanel("python");
   const marketStarted = Date.now();
   await run.click();
   await expect(panel.locator("pre")).toContainText("marketdemand-offline: 100000 2 2", { timeout: 90_000 });
@@ -115,7 +111,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   ].join("\n");
   await openPanel("editor");
   await replaceEditorContents(scienceProgram);
-  await openPanel("python");
   const scienceStarted = Date.now();
   await run.click();
   await expect(panel.locator("pre")).toContainText("science-packages: 6 5 2 3 (4, 5, 6)", { timeout: 120_000 });
@@ -124,7 +119,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
   await panel.getByRole("checkbox", { name: "scikit-learn", exact: true }).check();
   await openPanel("editor");
   await replaceEditorContents("from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit([[0], [1], [2]], [1, 3, 5])\nprint('scikit-learn-prediction:', round(model.predict([[3]])[0]))");
-  await openPanel("python");
   const sklearnStarted = Date.now();
   await run.click();
   await expect(panel.locator("pre")).toContainText("scikit-learn-prediction: 7", { timeout: 120_000 });
@@ -132,7 +126,6 @@ test("runs Python projects, scientific packages, MarketDemand analysis, and curr
 
   await openPanel("editor");
   await replaceEditorContents("while True:\n    pass");
-  await openPanel("python");
   await run.click();
   const cancel = panel.getByRole("button", { name: "Cancel" });
   await expect(cancel).toBeEnabled();

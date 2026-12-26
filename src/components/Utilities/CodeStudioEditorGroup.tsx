@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Columns2, Rows2, X } from "lucide-react";
+import { Columns2, Rows2, X, Pin } from "lucide-react";
 import type { IdeFile } from "./codePlaygroundHelpers";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { FileIcon } from "./CodeStudioFileIcon";
@@ -36,20 +36,22 @@ function readEditorGroupState(projectId: string, instanceId: string, files: IdeF
   const textFiles = files.filter((file) => !file.content.startsWith("data:"));
   const fallback = files.find((file) => file.id === initialFileId)?.id ?? textFiles[0]?.id ?? files[0]?.id ?? "";
   try {
-    const saved = JSON.parse(localStorage.getItem(`runium.editor-group.v1:${projectId}:${instanceId}`) ?? "null") as { version?: unknown; openFileIds?: unknown; activeFileId?: unknown } | null;
+    const saved = JSON.parse(localStorage.getItem(`runium.editor-group.v1:${projectId}:${instanceId}`) ?? "null") as { version?: unknown; openFileIds?: unknown; activeFileId?: unknown; pinnedFileIds?: unknown } | null;
     const available = new Set(files.map((file) => file.id));
     const openFileIds = saved?.version === 1 && Array.isArray(saved.openFileIds)
       ? [...new Set(saved.openFileIds.filter((id): id is string => typeof id === "string" && available.has(id)))] : [];
     const activeFileId = typeof saved?.activeFileId === "string" && openFileIds.includes(saved.activeFileId) ? saved.activeFileId : fallback;
     const restored = saved?.version === 1 && Array.isArray(saved.openFileIds);
-    return { openFileIds: restored ? openFileIds : fallback ? [fallback] : [], activeFileId: restored ? (openFileIds.includes(activeFileId) ? activeFileId : openFileIds[0] ?? "") : fallback };
-  } catch { return { openFileIds: fallback ? [fallback] : [], activeFileId: fallback }; }
+    const pinnedFileIds = Array.isArray(saved?.pinnedFileIds) ? saved.pinnedFileIds.filter((id): id is string => typeof id === "string" && openFileIds.includes(id)) : [];
+    return { pinnedFileIds, openFileIds: restored ? openFileIds : fallback ? [fallback] : [], activeFileId: restored ? (openFileIds.includes(activeFileId) ? activeFileId : openFileIds[0] ?? "") : fallback };
+  } catch { return { pinnedFileIds: [] as string[], openFileIds: fallback ? [fallback] : [], activeFileId: fallback }; }
 }
 
 export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFileId, navigation, onRegister, onUnregister, onFocus, onActiveFileChange, onGroupStateChange, onSplit, onMove, onOpenInGroup, getOtherGroups, isDirty, renderEditor }: Props) {
   const availableIds = useMemo(() => new Set(files.map((file) => file.id)), [files]);
   const [initialState] = useState(() => readEditorGroupState(projectId, instanceId, files, initialFileId));
   const [openFileIds, setOpenFileIds] = useState<string[]>(initialState.openFileIds);
+  const [pinnedFileIds, setPinnedFileIds] = useState(initialState.pinnedFileIds);
   const [activeFileId, setActiveFileId] = useState(initialState.activeFileId);
   const tabListRef = useRef<HTMLDivElement>(null);
   const tabButtonRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -70,14 +72,18 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   }, [instanceId, onRegister, onUnregister]);
 
   useEffect(() => {
-    try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds, activeFileId })); }
+    try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds, activeFileId, pinnedFileIds: pinnedFileIds.filter(id => openFileIds.includes(id)) })); }
     catch { /* Tabs still work when browser storage is unavailable. */ }
-  }, [activeFileId, instanceId, openFileIds, projectId]);
+  }, [activeFileId, instanceId, openFileIds, pinnedFileIds, projectId]);
 
   useEffect(() => { onGroupStateChange(instanceId, activeFileId); }, [instanceId, activeFileId, onGroupStateChange]);
 
   useEffect(() => {
-    tabButtonRefs.current.get(activeFileId)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = tabListRef.current, tab = tabButtonRefs.current.get(activeFileId);
+    if (!list || !tab) return;
+    const viewport = list.getBoundingClientRect(), bounds = tab.getBoundingClientRect();
+    if (bounds.left < viewport.left) list.scrollLeft -= viewport.left - bounds.left;
+    else if (bounds.right > viewport.right) list.scrollLeft += bounds.right - viewport.right;
   }, [activeFileId, openFileIds]);
 
   useEffect(() => {
@@ -138,7 +144,8 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
 
   const closeFile = (fileId: string) => {
     if (!openFileIds.includes(fileId)) return;
-    closedTabs.current.push(fileId);
+    closedTabs.current = [...closedTabs.current, fileId].slice(-40);
+    setPinnedFileIds(current => current.filter(id => id !== fileId));
     const closedIndex = openFileIds.indexOf(fileId);
     const next = openFileIds.filter((id) => id !== fileId);
     setOpenFileIds(next);
@@ -155,8 +162,9 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   };
 
   const closeMany = (ids: string[]) => {
-    closedTabs.current.push(...ids);
-    const next = openFileIds.filter(id => !ids.includes(id));
+    const closing = ids.filter(id => !pinnedFileIds.includes(id));
+    closedTabs.current = [...closedTabs.current, ...closing].slice(-40);
+    const next = openFileIds.filter(id => !closing.includes(id));
     const nextActive = next.includes(activeFileId) ? activeFileId : next.at(-1) ?? "";
     setOpenFileIds(next);
     setActiveFileId(nextActive);
@@ -173,6 +181,21 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
     }
     setMenu(null);
   };
+
+  const togglePin = (id: string) => setPinnedFileIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  useEffect(() => {
+    const handle = (event: Event) => {
+      const detail = (event as CustomEvent<{ instanceId: string; command: string }>).detail;
+      if (detail.instanceId !== instanceId) return;
+      if (detail.command === "split-right") onSplit(instanceId, "right");
+      if (detail.command === "split-down") onSplit(instanceId, "below");
+      if (detail.command === "close-tab" && activeFileId) closeFile(activeFileId);
+      if (detail.command === "reopen-tab") reopen();
+      if (detail.command === "pin-tab" && activeFileId) togglePin(activeFileId);
+    };
+    window.addEventListener("runium-editor-group-command", handle);
+    return () => window.removeEventListener("runium-editor-group-command", handle);
+  });
 
   useEffect(() => {
     const removeMoved = (event: Event) => {
@@ -227,7 +250,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
               event.preventDefault(); const rect = event.currentTarget.getBoundingClientRect(); setMenu({ fileId: file.id, x: rect.left, y: rect.bottom });
             } else handleTabKeyDown(event, file.id);
           }}>
-            <FileIcon name={file.name} /><span className="cp-tab-name">{file.name}</span>
+            <FileIcon name={file.name} />{pinnedFileIds.includes(file.id) && <Pin size={12} aria-label="Pinned" />}<span className="cp-tab-name">{file.name}</span>
             {isDirty(file) && <span className="cp-tab-dirty" aria-label="Unsaved changes">●</span>}
           </button>
           <button className="cp-tab-close" type="button" onClick={() => closeFile(file.id)} title={`Close ${file.name}`} aria-label={`Close ${file.name}`}><X size={12} /></button>
@@ -238,13 +261,14 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
         <button type="button" onClick={() => onSplit(instanceId, "below")} title="Split editor down" aria-label="Split editor down"><Rows2 size={14} /></button>
       </div>
     </div>
-    {menu && createPortal(<div ref={menuRef} className="cp-editor-tab-menu" role="menu" aria-label="Editor tab actions" style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, window.innerHeight - 190) }} onKeyDown={event => {
+    {menu && createPortal(<div ref={menuRef} className="cp-editor-tab-menu" role="menu" aria-label="Editor tab actions" style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, Math.max(0, window.innerHeight - 230)) }} onKeyDown={event => {
       if (event.key === "Escape") { setMenu(null); tabButtonRefs.current.get(menu.fileId)?.focus(); }
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault(); const buttons = [...(menuRef.current?.querySelectorAll("button") ?? [])];
         buttons[(buttons.indexOf(document.activeElement as HTMLButtonElement) + (event.key === "ArrowDown" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
       }
     }}>
+      <button role="menuitem" onClick={() => { togglePin(menu.fileId); setMenu(null); }}>{pinnedFileIds.includes(menu.fileId) ? "Unpin tab" : "Pin tab"}</button>
       <button role="menuitem" onClick={() => { closeFile(menu.fileId); setMenu(null); }}>Close tab</button>
       <button role="menuitem" onClick={() => closeMany(openFileIds.filter(id => id !== menu.fileId))}>Close other tabs</button>
       <button role="menuitem" onClick={() => closeMany(openFileIds.slice(openFileIds.indexOf(menu.fileId) + 1))}>Close tabs to the right</button>

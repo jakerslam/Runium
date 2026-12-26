@@ -23,6 +23,7 @@ import { studioPreviewCss } from "./codeStudioPreviewAssets";
 import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems, readWorkbenchRecent, recordWorkbenchRecent } from "../../runtime/proWorkbenchNavigation";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, ChevronsDownUp, Command, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
@@ -35,6 +36,7 @@ import { CodeStudioEditor } from "./CodeStudioEditor";
 import { StudioBetaGuide } from "./StudioBetaGuide";
 import { StudioWorkflowsDialog } from "./StudioWorkflowsDialog";
 import { RuniumAiConnections } from "./RuniumAiConnections";
+import { formatFileContents } from "./studioFileFormatting";
 import { playgroundConfig, preparePlaygroundProject } from "./playgroundPipeline";
 import { lintProjectFiles } from "../../compiler/browserLinter";
 import { isStudioStyleOnlyUpdate } from "./codeStudioStyleUpdate";
@@ -46,8 +48,10 @@ import { CODE_STUDIO_AGENT_MANIFEST, CodeStudioAgent, type AgentReply } from "..
 import { CodeStudioExecutionHistory, type CodeStudioExecution } from "../../runtime/codeStudioExecutions";
 import { startExplorerDrag, readExplorerDrop } from "./codeStudioExplorerDrag";
 import { transferProjectPath, projectPath, createProjectDirectory, writeProjectText, editProjectSelection, removeProjectPath, projectDirectories } from "../../runtime/codeStudioFilesystem";
-import { searchStudioProject, replaceStudioMatches } from "../../runtime/codeStudioProjectSearch";
+import { searchStudioProject } from "../../runtime/codeStudioProjectSearch";
 import { runStudioRegex } from "../../runtime/codeStudioSearchClient";
+import { StudioSettingsSearch } from "./StudioSettingsSearch";
+import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
 import { analyzeProjectImports, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
 import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject } from "./codeStudioTypecheckClient";
@@ -89,34 +93,6 @@ import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioPro
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
-
-function formattingFileName(file: SandboxProject["files"][number], project?: SandboxProject) {
-  if (!project) return file.name;
-  const config = playgroundConfig(project);
-  if (file.lang === "html" && config.html !== "html") return config.html === "markdown" ? "index.md" : "index.pug";
-  if (file.lang === "css" && config.css !== "css") return `styles.${config.css === "stylus" ? "styl" : config.css}`;
-  if (file.name === "script.js" && config.javascript !== "javascript" && config.javascript !== "coffee") return `script.${({ typescript: "ts", jsx: "jsx", tsx: "tsx" })[config.javascript]}`;
-  return file.name;
-}
-
-async function formatFileContents(files: SandboxProject["files"], projectFiles: SandboxProject["files"], project?: SandboxProject) {
-  const formatting = await import("./codeStudioFormatting");
-  const results = await Promise.all(files.map(async file => {
-    const fileName = formattingFileName(file, project);
-    if (file.content.startsWith("data:") || !formatting.formatterForFile(fileName)) return { file, formatted: file.content, error: null as string | null };
-    try {
-      const result = await formatting.formatCode(file.content, fileName, 0, { projectFiles });
-      return { file, formatted: result.formatted, error: null as string | null };
-    } catch (error) {
-      return { file, formatted: file.content, error: error instanceof Error ? error.message : "Formatter failed." };
-    }
-  }));
-  return {
-    files: results.map(result => result.formatted === result.file.content ? result.file : { ...result.file, content: result.formatted }),
-    changes: results.filter(result => result.formatted !== result.file.content).map(result => ({ path: result.file.name, before: result.file.content, after: result.formatted })),
-    errors: results.filter(result => result.error).map(result => `${result.file.name}: ${result.error}`),
-  };
-}
 
 function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
   return left.length === right.length && left.every(file => {
@@ -227,6 +203,7 @@ export function CodeStudioWorkspace() {
   const [quickOpenMode, setQuickOpenMode] = useState<"files" | "commands">("files");
   const [quickOpenIndex, setQuickOpenIndex] = useState(0);
   const quickOpenReturnFocusRef = useRef<HTMLElement | null>(null);
+  const navigationActionsRef = useRef<(direction: -1 | 1) => boolean>(() => false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [replaceQuery, setReplaceQuery] = useState("");
@@ -918,6 +895,7 @@ export function CodeStudioWorkspace() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === "ArrowLeft" || event.key === "ArrowRight") && navigationActionsRef.current(event.key === "ArrowLeft" ? -1 : 1)) { event.preventDefault(); return; }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "p") {
         event.preventDefault();
         quickOpenReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -1184,7 +1162,12 @@ export function CodeStudioWorkspace() {
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
   const recordEditorGroup = useCallback((instanceId: string, fileId: string) => { editorActiveFileIdsRef.current.set(instanceId, fileId); }, []);
+  const workbenchHistory = useRef(new Map<string, WorkbenchHistory>());
+  const navigationHistory = workbenchHistory.current.get(activeProjectId) ?? new WorkbenchHistory();
+  workbenchHistory.current.set(activeProjectId, navigationHistory); navigationHistory.initialize(activeFile.id);
   const selectFile = (fileId: string) => {
+    navigationHistory.record(fileId);
+    recordWorkbenchRecent(activeProjectId, "files", fileId);
     activeEditorFileIdRef.current = fileId;
     setActiveFileId(fileId);
     const name = files.find(file => file.id === fileId)?.name;
@@ -1223,6 +1206,8 @@ export function CodeStudioWorkspace() {
       window.dispatchEvent(new CustomEvent("runium-reveal-editor", { detail: targetInstanceId }));
     }
   };
+
+  navigationActionsRef.current = direction => { const id = navigationHistory.move(direction); if (!id || !files.some(file => file.id === id)) return false; openFile(id); return true; };
 
   const triggerRun = () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
@@ -1620,7 +1605,8 @@ export function CodeStudioWorkspace() {
       ...(JSON.stringify({ ...comparisonSnapshot.project, files: [] }) !== JSON.stringify({ ...activeProject, files: [] }) ? [{ name: "Project settings and processor configuration", kind: "Changed" }] : []),
     ];
   })() : [];
-  const searchOptions = { query: searchQuery, caseSensitive: searchCaseSensitive, regex: searchRegex };
+  const filters = useStudioSearchFilters();
+  const searchOptions = React.useMemo(() => ({ query: searchQuery, caseSensitive: searchCaseSensitive, regex: searchRegex, wholeWord: filters.wholeWord, filename: filters.filename, include: filters.include, exclude: filters.exclude }), [searchQuery, searchCaseSensitive, searchRegex, filters.wholeWord, filters.filename, filters.include, filters.exclude]);
   const [regexResults, setRegexResults] = useState<ReturnType<typeof searchStudioProject>>([]);
   const [searchError, setSearchError] = useState("");
   useEffect(() => {
@@ -1629,13 +1615,13 @@ export function CodeStudioWorkspace() {
     if (!searchRegex || !searchQuery.trim()) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void runStudioRegex(activeProject, { query: searchQuery, caseSensitive: searchCaseSensitive, regex: true }, controller.signal)
+      void runStudioRegex(activeProject, searchOptions, controller.signal)
         .then(result => { if (!controller.signal.aborted && Array.isArray(result)) setRegexResults(result); })
         .catch((error: unknown) => { if (!controller.signal.aborted) setSearchError(error instanceof Error ? error.message : "Search failed."); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [activeProject, searchQuery, searchCaseSensitive, searchRegex]);
-  const searchResults = searchRegex ? regexResults : searchStudioProject(activeProject, searchOptions);
+  }, [activeProject, searchOptions, searchQuery, searchRegex]);
+  const searchResults = React.useMemo(() => searchRegex ? regexResults : searchStudioProject(activeProject, searchOptions), [activeProject, searchOptions, searchRegex, regexResults]);
 
   const openSearchResult = (result: (typeof searchResults)[number]) => {
     openFile(result.file.id);
@@ -1696,24 +1682,11 @@ export function CodeStudioWorkspace() {
       .catch((error: unknown) => setLanguageServiceError(error instanceof Error ? error.message : "Symbol navigation could not start."));
   };
 
-  const replaceAllSearchResults = async (fileId?: string) => {
-    if (!searchQuery.trim() || !searchResults.length) return;
-    if (!await studioConfirm(fileId ? "Replace matching text in this file?" : "Replace all matching text across this project?", "Replace")) return;
-    void saveProjectSnapshot(activeProject).then(async () => {
-      if (!searchRegex) {
-        updateProject(project => replaceStudioMatches(project, searchOptions, replaceQuery, fileId ? new Set([fileId]) : undefined));
-        return;
-      }
-      const result = await runStudioRegex(activeProject, searchOptions, new AbortController().signal, replaceQuery, fileId);
-      if (Array.isArray(result)) throw new Error("Invalid replacement result.");
-      updateProject(project => {
-        if (JSON.stringify(project.files) !== JSON.stringify(activeProject.files)) {
-          setSearchError("Project changed during replacement. Search again.");
-          return project;
-        }
-        return { ...project, files: result.files };
-      });
-    }).catch((error: unknown) => setSearchError(error instanceof Error ? error.message : "Replacement failed."));
+  const applySearchReview = async (base: SandboxProject, next: SandboxProject) => {
+    await saveProjectSnapshot(base);
+    const current = projectsRef.current.find(project => project.id === base.id);
+    if (agentRuntimeRef.current.activeProjectId !== base.id || !current || JSON.stringify(current.files) !== JSON.stringify(base.files)) throw new Error("Project changed. Search again.");
+    updateProject(project => project.id === base.id && JSON.stringify(project.files) === JSON.stringify(base.files) ? { ...project, files: next.files } : project);
   };
 
   const organizeActiveImports = () => {
@@ -1732,34 +1705,61 @@ export function CodeStudioWorkspace() {
     }).catch((error: unknown) => setFormatStatus(error instanceof Error ? error.message : "Organize imports failed."));
   };
 
-  const quickOpenItems = quickOpenMode === "files"
-    ? files.filter((file) => file.name.toLowerCase().includes(quickOpenQuery.trim().toLowerCase())).slice(0, 30).map((file) => ({ id: file.id, label: file.name, detail: "File", run: () => openFile(file.id) }))
-    : [
-      { id: "symbols", label: "Workspace Symbols", detail: "Browse project-wide TypeScript symbols", run: () => { void languageAction(activeFile.name, 0, "symbols"); } },
-      { id: "organize-imports", label: "Organize Imports", detail: "Remove unused imports and sort the active file (Ctrl/Cmd+Alt+O)", run: organizeActiveImports },
-      { id: "snippets", label: "Project Snippets", detail: "Create or edit language snippets in runium.snippets.json", run: () => {
-        const existing = activeProject.files.find(file => file.name === STUDIO_SNIPPET_FILE);
-        if (existing) { openFile(existing.id); return; }
-        const next = writeProjectText(activeProject, STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER);
-        updateProject(() => next);
-        openFile(next.files.find(file => file.name === STUDIO_SNIPPET_FILE)!.id);
-      } },
-      { id: "workflows", label: "Development Workflows", detail: "Configure and run project workflows", run: () => setShowWorkflows(true) },
-      { id: "run", label: "Run Preview", detail: "Execute the current project", run: triggerRun },
-      { id: "format", label: "Format Document", detail: "Format the active file (Ctrl/Cmd+Shift+F)", run: () => requestFormat() },
-      { id: "format-selection", label: "Format Selection", detail: "Format the selected code where the language supports ranges", run: () => requestFormat(true) },
-      { id: "format-project", label: "Format Project", detail: "Preview formatting changes across supported project files", run: () => { void formatProjectWithPreview(); } },
-      { id: "fix-all", label: "Fix All Auto-Fixable Problems", detail: "Apply deterministic ESLint, Ruff and organize-import fixes", run: () => { void fixAllAutoFixableProblems(); } },
-      { id: "stop", label: "Stop Preview", detail: "Stop the current preview", run: () => setPreviewStopped(true) },
-      { id: "explorer", label: "Open Explorer", detail: "Browse project files", run: () => openWorkbenchPanel("explorer") },
-      { id: "autorun", label: `${autoRun ? "Disable" : "Enable"} Auto-run`, detail: "Control preview updates after edits", run: () => setAutoRun((enabled) => !enabled) },
-      { id: "settings", label: "Open Project Settings", detail: "Configure editor and preview", run: () => openWorkbenchPanel("settings") },
-      { id: "search", label: "Search Project Files", detail: "Find or replace across the project", run: () => openWorkbenchPanel("search") },
-      { id: "new-file", label: "Create File", detail: "Add a file to the project", run: () => { openWorkbenchPanel("explorer"); setCreatingFile(true); setNewFileName(""); } },
-      { id: "new-folder", label: "Create Folder", detail: "Add a nested folder", run: () => { openWorkbenchPanel("explorer"); setCreatingFolder(true); setNewFolderName(""); } },
-      { id: "snapshot", label: "Save Snapshot", detail: "Create a restorable project version", run: () => { void saveSnapshot().catch(() => setSaveState("error")); } },
-      { id: "download", label: "Download Project ZIP", detail: "Export project files and folders", run: () => downloadArchive(activeProject.name, files, activeProject.folders ?? []) },
-    ].filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(quickOpenQuery.trim().toLowerCase()));
+  const quickQuery = parseWorkbenchQuery(quickOpenQuery, quickOpenMode);
+  const [quickSymbols, setQuickSymbols] = useState<NonNullable<StudioLanguageResult["locations"]>>([]);
+  const [symbolLoading, setSymbolLoading] = useState(false);
+  const symbolScope = quickQuery.kind === "document" || quickQuery.kind === "workspace" ? quickQuery.kind : null;
+  useEffect(() => {
+    if (!quickOpen || !symbolScope) return;
+    setQuickSymbols([]); setSymbolLoading(false);
+    let cancelled = false;
+    setSymbolLoading(true);
+    const timer = window.setTimeout(() => {
+      void queryCodeStudioLanguage(studioLanguageFiles(activeProject), activeFile.name, 0, symbolScope === "document" ? "documentSymbols" : "symbols", browserPathForRoute("/code-studio/typescript-libs.json"), undefined, quickQuery.query)
+        .then(result => { if (!cancelled) setQuickSymbols(result.locations ?? []); })
+        .catch(() => { if (!cancelled) setQuickSymbols([]); })
+        .finally(() => { if (!cancelled) setSymbolLoading(false); });
+    }, 150);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [quickOpen, symbolScope, quickQuery.query, activeProject, activeFile.name]);
+  const commands = createWorkbenchCommands({
+    back: () => { const id = navigationHistory.move(-1); if (id) openFile(id); }, forward: () => { const id = navigationHistory.move(1); if (id) openFile(id); },
+    ...Object.fromEntries(["split-right", "split-down", "close-tab", "reopen-tab", "pin-tab"].map(command => [command, () => window.dispatchEvent(new CustomEvent("runium-editor-group-command", { detail: { instanceId: activeEditorInstanceRef.current, command } }))])),
+    symbols: () => { void languageAction(activeFile.name, 0, "symbols"); }, "organize-imports": organizeActiveImports,
+    snippets: () => { const existing = files.find(file => file.name === STUDIO_SNIPPET_FILE);
+      if (existing) { openFile(existing.id); return; }
+      const next = writeProjectText(activeProject, STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER);
+      updateProject(() => next); openFile(next.files.find(file => file.name === STUDIO_SNIPPET_FILE)!.id); },
+    workflows: () => setShowWorkflows(true), run: triggerRun, format: () => requestFormat(),
+    "format-selection": () => requestFormat(true), "format-project": () => { void formatProjectWithPreview(); },
+    "fix-all": () => { void fixAllAutoFixableProblems(); }, stop: () => setPreviewStopped(true),
+    autorun: () => setAutoRun(enabled => !enabled),
+    ...Object.fromEntries(["explorer", "search", "settings", "git", "terminal", "problems", "tests", "build-output", "debug-console", "history", "dependencies", "step-debugger"].map(type => [type, () => openWorkbenchPanel(type)])),
+    "new-file": () => { openWorkbenchPanel("explorer"); setCreatingFile(true); setNewFileName(""); },
+    "new-folder": () => { openWorkbenchPanel("explorer"); setCreatingFolder(true); setNewFolderName(""); },
+    snapshot: () => { void saveSnapshot().catch(() => setSaveState("error")); },
+    download: () => downloadArchive(activeProject.name, files, activeProject.folders ?? []),
+  }, { back: navigationHistory.canBack ? "" : "No previous file", forward: navigationHistory.canForward ? "" : "No next file" });
+  const runWorkbenchCommand = (command: (typeof commands)[number]) => {
+    if (command.unavailable) return;
+    recordWorkbenchRecent(activeProject.id, "commands", command.id); command.run();
+  };
+  const lineNumber = quickQuery.kind === "line" ? Number(quickQuery.query) : 0;
+  const lineItem = { id: "line", label: `Go to line ${lineNumber}`, detail: activeFile.name, run: () => {
+    const lines = activeFile.content.split("\n"), line = Math.max(1, Math.min(lines.length, lineNumber));
+    const from = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
+    setSearchSelection({ from, to: from, id: Date.now() });
+  } };
+  const quickOpenItems = !quickOpen ? [] : quickQuery.kind === "commands"
+    ? rankWorkbenchItems(commands, quickQuery.query, c => `${c.category}: ${c.label} ${c.keywords ?? ""}`, readWorkbenchRecent(activeProject.id, "commands"), c => c.id)
+      .map(c => ({ id: c.id, label: `${c.category}: ${c.label}`, detail: c.unavailable || c.shortcut || c.category, disabled: Boolean(c.unavailable), run: () => runWorkbenchCommand(c) }))
+    : quickQuery.kind === "line" ? (Number.isInteger(lineNumber) && lineNumber > 0 ? [lineItem] : [])
+    : symbolScope ? rankWorkbenchItems(quickSymbols.filter(s => symbolScope === "workspace" || s.fileId === activeFile.id), quickQuery.query, s => s.name ?? "")
+      .slice(0, 30).map(s => ({ id: s.fileId + ":" + s.start, label: s.name ?? "Symbol", detail: s.fileName, run: () => {
+        openFile(s.fileId); setSearchSelection({ from: s.start, to: s.start + s.length, id: Date.now() });
+      } }))
+    : rankWorkbenchItems(files, quickQuery.query, f => f.name, readWorkbenchRecent(activeProject.id, "files"), f => f.id)
+      .slice(0, 30).map(file => ({ id: file.id, label: file.name, detail: "File", run: () => openFile(file.id) }));
 
   const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
     const assessment = assessStudioImport(incoming);
@@ -2319,7 +2319,7 @@ export function CodeStudioWorkspace() {
         {searchError && <p role="alert">{searchError}</p>}
         <input autoFocus type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search files…" aria-label="Search project files" />
         <div className="cp-search-options"><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></div>
-        <div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><button type="button" disabled={!searchResults.length} onClick={() => replaceAllSearchResults()}>Replace all</button></div>
+        <StudioSearchFilters filters={filters} /><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div>
         <div className="cp-project-search-results" role="list" aria-live="polite">{searchResults.slice(0, 100).map((result) => <button type="button" role="listitem" key={`${result.file.id}-${result.from}`} onClick={() => openSearchResult(result)}><strong>{result.file.name}:{result.line}</strong><span>{result.snippet}</span></button>)}{searchQuery.trim() && !searchResults.length && <small>No matches</small>}</div>
       </section>}
       <input ref={fileUploadRef} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
@@ -2567,14 +2567,13 @@ export function CodeStudioWorkspace() {
 
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Search</strong><button type="button" className="cp-icon-button" title="Match case" aria-label="Match case" aria-pressed={searchCaseSensitive} onClick={() => setSearchCaseSensitive(value => !value)}>Aa</button><button type="button" className="cp-icon-button" title="Regular expression" aria-label="Regular expression" aria-pressed={searchRegex} onClick={() => setSearchRegex(value => !value)}>.*</button></header>
       {searchError && <p role="alert">{searchError}</p>}
-      <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search all project files…" aria-label="Search all project files" /><details className="cp-search-replace-disclosure"><summary>Replace</summary><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><button type="button" disabled={!searchResults.length} onClick={() => replaceAllSearchResults()}>Replace all</button></div></details>
+      <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search all project files…" aria-label="Search all project files" /><StudioSearchFilters filters={filters} /><details className="cp-search-replace-disclosure"><summary>Replace</summary><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div></details>
       {searchQuery.trim() && !searchError && <p className="cp-search-count" role="status">{searchResults.length ? `${searchResults.length} matches across ${new Set(searchResults.map(result => result.file.id)).size} files` : "No matches"}</p>}
-      {searchResults.length > 0 && <details><summary>Replace in one file</summary>{[...new Map(searchResults.map(result => [result.file.id, result.file])).values()].map(file => <button type="button" key={file.id} onClick={() => replaceAllSearchResults(file.id)}>Replace in {file.name}</button>)}</details>}
-      <div className="cp-project-search-results" role="list" aria-live="polite">{searchResults.slice(0, 200).map((result) => <button type="button" role="listitem" key={`${result.file.id}-${result.from}`} onClick={() => openSearchResult(result)}><strong>{result.file.name}:{result.line}</strong><span>{result.snippet}</span></button>)}{searchQuery.trim() && !searchResults.length && <small>No matches</small>}</div>
+      <StudioSearchResults results={searchResults} onOpen={openSearchResult} />{searchQuery.trim() && !searchResults.length && <small>No matches</small>}
     </section>;
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
-      <NativeRuntimeSettings runtime={nativeRuntime}/>
+      <StudioSettingsSearch><NativeRuntimeSettings runtime={nativeRuntime}/>
       <fieldset><legend>General</legend>
         <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Pro Dev</option></RuniumSelect></label>
         <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
@@ -2608,7 +2607,7 @@ export function CodeStudioWorkspace() {
         <label>Entry file <RuniumSelect value={activeProject.entryFile ?? activeProject.files.find((file) => file.lang === "js")?.name ?? ""} onChange={(event) => updateProject((project) => ({ ...project, entryFile: event.target.value || undefined, previewDocument: undefined }))} disabled={!activeProject.files.some((file) => file.lang === "js")}>{activeProject.files.filter((file) => file.lang === "js" && !file.content.startsWith("data:")).map((file) => <option key={file.id} value={file.name}>{file.name}</option>)}</RuniumSelect></label>
         <small>{CODE_STUDIO_CAPABILITIES.runtime} · {CODE_STUDIO_CAPABILITIES.security}</small>
       </fieldset>
-    </section>;
+      </StudioSettingsSearch></section>;
 
     if (type === "step-debugger") return <Suspense fallback={<RuniumSpinner size="sm" label="Loading debugger…" />}><CodeStudioStepperPanel key={activeProject.id} project={activeProject} onLocation={location => {
       const file = activeProject.files.find(item => item.name === location.fileName);
@@ -2703,16 +2702,18 @@ export function CodeStudioWorkspace() {
       </div>}
 
       {quickOpen && <div className="cp-quick-open-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setQuickOpen(false); requestAnimationFrame(() => quickOpenReturnFocusRef.current?.focus()); } }}>
-        <section className="cp-quick-open" role="dialog" aria-modal="true" aria-label={quickOpenMode === "files" ? "Open file" : "Command palette"}>
+        <section className="cp-quick-open" role="dialog" aria-modal="true" aria-label={quickQuery.kind === "commands" ? "Command palette" : "Open file"}>
           <input autoFocus type="search" value={quickOpenQuery} onChange={(event) => { setQuickOpenQuery(event.target.value); setQuickOpenIndex(0); }} onKeyDown={(event) => {
             if (event.key === "Escape") { setQuickOpen(false); requestAnimationFrame(() => quickOpenReturnFocusRef.current?.focus()); }
             else if (event.key === "ArrowDown" && quickOpenItems.length) { event.preventDefault(); setQuickOpenIndex((index) => (index + 1) % quickOpenItems.length); }
             else if (event.key === "ArrowUp" && quickOpenItems.length) { event.preventDefault(); setQuickOpenIndex((index) => (index - 1 + quickOpenItems.length) % quickOpenItems.length); }
-            else if (event.key === "Enter" && quickOpenItems[quickOpenIndex]) { event.preventDefault(); quickOpenItems[quickOpenIndex].run(); setQuickOpen(false); }
-          }} placeholder={quickOpenMode === "files" ? "Type a file name…" : "Type a command…"} aria-label={quickOpenMode === "files" ? "Filter project files" : "Filter commands"} />
+            else if (event.key === "Enter" && quickOpenItems[quickOpenIndex] && !("disabled" in quickOpenItems[quickOpenIndex] && quickOpenItems[quickOpenIndex].disabled)) { event.preventDefault(); quickOpenItems[quickOpenIndex].run(); setQuickOpen(false); }
+          }} placeholder={quickQuery.kind === "commands" ? "Type a command…" : "File name, @ symbol, # workspace, : line"} aria-label={quickQuery.kind === "commands" ? "Filter commands" : "Filter project files"} />
           <div role="listbox" aria-label={quickOpenMode === "files" ? "Project files" : "Commands"}>
-            {quickOpenItems.map((item, index) => <button type="button" role="option" aria-selected={index === quickOpenIndex} key={item.id} onMouseEnter={() => setQuickOpenIndex(index)} onClick={() => { item.run(); setQuickOpen(false); }}>
-              {quickOpenMode === "files" ? <FileIcon name={item.label} /> : <Search size={13} />}
+            {symbolLoading && <span role="status">Loading symbols…</span>}
+            {!symbolLoading && !quickOpenItems.length && <span role="status">No matches</span>}
+            {quickOpenItems.map((item, index) => <button type="button" role="option" disabled={"disabled" in item && Boolean(item.disabled)} aria-selected={index === quickOpenIndex} key={item.id} onMouseEnter={() => setQuickOpenIndex(index)} onClick={() => { item.run(); setQuickOpen(false); }}>
+              {quickQuery.kind === "files" ? <FileIcon name={item.label} /> : <Search size={13} />}
               <span>{item.label}</span><small>{item.detail}</small>
             </button>)}
           </div>

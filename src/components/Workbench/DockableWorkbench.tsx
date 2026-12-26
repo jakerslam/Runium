@@ -229,13 +229,16 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (edgeGroup && explorer.group.id !== edgeGroup.id) explorer.api.moveTo({ group: edgeGroup, position: "center", skipSetActive: true });
   }, [id]);
 
-  const openDefinition = useCallback((definition: WorkbenchPanelDefinition) => {
+  const openDefinition = useCallback((definition: WorkbenchPanelDefinition, preferSidebar = true) => {
     const api = apiRef.current;
     if (!api) return;
-    if (sidebarDockedTypes.has(definition.id) && activeSidebarType === definition.id &&
-      !window.matchMedia("(max-width: 760px)").matches) {
-      setActiveType("explorer");
-      try { window.localStorage.setItem(activityViewKey, "explorer"); } catch { /* ignore */ }
+    if (preferSidebar && sidebarDockedTypes.has(definition.id) && !window.matchMedia("(max-width: 760px)").matches) {
+      setActiveType(definition.id);
+      try { window.localStorage.setItem(activityViewKey, definition.id); } catch { /* ignore */ }
+      setSidebarOpen(true);
+      setCatalogOpen(false);
+      catalogTargetGroup.current = null;
+      return;
     }
     if (!definition.multiple) {
       const existing = api.panels.find((panel) => (panel.params as WorkbenchPanelParams).type === definition.id);
@@ -518,8 +521,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
-      if (params && activityItems.some((item) => item.type === params.type)
-        && (!sidebarDockedTypes.has(params.type) || window.matchMedia("(max-width: 760px)").matches)) {
+      if (params && activityItems.some((item) => item.type === params.type) && !(isExternalSidebar && sidebarDockedTypes.has(params.type))) {
         setActiveType(params.type);
         try { window.localStorage.setItem(activityViewKey, params.type); } catch { /* The visible activity state still updates in memory. */ }
       }
@@ -835,7 +837,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         }}>
           <header><div><strong>Add panel</strong><span>Open another view in this workspace.</span></div><button type="button" aria-label="Close panel catalog" onClick={() => setCatalogOpen(false)}><X size={16} /></button></header>
           <label className="ly-workbench-catalog-search"><Search size={15} /><input ref={catalogSearchRef} type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search panels…" aria-label="Search panels" /></label>
-          <div className="ly-workbench-catalog-list">{filteredDefinitions.map((definition) => <button type="button" key={definition.id} onClick={() => openDefinition(definition)}><span><strong>{definition.title}</strong><small>{definition.description}</small></span><Plus size={15} /></button>)}{!filteredDefinitions.length && <p>No matching panels.</p>}</div>
+          <div className="ly-workbench-catalog-list">{filteredDefinitions.map((definition) => <button type="button" key={definition.id} onClick={() => openDefinition(definition, false)}><span><strong>{definition.title}</strong><small>{definition.description}</small></span><Plus size={15} /></button>)}{!filteredDefinitions.length && <p>No matching panels.</p>}</div>
         </section>
       </div>}
     </section>
