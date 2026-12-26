@@ -3,6 +3,16 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.5.0 (2026-12-26)
+
+### Features
+
+- **studio:** add restrained view-transition polish and reduced-motion support (#162) (7d76e1f)
+
+### Fixes
+
+- **theme:** migrate Explorer and editor tab rules to semantic tokens (#161) (c41b514)
+
 ## 0.4.1 (2026-12-26)
 
 ### Fixes
