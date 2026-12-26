@@ -274,7 +274,7 @@ export function CodeStudioWorkspace() {
   const [vibeMode, setVibeModeState] = useState(false);
   useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Advanced Dev"); }, [vibeMode, playgroundMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
-  const [defaultSimple, setDefaultSimpleState] = useState(true);
+  const [defaultSimple, setDefaultSimpleState] = useState(false);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
   const [phoneViewport, setPhoneViewport] = useState(false);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
