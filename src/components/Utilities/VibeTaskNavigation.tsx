@@ -3,12 +3,13 @@ import { ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, X } from "luci
 import type { VibeThread } from "./codeStudioVibePresentation";
 import type { VibeTask } from "./vibeTasks";
 
-export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, onSelect, onNewThread, onRenameThread, onDeleteThread, onEdit, onArchive, onDelete }: {
+export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, runningId, onSelect, onNewThread, onRenameThread, onDeleteThread, onEdit, onArchive, onDelete }: {
   tasks: VibeTask[];
   threads: VibeThread[];
   activeId: string;
   search: string;
   busy: boolean;
+  runningId?: string | null;
   onSelect: (thread: VibeThread) => void;
   onNewThread: (task: VibeTask) => void;
   onRenameThread: (thread: VibeThread) => void;
@@ -43,11 +44,11 @@ export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, onS
         {expanded && <div className="rn-vibe-task-threads">
           {members.filter(thread => !query || task.title.toLowerCase().includes(query) || thread.title.toLowerCase().includes(query)).map(thread =>
             <div className={"rn-vibe-sidebar-row" + (thread.id === activeId ? " is-selected" : "")} key={thread.id}>
-              <button type="button" className="rn-vibe-sidebar-open" aria-current={thread.id === activeId ? "true" : undefined} disabled={busy && thread.id !== activeId} onClick={() => onSelect(thread)}><strong>{thread.title}</strong></button>
+              <button type="button" className="rn-vibe-sidebar-open" aria-current={thread.id === activeId ? "true" : undefined} onClick={() => onSelect(thread)}><strong>{thread.title}</strong>{thread.id === runningId && <small role="status">Generating</small>}</button>
               <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Rename " + thread.title} onClick={() => onRenameThread(thread)}><Pencil size={12}/></button>
               <button type="button" className="rn-vibe-sidebar-icon" aria-label={"Delete " + thread.title} disabled={busy} onClick={() => onDeleteThread(thread)}><X size={13}/></button>
             </div>)}
-          {!task.archived && <button type="button" className="rn-vibe-task-add" disabled={busy} onClick={() => onNewThread(task)}><Plus size={13}/> New thread</button>}
+          {!task.archived && <button type="button" className="rn-vibe-task-add" onClick={() => onNewThread(task)}><Plus size={13}/> New thread</button>}
         </div>}
       </section>;
     })}

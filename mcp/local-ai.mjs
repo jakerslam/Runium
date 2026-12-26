@@ -21,7 +21,7 @@ export const validModelName = name => typeof name === "string" &&
 export function localModelDetails(tag, show) {
   if (!validModelName(tag?.name) || tag.remote_host || tag.remote_model || show?.remote_host || show?.remote_model || show?.details?.remote_host || show?.details?.remote_model ||
       !show?.model_info?.["general.architecture"] || !show?.details?.format ||
-      show.details.format !== "gguf" || !Array.isArray(show.capabilities) || !show.capabilities.includes("completion")) return null;
+      !["gguf", "safetensors"].includes(show.details.format) || !Array.isArray(show.capabilities) || !show.capabilities.includes("completion")) return null;
   const d = show.details;
   return { id: tag.name, size: Number.isFinite(tag.size) ? tag.size : undefined,
     digest: typeof tag.digest === "string" ? tag.digest : undefined,
@@ -165,7 +165,8 @@ export async function startLocalAi({ port = 43128, runtime = "http://127.0.0.1:1
       if (req.url !== "/chat" && req.url !== "/unload" && req.url !== "/delete") return send(404, { error: "Unknown capability." });
       if (!validModelName(data.model)) return send(400, { error: "Invalid local model." });
       const available = await models();
-      if (!available.models.some(m => m.id === data.model)) return send(403, { error: "Model locality could not be verified." });
+      const selectedModel = available.models.find(m => m.id === data.model);
+      if (!selectedModel) return send(403, { error: "Model locality could not be verified." });
       if (active) return send(409, { error: "Another local inference is running." });
       if (req.url === "/delete") {
         if (data.consent !== true) return send(400, { error: "Explicit deletion consent required." });
@@ -187,7 +188,11 @@ export async function startLocalAi({ port = 43128, runtime = "http://127.0.0.1:1
       res.on("close", () => { if (!res.writableEnded) abort.abort(); });
       try {
         const response = await runtimeFetch("/api/chat", { model: data.model, messages: data.messages.map(({role,content}) => ({role,content})),
-          stream: true, keep_alive: "2m", options: { num_ctx: context, num_predict: limit } }, abort.signal);
+          stream: true, keep_alive: "2m", ...(selectedModel.capabilities.includes("thinking") ? { think: false } : {}),
+          ...(data.structured === true ? { format: { type: "object", properties: { changes: { type: "array", items: {
+            type: "object", properties: { op: { type: "string", enum: ["write", "delete", "rename"] }, path: { type: "string" },
+              content: { type: "string" }, to: { type: "string" } }, required: ["op", "path"] } } }, required: ["changes"] } } : {}),
+          options: { num_ctx: context, num_predict: limit } }, abort.signal);
         if (!response.ok || !response.body) throw new Error("Ollama could not start inference.");
         res.writeHead(200, { "content-type": "application/x-ndjson", "cache-control": "no-store" });
         for await (const chunk of response.body) {

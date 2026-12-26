@@ -65,8 +65,8 @@ export function recommendLocalModel(discovery: LocalDiscovery, context = 4096): 
 }
 
 export async function streamLocalChat(model: string, messages: VibeMessage[], signal: AbortSignal,
-  onText: (text: string) => void, onUsage: (usage: VibeTokenUsage) => void, context = 4096, limit = 1024) {
-  const response = await request("/chat", { model, messages: messages.map(({ role, content }) => ({ role, content })), context, limit }, signal);
+  onText: (text: string) => void, onUsage: (usage: VibeTokenUsage) => void, context = 4096, limit = 1024, structured = false) {
+  const response = await request("/chat", { model, messages: messages.map(({ role, content }) => ({ role, content })), context, limit, structured }, signal);
   if (!response.body) throw new Error("Local AI did not return a stream.");
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let buffer = "", completed = false;

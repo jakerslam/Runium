@@ -48,11 +48,19 @@ try {
   await expect(page.getByRole("button", { name: "Stop generation" })).toBeHidden({ timeout: 180000 });
   console.log(JSON.stringify({ result: "live response received", model, elapsedMs: Math.round(performance.now() - start) }));
   if (process.env.RUNIUM_DOGFOOD_EDIT === "1") {
+    await page.getByRole("button", { name: "New conversation", exact: true }).first().click();
+    await page.getByRole("button", { name: "Attach context" }).click();
+    await page.getByRole("button", { name: /Attach active file/ }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
     await page.getByRole("textbox", { name: "Message Runium" }).fill("Add the HTML comment <!-- reviewed --> to the attached file. Return the complete updated file in the requested changes JSON.");
     await page.getByRole("button", { name: "Send message" }).click({ timeout: 10000 });
+    await expect(page.locator(".rn-vibe-message.is-assistant")).toHaveCount(1, { timeout: 180000 });
     await expect(page.getByRole("button", { name: "Stop generation" })).toBeHidden({ timeout: 180000 });
     const review = page.getByText("1 proposed change", { exact: true });
-    if (!await review.isVisible()) throw Error("Live model did not produce a single reviewable proposal.");
+    if (!await review.isVisible()) {
+      const alerts = await page.getByRole("alert").allTextContents();
+      throw Error("Live model did not produce a single reviewable proposal. Alerts: " + alerts.join("; "));
+    }
     await review.click();
     const accept = page.getByRole("button", { name: "Accept", exact: true });
     await expect(page.locator(".rn-vibe-changes pre")).toContainText("reviewed");

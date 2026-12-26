@@ -1,31 +1,26 @@
 # Vibe Code verification record
 
-## Baseline and scope
-
-Main was f89c4a3, version 0.7.0. The Pages workflow for that commit succeeded. No Vercel production verification was performed. The campaign preserves the shared project, editor, preview, terminal and approval services.
-
 ## Behavioral evidence
 
-- Task creation, independent drafts, collapse, reload and explicit shared findings are exercised in `e2e/vibe-tasks.spec.ts`. Existing Vibe tests cover context, review, view switching and streaming fixtures.
-- Historical running activity is marked interrupted on reload. Unit tests cover activity and task storage isolation.
-- Local Ollama 0.40.26 answered a real request through the paired bridge using qwen2.5:0.5b. One measured request completed in approximately 1.4–2.9 seconds. A subsequent live edit generated a reviewable proposal that omitted the requested comment. The dogfood script rejected it before application. This is a model-quality blocker for the full live editing workflow.
-- Hosted provider responses remain fixture-verified. No paid provider request was made in this campaign.
-- Opt-in local replay is available through `scripts/dogfood-vibe-local.mjs`. Set `RUNIUM_DOGFOOD_ORIGIN` to the local server origin and `RUNIUM_DOGFOOD_EDIT=1` to attempt a reviewed edit in an isolated browser project.
+- The focused browser suite passed 20 tests, including independent task and thread drafts, switching during generation, reviewed changes, source references, Git changes, preview continuity, mobile controls and provider recovery.
+- Axe WCAG 2 A/AA and 2.1 A/AA checks passed on the populated Vibe workspace in light and dark modes with reduced motion enabled. This automated check does not replace an independent assistive-technology review.
+- A bounded real Runium source file was imported, reviewed through a deterministic provider fixture, accepted and inspected across Pro Dev and Vibe Code. See `e2e/vibe-runium-dogfood.spec.ts`.
+- Git comparison uses repository HEAD and current editor buffers, and identifies preexisting changes separately from proposals. Browser and unit tests cover this path.
+- Local Ollama qwen3.5:4b answered through the paired bridge and produced a reviewed, applied HTML edit in an isolated browser project. Structured output is requested for explicit edit prompts. Earlier qwen2.5:0.5b and unconstrained qwen3.5:4b attempts produced incorrect or malformed edits. Model quality remains variable.
+- Hosted provider responses are fixture-verified. No paid provider request was made. The live replay is `scripts/dogfood-vibe-local.mjs` with `RUNIUM_DOGFOOD_ORIGIN`, `RUNIUM_DOGFOOD_MODEL` and optional `RUNIUM_DOGFOOD_EDIT=1`.
 
 ## Visual and performance evidence
 
-Existing before images are in [Vibe craftsmanship evidence](evidence/vibe-craftsmanship/). Populated task workspace screenshots are in [Vibe completion evidence](evidence/vibe-completion/). The screenshots use deterministic provider fixtures.
+Before images are in [Vibe craftsmanship evidence](evidence/vibe-craftsmanship/). Populated task workspace screenshots are in [Vibe completion evidence](evidence/vibe-completion/). Screenshots use deterministic provider fixtures.
 
-A local browser run measured 1,424 ms to open Vibe, 71 ms for the 120-section fixture, and 12–78 ms for inspection controls. These timings include browser automation and are not production guarantees. Sustained memory growth and independent accessibility review remain unverified.
+One local browser run measured 3,489 ms to open Vibe, 206 ms for a 120-section response, and 25–484 ms for inspection controls. These timings include automation and concurrent local work. Sustained memory growth remains unverified.
 
 ## Regression and release boundaries
 
-The full browser run reported 190 passed, 41 failed and 10 skipped. Failures were primarily Pro Dev, explorer and other workspace workflows. A separate clean-main comparison reproduced failures for advanced-panel geometry, asset move and explorer file actions. Other failures require individual triage. The Vibe tests in that run passed. No full-suite or production deployment success is claimed.
+The earlier full browser run reported 190 passed, 41 failed and 10 skipped. GitHub CI subsequently reported 192 passed, 41 failed and 12 skipped. Representative failures also reproduced on clean main. Other open pull requests address workspace and navigation failures. A green full browser run is still required before release. No Vercel production verification is claimed.
 
-Concurrent autonomous writes remain deferred until isolated workspaces, conflict detection and explicit integration are available. Hosted live edits and representative full-repository Dogfood remain incomplete. Vibe can support bounded conversations and reviewed proposals, but the evidence does not establish full replacement readiness.
+Concurrent autonomous writes remain deferred until isolated workspaces, conflict detection and explicit integration are available. Hosted live edits and full-repository agent Dogfood remain unverified. Bounded reviewed proposals work, but full replacement readiness is not established.
 
-## Final checks
+## Checks
 
-- `pnpm typecheck`, `pnpm test` (481 tests), `pnpm check:health`, `node scripts/check-file-size.mjs` and `pnpm build` passed.
-- Focused Vibe browser suite passed 12 tests. A separate per-thread model selection test passed after adding it to the task suite.
-- The full browser run preceded the final local proposal and activity persistence changes. Focused checks were rerun after those changes.
+Production type checking, build, health and file-size ratchet results are recorded in the pull request. The unit suite passed 485 tests with two workers. One earlier concurrent run timed out in the Vue SCSS test and passed on rerun.

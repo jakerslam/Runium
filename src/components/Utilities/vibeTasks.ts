@@ -49,14 +49,14 @@ export function saveVibeTasks(project: string, data: TaskData) {
 
 export type VibeActivity = { id: string; label: string; state: "pending" | "running" | "done" | "failed" | "cancelled" | "review"; detail: string; time: number };
 const activityKey = (project: string, thread: string) => "runium:vibe:activity:v1:" + project + ":" + thread;
-export function readVibeActivity(project: string, thread: string): VibeActivity[] {
+export function readVibeActivity(project: string, thread: string, running = false): VibeActivity[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(activityKey(project, thread)) ?? "[]");
     if (!Array.isArray(value)) return [];
     return value.slice(-20).filter((item): item is VibeActivity => !!item && typeof item.id === "string" &&
       typeof item.label === "string" && typeof item.detail === "string" && typeof item.time === "number" &&
       ["pending", "running", "done", "failed", "cancelled", "review"].includes(item.state))
-      .map(item => item.state === "running" || item.state === "pending"
+      .map(item => !running && (item.state === "running" || item.state === "pending")
         ? { ...item, state: "cancelled", detail: "Interrupted before completion. " + item.detail } : item);
   } catch { return []; }
 }
