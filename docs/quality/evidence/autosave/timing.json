@@ -1,0 +1,12 @@
+{
+  "description": "Wall-clock milliseconds from editor fill to Saved locally, including browser automation overhead.",
+  "debounceMs": 250,
+  "maxWaitMs": 1500,
+  "samples": [
+    635,
+    365,
+    332,
+    361,
+    335
+  ]
+}
