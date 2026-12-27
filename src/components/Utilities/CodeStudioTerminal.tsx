@@ -129,7 +129,9 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       renderedLineRef.current = line;
       renderedCursorRef.current = cursor;
     };
-    terminal.write(prompt());
+    // Dockview can mount the terminal while its host is only a few pixels wide.
+    // Wait for a usable fit before xterm parses the first prompt.
+    let promptPainted = false;
     let interacted = false;
     let initialPaintTimer: number | undefined;
     const reportDimensions = () => {
@@ -141,9 +143,13 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       if (!host || host.clientWidth < 20 || host.clientHeight < 20) return;
       try {
         fit.fit();
+        if (!promptPainted && terminal.cols >= 20) {
+          terminal.write(prompt());
+          promptPainted = true;
+        }
         terminal.refresh(0, terminal.rows - 1);
         window.clearTimeout(initialPaintTimer);
-        if (!interacted) initialPaintTimer = window.setTimeout(() => { if (!interacted) redraw(); }, 300);
+        if (promptPainted && !interacted) initialPaintTimer = window.setTimeout(() => { if (!interacted) redraw(); }, 300);
         reportDimensions();
       } catch { /* the panel may not have a measurable size yet */ }
     };
