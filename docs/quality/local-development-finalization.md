@@ -1,5 +1,9 @@
 # Local development finalization
 
+> Historical v0.11 assessment. Later storage, Git, connection and daily-driver
+> work supersedes its limits and pending release statements. See the
+> [formal closure](local-development-finalization-closure.md) for current scope.
+
 Baseline: main `c86cf12568197e36ec4a2d2b8e0a6afb5a4a5b72` / v0.11.0.
 This campaign preserves the existing three views and local execution gates.
 The release decision is scoped to the evidence below.
