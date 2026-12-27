@@ -73,9 +73,13 @@ The unit suite passed 565 tests with one skipped. Type checking, health checks, 
 
 ## 11. Integrated release status
 
-The coordinated changes are pushed in [PR #218](https://github.com/jakerslam/Runium/pull/218) against main. The production alias still serves baseline `a3e2519`. Vercel reports a deployment rate limit with a 24-hour retry window, so the new branch has no verified hosted preview. The PR remains open pending release checks. Build output reports large chunks and dependency annotation warnings.
+[PR #218](https://github.com/jakerslam/Runium/pull/218) merged as `401b6d1`. The [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52079375717) succeeded. The [public application](https://jakerslam.github.io/Runium/) reported that exact commit in About Runium. The Vercel alias still served the older build during verification and its deployment was rate-limited.
 
-A production build from the pushed `a23220e` source was served locally at [http://127.0.0.1:5598](http://127.0.0.1:5598/) and exercised in Chromium. The later `f40ac99` change only updates the Vibe report. See the [local production preview capture](evidence/pro-dev-siege/production-preview.png).
+The hosted smoke ran in isolated Chromium contexts in Light and Dark mode. It verified Quick Open, search, preview, editing and reload. [Results](evidence/pro-dev-siege/hosted-verification.json), [Light capture](evidence/pro-dev-siege/hosted-light.png), and [Dark capture](evidence/pro-dev-siege/hosted-dark.png) are available. Reproduce with `node scripts/verify-hosted-pro-workbench.mjs URL COMMIT OUTPUT`.
+
+Hosted inspection revealed false TypeScript parser errors on valid source. The follow-up included with this record uses the TypeScript language service for inline diagnostics, and the regression test verifies both valid source and actual errors. The previous build failed that test. The follow-up passed locally with the formatter and diagnostics acceptance tests and type checking. Verify the public build again after this follow-up is deployed.
+
+The production build reports large chunks and dependency annotation warnings.
 
 ## 12. Remaining limitations
 
@@ -83,7 +87,7 @@ Language intelligence depends on the existing supported language services. Brows
 
 ## 13. Owner acceptance
 
-Review the paired captures and the deployed application after the branch is released. Exercise a real project with keyboard navigation, source review, task execution, reload and an optional agent handoff. Confirm the activity bar contrast in both themes and the restored layout after exiting focus. Release approval remains with the owner.
+Review the paired captures and the deployed application after the follow-up is released. Exercise a real project with keyboard navigation, source review, task execution, reload and an optional agent handoff. Confirm the activity bar contrast in both themes and the restored layout after exiting focus. Release approval remains with the owner.
 
 ## Verification record
 
@@ -91,8 +95,8 @@ All 22 selected browser cases passed against the locally built production bundle
 
 The fresh production build also passed autosave, concurrent-tab conflict, formatting, lazy hydration and export, preview, and the 12-cycle maintenance replay. Explorer persistence now checks the save-state attribute after the redundant saved label was removed. The search panel preserves control height and scrolls results below expanded controls, with a short-viewport browser check.
 
-Both screenshot capture result files report no failed steps. The production build completed with large-chunk and dependency annotation warnings. The owner-accessible production deployment was checked separately from the local release candidate.
+Both screenshot capture result files report no failed steps. The owner-accessible Pages deployment was checked separately from the local release candidate.
 
 ## Campaign conclusion
 
-The supported Pro Dev workflow refinements and local verification are complete. Further IDE parity work is deferred. Hosted verification and owner acceptance remain release steps after the Vercel limit clears and the PR checks finish.
+The supported workflow refinements are merged and verified on the public Pages deployment. The TypeScript diagnostic follow-up requires release verification. Further IDE parity work is deferred. Owner acceptance remains with the owner.

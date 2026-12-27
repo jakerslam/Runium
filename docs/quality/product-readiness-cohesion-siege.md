@@ -138,14 +138,29 @@ expansion.
 
 ## Release verification
 
-The prior release failed the ratchet; the integrated fix is PR #216. The
-GitHub Pages and Vercel public aliases were opened in fresh contexts and
-project creation and all three views were exercised. About on both reported
-`8a4c6c3b10c2f79874fa4beee85e969fd797ef72`. Pages reported
-`0.14.0-build.182` and Vercel `0.14.0` with a local-changes marker. The
-[version workflow](https://github.com/jakerslam/Runium/actions/runs/52070844093)
-was still running at the audit checkpoint. Publication and the candidate
-feedback change require final integrated verification after merge.
+The prior release failed the ratchet; PR #216 fixed it. PR #217 merged the
+feedback and audit changes as `09b0242`. The subsequent integrated main
+included PR #215 and passed the [version workflow](https://github.com/jakerslam/Runium/actions/runs/52075093765)
+with test, browser, package, semantic release and publication all successful.
+The [0.15.0 release](https://github.com/jakerslam/Runium/releases/tag/v0.15.0)
+is tagged at `2bba642123505b680c7e7ecd3da568ac12fa2f3c` and contains the web
+archive and version metadata.
+
+The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52078164412)
+succeeded for that release commit. Its About screen reported
+`0.15.0-build.186`, production, commit `2bba642`. The public Vercel alias
+reported `0.14.0`, production, commit `a3e2519` with a local-changes marker.
+That commit has the same application source as the stable release; the
+release commit changes only package version and changelog. Vercel reported a
+build rate limit for `2bba642`, so the stable version is not verified on
+that alias. Both public sites passed isolated project creation and switching
+among all three views; the feedback dialog opened. No live feedback or
+provider request was sent.
+
+The owner port 5174 was preserved. Its checkout continued to receive local
+changes during the audit. Reconcile those changes before updating that
+checkout and restarting its development server. About reflects the identity
+generated at startup, so check the checkout HEAD and local changes as well.
 
 ## Verification and remaining work
 
@@ -157,7 +172,7 @@ navigation checks. Built-preview smoke passed 23 tests. The local MCP protocol r
 with a 206-file project, including approval, write, revocation, build and
 checkpoint. Automated WCAG checks found no violations in the expanded feedback
 dialog at 390 px in either theme. Feedback has dedicated
-browser and server tests. The full integrated release status must be checked
-after merging. See [the expansion gate](view-expansion-readiness.md) for the
+browser and server tests. The integrated release and Pages deployment succeeded as recorded above.
+The Vercel stable-version deployment and owner checkout remain outstanding. See [the expansion gate](view-expansion-readiness.md) for the
 decision and [view integration](../architecture/view-integration.md) for the
 existing contracts. Do not add a new development view during this campaign.
