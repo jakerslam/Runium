@@ -73,6 +73,7 @@ test("each development view has a clear identity and preserves the active projec
   const modelSelector = page.getByRole("combobox", { name: "Model" });
   await chooseVibeModel(page, "qwen3.5:397b");
   await expect(modelSelector).toContainText("qwen3.5:397b");
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await expect(projectPicker).toHaveAttribute("data-value", projectId ?? "");
   await page.screenshot({ path: "docs/design/evidence/product-identity-vibe-1440.png", fullPage: true });
