@@ -3,6 +3,18 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.17.2 (2026-12-27)
+
+### Performance
+
+- **vibe:** preload workspace on view selector intent (08d5242)
+- **vibe:** preload workspace on view selector intent (d8a8e6f)
+
+### Maintenance
+
+- **quality:** record Git transfer release verification (eea21a6)
+- **quality:** record Git transfer release verification (f04c7fe)
+
 ## 0.17.1 (2026-12-27)
 
 ### Fixes
