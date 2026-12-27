@@ -1,11 +1,42 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { startNativeService, localOrigin } from "./server.mjs";
-import { operationCommand } from "./processes.mjs";
+import { operationCommand, OwnedProcesses } from "./processes.mjs";
 
 describe("private native service", () => {
+  it("revokes an in-flight start and drains processes on shutdown", async () => {
+    const parent = await mkdtemp(path.join(os.tmpdir(), "native-shutdown-"));
+    const origin = "http://127.0.0.1:5192";
+    let code, token, base, release, entered, item;
+    const ready = new Promise(resolve => { entered = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    const start = OwnedProcesses.prototype.start;
+    const spy = vi.spyOn(OwnedProcesses.prototype, "start").mockImplementation(async function (id, _command, _args, cwd, home, env, kind) {
+      entered();
+      await gate;
+      item = await start.call(this, id, process.execPath, ["-e", "setInterval(()=>{},1000)"], cwd, home, env, kind);
+      return item;
+    });
+    const service = await startNativeService({ parent, origin, port: 0, onReady: (c,p) => { code = c; base = "http://127.0.0.1:" + p; } });
+    const post = (route, data) => fetch(base + route, { method: "POST", headers: { origin, "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify({ projectId: "project", ...data }) });
+    try {
+      token = (await (await post("/pair", { code })).json()).token;
+      const pkg = { name: "fixture", version: "1.0.0", private: true };
+      const lock = { name: pkg.name, version: pkg.version, lockfileVersion: 3, packages: { "": { name: pkg.name, version: pkg.version } } };
+      await post("/materialize", { consent: true, files: [{ name: "package.json", content: JSON.stringify(pkg) }, { name: "package-lock.json", content: JSON.stringify(lock) }] });
+      const inspection = await (await post("/inspect", {})).json();
+      const request = post("/start", { kind: "install", requestId: crypto.randomUUID(), revision: inspection.revision, packageRevision: inspection.packageRevision, consent: true });
+      await ready;
+      const closing = service.close();
+      release();
+      expect((await request).status).toBe(403);
+      await closing;
+      expect(item.state).toBe("stopped");
+      expect(service.close()).toBe(closing);
+    } finally { release(); await service.close(); spy.mockRestore(); await rm(parent, { recursive: true, force: true }); }
+  });
   it("denies hosted origins and unsupported commands", () => {
     expect(localOrigin("https://runium.vercel.app")).toBe(false);
     expect(() => operationCommand("dev", "pnpm", { dev: "sh evil" })).toThrow();

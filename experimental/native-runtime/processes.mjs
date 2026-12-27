@@ -2,10 +2,11 @@ import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdir } from "node:fs/promises";
 import net from "node:net";
+import path from "node:path";
 const exec = promisify(execFile);
 export function cleanEnv(home, extra = {}) {
   return { PATH: process.env.PATH || "/usr/bin:/bin", HOME: home, TMPDIR: home,
-    CI: "1", COREPACK_ENABLE_NETWORK: "0", npm_config_userconfig: "/dev/null",
+    CI: "1", COREPACK_ENABLE_NETWORK: "0", npm_config_userconfig: path.join(home, ".npmrc"),
     npm_config_globalconfig: "/dev/null", npm_config_ignore_scripts: "true",
     npm_config_enable_pre_post_scripts: "false", npm_config_verify_deps_before_run: "error",
     npm_config_manage_package_manager_versions: "false", ...extra };
