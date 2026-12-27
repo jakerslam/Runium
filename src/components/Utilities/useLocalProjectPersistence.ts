@@ -44,7 +44,8 @@ export function useLocalProjectPersistence({
         const committedById = new Map(committed.map(project => [project.id, project]));
         for (const project of snapshot) knownProjectsRef.current.set(project.id, snapshotProject(committedById.get(project.id) ?? project));
         for (const project of changed) recordLibraryActivity(project.id, "modified");
-        broadcastChannelRef.current?.postMessage(committed);
+        broadcastChannelRef.current?.postMessage(committed.some(project => project.files.some(file => file.unloaded))
+          ? { type: "reload-projects" } : committed);
         setSaveError("");
         // A newer edit can arrive while IndexedDB is writing.
         const current = snapshot.length === projectsRef.current.length && snapshot.every((project, index) => sameProject(project, projectsRef.current[index]));
