@@ -1,0 +1,75 @@
+{
+  "scope": "Chromium UI wall time including Playwright overhead. Root-level files; editing includes autosave debounce. Cancellation measures folder batch reads.",
+  "results": [
+    {
+      "count": 100,
+      "mib": 2,
+      "seedMs": 14,
+      "explorerMs": 1310,
+      "openMs": 141,
+      "editSaveMs": 154,
+      "maxFrameGapMs": 183,
+      "peakHeapBytes": 112268738,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 111
+      }
+    },
+    {
+      "count": 500,
+      "mib": 10,
+      "seedMs": 49,
+      "explorerMs": 1263,
+      "openMs": 287,
+      "editSaveMs": 133,
+      "maxFrameGapMs": 167,
+      "peakHeapBytes": 100851166,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 99
+      }
+    },
+    {
+      "count": 2000,
+      "mib": 50,
+      "seedMs": 200,
+      "explorerMs": 1223,
+      "openMs": 389,
+      "editSaveMs": 141,
+      "maxFrameGapMs": 167,
+      "peakHeapBytes": 109565242,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 110
+      }
+    },
+    {
+      "count": 5000,
+      "mib": 100,
+      "seedMs": 442,
+      "explorerMs": 1164,
+      "openMs": 683,
+      "editSaveMs": 277,
+      "maxFrameGapMs": 167,
+      "peakHeapBytes": 112379088,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 97
+      }
+    },
+    {
+      "count": 10000,
+      "mib": 250,
+      "seedMs": 978,
+      "explorerMs": 1495,
+      "openMs": 747,
+      "editSaveMs": 592,
+      "maxFrameGapMs": 267,
+      "peakHeapBytes": 136681894,
+      "cancellation": {
+        "cancelled": true,
+        "elapsedMs": 87
+      }
+    }
+  ]
+}

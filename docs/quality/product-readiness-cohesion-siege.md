@@ -100,7 +100,10 @@ statistical warm-latency or production benchmarks.
 | 5000 / 100 MiB | 1303 ms | 482 ms | 241 ms | 183 ms | 123 MB |
 | 10000 / 250 MiB | 1984 ms | 1308 ms | 540 ms | 300 ms | 157 MB |
 
-Cancellation completed in 97–122 ms. The 10,000-file open misses the target.
+Cancellation completed in 97–122 ms. An [idle repeat](../../benchmarks/product-readiness/interaction-idle.json)
+measured 747 ms to open the 10,000th file, including 148 ms for Quick Open
+and selection and about 530 ms until the editor was visible. These single
+synthetic runs miss the aspirational 150 ms warm-open target.
 The benchmark covers Explorer, open, save and cancellation. Browser tests also
 exercise preview and view switching. Long-duration human usage, real-device
 memory behavior and isolated warm/cold profiling remain outstanding.
@@ -150,7 +153,10 @@ On the candidate, TypeScript, 555 unit tests (one skipped), health checks,
 file-size ratchet, companion setup tests and the production build passed. The
 focused browser run passed 29 tests; the extended run passed 18 and skipped 3
 credential-gated tests, including local persistence, preview, terminal and
-navigation checks. Built-preview smoke passed 23 tests. Feedback has dedicated
+navigation checks. Built-preview smoke passed 23 tests. The local MCP protocol replay passed
+with a 206-file project, including approval, write, revocation, build and
+checkpoint. Automated WCAG checks found no violations in the expanded feedback
+dialog at 390 px in either theme. Feedback has dedicated
 browser and server tests. The full integrated release status must be checked
 after merging. See [the expansion gate](view-expansion-readiness.md) for the
 decision and [view integration](../architecture/view-integration.md) for the
