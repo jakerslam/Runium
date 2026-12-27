@@ -70,7 +70,7 @@ The integrated unit suite passed 565 tests with 1 skipped. Typecheck, production
 
 ## 18. Integrated release status
 
-The [owner identity capture](evidence/vibe-workflow-mastery/owner-identity.png) records the owner-accessible local application at http://127.0.0.1:5174, version 0.14.0-dev, environment production, build identity `09b0242` with local changes. It was served from this workspace with live updates. The generated identity records the build-time commit and does not identify every subsequent edit. The public [Studio](https://runium.vercel.app/workspace) returned HTTP 200 during inspection and did not expose the new About menu. PR #218 is the integration path. Vercel reported a deployment rate limit with a 24-hour retry window. The new public deployment remains unverified.
+The [current owner identity](evidence/vibe-workflow-mastery/current-owner-application-identity.png) records the local application at http://127.0.0.1:5174, version 0.15.0-dev, environment production, build identity `9c3a04a` with local changes. It was served from this workspace with live updates. The generated identity records the build-time commit and does not identify every subsequent edit. The public [Studio](https://runium.vercel.app/workspace) returned HTTP 200. Its [application settings](evidence/vibe-workflow-mastery/public-application-identity.png) reported version 0.14.0 and commit `a3e2519` with local changes. PR #218 is the integration path. Vercel reported a deployment rate limit with a 24-hour retry window. The new public deployment remains unverified.
 
 ## 19. Remaining limitations
 
