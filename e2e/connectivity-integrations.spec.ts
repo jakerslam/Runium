@@ -35,7 +35,12 @@ test("MCP discovery requires approval before a tool call", async ({ page }) => {
     let result: unknown = {};
     if (data.method === "initialize") result = { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "Fixture server", version: "1" } };
     if (data.method === "tools/list") result = { tools: [{ name: "lookup", description: "Fixture lookup", inputSchema: { type: "object" } }] };
-    if (data.method === "tools/call") { calls++; result = { content: [{ type: "text", text: "Fixture result fixture-secret" }] }; }
+    if (data.method === "tools/call") {
+      calls++;
+      result = calls === 2
+        ? { isError: true, content: [{ type: "text", text: "Repository not found fixture-secret" }] }
+        : { content: [{ type: "text", text: "Fixture result fixture-secret" }] };
+    }
     return route.fulfill({ headers, json: { jsonrpc: "2.0", id: data.id, result } });
   });
   await page.goto("/workspace?connect=tools");
@@ -53,6 +58,15 @@ test("MCP discovery requires approval before a tool call", async ({ page }) => {
   await expect(dialog.getByText(/Fixture result/)).toBeVisible();
   await expect(dialog.locator(".rn-mcp-tool-card pre").last()).not.toContainText("fixture-secret");
   expect(calls).toBe(1);
+  await dialog.getByRole("button", { name: "Review tool call" }).click();
+  await dialog.getByRole("button", { name: "Approve and run" }).click();
+  await expect(dialog.getByText(/The server reported a tool error/)).toBeVisible();
+  await expect(dialog.getByText(/Repository not found/)).not.toContainText("fixture-secret");
+  await expect(dialog.getByRole("button", { name: "Add result to Vibe draft" })).toBeHidden();
+  await dialog.getByRole("button", { name: "Review tool call" }).click();
+  await dialog.getByRole("button", { name: "Approve and run" }).click();
+  await expect(dialog.getByText(/Fixture result/)).toBeVisible();
+  expect(calls).toBe(3);
   await dialog.getByRole("button", { name: "Disconnect" }).click();
 });
 

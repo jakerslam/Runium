@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ChevronRight, FileJson, Server } from "lucide-react";
 import { canTrustMcpTool, isMcpToolTrusted, trustMcpTool } from "../../runtime/codeModeMcp";
 import { GithubMark } from "./GithubMark";
-import { callMcpTool, connectMcpTools, disconnectMcpTools, getTools, parseMcpConfiguration, queueToolResult, refreshMcpTools, subscribeTools } from "../../runtime/runiumMcpTools";
+import { callMcpTool, connectMcpTools, disconnectMcpTools, getTools, McpToolResponseError, parseMcpConfiguration, queueToolResult, refreshMcpTools, subscribeTools } from "../../runtime/runiumMcpTools";
 
 export function McpToolPanel({ projectId }: { projectId: string }) {
   const connections = useSyncExternalStore(subscribeTools, getTools).filter(c => c.projectId === projectId);
@@ -32,14 +32,18 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
       const parsed: unknown = JSON.parse(args);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Arguments must be a JSON object.");
       setResult(await callMcpTool(selected.id, selected.name, parsed as Record<string, unknown>));
-    } catch { setMessage("Tool failed. Check the arguments and server connection."); }
+    } catch (error) {
+      setMessage(error instanceof McpToolResponseError
+        ? "The server reported a tool error. Check the arguments or repository and try again.\n" + error.message
+        : "Tool failed. Check the arguments and server connection.");
+    }
     finally { setBusy(false); }
   };
   return <section className="rn-ai-panel-content">
     {stage === "picker" ? <>
       {connections.length > 0 && <h3>Connected tools</h3>}
       {connections.map(c => <article className="rn-mcp-tool-card" key={c.id}>
-        <strong>{c.name}</strong><small>{c.healthy ? "Connected" : "Needs attention"} · {c.tools.length} tools</small>
+        <strong>{c.name}</strong><small>{c.healthy ? "Connected" : "Needs attention"} · {c.tools.length} tools{c.version ? " · v" + c.version : ""}</small>
         <div className="rn-ai-inline">
           <button type="button" disabled={busy} onClick={async () => {
             setBusy(true); setMessage("");
