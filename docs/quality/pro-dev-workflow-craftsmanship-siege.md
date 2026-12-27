@@ -110,3 +110,9 @@ The supported workflow refinements and TypeScript diagnostic fix are merged and 
 A keyboard-only replay exposed that Quick Open left focus outside the editor. Navigation now transfers focus to the selected editor while preserving its cursor. The regression test checks focus on each open.
 
 The [keyboard diagnostic replay](evidence/pro-dev-siege/keyboard-diagnostics.json) ran against the local development server with two TypeScript files. Six real type errors appeared in both inline diagnostics and Problems, with a median of 888.6 ms and a worst observed 937.1 ms. The replay removed each sample, saved and reloaded with zero pointer actions after entering Pro Dev. These timings include browser automation and development-server overhead. Reproduce with `node scripts/dogfood-pro-keyboard.mjs URL OUTPUT`.
+
+### Final hosted verification
+
+[PR #226](https://github.com/jakerslam/Runium/pull/226) merged as `1af3a54`. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52089674184) succeeded. The [hosted verification](evidence/pro-dev-siege/hosted-final-verification.json) confirmed the exact commit and passed Quick Open, search, preview, and edit/reload in both themes.
+
+The [hosted keyboard replay](evidence/pro-dev-siege/hosted-keyboard-diagnostics.json) completed six diagnostic cycles without pointer actions after entering Pro Dev. Median diagnostic latency was 914.1 ms and the worst observed was 965.5 ms. This small sample includes automation overhead. The [integrated release run](https://github.com/jakerslam/Runium/actions/runs/52089674180) was still running when this record was prepared.
