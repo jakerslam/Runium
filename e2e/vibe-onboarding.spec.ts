@@ -142,7 +142,8 @@ test("local companion interruption keeps the conversation and allows rediscovery
   await expect(page.getByRole("button", { name: "Reconnect AI" })).toBeVisible();
   await expect(input).toHaveValue("Follow up locally");
   await page.getByRole("button", { name: "Reconnect AI" }).click();
-  await page.getByRole("button", { name: "Retry discovery" }).click();
+  await page.getByText("Manage local connection", { exact: true }).click();
+  await page.getByRole("button", { name: "Refresh models" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
   await expect(page.locator(".rn-vibe-message.is-assistant")).toContainText("Local response");

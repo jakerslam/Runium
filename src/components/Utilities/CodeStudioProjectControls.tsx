@@ -7,7 +7,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
+import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Sparkles, Square, SquareCode, Trash2 } from "lucide-react";
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
@@ -450,15 +450,4 @@ export function CodeStudioProjectControls(props: Props) {
   </div>;
 }
 
-export function CodeStudioPreviewSize({ viewport, setViewport, viewportHeight, setViewportHeight }: { viewport: string; setViewport: (value: string) => void; viewportHeight: string; setViewportHeight: (value: string) => void }) {
-  return <details className="cp-custom-viewport"><summary title="Preview viewport">Size</summary><div>
-          <div className="cp-segmented" role="group" aria-label="Preview viewport">
-            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "100%" ? "is-active" : ""}`} title="Desktop"><Monitor size={14} /></button>
-            <button type="button" onClick={() => { setViewport("768px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "768px" ? "is-active" : ""}`} title="Tablet"><Tablet size={14} /></button>
-            <button type="button" onClick={() => { setViewport("375px"); setViewportHeight("100%"); }} className={`cp-icon-btn ${viewport === "375px" ? "is-active" : ""}`} title="Mobile"><Smartphone size={14} /></button>
-          </div>
-            <label>Width (px) <input type="number" min="200" max="4096" defaultValue={viewport.endsWith("px") ? parseInt(viewport) : 1024} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewport(n + "px"); }} /></label>
-            <label>Height (px) <input type="number" min="200" max="4096" defaultValue={viewportHeight.endsWith("px") ? parseInt(viewportHeight) : 768} onChange={e => { const n = Number(e.target.value); if (n >= 200 && n <= 4096) setViewportHeight(n + "px"); }} /></label>
-            <button type="button" onClick={() => { setViewport("100%"); setViewportHeight("100%"); }}>Reset size</button>
-          </div></details>;
-}
+export { PreviewSizeControl as CodeStudioPreviewSize } from "./PreviewSizeControl";

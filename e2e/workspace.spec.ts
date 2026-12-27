@@ -399,8 +399,7 @@ test("legacy project collection migrates without losing projects", async ({ page
 
 test("custom preview dimensions apply and reset", async ({ page }) => {
   await page.goto("/workspace");
-  const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
-  if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByText("Size", { exact: true }).click();
   await page.getByRole("spinbutton", { name: "Width (px)" }).fill("640");
   await page.getByRole("spinbutton", { name: "Height (px)" }).fill("480");
