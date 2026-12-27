@@ -18,7 +18,14 @@ let browser, client, secondClient;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const code = async () => JSON.parse(await readFile(path.join(home, ".runium-mcp/session.json"), "utf8")).code;
 try {
-  for (let i = 0; i < 50; i++) { try { await code(); break; } catch { await sleep(100); } }
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Companion startup timed out.")), 10000);
+    companion.stderr.on("data", chunk => {
+      if (String(chunk).includes("Runium companion listening")) { clearTimeout(timeout); resolve(); }
+    });
+    companion.once("error", error => { clearTimeout(timeout); reject(error); });
+    companion.once("exit", () => { clearTimeout(timeout); reject(new Error("Companion exited before startup.")); });
+  });
   const deniedOrigin = await fetch(`http://127.0.0.1:${port}/pair`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
   assert.equal(deniedOrigin.status, 403);
   const deniedAgent = await fetch(`http://127.0.0.1:${port}/agent`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
@@ -33,9 +40,14 @@ try {
   await page.goto(target);
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
-  await page.getByText("Advanced settings", { exact: true }).click();
+  await page.getByRole("button", { name: /External coding agents/ }).click();
+  await page.getByRole("button", { name: "Codex" }).click();
+  await page.getByText("Connection settings", { exact: true }).click();
   await page.getByLabel("Loopback port").fill(port);
+  if (!(await page.getByLabel("Pairing code", { exact: true }).isVisible()))
+    await page.getByText("Use a pairing code instead", { exact: true }).click();
   await page.getByLabel("Pairing code", { exact: true }).fill(await code());
+  await page.getByRole("button", { name: "Review workspace access" }).click();
   await page.getByRole("combobox", { name: "Project permissions" }).click();
   await page.getByRole("option", { name: /Review/ }).click();
   await page.getByRole("button", { name: "Authorize workspace" }).click();
@@ -48,6 +60,7 @@ try {
   }
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
+  await page.getByRole("button", { name: /Workspace paired/ }).click();
   await page.getByText("Workspace paired", { exact: true }).waitFor();
   client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
@@ -103,7 +116,12 @@ try {
     const result = await secondClient.callTool({ name: "get_workspace_info", arguments: {} });
     if (result.isError) throw new Error(result.content[0]?.text ?? "Second client request failed.");
   }, /paired/);
+  await page.getByRole("button", { name: "Codex" }).click();
+  await page.getByText("Connection settings", { exact: true }).click();
+  await page.getByLabel("Loopback port").fill(port);
+  await page.getByText("Use a pairing code instead", { exact: true }).click();
   await page.getByLabel("Pairing code", { exact: true }).fill(await code());
+  await page.getByRole("button", { name: "Review workspace access" }).click();
   await page.getByRole("combobox", { name: "Project permissions" }).click();
   await page.getByRole("option", { name: /Development/ }).click();
   await page.getByRole("button", { name: "Authorize workspace" }).click();
