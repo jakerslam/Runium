@@ -29,9 +29,14 @@ function diagnostics() {
 export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const screenshotRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [description, setDescription] = useState("");
+  const [reproduction, setReproduction] = useState("");
+  const [expected, setExpected] = useState("");
+  const [actual, setActual] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
   const [email, setEmail] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [context, setContext] = useState(diagnostics);
@@ -64,9 +69,22 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
     setBusy(true);
     setError("");
     try {
+      let image: { mime: string; base64: string } | undefined;
+      if (screenshot) {
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+          reader.onerror = () => reject(new Error("Could not read the screenshot."));
+          reader.readAsDataURL(screenshot);
+        });
+        image = { mime: screenshot.type, base64: data };
+      }
       const response = await fetch(import.meta.env.BASE_URL + "api/feedback", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, description, ...(email.trim() ? { email: email.trim() } : {}), ...(includeDiagnostics ? { diagnostics: context } : {}) }),
+        body: JSON.stringify({ category, description, context: { version: context.version, view: context.view },
+          ...(reproduction.trim() ? { reproduction } : {}), ...(expected.trim() ? { expected } : {}),
+          ...(actual.trim() ? { actual } : {}), ...(image ? { screenshot: image } : {}),
+          ...(email.trim() ? { email: email.trim() } : {}), ...(includeDiagnostics ? { diagnostics: context } : {}) }),
         signal: AbortSignal.timeout(20_000),
       });
       if (!response.ok) {
@@ -74,6 +92,7 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
         throw new Error(data?.error ?? "Feedback could not be delivered. Please try again.");
       }
       setDescription(""); setEmail(""); setCategory("bug"); setIncludeDiagnostics(false);
+      setReproduction(""); setExpected(""); setActual(""); setScreenshot(null);
       setConfirmation("Thank you. Your feedback was sent.");
       setOpen(false);
     } catch (cause) {
@@ -105,6 +124,21 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
           <textarea ref={descriptionRef} value={description} onChange={event => setDescription(event.target.value)} required minLength={3} maxLength={4000}
             placeholder={category === "bug" ? "What happened? Include steps to reproduce if possible." : category === "suggestion" ? "What could we do better?" : "Share your feedback"} />
         </label>
+        <details className="feedback-details"><summary>Reproduction details (optional)</summary>
+          <label className="feedback-field">Steps to reproduce<textarea maxLength={2000} value={reproduction} onChange={e => setReproduction(e.target.value)} /></label>
+          <label className="feedback-field">Expected behavior<textarea maxLength={2000} value={expected} onChange={e => setExpected(e.target.value)} /></label>
+          <label className="feedback-field">Actual behavior<textarea maxLength={2000} value={actual} onChange={e => setActual(e.target.value)} /></label>
+        </details>
+        <label className="feedback-field">Screenshot <span>(optional, PNG or JPEG, up to 1 MB)</span>
+          <input ref={screenshotRef} type="file" accept="image/png,image/jpeg" onChange={e => {
+            const file = e.target.files?.[0] ?? null;
+            if (file && (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1_048_576)) {
+              setError("Choose a PNG or JPEG screenshot up to 1 MB."); e.target.value = ""; setScreenshot(null);
+            } else { setError(""); setScreenshot(file); }
+          }} />
+        </label>
+        {screenshot && <button type="button" onClick={() => { setScreenshot(null); if (screenshotRef.current) screenshotRef.current.value = ""; }}>Remove screenshot</button>}
+        <p className="feedback-note">Screenshots are sent to the private feedback inbox. Remove sensitive information before attaching.</p>
         <label className="feedback-field">Email <span>(optional)</span>
           <input type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
         </label>
