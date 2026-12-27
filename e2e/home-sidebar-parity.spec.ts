@@ -15,9 +15,11 @@ test("Home navigation, template discovery and settings search remain usable", as
   await page.keyboard.press("Escape");
   await nav.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("searchbox", { name: "Find a setting" }).fill("version");
-  await expect(page.getByRole("button", { name: "Application" })).toBeVisible();
-  await page.getByRole("button", { name: "Application" }).click();
+  await expect(page.getByRole("button", { name: /About Runium/ })).toBeVisible();
+  await page.getByRole("button", { name: /About Runium/ }).click();
   await expect(page.getByRole("region", { name: "About Runium" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "Local profile" })).toBeVisible();
   await page.goBack();
   await expect(nav).toBeVisible();
 });
