@@ -11,7 +11,7 @@ try {
   const page = await context.newPage();
   const shot = name => page.screenshot({ path: output + "/" + name + ".png" });
   await page.goto(base + "/#/home/overview");
-  await page.getByRole("heading", { name: /Overview|Your workspace/ }).first().waitFor();
+  await page.getByRole("heading", { name: /Overview|Your workspace|One workspace/ }).first().waitFor();
   await shot("01-first-home");
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await shot("02-empty-library");
