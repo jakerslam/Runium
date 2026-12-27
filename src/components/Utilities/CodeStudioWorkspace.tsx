@@ -34,6 +34,7 @@ import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
 import { readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
+import { explorerMenuPosition } from "./explorerMenuPosition";
 import { useProjectBroadcast } from "./useProjectBroadcast";
 import { useProjectSearch } from "./useProjectSearch";
 import { loadLanguageProject } from "./lazyProjectLanguage";
@@ -2308,15 +2309,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cp-icon-btn" title="New folder" aria-label="New folder" onClick={() => { setCollapsedExplorerSections({}); setNewFolderName(""); setCreatingFolder(true); }}><FolderPlus size={16} /></button>
           <button type="button" className="cp-icon-btn" title="Refresh Explorer" aria-label="Refresh Explorer" onClick={revealExplorerFile}><RefreshCw size={15} /></button>
           <button type="button" className="cp-icon-btn" title="Collapse all folders" aria-label="Collapse all folders" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true])))}><ChevronsDownUp size={15} /></button>
-          <button ref={addMenuTriggerRef} type="button" onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const width = 180, height = 170, gap = 4;
-            setAddMenuPosition({
-              left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
-              top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap),
-            });
-            setShowAddMenu(menu => !menu);
-          }} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
+          <button ref={addMenuTriggerRef} type="button" onClick={event => { setAddMenuPosition(explorerMenuPosition(event.currentTarget.getBoundingClientRect())); setShowAddMenu(menu => !menu); }} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
         </div>
         {showAddMenu && createPortal(<div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-file-overflow-panel cp-explorer-add-menu" style={{ ...addMenuPosition, width: 180 }} role="menu" aria-label="Explorer actions">
           <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
