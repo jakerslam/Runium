@@ -1,5 +1,5 @@
 import gemini from "../../assets/brand/gemini.png";
-import codex from "../../assets/brand/codex.png";
+import codex from "../../assets/brand/codex.svg";
 import ollama from "../../assets/brand/ollama.svg";
 import openrouterLight from "../../assets/brand/openrouter-light.svg";
 import openrouterDark from "../../assets/brand/openrouter-dark.svg";
