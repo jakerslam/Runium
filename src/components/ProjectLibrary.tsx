@@ -97,6 +97,8 @@ export function ProjectLibrary() {
   const [importController, setImportController] = useState<AbortController | null>(null);
   const [templates, setTemplates] = useState(loadCustomTemplates);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [settingsSearch, setSettingsSearch] = useState("");
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
@@ -116,6 +118,19 @@ export function ProjectLibrary() {
   const fileRef = useRef<HTMLInputElement>(null);
   const importKind = useRef<"zip" | "folder" | "files" | "backup" | "templates">("zip");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const previous = document.title;
+    document.title = labels[page] + " · Runium";
+    return () => { document.title = previous; };
+  }, [page]);
+  useEffect(() => {
+    if (!mobileNav && !profileMenuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileNav(false); setProfileMenuOpen(false); }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileNav, profileMenuOpen]);
   useEffect(() => {
     const change = () => { setPage(pageFromHash()); setMobileNav(false); setSelected([]); };
     window.addEventListener("hashchange", change);
@@ -243,8 +258,8 @@ export function ProjectLibrary() {
     }
     else if (action === "archive") patch(p.id, { archived: !m.archived });
     else if (action === "trash") {
-      if (await studioConfirm("Move " + p.name + " to Trash? You can restore it later.", "Move to Trash")) patch(p.id, { deleted: true });
-    } else if (action === "restore") patch(p.id, { deleted: false, archived: false });
+      if (await studioConfirm("Move " + p.name + " to Trash? You can restore it later.", "Move to Trash")) patch(p.id, { deleted: true, deletedAt: Date.now() });
+    } else if (action === "restore") patch(p.id, { deleted: false, deletedAt: undefined, archived: false });
     else if (action === "delete") {
       if (await studioConfirm("Permanently delete " + p.name + " and its saved history? This cannot be undone.", "Delete permanently") && await save(projects.filter(x => x.id !== p.id))) {
         const records = { ...state.projects }; delete records[p.id]; updateState({ ...state, projects: records });
@@ -333,7 +348,7 @@ export function ProjectLibrary() {
       if (kind === "trash" && !await studioConfirm("Move selected projects to Trash?", "Move to Trash")) return;
       const records = { ...state.projects };
       for (const id of selected) records[id] = { ...emptyMetadata(), ...records[id],
-        ...(kind === "archive" ? { archived: true } : kind === "trash" ? { deleted: true } : { deleted: false, archived: false }) };
+        ...(kind === "archive" ? { archived: true } : kind === "trash" ? { deleted: true, deletedAt: Date.now() } : { deleted: false, deletedAt: undefined, archived: false }) };
       if (updateState({ ...state, projects: records })) setSelected([]);
     })();
   }
@@ -360,7 +375,7 @@ export function ProjectLibrary() {
       </label>}
       <button className="home-card-open" disabled={m.deleted} onClick={() => openProject(p.id)} aria-label={"Open " + p.name}>
         <ProjectCardArt key={p.id + ":" + (thumbnailVersions[p.id] ?? 0)} project={p} technology={tech} designated={m.thumbnail} />
-        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>{m.opened ? "Opened " + dateLabel(m.opened) + " · " : ""}Edited {dateLabel(m.modified)}</small></span>
+        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>{m.deleted ? (m.deletedAt ? "Moved to Trash " + dateLabel(m.deletedAt) : "In Trash") : "Edited " + dateLabel(m.modified)}{layout === "list" && m.opened && !m.deleted ? " · Opened " + dateLabel(m.opened) : ""}</small></span>
       </button>
       <div className="home-menu-wrap">
         <ActionMenu label={"Actions for " + p.name} icon={<MoreHorizontal size={19} />} items={actions.map(([id, label]) => ({
@@ -390,7 +405,14 @@ export function ProjectLibrary() {
             <nav aria-label="Settings navigation">
               <button type="button" onClick={() => navigate("overview")}><span>← Back to app</span></button>
               <span className="home-nav-heading" aria-hidden="true">Settings</span>
-              {SETTINGS_TABS.map(([id, label]) => {
+              <label className="home-settings-search"><Search size={15} aria-hidden="true"/><input type="search" aria-label="Find a setting" placeholder="Find a setting" value={settingsSearch} onChange={e => setSettingsSearch(e.target.value)} /></label>
+              {SETTINGS_TABS.filter(([id, label]) => (label + " " + ({
+                profile: "avatar name account export import email",
+                preferences: "appearance theme light dark development views",
+                connections: "git identity integration provider",
+                workspace: "storage backup restore projects",
+                application: "about version build commit"
+              }[id])).toLowerCase().includes(settingsSearch.trim().toLowerCase())).map(([id, label]) => {
                 const Icon = id === "profile" ? User : id === "preferences" ? SlidersHorizontal : id === "connections" ? Plug : id === "workspace" ? Folder : Info;
                 return (
                   <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => setSettingsTab(id)}>
@@ -401,7 +423,14 @@ export function ProjectLibrary() {
             </nav>
           ) : (
             <>
-              <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} /><span>{labels[p]}</span></button>; })}</nav>
+              <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{([
+                ["Workspace", ["overview", "library", "development"]],
+                ["Resources", ["import", "templates", "integrations"]],
+                ["Manage", ["trash", "settings"]],
+              ] as const).map(([group, items]) => <div className="home-nav-group" key={group}>
+                <span className="home-nav-heading" aria-hidden="true">{group}</span>
+                {items.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} aria-hidden="true" /><span>{labels[p]}</span></button>; })}
+              </div>)}</nav>
               {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} type="button" title={p.name} onClick={() => openProject(p.id)}><Folder size={14} /><span>{p.name}</span></button>)}</div>}
             </>
           )}
@@ -453,7 +482,7 @@ export function ProjectLibrary() {
           {!!selected.length && <div className="home-folder-tools" role="group" aria-label="Bulk project actions">
             <span>{selected.length} selected</span>
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
-            <button onClick={() => bulk("restore")}>Restore selected</button><button onClick={() => setSelected([])}>Clear selection</button>
+            {(page === "trash" || tab === "archived") && <button onClick={() => bulk("restore")}>Restore selected</button>}<button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
           {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
@@ -472,14 +501,18 @@ export function ProjectLibrary() {
               </div>
             </div>
           </div>
-          {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}
+          {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p>
+            <button type="button" className="home-new" onClick={() => newProject()}>Create your first project</button>
+          </div>}
           {projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
             <div className="home-section-heading"><h2>Favorites</h2></div>
             {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
           </>}
         </>}
-        {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a curated project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
-          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => {
+        {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a curated project scaffold.</p>
+          <label className="home-search home-template-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Search templates" placeholder="Search templates" value={templateSearch} onChange={e => setTemplateSearch(e.target.value)} /></label>
+          {templateGroups.filter(group => group.keys.some(key => PRESETS[key] && (PRESETS[key]!.label + " " + (PRESETS[key]!.description ?? "") + " " + group.name).toLowerCase().includes(templateSearch.trim().toLowerCase()))).map(group => <section key={group.name} aria-label={group.name}>
+          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key] && (PRESETS[key]!.label + " " + (PRESETS[key]!.description ?? "") + " " + group.name).toLowerCase().includes(templateSearch.trim().toLowerCase())).map(key => {
             const preset = PRESETS[key]!;
             const desc = preset.description || (
               key === "python" ? "Python script environment with main.py and browser execution." :
@@ -488,13 +521,22 @@ export function ProjectLibrary() {
               `${preset.label} project scaffold with preconfigured entry files.`
             );
             const Icon = key === "python" ? Terminal : key === "vanilla" || key === "blank" ? Grid2X2 : Code2;
-            return <article key={key}>
-              <Icon size={20} aria-hidden="true" /><h2>{preset.label}</h2>
-              <p>{desc}</p>
-              <button type="button" onClick={() => newProject(key)}>Create project</button></article>;
+            return <article key={key} className="home-starter-card">
+              <span className="home-integration-icon"><Icon size={20} aria-hidden="true" /></span><h3>{preset.label}</h3>
+              <p>{desc}</p><small>Built-in starter</small>
+              <div className="home-starter-actions"><button type="button" onClick={() => newProject(key)}>Create project</button>
+              <button type="button" aria-expanded={previewTemplate === key} onClick={() => setPreviewTemplate(previewTemplate === key ? null : key)}>{previewTemplate === key ? "Hide preview" : "Preview"}</button></div>
+              {previewTemplate === key && <details open><summary>Starter files</summary>
+                {(preset.files ?? [
+                  { id: "html", name: "index.html", content: preset.html },
+                  { id: "css", name: "styles.css", content: preset.css },
+                  { id: "js", name: "script.js", content: preset.js },
+                ]).map(file => <details key={file.id}><summary>{file.name}</summary><pre>{file.content || "Empty file"}</pre></details>)}
+              </details>}
+              </article>;
           })}</div></section>)}
-          <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-subtitle">Save a project as a template from its Library actions to reuse it here.</p>}<div className="home-template-grid">
-          {templates.map(t => <article key={t.id}><Files size={23} /><h2>{t.name}</h2><p>{t.description || "Custom template"}</p>
+          <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-muted">Save a project as a template from its Library actions.</p>}<div className="home-template-grid">
+          {templates.filter(t => (t.name + " " + t.description).toLowerCase().includes(templateSearch.trim().toLowerCase())).map(t => <article key={t.id}><Files size={23} /><h2>{t.name}</h2><p>{t.description || "Custom template"}</p>
             <button onClick={() => void addProject(instantiateProjectFromTemplate(t, t.name + " Project"))}>Use template</button>
             <button onClick={() => setPreviewTemplate(previewTemplate === t.id ? null : t.id)}>{previewTemplate === t.id ? "Hide preview" : "Preview template"}</button>
             <button onClick={async () => { const description = await studioPrompt("Template description", t.description); if (description !== null) setTemplates(updateCustomTemplate(t.id, { description })); }}>Edit description</button>

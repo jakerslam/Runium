@@ -149,7 +149,7 @@ export function SettingsPage({
                 aria-hidden="true"
                 style={{
                   width: 64, height: 64, borderRadius: 999, display: "grid", placeItems: "center",
-                  overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-accent)",
+                  overflow: "hidden", background: "var(--rn-accent-soft)", color: "var(--rn-text)",
                   fontWeight: 600, fontSize: 22, flex: "none",
                 }}
               >
