@@ -8,7 +8,8 @@ await page.addInitScript(() => document.addEventListener("click", () => window.r
 const start = performance.now();
 try {
   await page.goto((process.env.RUNIUM_DOGFOOD_URL || "https://runium.vercel.app/") + "#/home/overview");
-  await page.getByRole("button", { name: "Clone Git repository" }).click();
+  await page.getByRole("button", { name: "Import project", exact: true }).click();
+  await page.getByRole("button", { name: /GitHub repository/ }).click();
   await page.getByLabel("Repository URL").fill("https://github.com/sindresorhus/is-plain-obj");
   await page.getByRole("button", { name: "Import repository" }).click();
   await expect(page).toHaveURL(/#\/studio\//, { timeout: 90000 });
