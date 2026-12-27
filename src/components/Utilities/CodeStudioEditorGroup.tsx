@@ -13,6 +13,7 @@ export interface EditorNavigationRequest {
   sequence: number;
   fileId: string;
   targetInstanceId: string;
+  focus?: boolean;
 }
 
 interface Props {
@@ -31,7 +32,7 @@ interface Props {
   onOpenInGroup: (targetInstanceId: string, fileId: string) => void;
   getOtherGroups: (instanceId: string) => string[];
   isDirty: (file: IdeFile) => boolean;
-  renderEditor: (file: IdeFile, editorInstanceId: string, isActive: boolean) => React.ReactNode;
+  renderEditor: (file: IdeFile, editorInstanceId: string, isActive: boolean, focusRequest?: number) => React.ReactNode;
 }
 
 function readEditorGroupState(projectId: string, instanceId: string, files: IdeFile[], initialFileId: string) {
@@ -62,6 +63,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   const menuRef = useRef<HTMLDivElement>(null);
   const dragType = "application/x-runium-editor-tab";
   const lastNavigationSequenceRef = useRef(0);
+  const [focusRequest, setFocusRequest] = useState<number | undefined>();
   const activeFile = files.find((file) => file.id === activeFileId);
   const persistState = (nextOpenFileIds: string[], nextActiveFileId: string) => {
     try { localStorage.setItem(`runium.editor-group.v1:${projectId}:${instanceId}`, JSON.stringify({ version: 1, openFileIds: nextOpenFileIds, activeFileId: nextActiveFileId, pinnedFileIds: pinnedFileIds.filter(id => nextOpenFileIds.includes(id)) })); }
@@ -104,12 +106,14 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
   useEffect(() => {
     if (!navigation || navigation.targetInstanceId !== instanceId || navigation.sequence <= lastNavigationSequenceRef.current || !availableIds.has(navigation.fileId)) return;
     lastNavigationSequenceRef.current = navigation.sequence;
+    setFocusRequest(navigation.focus ? navigation.sequence : undefined);
     setOpenFileIds((current) => current.includes(navigation.fileId) ? current : [...current, navigation.fileId]);
     setActiveFileId(navigation.fileId);
     onActiveFileChange(instanceId, navigation.fileId);
   }, [availableIds, instanceId, navigation, onActiveFileChange]);
 
   const selectFile = (fileId: string) => {
+    setFocusRequest(undefined);
     const nextOpenFileIds = openFileIds.includes(fileId) ? openFileIds : [...openFileIds, fileId];
     setOpenFileIds(nextOpenFileIds);
     setActiveFileId(fileId);
@@ -282,7 +286,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
     </div>, document.body)}
     {activeFile && openFileIds.length > 0 && <EditorBreadcrumbs file={activeFile} files={files} onOpen={selectFile} />}
     {!activeFile || openFileIds.length === 0 ? <div className="cp-editor-empty">Select a file from Explorer to start editing</div>
-      : activeFile.content.startsWith("data:") ? renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)
-        : <CodeStudioEditorSurface>{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)}</CodeStudioEditorSurface>}
+      : activeFile.content.startsWith("data:") ? renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true, focusRequest)
+        : <CodeStudioEditorSurface>{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true, focusRequest)}</CodeStudioEditorSurface>}
   </div>;
 }

@@ -1,0 +1,27 @@
+{
+  "base": "http://127.0.0.1:5595/",
+  "cycles": 6,
+  "diagnosticLatencyMs": {
+    "cold": 925.1,
+    "warm": [
+      883,
+      875.2,
+      937.1,
+      883.1,
+      888.6
+    ],
+    "median": 888.6,
+    "p95": 937.1,
+    "worst": 937.1
+  },
+  "pointerActionsAfterViewEntry": 0,
+  "operations": [
+    "Quick Open",
+    "edit",
+    "inspect inline and Problems diagnostics",
+    "remove sample",
+    "save",
+    "reload"
+  ],
+  "errors": []
+}

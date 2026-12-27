@@ -1206,7 +1206,7 @@ export function CodeStudioWorkspace() {
     selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
     if (targetInstanceId) {
-      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId, focus: true });
     } else if (!playgroundMode && !vibeMode) {
       pendingEditorFileRef.current = id;
     }
@@ -2126,7 +2126,7 @@ export function CodeStudioWorkspace() {
     </div>;
   };
 
-  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean) => file.unloaded
+  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean, focusRequest?: number) => file.unloaded
     ? <RuniumSpinner size="sm" label="Loading file…" /> : file.content.startsWith("data:") ? (() => {
     const mime = file.content.match(/^data:([^;,]+)/)?.[1] ?? mimeTypeForFile(file.name);
     return <div className="cp-asset-preview">
@@ -2149,6 +2149,7 @@ export function CodeStudioWorkspace() {
     wordWrap={wordWrap}
     indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
+    focusRequest={focusRequest}
     selection={isActive && searchSelection?.fileId === file.id ? searchSelection : undefined}
     formatRequest={0}
     formatSelection={false}
@@ -2411,7 +2412,7 @@ export function CodeStudioWorkspace() {
       onFocus={focusEditor}
       onActiveFileChange={selectEditorFile}
       isDirty={isFileDirty}
-      renderEditor={(file, editorInstanceId, isActive) => renderEditor(file, editorInstanceId, isActive)}
+      renderEditor={(file, editorInstanceId, isActive, focusRequest) => renderEditor(file, editorInstanceId, isActive, focusRequest)}
     />;
 
     if (type === "preview") return <PreviewInactivityGuard visible={visible} onSuspend={suspendInactivePreview}><div className="cp-right-pane cp-dock-panel">
