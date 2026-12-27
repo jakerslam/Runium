@@ -18,4 +18,16 @@ describe("Vibe context references", () => {
     expect(testVibeContextPath({ id: "invalid" })).toBe("");
     expect(await createVibeContextReference(makeProject("Context"), "missing", "selection", "", "")).toBeNull();
   });
+  it("rejects stale project-wide verification even when the referenced file is unchanged", async () => {
+    const project = makeProject("Context");
+    const [file, other] = project.files;
+    expect(file && other).toBeTruthy();
+    for (const kind of ["test", "symbol", "architecture"] as const) {
+      const ref = await createVibeContextReference(project, file!.id, kind, "Inspection", "Evidence");
+      expect(ref?.projectRevision).toBeTruthy();
+      const changed = { ...project, files: project.files.map(f => f.id === other!.id ? { ...f, content: f.content + " changed" } : f) };
+      expect(await currentVibeContextReference(changed, ref!)).toBe(false);
+      expect(await createVibeContextReference(changed, file!.id, kind, "Inspection", "Evidence", ref!.projectRevision)).toBeNull();
+    }
+  });
 });

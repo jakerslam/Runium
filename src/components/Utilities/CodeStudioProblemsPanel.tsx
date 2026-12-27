@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Search, WandSparkles } from "lucide-react";
 import { PanelIconButton, PanelStatusStrip, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import "./codeStudioProblemsHandoff.css";
 
 export interface CodeStudioProblem {
   id: string;

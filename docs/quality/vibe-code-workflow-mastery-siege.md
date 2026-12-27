@@ -46,7 +46,7 @@ The live session paired the local companion with qwen3.5:4b and switched to qwen
 
 ## 12. Contextual Pro Dev handoffs
 
-Selected source, diagnostics, tests, Git changes, symbols and architecture can be shared through the common reference contract. Handoffs preserve drafts and require explicit submission. Stale context is rejected. Existing source navigation remains available without mandatory view switching.
+Selected source, diagnostics, tests, Git changes, symbols and architecture can be shared through the common reference contract. Handoffs preserve drafts and require explicit submission. Stale context is rejected. Existing source navigation remains available without mandatory view switching. Browser replays also verified diagnostic, Git, symbol and architecture handoffs. The diagnostic action now occupies its own space beside the problem text.
 
 ## 13. Rendered evidence
 
