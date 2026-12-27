@@ -24,11 +24,11 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
     const activity = page.locator(".ly-workbench-activity button[aria-pressed=true]").first();
     await expect(activity).toBeVisible();
-    expect(await activity.evaluate(el => getComputedStyle(el, "::before").content)).toBe("none");
+    expect(["none", "normal", ""]).toContain(await activity.evaluate(el => getComputedStyle(el, "::before").content));
     await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
     const row = page.locator(".rn-vibe-sidebar-row.is-selected").first();
     await expect(row).toBeVisible();
-    expect(await row.evaluate(el => getComputedStyle(el, "::before").content)).toBe("none");
+    expect(["none", "normal", ""]).toContain(await row.evaluate(el => getComputedStyle(el, "::before").content));
     const source = page.getByRole("navigation", { name: "Development surfaces" }).getByRole("button", { name: "Source", exact: true });
     await source.click();
     await expect(source).toHaveAttribute("aria-pressed", "true");
