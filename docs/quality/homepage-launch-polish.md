@@ -47,7 +47,7 @@ Fresh dogfood created a counter and a Python project, opened Studio, returned to
 
 ## Regression and release verification
 
-Type checking, the source-size ratchet, unit tests, focused Home and project-lifecycle browser tests, and a production build were run locally. Browser checks include automated accessibility coverage for the new introduction. The integrated release workflow and hosted deployment must be verified after merge. A successful local build does not establish deployment status.
+Type checking, the source-size ratchet, 572 unit tests (one skipped), focused Home and project-lifecycle browser tests, automated accessibility checks, and a production build passed locally. The first integrated browser run passed 308 tests with 22 skipped and one failure in a companion test using the old Create a project label. The selector was updated and the companion reconnection replay passed locally. The updated integrated checks and hosted deployment require verification. A successful local build does not establish deployment status.
 
 ## Remaining owner acceptance
 
