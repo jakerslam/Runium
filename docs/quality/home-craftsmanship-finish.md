@@ -119,3 +119,12 @@ Run the capture scripts against separate baseline and candidate servers using
 `capture-home-craft-import-states.mjs`, `check-home-craft-accessibility.mjs`
 and `benchmark-home-craft.mjs` under `scripts/`. Run typecheck, unit tests,
 production build, health checks and the focused browser suite before merging.
+
+## Integration follow-up
+
+The latest main branch changed the Vibe welcome and title menu while retaining
+seven assertions for the previous interface. The same seven failures reproduced
+on an untouched main worktree. The affected browser tests now assert the current
+disconnected welcome and title trigger. All 12 focused Vibe tests pass with
+these updated assertions. The 22 focused Home and integration tests, 572 unit
+tests, typecheck, production build and health checks also passed locally.
