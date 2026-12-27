@@ -6,6 +6,7 @@ import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { strToU8, zipSync } from "fflate";
 
 const port = process.env.RUNIUM_MCP_PORT || "43128";
 const evidenceDir = process.env.RUNIUM_MCP_EVIDENCE_DIR;
@@ -38,6 +39,20 @@ try {
   }
   const page = await context.newPage();
   await page.goto(target);
+  if (process.env.RUNIUM_MCP_LARGE_PROJECT === "1") {
+    await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+    await page.getByRole("button", { name: "Explorer actions" }).click();
+    const entries = { "a.js": strToU8("const a = 1;") };
+    for (let i = 0; i < 205; i++) entries[`bulk/file-${i}.txt`] = strToU8(`source ${i}`);
+    await page.locator('input[type="file"][accept=".zip,application/zip"]').last().setInputFiles({
+      name: "large.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(entries)),
+    });
+    await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "a.js", exact: true }).waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    await page.getByText("Saved locally", { exact: true }).waitFor();
+    await page.waitForTimeout(500);
+    await page.reload();
+  }
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
   await page.getByRole("button", { name: /External coding agents/ }).click();
@@ -88,6 +103,10 @@ try {
   assert(structure.files.length);
   const file = await call("read_file", { path: structure.files[0] });
   assert.equal(typeof file.content, "string");
+  if (process.env.RUNIUM_MCP_LARGE_PROJECT === "1") {
+    const unopened = await call("read_file", { path: "bulk/file-204.txt" });
+    assert.equal(unopened.content, "source 204");
+  }
   secondClient = new Client({ name: "runium-second-protocol-check", version: "1.0.0" });
   await secondClient.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
   await secondClient.callTool({ name: "get_workspace_info", arguments: {} });

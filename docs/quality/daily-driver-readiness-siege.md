@@ -25,6 +25,8 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 
 ## Measurements
 
+The local MCP protocol replay also passed with a 206-file ZIP imported through Pro Dev, saved and reopened. The SDK read an unopened file and exercised approval, edits, revocation and development tools. Run `RUNIUM_MCP_LARGE_PROJECT=1 RUNIUM_TEST_URL=http://127.0.0.1:5173/workspace node scripts/verify-local-mcp.mjs` against a running local server. This verifies the local companion protocol with an SDK client, and does not establish compatibility with a hosted provider or an external coding agent.
+
 The [lazy hydration interaction replay](lazy-project-hydration.md#interaction-measurements) measured 1,324 ms Explorer startup, 411 ms file opening and 751 ms edit/save for 10,000 files. These are single synthetic local samples. PR #206 deployed the changes to Vercel and the live large-project replay passed.
 
 Run `node scripts/measure-daily-driver-sync.mjs` with Node 24. The [recorded measurements](../../benchmarks/daily-driver/sync-search.json) use synthetic source strings and in-process calculations. At 10,000 files the initial serialized delta was 11,904,486 bytes and a single-file change was 1,182 bytes. First literal search took 160.87 ms and the search after one edit took 10.11 ms. These are a single local sample, and exclude browser transport, rendering, IndexedDB and real repository workloads. The prior [storage matrix](../../benchmarks/finalization-storage/) remains the end-to-end baseline. Do not interpret the synthetic timings as UI latency.
