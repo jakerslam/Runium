@@ -259,3 +259,12 @@
   .home-integrations .home-integration-card p { grid-column:1 / -1; grid-row:2; }
 }
 .rn-integration-search input { width:min(280px, 100%); min-width:0; }
+
+@keyframes home-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.runium-home { animation: home-enter 0.33s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .runium-home { animation: none; }
+}
