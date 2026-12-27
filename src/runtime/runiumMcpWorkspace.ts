@@ -51,12 +51,22 @@ function safePath(path: string) {
 }
 
 export class RuniumMcpWorkspace {
+  private codeModeRuns: { time: number; code: string; calls: string[]; status: string }[] = [];
+  codeModeHistory() { return structuredClone(this.codeModeRuns); }
+  private codeModeEnabled = false;
+  private codeModeAbort = new AbortController();
+  setCodeModeEnabled(enabled: boolean) {
+    this.codeModeAbort.abort();
+    this.codeModeAbort = new AbortController();
+    this.codeModeEnabled = enabled;
+  }
+  isCodeModeEnabled() { return this.codeModeEnabled; }
   private proposals = new Map<string, Proposal>();
   private lastBuild: unknown = null;
   private workflows: StudioWorkflows;
   private operations = new Map<string, AbortController>();
-  close() { this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); }
-  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean) {
+  close() { this.setCodeModeEnabled(false); this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); this.codeModeRuns = []; }
+  constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean, private onCodeModeCall?: (name: string, outcome: string) => void) {
     this.workflows = new StudioWorkflows({
       diagnostics: () => this.host.diagnostics(),
       preview: stop => { this.current(); return this.host.runPreview(stop); },
@@ -79,7 +89,36 @@ export class RuniumMcpWorkspace {
   async invoke(name: string, input: unknown, requestId = crypto.randomUUID()): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!tool || !tool.modes.includes(this.mode)) throw new Error("Permission denied.");
-  const parsedInput = tool.schema.parse(input);
+    const parsedInput = tool.schema.parse(input);
+    if (name === "run_code_mode") {
+      if (!this.codeModeEnabled) throw new Error("Experimental Code Mode is disabled in Runium.");
+      // Individual reads materialize isolated snapshots without changing editor state.
+      const project = this.current();
+      const signal = this.codeModeAbort.signal;
+      const binding = {
+        mode: "read" as const, projectId: this.projectId,
+        current: () => {
+          try { return this.codeModeEnabled && !signal.aborted && this.current() === project; } catch { return false; }
+        },
+        invoke: (toolName: import("./codeMode").CodeModeTool, args: unknown) => this.invoke(toolName, args),
+      };
+      const { describeCodeMode, runCodeMode } = await import("./codeMode");
+      const { code } = parsedInput as { code?: string };
+      if (code === undefined) return { description: await describeCodeMode(binding, signal) };
+      const record = { time: Date.now(), code: code.slice(0, 8000), calls: [] as string[], status: "running" };
+      this.codeModeRuns = [record, ...this.codeModeRuns].slice(0, 10);
+      try {
+        const result = await runCodeMode(binding, code, signal, (name, outcome) => {
+          if (record.calls.length < 32) record.calls.push(name + ": " + outcome);
+          this.onCodeModeCall?.(name, outcome);
+        });
+        record.status = result && typeof result === "object" && "error" in result && result.error ? "failed" : "completed";
+        return result;
+      } catch (error) {
+        record.status = signal.aborted ? "cancelled" : "failed";
+        throw error;
+      }
+    }
     if ((tool as { githubSnapshot?: boolean }).githubSnapshot) {
       const { repository } = parsedInput as { repository: string };
       const provider = new GitHubCoordinationProvider(repository, "");

@@ -1,3 +1,5 @@
+import { createVibeCodeMode } from "../../runtime/createVibeCodeMode";
+import { createAgentPreviewInspector } from "../../runtime/agentPreviewSummary";
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
@@ -2664,7 +2666,50 @@ export function CodeStudioWorkspace() {
     setQuickOpenIndex(0);
     setQuickOpen(true);
   };
-
+  const mcpHost: import("../../runtime/runiumMcpWorkspace").McpWorkspaceHost = {
+    architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
+    project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
+    ensureProject: () => readProjectForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId)),
+    activeFile: () => activeFileId,
+    replace: async (expected, next, valid) => {
+      if (!valid()) throw new Error("Workspace authorization changed.");
+      await saveProjectSnapshot(expected);
+      if (!valid()) throw new Error("Workspace changed while saving the checkpoint.");
+      const updated = projectsRef.current.map(p => p.id === expected.id ? next : p);
+      projectsRef.current = updated;
+      setProjects(updated);
+    },
+    checkpoint: () => saveProjectSnapshot(projectsRef.current.find(p => p.id === activeProjectId)! , true, { label: "Agent checkpoint", always: true }),
+    checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
+    checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
+    diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
+    preview: () => ({
+      status: nativeRef.current?.active || previewStopped || runProject?.id !== activeProjectId ? "stopped" : "running",
+      projectId: activeProjectId,
+      route: runProject?.id === activeProjectId ? previewPath.split(/[?#]/)[0]?.slice(0, 200) : null,
+      viewport: iframeRef.current ? { width: iframeRef.current.clientWidth, height: iframeRef.current.clientHeight } : null,
+    }),
+    inspectPreview: createAgentPreviewInspector(() => !!nativeRef.current?.active,
+      () => !previewStopped && runProject?.id === activeProjectId && !!iframeRef.current?.contentWindow, inspectCurrentPreview),
+    runPreview: stop => {
+      if (nativeRef.current?.active) throw new Error("Native execution requires human authorization.");
+      if (stop) setPreviewStopped(true, "agent stopped");
+      else { logsRef.current = []; setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
+      return { status: stop ? "stopped" : "running" };
+    },
+    consoleOutput: () => agentRuntimeRef.current.logs.slice(-100),
+    python: async (project, path, test, signal) => {
+      if (!pythonAgent.current || agentRuntimeRef.current.activeProjectId !== project.id) throw new Error("Python host unavailable.");
+      return pythonAgent.current.run(project, path, test, signal);
+    },
+    git: async (operation, args) => {
+      const project = projectsRef.current.find(p => p.id === activeProjectId);
+      if (!project) throw new Error("Project unavailable.");
+      return studioAgentAdapters({ currentProject: () => project, isCurrent: id => agentRuntimeRef.current.activeProjectId === id,
+        canDebug: () => false, replaceProject: async () => { throw new Error("Git writes are unavailable."); } }).git(operation, args);
+    },
+  };
+  const runVibeCodeMode = createVibeCodeMode(mcpHost, activeProject.id, () => agentRuntimeRef.current.activeProjectId === activeProject.id);
   return (
     <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
@@ -2779,60 +2824,8 @@ export function CodeStudioWorkspace() {
       }} />
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
-      <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
-        architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
-        project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
-        ensureProject: () => readProjectForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId)),
-        activeFile: () => activeFileId,
-        replace: async (expected, next, valid) => {
-          if (!valid()) throw new Error("Workspace authorization changed.");
-          await saveProjectSnapshot(expected);
-          if (!valid()) throw new Error("Workspace changed while saving the checkpoint.");
-          const visible = projectsRef.current.find(p => p.id === expected.id)!;
-          const updated = projectsRef.current.map(p => p.id === expected.id ? retainUnloadedAgentFiles(visible, expected, next) : p);
-          projectsRef.current = updated;
-          setProjects(updated);
-        },
-        checkpoint: async () => saveProjectSnapshot(await readProjectForAgent(projectsRef.current.find(p => p.id === activeProjectId)!, knownProjectsRef.current.get(activeProjectId)), true, { label: "Agent checkpoint", always: true }),
-        checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
-        checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
-        diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
-        preview: () => ({
-          status: nativeRef.current?.active || previewStopped || runProject?.id !== activeProjectId ? "stopped" : "running",
-          projectId: activeProjectId,
-          route: runProject?.id === activeProjectId ? previewPath.split(/[?#]/)[0]?.slice(0, 200) : null,
-          viewport: iframeRef.current ? { width: iframeRef.current.clientWidth, height: iframeRef.current.clientHeight } : null,
-        }),
-        inspectPreview: async selector => {
-          if (nativeRef.current?.active) throw new Error("Native previews are unavailable to agents.");
-          if (previewStopped || runProject?.id !== activeProjectId || !iframeRef.current?.contentWindow) throw new Error("Start the paired project preview first.");
-          const result = await inspectCurrentPreview(selector || "body");
-          const children = Array.isArray(result.children) ? result.children.slice(0, 30).map((child: { tag?: string } | null) => ({ tag: typeof child?.tag === "string" ? child.tag.slice(0, 40) : "" })) : [];
-          const rect = result.rect && typeof result.rect === "object" ? result.rect as Record<string, unknown> : {};
-          const bounds = Object.fromEntries(["x", "y", "width", "height"].flatMap(key => typeof rect[key] === "number" && Number.isFinite(rect[key]) ? [[key, rect[key]]] : []));
-          return { tag: typeof result.tag === "string" ? result.tag.slice(0, 40) : "", text: typeof result.text === "string" ? result.text.slice(0, 240) : "", children, rect: bounds, error: typeof result.error === "string" ? result.error.slice(0, 200) : undefined };
-        },
-        runPreview: stop => {
-          if (nativeRef.current?.active) throw new Error("Native execution requires human authorization.");
-          if (stop) setPreviewStopped(true, "agent stopped");
-          else { logsRef.current = []; setLogs([]); setRunProject(projectsRef.current.find(p => p.id === activeProjectId)!); setPreviewStopped(false); setRunKey(key => key + 1); }
-          return { status: stop ? "stopped" : "running" };
-        },
-        consoleOutput: () => agentRuntimeRef.current.logs.slice(-100),
-        python: async (project, path, test, signal) => {
-          if (!pythonAgent.current || agentRuntimeRef.current.activeProjectId !== project.id) throw new Error("Python host unavailable.");
-          return pythonAgent.current.run(project, path, test, signal);
-        },
-        git: async (operation, args) => {
-          const project = projectsRef.current.find(p => p.id === activeProjectId);
-          if (!project) throw new Error("Project unavailable.");
-          const adapters = studioAgentAdapters({ currentProject: () => project,
-            isCurrent: id => agentRuntimeRef.current.activeProjectId === id,
-            canDebug: () => false, replaceProject: async () => { throw new Error("Git writes are unavailable."); } });
-          return adapters.git(operation, args);
-        },
-      }} />
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={mcpHost} />
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         error={previewError} onDismissError={() => setPreviewError("")}
