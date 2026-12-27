@@ -21,3 +21,16 @@ The browser regression in `e2e/lazy-project-loading.spec.ts` imports a ZIP with 
 ## Remaining work
 
 Language queries currently load all code and JSON inputs. Project-wide operations can still require full hydration. The MCP workspace currently loads full source on its first tool request. A future revision can resolve language dependencies and agent file reads independently while preserving project revision identity and approval checks. Automatic history snapshots periodically load full source for the existing deduplicated history format. Large-project preview and language responsiveness need end-to-end profiling under representative repository workloads.
+
+## Interaction measurements
+
+The [new Chromium run](../../benchmarks/finalization-storage/interaction-lazy-hydration.json) uses the existing synthetic interaction harness, with frame-gap and heap sampling added. Run it against a Vite development server with `RUNIUM_BENCH_URL` pointing to its origin. The harness seeds an isolated browser context and exercises Explorer, Quick Open, editing and autosave through the UI.
+
+| 10,000 files, 250 MiB | Earlier recorded run | New run |
+| --- | ---: | ---: |
+| Explorer | 8,170 ms | 1,324 ms |
+| Open last file | 16,493 ms | 411 ms |
+| Edit and save | 17,243 ms | 751 ms |
+| Import cancellation | 2,016 ms | 66 ms |
+
+The new run sampled a maximum frame gap of 217 ms and peak JavaScript heap of 139,534,259 bytes. These are single runs on the local machine, including automation overhead. The earlier run did not record heap or frame gaps in this artifact. The benchmark does not establish production latency or a statistically controlled speedup.

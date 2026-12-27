@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, CircleAlert, Folder, Plug, X } from "lucide-react";
+import { AiBrandMark } from "./AiBrandMark";
 import { AgentSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
 import { ConnectionCategories, GeminiMark, ProviderPicker } from "./ConnectionPicker";
 import { VIBE_PROVIDER_CATALOG } from "../../runtime/vibeProviderContract";
@@ -342,7 +343,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
               {agents.length === 0 && <p>Start a tool in your external client to request access.</p>}
               {agents.map(agent => <article key={agent.id} className="rn-ai-agent-card">
                 <strong className="rn-ai-agent-name">
-                  {/codex/i.test(agent.name) ? <span aria-hidden="true" className="rn-ai-brand-mark is-codex"/> :
+                  {/antigravity/i.test(agent.name) ? <AiBrandMark brand="antigravity"/> : /cursor/i.test(agent.name) ? <AiBrandMark brand="cursor"/> : /codex/i.test(agent.name) ? <AiBrandMark brand="codex"/> :
                     /claude/i.test(agent.name) ? <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/> : <Plug size={16} aria-hidden="true"/>}
                   {agent.name} · {agent.id.slice(0, 8)}</strong>
                 <p>{agent.mode ? permissionLabels[agent.mode] + " · " + project.name : "Awaiting your permission"}</p>

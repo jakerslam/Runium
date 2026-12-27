@@ -24,6 +24,8 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 
 ## Measurements
 
+The [lazy hydration interaction replay](lazy-project-hydration.md#interaction-measurements) measured 1,324 ms Explorer startup, 411 ms file opening and 751 ms edit/save for 10,000 files. These are single synthetic local samples. PR #206 deployed the changes to Vercel and the live large-project replay passed.
+
 Run `node scripts/measure-daily-driver-sync.mjs` with Node 24. The [recorded measurements](../../benchmarks/daily-driver/sync-search.json) use synthetic source strings and in-process calculations. At 10,000 files the initial serialized delta was 11,904,486 bytes and a single-file change was 1,182 bytes. First literal search took 160.87 ms and the search after one edit took 10.11 ms. These are a single local sample, and exclude browser transport, rendering, IndexedDB and real repository workloads. The prior [storage matrix](../../benchmarks/finalization-storage/) remains the end-to-end baseline. Do not interpret the synthetic timings as UI latency.
 
 ## Validation and release
