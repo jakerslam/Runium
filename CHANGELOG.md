@@ -3,6 +3,19 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.17.1 (2026-12-27)
+
+### Fixes
+
+- **git:** explain oversized clone transfers (3cc8755)
+- **terminal:** wait for a usable fit before painting prompt (f50ffe6)
+- **dogfood:** replay current production import and autosave controls (b0c41b8)
+- **git:** explain oversized clone transfers (d5ceb58)
+
+### Maintenance
+
+- **vibe:** record inspector release verification (417553b)
+
 ## 0.17.0 (2026-12-27)
 
 ### Features
