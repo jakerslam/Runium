@@ -1,17 +1,23 @@
 # Lazy project hydration
 
-## Current behavior
+## Behavior
 
-The project library reads canonical project metadata separately from file bodies. Opening, duplicating, exporting and generating a visible card preview load the selected project through `loadLibraryProject`. Studio shows a read-only Explorer from metadata while `loadSandboxProjects` loads the bodies. Editing and saving begin only after that load completes. This is a metadata preview, and Studio still loads all project bodies.
+Studio opens projects with at least 200 files from canonical metadata. It loads the selected file at startup and other files when opened. Smaller projects retain the existing eager loading path. Unopened files carry an explicit unloaded marker in memory and never represent empty source on disk.
 
-## Boundary for inactive projects
+Clean, non-visible editor bodies can be released when the 16 MiB or 64-file budget is exceeded. Dirty and visible files remain protected. A revision-scoped 16 MiB cache serves file reads. Storage transactions check the project revision before reading uncached bodies and preserve unopened files when saving.
 
-Do not put empty file bodies into the editable project array. Studio project selection reads that array synchronously. The project controls use it for deletion and fallback selection, workspace backup serializes it, and the local persistence hook uses it as the complete list of projects. The cross-tab handler interprets absent IDs as deletions. A placeholder could therefore produce an incomplete backup, erase source on save or remove projects in another tab.
+Project search reads bodies in batches of up to 128 without filling editor state. Search remains cancellable. Filename search needs only metadata. The result limit is 2,000 matches.
 
-## Implementation plan
+## Project-wide operations
 
-1. Keep a separate catalog containing IDs, names, file paths and revisions. Keep only fully hydrated projects in the editable map. Treat a missing map entry as unloaded, never deleted.
-2. On selection, load the requested project and verify its revision before exposing it to editors. Ignore stale responses when the user selects another project. Keep the current project usable if loading fails.
-3. Change persistence to accept explicit per-project writes and deletions, with revision checks inside the IndexedDB transaction. Preserve records outside the loaded map. Broadcast explicit changes and deletions with revisions instead of interpreting omissions as deletions. Handle older tabs during rollout.
-4. Load full source before duplicate, export, snapshot or trash operations. Workspace backup must combine persisted projects with unsaved hydrated edits and report any read failure before producing an archive.
-5. Test switching during a load, save with an unloaded project, delete and restore, concurrent edits in another tab, failed reads, complete backup contents and preservation of binary assets. Verify source bytes and revisions after reopening the database.
+Run, replacement review, source export, snapshots, templates and MCP operations load the full project when required. Large projects initially stop automatic preview until Run is selected. Language queries materialize code and JSON inputs separately from editor state. Project-wide diagnostics wait for full source. Once a project-wide operation loads all bodies, the current implementation retains them until the project is reopened. Native execution requires full source.
+
+Workspace backups flush pending edits and read complete stored projects. The existing database schema remains compatible. Older tabs do not consume partial broadcast messages. New tabs reload committed projects on receipt and retain conflict protection.
+
+## Verification
+
+The browser regression in `e2e/lazy-project-loading.spec.ts` imports a ZIP with more than 200 files, reloads, verifies that startup and search avoid whole-store body reads, edits a file, reloads, opens a previously unopened file, and checks the exported ZIP for unchanged source. Cache tests cover revision isolation, eviction and dirty-file protection.
+
+## Remaining work
+
+Language queries currently load all code and JSON inputs. Project-wide operations can still require full hydration. The MCP workspace currently loads full source on its first tool request. A future revision can resolve language dependencies and agent file reads independently while preserving project revision identity and approval checks. Automatic history snapshots periodically load full source for the existing deduplicated history format. Large-project preview and language responsiveness need end-to-end profiling under representative repository workloads.

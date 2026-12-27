@@ -33,8 +33,14 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
+import { useProjectBodyLoading } from "./useProjectBodyLoading";
+import { useProjectBroadcast } from "./useProjectBroadcast";
+import { useProjectSearch } from "./useProjectSearch";
+import { loadLanguageProject } from "./lazyProjectLanguage";
+import { ProjectSourcePanel } from "./ProjectSourcePanel";
+import { projectRevision } from "./projectFileStorage";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
-import { getProjectSnapshotRetention, loadInitialProjectMetadata, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { getProjectSnapshotRetention, loadInitialProjectMetadata, loadProjectSnapshots, loadSandboxProjects, loadStudioProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import { ProjectLoadingExplorer } from "./ProjectLoadingExplorer";
 import "./codePlayground.css";
 import "./studioShell.css";
@@ -55,9 +61,6 @@ import { CODE_STUDIO_AGENT_MANIFEST, CodeStudioAgent, type AgentReply } from "..
 import { CodeStudioExecutionHistory, type CodeStudioExecution } from "../../runtime/codeStudioExecutions";
 import { startExplorerDrag, readExplorerDrop } from "./codeStudioExplorerDrag";
 import { transferProjectPath, projectPath, createProjectDirectory, writeProjectText, editProjectSelection, removeProjectPath, projectDirectories } from "../../runtime/codeStudioFilesystem";
-import { searchStudioProject } from "../../runtime/codeStudioProjectSearch";
-import { runStudioRegex } from "../../runtime/codeStudioSearchClient";
-import { runStudioTextSearch } from "../../runtime/codeStudioTextSearchClient";
 import { StudioSettingsSearch } from "./StudioSettingsSearch";
 import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
@@ -439,6 +442,9 @@ export function CodeStudioWorkspace() {
   const [sessionToken] = useState(() => crypto.randomUUID());
   const projectsRef = useRef(projects);
   const knownProjectsRef = useRef(new Map<string, SandboxProject | null>());
+  const [fileLoadError, setFileLoadError] = useState("");
+  const editorActiveFileIdsRef = useRef(new Map<string, string>());
+  const loadProjectBodies = useProjectBodyLoading({ projectsRef, knownProjectsRef, editorActiveFileIdsRef, setProjects, eagerProjectId: vibeMode ? activeProjectId : undefined, reportError: setLectureDemoStatus });
   const pendingSince = useRef<number | null>(null);
   const [saveError, setSaveError] = useState("");
   const conflictRef = useRef(false);
@@ -479,7 +485,6 @@ export function CodeStudioWorkspace() {
   const activeEditorInstanceRef = useRef<string | null>(null);
   const editorInstancesRef = useRef(new Set<string>());
   const pendingEditorFileRef = useRef<string | null>(null);
-  const editorActiveFileIdsRef = useRef(new Map<string, string>());
   const editorNavigationSequenceRef = useRef(0);
   const runtimeLimitRef = useRef<number | null>(null);
   const previewSourceMapRef = useRef<string | undefined>(undefined);
@@ -563,12 +568,21 @@ export function CodeStudioWorkspace() {
     const api = {
       getCapabilities: () => CODE_STUDIO_CAPABILITIES,
       listProjects: () => projectsRef.current.map(({ id, name, files }) => ({ id, name, files: files.map(({ name: path }) => path) })),
-      getProject: (projectId?: string) => projectsRef.current.find((project) => project.id === (projectId ?? agentRuntimeRef.current.activeProjectId)) ?? null,
-      readFile: (path: string, projectId?: string) => projectsRef.current.find((project) => project.id === (projectId ?? agentRuntimeRef.current.activeProjectId))?.files.find((file) => file.name === path)?.content ?? null,
+      getProject: (projectId?: string) => {
+        const project = projectsRef.current.find(item => item.id === (projectId ?? agentRuntimeRef.current.activeProjectId));
+        if (project?.files.some(file => file.unloaded)) throw new Error("Load the full project before using project-wide agent tools.");
+        return project ?? null;
+      },
+      readFile: (path: string, projectId?: string) => {
+        const file = projectsRef.current.find(project => project.id === (projectId ?? agentRuntimeRef.current.activeProjectId))?.files.find(item => item.name === path);
+        if (file?.unloaded) throw new Error("Open this file in the Explorer before reading it.");
+        return file?.content ?? null;
+      },
       proposeChanges: (changes: { path: string; content: string }[], projectId?: string) => {
         projectId ??= agentRuntimeRef.current.activeProjectId;
         const project = projectsRef.current.find((candidate) => candidate.id === projectId);
         if (!project) throw new Error("Project not found.");
+        if (project.files.some(file => file.unloaded)) throw new Error("Load the full project before proposing changes.");
         if (changes.some((change) => !change.path.trim() || change.path.startsWith("/") || change.path.split(/[\\/]/).includes(".."))) throw new Error("Proposed paths must stay inside the project.");
         if (new Set(changes.map((change) => change.path)).size !== changes.length) throw new Error("A proposal cannot contain the same path more than once.");
         if (changes.some((change) => change.content.length > MAX_PREVIEW_SOURCE_BYTES)) throw new Error("A proposed file exceeds the 2 MiB source limit.");
@@ -577,7 +591,7 @@ export function CodeStudioWorkspace() {
         window.dispatchEvent(new CustomEvent("lycium-workbench-open-panel", { detail: "diff-review" }));
         return { queuedForReview: changes.length };
       },
-      runPreview: () => { if (nativeRef.current?.active) throw new Error("Native execution requires human authorization."); const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project) { logsRef.current = []; setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
+      runPreview: () => { if (nativeRef.current?.active) throw new Error("Native execution requires human authorization."); const project = projectsRef.current.find((candidate) => candidate.id === agentRuntimeRef.current.activeProjectId) ?? null; if (project?.files.some(file => file.unloaded)) throw new Error("Run the project in Studio to load its source first."); if (project) { logsRef.current = []; setLogs([]); setRunProject(project); setPreviewStopped(false); setRunKey((key) => key + 1); } return { started: Boolean(project) }; },
       inspectPreview: (selector?: string) => nativeRef.current?.active ? Promise.reject(new Error("Native previews are unavailable to agents.")) : inspectCurrentPreview(selector),
       getConsole: () => [...agentRuntimeRef.current.logs],
       getNetworkRequests: () => [...agentRuntimeRef.current.networkEntries],
@@ -666,7 +680,7 @@ export function CodeStudioWorkspace() {
         } finally { setAgentRevision(value => value + 1); }
       },
       listProjects: () => { requirePermission(["read"]); return api.listProjects().filter(project => project.id === activeId()); },
-      getProject: (id?: string) => { requirePermission(["read"], id); return structuredClone(currentProject()); },
+      getProject: (id?: string) => { requirePermission(["read"], id); return structuredClone(api.getProject(id)); },
       readFile: (path: string, id?: string) => { requirePermission(["read"], id); return api.readFile(path, id); },
       proposeChanges: (changes: { path: string; content: string }[], id?: string) => { requirePermission(["write"], id); return api.proposeChanges(changes, id); },
       runPreview: () => { requirePermission(["execute", "network"]); return api.runPreview(); },
@@ -684,7 +698,7 @@ export function CodeStudioWorkspace() {
       let hasSavedProjects = false;
       try {
         setLoadingProjectMetadata(await loadInitialProjectMetadata());
-        const saved = await loadSandboxProjects();
+        const saved = await loadStudioProjects();
         hasSavedProjects = Boolean(saved?.length);
         if (saved?.length) {
           for (const project of saved) knownProjectsRef.current.set(project.id, snapshotProject(project));
@@ -694,7 +708,10 @@ export function CodeStudioWorkspace() {
           setActiveProjectId(restored.id);
           const rememberedFileId = localStorage.getItem(`lycium.code-studio.active-file.v1:${restored.id}`);
           setActiveFileId(restored.files.find(file => file.id === rememberedFileId)?.id ?? restored.files[0]?.id ?? "html");
-          setRunProject(restored);
+          if (restored.files.some(file => file.unloaded)) {
+            setRunProject(null);
+            setPreviewStopped(true);
+          } else setRunProject(restored);
         }
       } catch {
         setStorageUnavailable(true);
@@ -754,47 +771,7 @@ export function CodeStudioWorkspace() {
     if (location.hash.startsWith("#/studio/")) history.replaceState(null, "", "#/studio/" + encodeURIComponent(activeProjectId));
   }, [projectsLoaded, activeProjectId]);
 
-  useEffect(() => {
-    if (!projectsLoaded || !("BroadcastChannel" in window)) return;
-    const channel = new BroadcastChannel("lycium-code-studio-projects");
-    broadcastChannelRef.current = channel;
-    channel.onmessage = (event: MessageEvent<unknown>) => {
-      if (!Array.isArray(event.data)) return;
-      const incoming = event.data as SandboxProject[];
-      const merged = [...projectsRef.current];
-      let nextConflict: { current: SandboxProject; incoming: SandboxProject | null } | null = null;
-      for (const remoteProject of incoming) {
-        const localIndex = merged.findIndex((project) => project.id === remoteProject.id);
-        const localProject = localIndex >= 0 ? merged[localIndex] : undefined;
-        const knownProject = knownProjectsRef.current.get(remoteProject.id);
-        const localChanged = Boolean(localProject && knownProject && !sameProject(localProject, knownProject));
-        const remoteChanged = !knownProject || !sameProject(remoteProject, knownProject ?? undefined);
-        if (localProject && localChanged && remoteChanged && !sameProject(localProject, remoteProject)) {
-          nextConflict ??= { current: localProject, incoming: remoteProject };
-          knownProjectsRef.current.set(remoteProject.id, remoteProject);
-          continue;
-        }
-        if (localIndex >= 0 && remoteChanged) merged[localIndex] = remoteProject;
-        else if (localIndex < 0) merged.push(remoteProject);
-        knownProjectsRef.current.set(remoteProject.id, remoteProject);
-      }
-      const incomingIds = new Set(incoming.map((project) => project.id));
-      for (let index = merged.length - 1; index >= 0; index -= 1) {
-        const localProject = merged[index];
-        if (incomingIds.has(localProject.id)) continue;
-        const knownProject = knownProjectsRef.current.get(localProject.id);
-        if (!knownProject) continue;
-        if (!sameProject(localProject, knownProject)) nextConflict ??= { current: localProject, incoming: null };
-        else merged.splice(index, 1);
-        knownProjectsRef.current.set(localProject.id, null);
-      }
-      if (nextConflict) { conflictRef.current = true; setTabConflict(nextConflict); }
-      if (merged.length === projectsRef.current.length && merged.every((project, index) => sameProject(project, projectsRef.current[index]))) return;
-      setProjects(merged);
-      if (merged[0]) setActiveProjectId((current) => merged.some((project) => project.id === current) ? current : merged[0].id);
-    };
-    return () => { channel.close(); broadcastChannelRef.current = null; };
-  }, [projectsLoaded]);
+  useProjectBroadcast({ projectsLoaded, projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, setProjects, setActiveProjectId, setTabConflict });
   const flushLocal = useLocalProjectPersistence({
     projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef,
     projectsLoaded, storageUnavailable, setSaveState, setSaveError, setTabConflict,
@@ -945,6 +922,15 @@ export function CodeStudioWorkspace() {
     return () => window.removeEventListener("keydown", handleSave);
   }, [saveNow, formatOnSave, activeFileId]);
   const activeFile = files.find((f) => f.id === activeFileId) ?? files[0];
+  useEffect(() => {
+    setFileLoadError("");
+    if (!projectsLoaded || !activeFile?.unloaded) return;
+    let cancelled = false;
+    void loadProjectBodies(activeProject.id, activeFile.id).catch(error => {
+      if (!cancelled) setFileLoadError(error instanceof Error ? error.message : "Could not load file.");
+    });
+    return () => { cancelled = true; };
+  }, [projectsLoaded, activeProject.id, activeFile?.id, activeFile?.unloaded, loadProjectBodies]);
   const activeEditorFileIdRef = useRef<string | null>(null);
   useEffect(() => {
     activeEditorFileIdRef.current = activeFile.id;
@@ -958,6 +944,7 @@ export function CodeStudioWorkspace() {
   };
 
   useEffect(() => {
+    if (activeProject.files.some(file => file.unloaded)) return;
     const projectFiles = activeProject.files;
     const controller = new AbortController();
     const importDiagnostics = analyzeProjectImportsAsync(projectFiles, controller.signal).catch(() => []);
@@ -1009,7 +996,7 @@ export function CodeStudioWorkspace() {
   useEffect(() => {
     const wasStopped = previousPreviewStopped.current;
     previousPreviewStopped.current = previewStopped;
-    if (!autoRun || pendingShared || previewStopped || wasStopped) return;
+    if (!autoRun || pendingShared || previewStopped || wasStopped || activeProject.files.some(file => file.unloaded)) return;
     const t = setTimeout(() => {
       // A manual run already includes these edits. A pending auto-run must not
       // replace its iframe while the application is handling user input.
@@ -1159,19 +1146,23 @@ export function CodeStudioWorkspace() {
   const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
     editorActiveFileIdsRef.current.set(instanceId, fileId);
+    void loadProjectBodies(agentRuntimeRef.current.activeProjectId, fileId).catch(error => setFileLoadError(String(error)));
     activeEditorInstanceRef.current ??= instanceId;
     if (pendingEditorFileRef.current) {
       setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: pendingEditorFileRef.current, targetInstanceId: instanceId });
       pendingEditorFileRef.current = null;
     }
-  }, []);
+  }, [loadProjectBodies]);
   const unregisterEditor = useCallback((instanceId: string) => {
     editorInstancesRef.current.delete(instanceId);
     editorActiveFileIdsRef.current.delete(instanceId);
     if (activeEditorInstanceRef.current === instanceId) activeEditorInstanceRef.current = editorInstancesRef.current.values().next().value ?? null;
   }, []);
   const focusEditor = useCallback((instanceId: string) => { activeEditorInstanceRef.current = instanceId; }, []);
-  const recordEditorGroup = useCallback((instanceId: string, fileId: string) => { editorActiveFileIdsRef.current.set(instanceId, fileId); }, []);
+  const recordEditorGroup = useCallback((instanceId: string, fileId: string) => {
+    editorActiveFileIdsRef.current.set(instanceId, fileId);
+    void loadProjectBodies(agentRuntimeRef.current.activeProjectId, fileId).catch(error => setFileLoadError(String(error)));
+  }, [loadProjectBodies]);
   const workbenchHistory = useRef(new Map<string, WorkbenchHistory>());
   const { symbolOrigin, lastEdits, jumpToSymbol, currentLocation, locationCommands, locationUnavailable } = useWorkspaceLocations({
     projectId: activeProjectId, files, activeFile, cursor, openFile: id => openFile(id), select: setSearchSelection,
@@ -1179,6 +1170,7 @@ export function CodeStudioWorkspace() {
   const navigationHistory = workbenchHistory.current.get(activeProjectId) ?? new WorkbenchHistory();
   workbenchHistory.current.set(activeProjectId, navigationHistory); navigationHistory.initialize(activeFile.id);
   const selectFile = (fileId: string) => {
+    void loadProjectBodies(activeProjectId, fileId).catch(error => setFileLoadError(String(error)));
     navigationHistory.record(fileId);
     recordWorkbenchRecent(activeProjectId, "files", fileId);
     activeEditorFileIdRef.current = fileId;
@@ -1227,10 +1219,12 @@ export function CodeStudioWorkspace() {
     }
   };
   navigationActionsRef.current = direction => { const id = navigationHistory.move(direction); if (!id || !files.some(file => file.id === id)) return false; openFile(id); return true; };
-  const triggerRun = () => {
+  const triggerRun = async () => {
     if (nativeRef.current?.active) { setShowProjectSettings(true); return; }
     if (clearOnRun) { logsRef.current = []; setLogs([]); }
-    const latest = projectsRef.current.find(candidate => candidate.id === activeProject.id) ?? activeProject;
+    let latest: SandboxProject;
+    try { latest = await loadProjectBodies(activeProject.id); }
+    catch (error) { await studioAlert(error instanceof Error ? error.message : "Could not load project."); return; }
     manuallyRunProject.current = structuredClone(latest);
     manualRunSequence.current++;
     const selectedPage = runProject?.id === latest.id ? runProject.previewDocument : undefined;
@@ -1260,7 +1254,8 @@ export function CodeStudioWorkspace() {
   const saveAsTemplate = async () => {
     const name = await studioPrompt("Template name:", activeProject.name);
     if (!name?.trim()) return;
-    const next = [...userTemplates, { ...structuredClone(activeProject), name: name.trim() }];
+    const full = await loadProjectBodies(activeProject.id);
+    const next = [...userTemplates, { ...structuredClone(full), name: name.trim() }];
     try { localStorage.setItem("lycium.code-studio.templates.v1", JSON.stringify(next)); setUserTemplates(next); }
     catch { setLectureDemoStatus("Template storage is full. Export the project instead."); }
   };
@@ -1410,7 +1405,8 @@ export function CodeStudioWorkspace() {
     if (savingSnapshot) return;
     setSavingSnapshot(true);
     try {
-      await saveProjectSnapshot(activeProject, true, { label: name, description, kind: "manual", always: Boolean(name?.trim() || description?.trim()) });
+      const full = await loadProjectBodies(activeProject.id);
+      await saveProjectSnapshot(full, true, { label: name, description, kind: "manual", always: Boolean(name?.trim() || description?.trim()) });
       setSnapshots(await loadProjectSnapshots(activeProject.id));
       setSnapshotName(""); setSnapshotDescription("");
     } finally {
@@ -1429,9 +1425,7 @@ export function CodeStudioWorkspace() {
   };
   const returnToCurrentPreview = () => {
     setPreviewingSnapshotId(null);
-    setRunProject(activeProject);
-    setPreviewStopped(false);
-    setRunKey(key => key + 1);
+    void triggerRun();
   };
   const forkSnapshot = async (snapshot: SandboxSnapshot) => {
     try {
@@ -1448,13 +1442,14 @@ export function CodeStudioWorkspace() {
   };
 
   const restoreSnapshot = async (snapshot: SandboxSnapshot) => {
-    const currentFiles = new Map(activeProject.files.map(file => [file.name, file.content]));
+    const full = await loadProjectBodies(activeProject.id);
+    const currentFiles = new Map(full.files.map(file => [file.name, file.content]));
     const targetFiles = new Map(snapshot.project.files.map(file => [file.name, file.content]));
     const changes = [...new Set([...currentFiles.keys(), ...targetFiles.keys()])].filter(name => currentFiles.get(name) !== targetFiles.get(name));
     const settingsChanged = JSON.stringify({ ...activeProject, files: [] }) !== JSON.stringify({ ...snapshot.project, files: [] });
     const preview = [...changes.slice(0, 12), ...(changes.length > 12 ? [`...and ${changes.length - 12} more files`] : []), ...(settingsChanged ? ["Project settings and processor configuration"] : [])];
     if (!await studioConfirm(`Restore "${snapshot.label || snapshot.projectName}" from ${new Date(snapshot.createdAt).toLocaleString()}?\n\nChanges to restore:\n${preview.length ? preview.join("\n") : "No content changes"}\n\nA recovery snapshot of the current project will be saved first.`, "Restore revision")) return;
-    void saveProjectSnapshot(activeProject, true, { label: `Before restoring ${snapshot.label || snapshot.projectName}`, kind: "recovery", always: true }).then(async () => {
+    void saveProjectSnapshot(full, true, { label: `Before restoring ${snapshot.label || snapshot.projectName}`, kind: "recovery", always: true }).then(async () => {
       setSnapshots(await loadProjectSnapshots(activeProject.id));
       const restored = { ...snapshot.project, id: activeProject.id };
       setProjects((current) => current.map((project) => project.id === activeProject.id ? restored : project));
@@ -1619,24 +1614,7 @@ export function CodeStudioWorkspace() {
   })() : [];
   const filters = useStudioSearchFilters();
   const searchOptions = React.useMemo(() => ({ query: searchQuery, caseSensitive: searchCaseSensitive, regex: searchRegex, wholeWord: filters.wholeWord, filename: filters.filename, include: filters.include, exclude: filters.exclude }), [searchQuery, searchCaseSensitive, searchRegex, filters.wholeWord, filters.filename, filters.include, filters.exclude]);
-  const [regexResults, setRegexResults] = useState<ReturnType<typeof searchStudioProject>>([]);
-  const [searchError, setSearchError] = useState("");
-  const [searchLoading, setSearchLoading] = useState(false);
-  useEffect(() => {
-    setRegexResults([]);
-    setSearchError("");
-    if (!searchQuery.trim()) { setSearchLoading(false); return; }
-    setSearchLoading(true);
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void (searchRegex ? runStudioRegex(activeProject, searchOptions, controller.signal) : runStudioTextSearch(activeProject, searchOptions, controller.signal))
-        .then(result => { if (!controller.signal.aborted && Array.isArray(result)) setRegexResults(result); })
-        .catch((error: unknown) => { if (!controller.signal.aborted) setSearchError(error instanceof Error ? error.message : "Search failed."); })
-        .finally(() => { if (!controller.signal.aborted) setSearchLoading(false); });
-    }, 200);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [activeProject, searchOptions, searchQuery, searchRegex]);
-  const searchResults = regexResults;
+  const { searchResults, searchError, searchLoading } = useProjectSearch(activeProject, knownProjectsRef, searchOptions);
 
   const openSearchResult = (result: (typeof searchResults)[number]) => {
     openFile(result.file.id);
@@ -1662,8 +1640,15 @@ export function CodeStudioWorkspace() {
     openFile(file.id);
     setSearchSelection({ fileId: file.id, from, to: from + (lines[diagnostic.line - 1]?.length ?? 0), id: Date.now() });
   };
-  const queryLanguage = (fileName: string, position: number, kind: StudioLanguageQuery, completionIndex?: number) =>
-    queryCodeStudioLanguage(studioLanguageFiles(activeProject), fileName, position, kind, browserPathForRoute("/code-studio/typescript-libs.json"), completionIndex);
+  const languageProject = async () => {
+    if (!activeProject.files.some(file => file.unloaded)) return activeProject;
+    const baseline = knownProjectsRef.current.get(activeProject.id);
+    const revision = baseline && projectRevision(baseline);
+    if (revision == null) throw new Error("Project revision is unavailable.");
+    return loadLanguageProject(activeProject, revision);
+  };
+  const queryLanguage = async (fileName: string, position: number, kind: StudioLanguageQuery, completionIndex?: number) =>
+    queryCodeStudioLanguage(studioLanguageFiles(await languageProject()), fileName, position, kind, browserPathForRoute("/code-studio/typescript-libs.json"), completionIndex);
   const languageAction = async (fileName: string, position: number, kind: "references" | "rename" | "symbols" | "implementation" | "incomingCalls" | "outgoingCalls") => {
     const origin = files.find(file => file.name === fileName);
     try {
@@ -1687,10 +1672,11 @@ export function CodeStudioWorkspace() {
     } catch (error) { setLanguageServiceError(error instanceof Error ? error.message : "Language query failed."); }
   };
   const openTypeScriptSymbol = (fileName: string, offset: number) => {
-    void findCodeStudioDefinition(studioLanguageFiles(activeProject), fileName, offset, browserPathForRoute("/code-studio/typescript-libs.json"))
-      .then((definition) => {
+    void languageProject().then(project => findCodeStudioDefinition(studioLanguageFiles(project), fileName, offset, browserPathForRoute("/code-studio/typescript-libs.json")))
+      .then(async (definition) => {
         if (!definition || agentRuntimeRef.current.activeProjectId !== activeProject.id) return;
-        const target = activeProject.files.find((file) => file.id === definition.fileId);
+        const loaded = await loadProjectBodies(activeProject.id, definition.fileId);
+        const target = loaded.files.find((file) => file.id === definition.fileId);
         if (!target) return;
         const from = target.content.split("\n").slice(0, definition.line - 1).reduce((sum, line) => sum + line.length + 1, 0) + definition.column - 1;
         const origin = files.find(file => file.name === fileName);
@@ -2144,7 +2130,8 @@ export function CodeStudioWorkspace() {
     </div>;
   };
 
-  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean) => file.content.startsWith("data:") ? (() => {
+  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean) => file.unloaded
+    ? <RuniumSpinner size="sm" label="Loading file…" /> : file.content.startsWith("data:") ? (() => {
     const mime = file.content.match(/^data:([^;,]+)/)?.[1] ?? mimeTypeForFile(file.name);
     return <div className="cp-asset-preview">
       {mime.startsWith("image/") ? <img src={file.content} alt={file.name} /> : mime.startsWith("audio/") ? <audio controls src={file.content} /> : mime.startsWith("video/") ? <video controls src={file.content} /> : mime === "application/pdf" ? <iframe title={`Preview ${file.name}`} src={file.content} /> : <div><FileIcon name={file.name} /><p>Preview is unavailable for this file type.</p></div>}
@@ -2307,6 +2294,7 @@ export function CodeStudioWorkspace() {
   ];
 
   const renderWorkbenchPanel = ({ type, instanceId, visible, onClose, simpleActions }: { type: string; instanceId: string; visible: boolean; onClose: () => void; simpleActions?: SimpleExplorerActions }): React.ReactNode => {
+    if (activeProject.files.some(file => file.unloaded) && ["git", "terminal", "python", "tests", "build-output", "step-debugger"].includes(type)) return <ProjectSourcePanel visible={visible} load={() => loadProjectBodies(activeProject.id)} />;
     if (type === "explorer") return <aside className="cp-explorer cp-dock-panel" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropPaths(readExplorerDrop(event), ""); }}>
       <div className="cp-explorer-heading"><span>Explorer</span><button type="button" className="cp-icon-btn" onClick={() => setShowSearch(value => !value)} title="Search files" aria-label="Search files"><Search size={15} /></button></div>
       <div className="cp-explorer-toolbar">
@@ -2342,7 +2330,7 @@ export function CodeStudioWorkspace() {
         {searchError && <p role="alert">{searchError}</p>}
         <input autoFocus type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search files…" aria-label="Search project files" />
         <div className="cp-search-options"><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></div>
-        <StudioSearchFilters filters={filters} /><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div>
+        <StudioSearchFilters filters={filters} /><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview loadProjectSource={() => loadProjectBodies(activeProject.id)} project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div>
         <div className="cp-project-search-results" role="list" aria-live="polite">{searchResults.slice(0, 100).map((result) => <button type="button" role="listitem" key={`${result.file.id}-${result.from}`} onClick={() => openSearchResult(result)}><strong>{result.file.name}:{result.line}</strong><span>{result.snippet}</span></button>)}{searchLoading ? <small role="status">Searching…</small> : searchQuery.trim() && !searchResults.length && <small>No matches</small>}</div>
       </section>}
       <input ref={fileUploadRef} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
@@ -2591,7 +2579,7 @@ export function CodeStudioWorkspace() {
 
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Search</strong><button type="button" className="cp-icon-button" title="Match case" aria-label="Match case" aria-pressed={searchCaseSensitive} onClick={() => setSearchCaseSensitive(value => !value)}>Aa</button><button type="button" className="cp-icon-button" title="Regular expression" aria-label="Regular expression" aria-pressed={searchRegex} onClick={() => setSearchRegex(value => !value)}>.*</button></header>
       {searchError && <p role="alert">{searchError}</p>}
-      <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search all project files…" aria-label="Search all project files" /><StudioSearchFilters filters={filters} /><details className="cp-search-replace-disclosure"><summary>Replace</summary><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div></details>
+      <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search all project files…" aria-label="Search all project files" /><StudioSearchFilters filters={filters} /><details className="cp-search-replace-disclosure"><summary>Replace</summary><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview loadProjectSource={() => loadProjectBodies(activeProject.id)} project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div></details>
       {searchQuery.trim() && !searchError && <p className="cp-search-count" role="status">{searchLoading ? "Searching…" : searchResults.length ? `${searchResults.length} matches across ${new Set(searchResults.map(result => result.file.id)).size} files` : "No matches"}</p>}
       <StudioSearchResults results={searchResults} onOpen={openSearchResult} />{searchLoading ? <small role="status">Searching…</small> : searchQuery.trim() && !searchResults.length && <small>No matches</small>}
     </section>;
@@ -2661,6 +2649,12 @@ export function CodeStudioWorkspace() {
   if (!projectsLoaded) return loadingProjectMetadata
     ? <ProjectLoadingExplorer project={loadingProjectMetadata} />
     : <RuniumSpinner fullHeight label="Loading local projects…" />;
+  if (activeFile?.unloaded) return <div className="cp-loading-explorer">
+    {fileLoadError ? <><p role="alert">{fileLoadError}</p><button type="button" onClick={() => {
+      setFileLoadError("");
+      void loadProjectBodies(activeProject.id, activeFile.id).catch(error => setFileLoadError(String(error)));
+    }}>Retry loading file</button></> : <RuniumSpinner fullHeight label="Loading file…" />}
+  </div>;
 
   const openQuickOpen = (mode: "files" | "commands", trigger: HTMLButtonElement) => {
     quickOpenReturnFocusRef.current = trigger;
@@ -2755,12 +2749,15 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
-        void import("../../runtime/workspaceBackup").then(({ createWorkspaceBackup }) => {
-          const blob = new Blob([JSON.stringify(createWorkspaceBackup(projects))], { type: "application/json" });
+      <CodeStudioProjectControls ensureProjectSource={activeProject.files.some(file => file.unloaded) ? () => loadProjectBodies(activeProject.id) : undefined} onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+        void (async () => {
+          if (!await flushLocal()) throw new Error("Save your changes before backing up.");
+          const full = await loadSandboxProjects() ?? [];
+          const { createWorkspaceBackup } = await import("../../runtime/workspaceBackup");
+          const blob = new Blob([JSON.stringify(createWorkspaceBackup(full))], { type: "application/json" });
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }).catch((error: unknown) => setLectureDemoStatus(String(error)));
+        })().catch(error => { void studioAlert(error instanceof Error ? error.message : "Backup failed."); });
       }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} snapshots={snapshots}
@@ -2773,7 +2770,7 @@ export function CodeStudioWorkspace() {
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),
         preview: () => { triggerRun(); return { started: true }; },
         previewStatus: () => ({ status: previewStopped || runProject?.id !== activeProject.id ? "stopped" : "running" }),
-        checkpoint: () => saveProjectSnapshot(activeProject, true, { label: "Workflow checkpoint", always: true }),
+        checkpoint: async () => saveProjectSnapshot(await loadProjectBodies(activeProject.id), true, { label: "Workflow checkpoint", always: true }),
       }, pythonAgent)} />}
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
       <StudioSymbolLocations locations={languageLocations} close={() => setLanguageLocations([])} navigate={location => {
@@ -2784,6 +2781,7 @@ export function CodeStudioWorkspace() {
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
         architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
         project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
+        ensureProject: () => loadProjectBodies(agentRuntimeRef.current.activeProjectId),
         activeFile: () => activeFileId,
         replace: async (expected, next, valid) => {
           if (!valid()) throw new Error("Workspace authorization changed.");

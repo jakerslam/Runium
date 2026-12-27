@@ -13,7 +13,7 @@ export function storedProject(project: SandboxProject, revision: number): Stored
 
 export function projectMetadata(project: SandboxProject): SandboxProject {
   const { _storageRevision: _revision, ...metadata } = project as StoredProject;
-  return { ...metadata, files: project.files.map(file => ({ ...file, content: "" })) };
+  return { ...metadata, files: project.files.map(({ unloaded: _unloaded, ...file }) => ({ ...file, content: "" })) };
 }
 
 export function snapshotProject(project: SandboxProject): SandboxProject {
@@ -27,14 +27,18 @@ export function sameProject(a?: SandboxProject, b?: SandboxProject): boolean {
   if (a === b) return true;
   if (!a || !b || a.files.length !== b.files.length) return false;
   return JSON.stringify(projectMetadata(a)) === JSON.stringify(projectMetadata(b))
-    && a.files.every((file, index) => file.content === b.files[index].content);
+    && a.files.every((file, index) => file.unloaded === b.files[index].unloaded && file.content === b.files[index].content);
 }
 
 export function putProjectFiles(store: IDBObjectStore, project: SandboxProject, previous?: SandboxProject) {
-  const old = new Map(previous?.files.map(file => [file.id, file.content]));
+  const old = new Map(previous?.files.map(file => [file.id, file.unloaded ? undefined : file.content]));
   const next = new Set(project.files.map(file => file.id));
   for (const file of previous?.files ?? []) if (!next.has(file.id)) store.delete([project.id, file.id]);
   for (const file of project.files) {
+    if (file.unloaded) {
+      if (!old.has(file.id)) throw new Error("Cannot save an unloaded file without a stored body.");
+      continue;
+    }
     if (!old.has(file.id) || old.get(file.id) !== file.content)
       store.put({ projectId: project.id, id: file.id, content: file.content } satisfies FileRecord);
   }
