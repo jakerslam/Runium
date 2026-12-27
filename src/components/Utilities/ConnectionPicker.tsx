@@ -42,7 +42,7 @@ export function ProviderPicker({ connection, onSelect, onUse }: {
     </section>}
     <section className="rn-connect-provider-section"><h3>{configured.length ? "Other providers" : "Choose a provider"}</h3>
       <div className="rn-connect-grid">{(Object.keys(VIBE_PROVIDER_CATALOG) as VibeProviderId[]).filter(id => !configured.includes(id)).map(id => {
-        
+
         return <button type="button" key={id} onClick={() => onSelect(id)}>
           {id === "google" || id === "ollama" || id === "openrouter" ? <AiBrandMark brand={id} /> : id === "openai" || id === "anthropic" ? <span aria-hidden="true" className={"rn-ai-brand-mark " + (id === "openai" ? "is-codex" : "is-claude")}/> : <Bot size={23} aria-hidden="true"/>}
           <strong>{VIBE_PROVIDER_CATALOG[id].name}</strong>
