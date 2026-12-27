@@ -147,3 +147,12 @@
 
 .rn-ai-provider-label { display: flex; align-items: center; gap: 6px; }
 .rn-ai-provider-label img { width: 22px; height: 22px; object-fit: contain; }
+
+.rn-ai-image-mark, .rn-ai-mark-variants { display: inline-block; width: 23px; height: 23px; flex: none; object-fit: contain; }
+.rn-ai-mark-variants img { width: 100%; height: 100%; object-fit: contain; }
+.rn-ai-mark-light { display: none; }
+.rn-ai-mark-dark { display: block; }
+.rn-ai-image-mark.is-ollama { filter: invert(1); }
+.cp-ide[data-theme="light"] .rn-ai-mark-light { display: block; }
+.cp-ide[data-theme="light"] .rn-ai-mark-dark { display: none; }
+.cp-ide[data-theme="light"] .rn-ai-image-mark.is-ollama { filter: none; }
