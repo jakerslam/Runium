@@ -1317,5 +1317,17 @@
 .cp-problem-item:hover .cp-problem-agent-action,
 .cp-problem-item:focus-within .cp-problem-agent-action { opacity: 1; pointer-events: auto; }
 
+.cp-search-panel {
+  overflow-y: auto;
+}
+.cp-search-panel > :not(.cp-project-search-results) {
+  flex-shrink: 0;
+}
+.cp-search-panel > .cp-project-search-results {
+  flex: 1 0 64px;
+  min-height: 64px;
+  max-height: none;
+}
+
 .rn-project-settings-content{scroll-padding-top:58px}
 .rn-project-settings-content > .cp-settings-panel{container-type:normal;flex:none}

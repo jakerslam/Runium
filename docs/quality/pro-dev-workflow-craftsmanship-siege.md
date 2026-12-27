@@ -2,7 +2,7 @@
 
 ## 1. Starting baseline
 
-The campaign began at `8a4c6c3`. During verification, PRs [#217](https://github.com/jakerslam/Runium/pull/217) and [#215](https://github.com/jakerslam/Runium/pull/215) merged. The integrated baseline is `a3e2519` on `origin/main`. The work is on `codex/workbench-vibe-polish` alongside the coordinated Vibe changes. The previous local UI changes were retained. Code Mode remains experimental and read only.
+The campaign began at `8a4c6c3`. During verification, PRs [#217](https://github.com/jakerslam/Runium/pull/217) and [#215](https://github.com/jakerslam/Runium/pull/215) merged. The integrated baseline was `a3e2519` on `origin/main`. The subsequent `2bba642` release metadata was merged into the work branch. The work is on `codex/workbench-vibe-polish` alongside the coordinated Vibe changes. The previous local UI changes were retained. Code Mode remains experimental and read only.
 
 Reviewed the Pro Dev Power implementation, [local finalization](local-development-finalization-closure.md), [daily driver](daily-driver-readiness-siege.md), [product cohesion](product-readiness-cohesion-siege.md), [performance](campaign-performance.md), and [owner feedback](user-feedback.md). The existing workbench uses Dockview, CodeMirror, local project persistence, a bounded browser terminal, and existing language services. The [owner application](https://runium.vercel.app/) was opened in an isolated browser session and Pro Dev was exercised with a disposable local project. [Owner application capture](evidence/pro-dev-siege/owner-accessible.png). That deployment does not include this branch.
 
@@ -39,9 +39,25 @@ The [before](evidence/pro-dev-siege/before/) and [after](evidence/pro-dev-siege/
 
 The [keyboard and handoff replay](../../e2e/pro-dev-keyboard-handoff.spec.ts) opens files with Quick Open, navigates back through the command palette and toggles editor focus without pointer input after entering Pro Dev. The initial view switch and contextual handoff use a pointer. Explorer and Git context menus remain pointer-oriented in some workflows.
 
+### Shortcut audit
+
+| Operation | Shortcut | Scope and considerations |
+| --- | --- | --- |
+| Quick Open / command palette | Mod+P / Mod+Shift+P | Workbench. Mod means Command on macOS and Control elsewhere. Browser print may take precedence when the workbench lacks focus. |
+| Back / forward | Alt+Left / Alt+Right | Workbench handles these when a history entry exists. Browser navigation remains available otherwise. |
+| Save | Mod+S | Workbench saves locally. The browser save dialog is suppressed in the workbench. |
+| Definition / references / rename | F12 / Shift+F12 / F2 | Editor focus. Availability depends on language support. Some keyboards require Fn. |
+| Editor actions | Shift+F10 | Editor context menu. |
+| Format / organize imports | Mod+Shift+F / Mod+Alt+O | Editor focus. Formatting can conflict with browser search shortcuts outside the editor. |
+| Preview | Mod+Enter | Editor focus. |
+
+The [command definitions](../../src/runtime/proWorkbenchNavigation.ts) supply palette labels and shortcut hints. Editor-specific bindings live in the CodeMirror integration. Terminal input retains its own key handling, so the Open file toolbar control is used to leave the terminal during the sustained replay. Additional keyboard access for Git context menus remains a backlog item.
+
 ## 7. Professional workflow dogfood
 
 The [record](evidence/pro-dev-siege/dogfood.jsonl) samples real Runium and Lyceum source. The replay opened files, inspected symbols, edited a file, reloaded and verified the edit and split layout. Runium had 849 tracked matching files and Lyceum 2,427 at inspection. Each browser project used a bounded 120-file sample. See the existing [Pro Dev replay](../../scripts/dogfood-pro-workbench.mjs). Separate browser regressions cover search and replacement, reviewed refactoring, diagnostics, Git staging, tasks, terminal sessions, preview and recovery.
+
+The [sustained replay](../../e2e/pro-dev-sustained.spec.ts) adds 12 maintenance cycles using the real navigation source and a consumer fixture. It repeats navigation, search, Git inspection, workflow execution, edits, terminal input and preview-file navigation, then reviews a replacement and cross-file rename and verifies the restored edit after reload. The workflow also exercises preview and build steps. The [recorded measurements](evidence/pro-dev-siege/sustained-session.json) include operation timings, Chromium heap samples, worker lifecycle counts and page errors. This is a short automated session and cannot establish long-term memory stability.
 
 ## 8. Performance measurements
 
@@ -72,6 +88,8 @@ Review the paired captures and the deployed application after the branch is rele
 ## Verification record
 
 All 22 selected browser cases passed against the locally built production bundle from the pushed source. This includes the Vibe context cases and the [cross-file rename replay](../../e2e/pro-dev-refactor.spec.ts) using real Runium source and a consumer fixture. The rename was reviewed before applying the consumer change.
+
+The fresh production build also passed autosave, concurrent-tab conflict, formatting, lazy hydration and export, preview, and the 12-cycle maintenance replay. Explorer persistence now checks the save-state attribute after the redundant saved label was removed. The search panel preserves control height and scrolls results below expanded controls, with a short-viewport browser check.
 
 Both screenshot capture result files report no failed steps. The production build completed with large-chunk and dependency annotation warnings. The owner-accessible production deployment was checked separately from the local release candidate.
 
