@@ -6,7 +6,7 @@ test("Vibe drafts remain isolated when switching projects", async ({ page }) => 
   const picker = page.getByRole("combobox", { name: "Select project" });
   const originalId = await picker.getAttribute("data-value");
   expect(originalId).toBeTruthy();
-  await page.getByRole("button", { name: "Vibe Code" }).click();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const draft = page.getByRole("textbox", { name: "Message Runium" });
   await draft.fill("Original project draft");
   await page.getByRole("button", { name: "Project Options" }).click();
@@ -15,13 +15,13 @@ test("Vibe drafts remain isolated when switching projects", async ({ page }) => 
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(picker).toContainText("Second draft project");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Vibe Code" }).click();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "Source", exact: true }).click();
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "style.css", exact: true })).toBeVisible();
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("style.css");
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("script.js");
-  await page.getByRole("button", { name: "Vibe Code" }).click();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await expect(page.getByLabel("Message Runium")).toHaveValue("");
   const secondId = await picker.getAttribute("data-value");
   await draft.fill("Second project draft");
