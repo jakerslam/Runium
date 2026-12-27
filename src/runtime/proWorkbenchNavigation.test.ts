@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WorkbenchLocationHistory, WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems } from "./proWorkbenchNavigation";
+import { WorkbenchLocationHistory, WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems, rankWorkbenchFiles } from "./proWorkbenchNavigation";
 
 describe("professional workbench navigation", () => {
   it("ranks exact paths ahead of fuzzy matches and uses recency for empty queries", () => {
@@ -7,6 +7,17 @@ describe("professional workbench navigation", () => {
     expect(rankWorkbenchItems(paths, "src/App", p => p)[0]).toBe("src/App.tsx");
     expect(rankWorkbenchItems(paths, "cmpApp", p => p)).toEqual(["src/components/App.tsx"]);
     expect(rankWorkbenchItems(paths, "", p => p, ["styles.css"], p => p)[0]).toBe("styles.css");
+  });
+  it("prioritizes exact filenames over directory matches and bounds large results", () => {
+    const files = [
+      { id: "a", name: "App/components/Other.ts" },
+      { id: "b", name: "src/App.ts" },
+      { id: "c", name: "tests/App.ts" },
+    ];
+    expect(rankWorkbenchFiles(files, "App.ts", ["c"]).slice(0, 2).map(file => file.id)).toEqual(["c", "b"]);
+    expect(rankWorkbenchFiles(files, "src/App", []).map(file => file.id)).toEqual(["b"]);
+    expect(rankWorkbenchFiles(files, "", ["c"], 2).map(file => file.id)).toEqual(["c", "a"]);
+    expect(rankWorkbenchFiles(files, "", [], 0)).toEqual([]);
   });
   it("routes prefixes and preserves ordinary file queries", () => {
     expect(parseWorkbenchQuery("> format", "files")).toEqual({ kind: "commands", query: "format" });

@@ -49,6 +49,7 @@ type Props = {
   onOpenSymbol: (position: number) => void;
   onLanguageQuery: (kind: StudioLanguageQuery, position: number, completionIndex?: number) => Promise<StudioLanguageResult>;
   onLanguageAction: (kind: "references" | "rename" | "symbols" | "fixes" | "organizeImports" | "typeDefinition" | "implementation" | "incomingCalls" | "outgoingCalls", position: number) => void;
+  onAskVibe?: (selection: string) => void;
 };
 
 const editorStates = new Map<string, EditorState>();
@@ -146,7 +147,7 @@ function formatEditorDocument(
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -471,6 +472,11 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
       { label: "Quick fixes", disabled: readOnly, run: () => callbacks.current.onLanguageAction("fixes", position) },
     );
     if (view) menuActions.push(
+      ...(onAskVibe ? [{ label: "Ask Vibe Code", run: () => {
+        const range = view.state.selection.main;
+        const line = view.state.doc.lineAt(position);
+        onAskVibe(view.state.sliceDoc(range.empty ? line.from : range.from, range.empty ? line.to : range.to));
+      } }] : []),
       { label: "Copy selection", shortcut: "Mod+C", disabled: !selected, run: () => { void navigator.clipboard?.writeText(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).catch(() => {}); } },
       { label: "Select all occurrences", shortcut: "Mod+Shift+L", disabled: !selected, run: () => { selectSelectionMatches(view); } },
       { label: "Format document", shortcut: "Mod+Shift+F", disabled: readOnly, run: () => callbacks.current.onFormatRequest() },

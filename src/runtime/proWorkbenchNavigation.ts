@@ -33,6 +33,34 @@ export function rankWorkbenchItems<T>(items: T[], query: string, label: (item: T
     .map(entry => entry.item);
 }
 
+/** Rank file names independently from their parent paths and keep only visible results. */
+export function rankWorkbenchFiles<T extends { id: string; name: string }>(files: T[], query: string, recent: string[], limit = 30): T[] {
+  const needle = query.trim().replace(/\\/g, "/");
+  const order = new Map(recent.map((id, index) => [id, index]));
+  const ranked: { file: T; score: number; recent: number; index: number }[] = [];
+  if (limit <= 0) return [];
+  for (let index = 0; index < files.length; index++) {
+    const file = files[index]!;
+    const name = file.name.replace(/\\/g, "/");
+    const basename = name.slice(name.lastIndexOf("/") + 1);
+    const pathQuery = needle.includes("/");
+    const pathScore = workbenchMatch(name, needle);
+    const nameScore = pathQuery ? null : workbenchMatch(basename, needle);
+    if (pathScore === null && nameScore === null) continue;
+    const score = !needle ? 0 : nameScore !== null
+      ? (basename.toLowerCase() === needle.toLowerCase() ? 4000 : 2000) + nameScore
+      : (pathQuery ? 1000 : 0) + (pathScore ?? 0);
+    const entry = { file, score, recent: order.get(file.id) ?? Infinity, index };
+    const before = ranked.findIndex(other => entry.score > other.score ||
+      (entry.score === other.score && (entry.recent < other.recent ||
+        (entry.recent === other.recent && entry.index < other.index))));
+    if (before >= 0) ranked.splice(before, 0, entry);
+    else if (ranked.length < limit) ranked.push(entry);
+    if (ranked.length > limit) ranked.pop();
+  }
+  return ranked.map(entry => entry.file);
+}
+
 export function readWorkbenchRecent(projectId: string, kind: "files" | "commands"): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(`runium:workbench:recent:${projectId}:${kind}`) ?? "[]");
@@ -60,6 +88,7 @@ type CommandDefinition = [id: string, category: string, label: string, shortcut?
 const definitions: CommandDefinition[] = [
   ["back", "Go", "Back", "Alt+Left"], ["forward", "Go", "Forward", "Alt+Right"],
   ["last-edit", "Go", "Last Edit Location"], ["symbol-back", "Go", "Previous Symbol Location"], ["symbol-forward", "Go", "Next Symbol Location"],
+  ["focus-editor", "Editor", "Toggle Editor Focus", "", "distraction free maximize restore"],
   ["split-right", "Editor", "Split Right"], ["split-down", "Editor", "Split Down"],
   ["close-tab", "Editor", "Close Active Tab"], ["reopen-tab", "Editor", "Reopen Closed Tab", "Mod+Shift+T"], ["pin-tab", "Editor", "Toggle Pin Active Tab"],
   ["new-file", "File", "New File"], ["new-folder", "File", "New Folder"],

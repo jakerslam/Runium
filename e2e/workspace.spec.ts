@@ -1,3 +1,4 @@
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync, zipSync } from "fflate";
@@ -26,13 +27,12 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
-  for (const name of ["Simple Dev", "Vibe Code", "More actions", "Run"]) {
+  for (const name of ["Simple Dev", "Vibe Code", "Project settings", "Publish", "Share", "Run"]) {
     await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
   }
-  await header.getByRole("button", { name: "More actions" }).click();
-  await expect(header.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
-  await expect(header.getByRole("button", { name: "Share snapshot" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await header.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   const project = header.getByRole("button", { name: "Project Options" });
   await project.focus();
@@ -78,7 +78,7 @@ test("small screen Pro Dev override is accessible and persists", async ({ page }
   const header = page.locator(".rn-project-header");
   await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeHidden();
   await header.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "Project settings", exact: true }).click();
+  await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings", exact: true }).click();
   const override = page.getByRole("checkbox", { name: "Allow Pro Dev on phone-sized screens" });
   await override.check();
   await expect(header.getByRole("button", { name: "Pro Dev", exact: true })).toBeVisible();
@@ -212,7 +212,7 @@ test("Project menu groups actions and reveals utilities through submenus", async
   await expect(settings.getByLabel("Automatic formatting")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(settingsDialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Project Options" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Project settings", exact: true })).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Project Options" }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toBeVisible();
@@ -298,14 +298,14 @@ test("simple file creation survives switching to advanced and back", async ({ pa
   if (await files.getAttribute("aria-expanded") !== "true") await files.click();
   await expect(page.locator(".cs-simple-fileview").getByRole("button", { name: "helper.js", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close FileView" }).click();
-  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await page.getByRole("button", { name: "Stop Preview", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
 });
 
 test("local project library manages favorites and metadata", async ({ page }) => {
   await page.goto("/workspace");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText(/Saved/).last()).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();
   await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
@@ -449,12 +449,12 @@ test("simple editor preferences persist", async ({ page }) => {
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("Indent using"), "Tabs");
   await chooseRuniumOption(page, settings.getByLabel("Font size"), "16px");
   await page.reload();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   await expect(settings.getByLabel("Indent using")).toHaveAttribute("data-value", "tabs");
   await expect(settings.getByLabel("Font size")).toHaveAttribute("data-value", "16");
 });
@@ -490,7 +490,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
 
   await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
@@ -502,7 +502,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Calc");
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   // HTML
@@ -545,13 +545,13 @@ test("mixed-technology project auto-detects processors and exposes Build manifes
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("HTML preprocessor"), "Markdown");
   await chooseRuniumOption(page, settings.getByLabel("CSS preprocessor"), "scss");
   await chooseRuniumOption(page, settings.getByLabel("JavaScript preprocessor"), "typescript");
   await expect(settings).toContainText("Detected processors");
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   await editors.nth(0).click();
@@ -625,11 +625,11 @@ test("custom JSX pragma (h) and interactive state render in preview", async ({ p
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
   await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   await editors.nth(0).click();

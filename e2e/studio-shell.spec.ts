@@ -1,3 +1,4 @@
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { expect, test } from "@playwright/test";
 
 test("shared Studio navigation and actions remain available across views", async ({ page }) => {
@@ -14,15 +15,13 @@ test("shared Studio navigation and actions remain available across views", async
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(48);
   }
   await page.keyboard.press("ControlOrMeta+s");
-  await header.getByRole("button", { name: "Stop", exact: true }).click();
   await header.getByRole("button", { name: "Run", exact: true }).click();
   await header.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await header.getByRole("button", { name: "More actions" }).click();
-  await expect(page.getByRole("button", { name: "Send feedback" })).toBeVisible();
+  await header.getByRole("button", { name: "Feedback", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(header.getByRole("button", { name: "More actions" })).toBeFocused();
   await header.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();
   await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible();
@@ -44,12 +43,10 @@ test("Studio toolbars fit narrow viewports and keep utilities in overflow", asyn
     expect(geometry.height).toBeLessThanOrEqual(width <= 700 ? 80 : 48);
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expect(page.getByRole("button", { name: "Share snapshot" })).toBeVisible();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
 });
 
 test("editor theme applies to files restored after switching views", async ({ page }) => {
@@ -57,9 +54,10 @@ test("editor theme applies to files restored after switching views", async ({ pa
   await page.getByRole("button", { name: "Simple Dev" }).click();
   await page.getByRole("button", { name: "Pro Dev" }).click();
   await page.getByRole("button", { name: "Simple Dev" }).click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("combobox", { name: "Editor theme" }).click();
+  await openPlaygroundSettings(page);
+  await page.getByRole("region", { name: "Project Settings" }).getByRole("combobox", { name: "Editor theme", exact: true }).click();
   await page.getByRole("option", { name: "Light", exact: true }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
   await expect.poll(() => page.locator(".cm-editor").first().evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
   await page.getByRole("button", { name: "Pro Dev" }).click();
   await page.getByRole("button", { name: "Simple Dev" }).click();

@@ -1,3 +1,4 @@
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { expect, test } from "@playwright/test";
 import { chooseRuniumOption } from "./helpers/runiumSelect";
 import { openProjectSubmenu } from "./helpers/projectMenu";
@@ -15,7 +16,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await replace(1, '$pad: 12px; .card { padding: calc($pad * 2); }');
   await replace(2, 'const result = 21 |> (% * 2); document.querySelector("#badge").textContent = `blocks:${result}`;');
 
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await settings.locator("summary").filter({ hasText: "File Blocks" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Block file"), "script.js");
@@ -31,7 +32,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
   const cards = settings.locator(".cs-plugin-settings").filter({ has: page.getByRole("heading", { name: "Blocks for styles.css" }) }).locator(".cs-plugin-card");
   await expect(cards.nth(0)).toContainText("PostCSS Simple Vars");
   await expect(cards.nth(1)).toContainText("PostCSS Calc");
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
@@ -49,18 +50,18 @@ test("file Blocks transform a multifile project in order and survive reload", as
   }
 
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.locator(".rn-save-state")).toHaveText("Saved locally");
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   await settings.locator("summary").filter({ hasText: "File Blocks" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Block file"), "styles.css");
   await expect(cards.nth(0)).toContainText("PostCSS Simple Vars");
   await expect(cards.nth(1)).toContainText("PostCSS Calc");
   await chooseRuniumOption(page, settings.getByLabel("Block file"), "script.js");
   await expect(settings.getByRole("checkbox", { name: "Enable Pipeline Operator (|>)" })).toBeChecked();
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   await page.getByRole("button", { name: "Project Options" }).click();
   await openProjectSubmenu(page, "Export");

@@ -53,7 +53,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   await expect(panelFile).toBeVisible();
 
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toHaveCount(1);
   await page.reload();
   const advancedAfter = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advancedAfter.getAttribute("aria-pressed") !== "true") await advancedAfter.click();

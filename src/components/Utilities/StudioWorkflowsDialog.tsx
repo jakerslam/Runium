@@ -4,6 +4,8 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 import { writeProjectText } from "../../runtime/codeStudioFilesystem";
 import { defaultWorkflows, readWorkflows, StudioWorkflows, WORKFLOW_FILE, workflowConfigSchema, type WorkflowHost, type WorkflowRun } from "../../runtime/studioWorkflows";
 import { StudioDevelopmentTasks } from "./StudioDevelopmentTasks";
+import { PopupHeader } from "./PopupHeader";
+import "./studioWorkflowsDialog.css";
 import type { NativeRuntimeController } from "./useNativeRuntime";
 import { recentWorkflowRuns, rememberWorkflowRun } from "../../runtime/studioWorkflowHistory";
 import type { StudioWorkflow } from "../../runtime/studioWorkflows";
@@ -74,7 +76,7 @@ export function StudioWorkflowsDialog({ project, host, update, close, native, sh
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Invalid workflow configuration."); }
   };
   return <dialog ref={dialog} className="runium-workflows-dialog" aria-label="Development workflows" onCancel={event => { event.preventDefault(); close(); }}>
-    <header><h2>Development workflows</h2><button type="button" className="cp-btn" onClick={close} aria-label="Close workflows">Close</button></header>
+    <PopupHeader title="Development workflows" onClose={close} closeLabel="Close workflows" />
     <p>Run reusable, project-local development steps.</p>
     <details open={showTasks || undefined}>
       <summary>Discover and configure development tasks</summary>

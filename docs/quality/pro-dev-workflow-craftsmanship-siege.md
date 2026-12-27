@@ -1,0 +1,98 @@
+# Pro Dev professional workflow and craftsmanship
+
+## 1. Starting baseline
+
+The campaign began at `8a4c6c3`. During verification, PRs [#217](https://github.com/jakerslam/Runium/pull/217) and [#215](https://github.com/jakerslam/Runium/pull/215) merged. The integrated baseline was `a3e2519` on `origin/main`. The subsequent `2bba642` release metadata was merged into the work branch. The work is on `codex/workbench-vibe-polish` alongside the coordinated Vibe changes. The previous local UI changes were retained. Code Mode remains experimental and read only.
+
+Reviewed the Pro Dev Power implementation, [local finalization](local-development-finalization-closure.md), [daily driver](daily-driver-readiness-siege.md), [product cohesion](product-readiness-cohesion-siege.md), [performance](campaign-performance.md), and [owner feedback](user-feedback.md). The existing workbench uses Dockview, CodeMirror, local project persistence, a bounded browser terminal, and existing language services. The [owner application](https://runium.vercel.app/) was opened in an isolated browser session and Pro Dev was exercised with a disposable local project. [Owner application capture](evidence/pro-dev-siege/owner-accessible.png). That deployment does not include this branch.
+
+## 2. Friction register
+
+| Priority | Observation | Resolution |
+| --- | --- | --- |
+| High | Path labels did not provide direct parent navigation. | Add keyboard-dismissable breadcrumb menus using file metadata. |
+| High | Quick Open mixed path and filename matches and omitted useful recent-file weighting. | Rank filename matches first, use recency for ties, and bound results. |
+| High | Git inspection made changed files difficult to distinguish and diff review lacked orientation. | Separate changed and unchanged files and add line numbers, change navigation, and inline or split review. A full-size review dialog provides space for side-by-side inspection. |
+| High | Problem messages and locations competed for space. | Use a responsive row layout and clear obsolete diagnostic results on revision changes. |
+| Medium | Source focus required manual panel manipulation. | Reuse Dockview maximize with a reversible command. |
+| Medium | Agent investigation could lose the selected source or overwrite a draft. | Queue explicit, revision-validated context references into the existing Vibe conversation. |
+| Medium | Light activity selection was visually heavy. | Use black icons, neutral surfaces and a restrained blue indicator. |
+
+## 3. Reference inventory
+
+The comparison is based on publisher documentation. The installed VS Code version was checked locally. The comparison does not claim hands-on sessions in the other products.
+
+- [VS Code navigation](https://code.visualstudio.com/docs/editing/editingevolved) uses path breadcrumbs, semantic navigation and Quick Open. Runium retains its existing language support.
+- [VS Code source control](https://code.visualstudio.com/docs/sourcecontrol/staging-commits) separates staged and unstaged changes and provides diff review.
+- [IntelliJ recent locations](https://www.jetbrains.com/help/idea/recent-files-and-changes.html) distinguishes recent files, edits and caret locations.
+- [Zed navigation](https://zed.dev/docs/finding-navigating) and [project panel](https://zed.dev/docs/project-panel) use compact searchable navigation and keyboard tree movement.
+
+## 4. Implemented refinements
+
+The existing editor, activity bar, Git panel, diagnostics panel and layout engine remain in place. Breadcrumb menus browse files and folders without loading source. Quick Open uses bounded metadata ranking. Editor focus restores the previous arrangement. Git diff review supports line numbers, collapsed context, navigation and side-by-side display. Existing staging and revision safeguards remain responsible for changes.
+
+## 5. Visual evidence
+
+The [before](evidence/pro-dev-siege/before/) and [after](evidence/pro-dev-siege/after/) directories contain paired light and dark captures for the default workbench, Explorer, tabs, diagnostics, Git, diff, terminal, tasks, commands, Quick Open, context menus, focus and large projects. Each uses a 1440 × 900 viewport and the same 210-file project. The source sample comes from the baseline, with five small workflow fixtures. Capture results record any failed steps. Reproduce with `node scripts/capture-pro-siege.mjs URL OUTPUT`.
+
+## 6. Keyboard-first dogfood
+
+The [keyboard and handoff replay](../../e2e/pro-dev-keyboard-handoff.spec.ts) opens files with Quick Open, navigates back through the command palette and toggles editor focus without pointer input after entering Pro Dev. The initial view switch and contextual handoff use a pointer. Explorer and Git context menus remain pointer-oriented in some workflows.
+
+### Shortcut audit
+
+| Operation | Shortcut | Scope and considerations |
+| --- | --- | --- |
+| Quick Open / command palette | Mod+P / Mod+Shift+P | Workbench. Mod means Command on macOS and Control elsewhere. Browser print may take precedence when the workbench lacks focus. |
+| Back / forward | Alt+Left / Alt+Right | Workbench handles these when a history entry exists. Browser navigation remains available otherwise. |
+| Save | Mod+S | Workbench saves locally. The browser save dialog is suppressed in the workbench. |
+| Definition / references / rename | F12 / Shift+F12 / F2 | Editor focus. Availability depends on language support. Some keyboards require Fn. |
+| Editor actions | Shift+F10 | Editor context menu. |
+| Format / organize imports | Mod+Shift+F / Mod+Alt+O | Editor focus. Formatting can conflict with browser search shortcuts outside the editor. |
+| Preview | Mod+Enter | Editor focus. |
+
+The [command definitions](../../src/runtime/proWorkbenchNavigation.ts) supply palette labels and shortcut hints. Editor-specific bindings live in the CodeMirror integration. Terminal input retains its own key handling, so the Open file toolbar control is used to leave the terminal during the sustained replay. Additional keyboard access for Git context menus remains a backlog item.
+
+## 7. Professional workflow dogfood
+
+The [record](evidence/pro-dev-siege/dogfood.jsonl) samples real Runium and Lyceum source. The replay opened files, inspected symbols, edited a file, reloaded and verified the edit and split layout. Runium had 849 tracked matching files and Lyceum 2,427 at inspection. Each browser project used a bounded 120-file sample. See the existing [Pro Dev replay](../../scripts/dogfood-pro-workbench.mjs). Separate browser regressions cover search and replacement, reviewed refactoring, diagnostics, Git staging, tasks, terminal sessions, preview and recovery.
+
+The [sustained replay](../../e2e/pro-dev-sustained.spec.ts) adds 12 maintenance cycles using the real navigation source and a consumer fixture. It repeats navigation, search, Git inspection, workflow execution, edits, terminal input and preview-file navigation, then reviews a replacement and cross-file rename and verifies the restored edit after reload. The workflow also exercises preview and build steps. The [recorded measurements](evidence/pro-dev-siege/sustained-session.json) include operation timings, Chromium heap samples, worker lifecycle counts and page errors. This is a short automated session and cannot establish long-term memory stability.
+
+## 8. Performance measurements
+
+[Measurements](evidence/pro-dev-siege/performance.json) contain raw samples and median, p95 and worst values for a 253-file project. Warm navigation has 12 iterations. Cold startup and several panel actions have one sample, so their percentiles are descriptive only. Measurements include browser automation and rendering. The development server and machine load affect results. Heap is a single Chromium page measurement, not a sustained memory guarantee. Reproduce with `node scripts/measure-pro-workbench.mjs URL OUTPUT.json`.
+
+## 9. Contextual agent handoff
+
+The source, diagnostic, test and Git actions use the shared Vibe context reference contract. References identify the project, file and content revision and contain bounded excerpts. The existing draft is retained, source is shown as removable context, stale references are rejected before submission, and no inference starts automatically. The keyboard/handoff replay verifies draft preservation. The reference unit tests check identity and revision validation.
+
+## 10. Regression results
+
+The unit suite passed 565 tests with one skipped. Type checking, health checks, the file-size ratchet and the production build passed. Browser regression results and subsequent reruns are recorded below.
+
+## 11. Integrated release status
+
+The coordinated changes are pushed in [PR #218](https://github.com/jakerslam/Runium/pull/218) against main. The production alias still serves baseline `a3e2519`. Vercel reports a deployment rate limit with a 24-hour retry window, so the new branch has no verified hosted preview. The PR remains open pending release checks. Build output reports large chunks and dependency annotation warnings.
+
+A production build from the pushed `a23220e` source was served locally at [http://127.0.0.1:5598](http://127.0.0.1:5598/) and exercised in Chromium. The later `f40ac99` change only updates the Vibe report. See the [local production preview capture](evidence/pro-dev-siege/production-preview.png).
+
+## 12. Remaining limitations
+
+Language intelligence depends on the existing supported language services. Browser terminal commands remain bounded and do not provide unrestricted native execution. Diff syntax highlighting and additional keyboard access for contextual actions remain backlog items. Full framework parity, additional editors and hosted execution remain outside scope.
+
+## 13. Owner acceptance
+
+Review the paired captures and the deployed application after the branch is released. Exercise a real project with keyboard navigation, source review, task execution, reload and an optional agent handoff. Confirm the activity bar contrast in both themes and the restored layout after exiting focus. Release approval remains with the owner.
+
+## Verification record
+
+All 22 selected browser cases passed against the locally built production bundle from the pushed source. This includes the Vibe context cases and the [cross-file rename replay](../../e2e/pro-dev-refactor.spec.ts) using real Runium source and a consumer fixture. The rename was reviewed before applying the consumer change.
+
+The fresh production build also passed autosave, concurrent-tab conflict, formatting, lazy hydration and export, preview, and the 12-cycle maintenance replay. Explorer persistence now checks the save-state attribute after the redundant saved label was removed. The search panel preserves control height and scrolls results below expanded controls, with a short-viewport browser check.
+
+Both screenshot capture result files report no failed steps. The production build completed with large-chunk and dependency annotation warnings. The owner-accessible production deployment was checked separately from the local release candidate.
+
+## Campaign conclusion
+
+The supported Pro Dev workflow refinements and local verification are complete. Further IDE parity work is deferred. Hosted verification and owner acceptance remain release steps after the Vercel limit clears and the PR checks finish.

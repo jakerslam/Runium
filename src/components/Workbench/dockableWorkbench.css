@@ -193,3 +193,5 @@
   background: #75a8f8;
   z-index: 10;
 }
+
+.ly-workbench.is-editor-focused .ly-workbench-left{display:none}

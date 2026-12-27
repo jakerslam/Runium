@@ -1,0 +1,502 @@
+{
+  "cycles": 12,
+  "timings": [
+    {
+      "operation": "navigate",
+      "ms": 557
+    },
+    {
+      "operation": "navigate source",
+      "ms": 125
+    },
+    {
+      "operation": "search",
+      "ms": 334
+    },
+    {
+      "operation": "git inspection",
+      "ms": 438
+    },
+    {
+      "operation": "task",
+      "ms": 459
+    },
+    {
+      "operation": "edit",
+      "ms": 127
+    },
+    {
+      "operation": "terminal",
+      "ms": 152
+    },
+    {
+      "operation": "preview",
+      "ms": 112
+    },
+    {
+      "operation": "navigate",
+      "ms": 48
+    },
+    {
+      "operation": "navigate source",
+      "ms": 67
+    },
+    {
+      "operation": "search",
+      "ms": 64
+    },
+    {
+      "operation": "git inspection",
+      "ms": 59
+    },
+    {
+      "operation": "task",
+      "ms": 403
+    },
+    {
+      "operation": "edit",
+      "ms": 97
+    },
+    {
+      "operation": "terminal",
+      "ms": 79
+    },
+    {
+      "operation": "preview",
+      "ms": 91
+    },
+    {
+      "operation": "navigate",
+      "ms": 76
+    },
+    {
+      "operation": "navigate source",
+      "ms": 68
+    },
+    {
+      "operation": "search",
+      "ms": 52
+    },
+    {
+      "operation": "git inspection",
+      "ms": 51
+    },
+    {
+      "operation": "task",
+      "ms": 375
+    },
+    {
+      "operation": "edit",
+      "ms": 134
+    },
+    {
+      "operation": "terminal",
+      "ms": 67
+    },
+    {
+      "operation": "preview",
+      "ms": 96
+    },
+    {
+      "operation": "navigate",
+      "ms": 62
+    },
+    {
+      "operation": "navigate source",
+      "ms": 73
+    },
+    {
+      "operation": "search",
+      "ms": 51
+    },
+    {
+      "operation": "git inspection",
+      "ms": 46
+    },
+    {
+      "operation": "task",
+      "ms": 378
+    },
+    {
+      "operation": "edit",
+      "ms": 142
+    },
+    {
+      "operation": "terminal",
+      "ms": 76
+    },
+    {
+      "operation": "preview",
+      "ms": 93
+    },
+    {
+      "operation": "navigate",
+      "ms": 48
+    },
+    {
+      "operation": "navigate source",
+      "ms": 47
+    },
+    {
+      "operation": "search",
+      "ms": 50
+    },
+    {
+      "operation": "git inspection",
+      "ms": 38
+    },
+    {
+      "operation": "task",
+      "ms": 346
+    },
+    {
+      "operation": "edit",
+      "ms": 113
+    },
+    {
+      "operation": "terminal",
+      "ms": 69
+    },
+    {
+      "operation": "preview",
+      "ms": 93
+    },
+    {
+      "operation": "navigate",
+      "ms": 52
+    },
+    {
+      "operation": "navigate source",
+      "ms": 46
+    },
+    {
+      "operation": "search",
+      "ms": 40
+    },
+    {
+      "operation": "git inspection",
+      "ms": 45
+    },
+    {
+      "operation": "task",
+      "ms": 350
+    },
+    {
+      "operation": "edit",
+      "ms": 148
+    },
+    {
+      "operation": "terminal",
+      "ms": 87
+    },
+    {
+      "operation": "preview",
+      "ms": 78
+    },
+    {
+      "operation": "navigate",
+      "ms": 47
+    },
+    {
+      "operation": "navigate source",
+      "ms": 47
+    },
+    {
+      "operation": "search",
+      "ms": 43
+    },
+    {
+      "operation": "git inspection",
+      "ms": 42
+    },
+    {
+      "operation": "task",
+      "ms": 338
+    },
+    {
+      "operation": "edit",
+      "ms": 158
+    },
+    {
+      "operation": "terminal",
+      "ms": 98
+    },
+    {
+      "operation": "preview",
+      "ms": 117
+    },
+    {
+      "operation": "navigate",
+      "ms": 62
+    },
+    {
+      "operation": "navigate source",
+      "ms": 76
+    },
+    {
+      "operation": "search",
+      "ms": 90
+    },
+    {
+      "operation": "git inspection",
+      "ms": 68
+    },
+    {
+      "operation": "task",
+      "ms": 390
+    },
+    {
+      "operation": "edit",
+      "ms": 472
+    },
+    {
+      "operation": "terminal",
+      "ms": 100
+    },
+    {
+      "operation": "preview",
+      "ms": 124
+    },
+    {
+      "operation": "navigate",
+      "ms": 50
+    },
+    {
+      "operation": "navigate source",
+      "ms": 64
+    },
+    {
+      "operation": "search",
+      "ms": 82
+    },
+    {
+      "operation": "git inspection",
+      "ms": 59
+    },
+    {
+      "operation": "task",
+      "ms": 349
+    },
+    {
+      "operation": "edit",
+      "ms": 115
+    },
+    {
+      "operation": "terminal",
+      "ms": 84
+    },
+    {
+      "operation": "preview",
+      "ms": 94
+    },
+    {
+      "operation": "navigate",
+      "ms": 80
+    },
+    {
+      "operation": "navigate source",
+      "ms": 308
+    },
+    {
+      "operation": "search",
+      "ms": 118
+    },
+    {
+      "operation": "git inspection",
+      "ms": 50
+    },
+    {
+      "operation": "task",
+      "ms": 351
+    },
+    {
+      "operation": "edit",
+      "ms": 153
+    },
+    {
+      "operation": "terminal",
+      "ms": 105
+    },
+    {
+      "operation": "preview",
+      "ms": 118
+    },
+    {
+      "operation": "navigate",
+      "ms": 89
+    },
+    {
+      "operation": "navigate source",
+      "ms": 63
+    },
+    {
+      "operation": "search",
+      "ms": 82
+    },
+    {
+      "operation": "git inspection",
+      "ms": 53
+    },
+    {
+      "operation": "task",
+      "ms": 511
+    },
+    {
+      "operation": "edit",
+      "ms": 280
+    },
+    {
+      "operation": "terminal",
+      "ms": 153
+    },
+    {
+      "operation": "preview",
+      "ms": 120
+    },
+    {
+      "operation": "navigate",
+      "ms": 139
+    },
+    {
+      "operation": "navigate source",
+      "ms": 193
+    },
+    {
+      "operation": "search",
+      "ms": 67
+    },
+    {
+      "operation": "git inspection",
+      "ms": 48
+    },
+    {
+      "operation": "task",
+      "ms": 331
+    },
+    {
+      "operation": "edit",
+      "ms": 117
+    },
+    {
+      "operation": "terminal",
+      "ms": 83
+    },
+    {
+      "operation": "preview",
+      "ms": 81
+    },
+    {
+      "operation": "reviewed replacement",
+      "ms": 398
+    },
+    {
+      "operation": "reviewed rename",
+      "ms": 580
+    }
+  ],
+  "heapBytes": [
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000,
+    37300000
+  ],
+  "workers": {
+    "started": 5,
+    "closed": 3
+  },
+  "pageErrors": []
+}

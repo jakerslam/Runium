@@ -131,7 +131,7 @@ test("thumbnail quota failure leaves the project editable and preserves source",
   await ensureActivityOpen(page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true }).click();
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Still editable</h1>");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advanced.getAttribute("aria-pressed") !== "true") await advanced.click();

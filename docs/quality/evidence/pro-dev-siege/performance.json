@@ -1,0 +1,186 @@
+{
+  "files": 253,
+  "viewport": "1440x900",
+  "units": "ms except heap bytes",
+  "summary": {
+    "cold workspace": {
+      "samples": 1,
+      "median": 1337.3,
+      "p95": 1337.3,
+      "worst": 1337.3,
+      "values": [
+        1337.3
+      ]
+    },
+    "cold quick open": {
+      "samples": 1,
+      "median": 324.1,
+      "p95": 324.1,
+      "worst": 324.1,
+      "values": [
+        324.1
+      ]
+    },
+    "cold command palette": {
+      "samples": 1,
+      "median": 95.5,
+      "p95": 95.5,
+      "worst": 95.5,
+      "values": [
+        95.5
+      ]
+    },
+    "warm quick open": {
+      "samples": 12,
+      "median": 103,
+      "p95": 225.8,
+      "worst": 225.8,
+      "values": [
+        88.3,
+        84,
+        81.5,
+        126.1,
+        95.7,
+        103,
+        159.8,
+        222.7,
+        107,
+        223.7,
+        102.6,
+        225.8
+      ]
+    },
+    "file opening": {
+      "samples": 12,
+      "median": 115.9,
+      "p95": 194.8,
+      "worst": 194.8,
+      "values": [
+        153.4,
+        93.8,
+        176.7,
+        111,
+        106.3,
+        194.8,
+        115.9,
+        117.5,
+        110.4,
+        120.5,
+        107.3,
+        124.7
+      ]
+    },
+    "warm command palette": {
+      "samples": 12,
+      "median": 103.6,
+      "p95": 291,
+      "worst": 291,
+      "values": [
+        261.3,
+        77.1,
+        90.1,
+        209.3,
+        103.6,
+        291,
+        109.7,
+        99,
+        101.7,
+        106.1,
+        113.3,
+        100.6
+      ]
+    },
+    "tab switching": {
+      "samples": 12,
+      "median": 104,
+      "p95": 234.6,
+      "worst": 234.6,
+      "values": [
+        174.3,
+        87.8,
+        234.6,
+        137.3,
+        126.9,
+        104.1,
+        84.2,
+        95.3,
+        77,
+        148.5,
+        104,
+        90.9
+      ]
+    },
+    "typing 100 characters": {
+      "samples": 1,
+      "median": 172.5,
+      "p95": 172.5,
+      "worst": 172.5,
+      "values": [
+        172.5
+      ]
+    },
+    "symbol lookup": {
+      "samples": 1,
+      "median": 457.6,
+      "p95": 457.6,
+      "worst": 457.6,
+      "values": [
+        457.6
+      ]
+    },
+    "autosave": {
+      "samples": 1,
+      "median": 338.4,
+      "p95": 338.4,
+      "worst": 338.4,
+      "values": [
+        338.4
+      ]
+    },
+    "explorer interaction": {
+      "samples": 1,
+      "median": 41.4,
+      "p95": 41.4,
+      "worst": 41.4,
+      "values": [
+        41.4
+      ]
+    },
+    "resize keyboard": {
+      "samples": 1,
+      "median": 9.1,
+      "p95": 9.1,
+      "worst": 9.1,
+      "values": [
+        9.1
+      ]
+    },
+    "diagnostics panel": {
+      "samples": 1,
+      "median": 60.7,
+      "p95": 60.7,
+      "worst": 60.7,
+      "values": [
+        60.7
+      ]
+    },
+    "git panel activation": {
+      "samples": 1,
+      "median": 126.6,
+      "p95": 126.6,
+      "worst": 126.6,
+      "values": [
+        126.6
+      ]
+    },
+    "page heap bytes": {
+      "samples": 1,
+      "median": 148000000,
+      "p95": 148000000,
+      "worst": 148000000,
+      "values": [
+        148000000
+      ]
+    }
+  }
+}

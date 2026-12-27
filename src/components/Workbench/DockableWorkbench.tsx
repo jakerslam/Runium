@@ -160,6 +160,8 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const activityViewKey = `${layoutStorageKey}:activity-view`;
   const sidebarOpenKey = `${layoutStorageKey}:sidebar-open`;
   const sidebarWidthKey = `${layoutStorageKey}:sidebar-width`;
+  const [focusMode, setFocusMode] = useState(false);
+  const focusPanelRef = useRef<ReturnType<DockviewApi["getPanel"]> | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     if (typeof window === "undefined") return true;
     try { return window.localStorage.getItem(sidebarOpenKey) !== "false"; } catch { return true; }
@@ -485,6 +487,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   }, [savedLayouts, setPresetId, supportedTypes]);
 
   const saveCurrentLayout = useCallback((api: DockviewApi) => {
+    if (focusPanelRef.current) return;
     try { localStorage.setItem(layoutStorageKey, JSON.stringify({ version: layoutVersion, layout: api.toJSON(), selectedLayoutId: presetIdRef.current })); }
     catch { setLayoutMessage("Workspace layout could not be saved in this browser."); }
   }, [layoutStorageKey, layoutVersion]);
@@ -550,7 +553,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     syncActivityGroup(dockviewApi, activityTypes, isExternalSidebar);
     const layoutSubscription = dockviewApi.onDidLayoutChange(() => {
       syncActivityGroup(dockviewApi, activityTypes, isExternalSidebar);
-      if (!applyingLayout.current && !window.matchMedia("(max-width: 760px)").matches) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
+      if (!focusPanelRef.current && !applyingLayout.current && !window.matchMedia("(max-width: 760px)").matches) { setPresetId(CUSTOM_LAYOUT); saveCurrentLayout(dockviewApi); }
     });
     const activeSubscription = dockviewApi.onDidActivePanelChange((event) => {
       const params = event.panel?.params as WorkbenchPanelParams | undefined;
@@ -637,6 +640,25 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
       }
     };
     window.addEventListener("runium-reveal-editor", onRevealEditor);
+    const toggleFocus = () => {
+      const api = apiRef.current;
+      if (!api) return;
+      if (focusPanelRef.current) {
+        focusPanelRef.current.api.exitMaximized();
+        setFocusMode(false);
+        requestAnimationFrame(() => { focusPanelRef.current = null; });
+        return;
+      }
+      const active = api.activePanel;
+      const editor = active && (active.params as WorkbenchPanelParams).type === "editor" ? active
+        : api.panels.find(panel => (panel.params as WorkbenchPanelParams).type === "editor");
+      if (!editor) return;
+      focusPanelRef.current = editor;
+      editor.api.setActive();
+      editor.api.maximize();
+      setFocusMode(true);
+    };
+    window.addEventListener("runium-toggle-editor-focus", toggleFocus);
     const onSplitEditor = (event: Event) => {
       const detail = (event as CustomEvent<unknown>).detail;
       if (!detail || typeof detail !== "object") return;
@@ -650,6 +672,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     return () => {
       window.removeEventListener("lycium-workbench-open-panel", onOpenPanel);
       window.removeEventListener("runium-reveal-editor", onRevealEditor);
+      window.removeEventListener("runium-toggle-editor-focus", toggleFocus);
       window.removeEventListener("lycium-workbench-split-editor", onSplitEditor);
     };
   }, [definitions, openDefinition, setPanel]);
@@ -684,7 +707,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   return <WorkbenchContext.Provider value={contextValue}>
     <section
       ref={workbenchRootRef}
-      className={`ly-workbench ${className ?? ""}`}
+      className={`ly-workbench ${focusMode ? "is-editor-focused" : ""} ${className ?? ""}`}
       aria-label={`${id} workspace`}
       onContextMenuCapture={(event) => {
         if (!(event.target instanceof HTMLElement)) return;
@@ -819,6 +842,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
           </div>
           <div className="ly-workbench-toolbar-end">
             {toolbarActions}
+            {focusMode && <button type="button" className="ly-workbench-toolbar-button" onClick={() => window.dispatchEvent(new Event("runium-toggle-editor-focus"))}>Exit editor focus</button>}
             {layoutMessage && <span role="status" className="ly-workbench-status">{layoutMessage}</span>}
             <button type="button" aria-label="Add panel" className="ly-workbench-toolbar-button ly-workbench-add" onClick={() => { catalogTargetGroup.current = null; setCatalogQuery(""); setCatalogOpen(true); }}><Plus size={15} /><span>Add panel</span></button>
           </div>

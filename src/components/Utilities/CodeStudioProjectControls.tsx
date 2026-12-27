@@ -7,9 +7,9 @@ import { RuniumSelect } from "./RuniumSelect";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Sparkles, Square, SquareCode, Trash2 } from "lucide-react";
+import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
-import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
+import { ToolbarIconButton } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
 import { buildIdentityText } from "../../runtime/buildIdentity";
 import { makeProject } from "./codePlaygroundHelpers";
@@ -41,7 +41,7 @@ interface Props {
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
   showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
   activeFile: SandboxProject["files"][number]; saveNow: () => Promise<unknown>;
-  setShared: Setter<boolean>; shared: boolean; triggerRun: () => void; stopPreview: () => void; previewStopped: boolean;
+  setShared: Setter<boolean>; shared: boolean; triggerRun: () => void;
   loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
   embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
   setShowCompiledSource: Setter<boolean>; saveAsTemplate: () => void; updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
@@ -65,7 +65,7 @@ export function CodeStudioProjectControls(props: Props) {
     openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
     showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
     formatStatus, activeFile, saveNow,
-    setShared, shared, triggerRun, stopPreview, previewStopped, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
+    setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
     embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject,
     formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
@@ -161,7 +161,7 @@ export function CodeStudioProjectControls(props: Props) {
       setLectureDemoStatus("Clipboard unavailable. Use Download Project ZIP in Project Options to share a copy.");
     }
   };
-  return <div className="rn-project-chrome" onKeyDown={event => {
+  return <div className="rn-project-chrome" data-save-state={props.saveLabel === "Saved locally" ? "saved" : props.saveLabel === "Saving…" ? "saving" : "unavailable"} onKeyDown={event => {
     if (event.key !== "Escape") return;
     if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
     if (showPublish) { setShowPublish(false); publishTrigger.current?.focus(); }
@@ -220,25 +220,14 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
-          <span role="status" className={`rn-save-state ${props.saveLabel === "Saved locally" ? "" : props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>
-            {props.saveLabel === "Saved locally" && <Check size={13} aria-hidden="true"/>}{props.saveLabel}
-          </span>
+          {props.saveLabel !== "Saved locally" && <span role="status" className={`rn-save-state ${props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>{props.saveLabel}</span>}
           {props.saveLabel === "Save failed" && <button type="button" className="rn-toolbar-icon" onClick={() => { void saveNow(); }}>Retry</button>}
           {props.saveLabel === "Conflict detected" && <button type="button" className="rn-toolbar-icon" onClick={() => document.getElementById("runium-save-conflict")?.focus()}>Review</button>}
 
-          <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon rn-desktop-utility"><CloudUpload size={16}/></button>
-          <ToolbarIconButton label="Share" className="rn-toolbar-icon rn-desktop-utility" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
+          <ToolbarIconButton label="Project settings" className="rn-toolbar-icon" onClick={() => window.dispatchEvent(new Event("lycium-project-settings-open"))}><Settings size={16}/></ToolbarIconButton>
+          <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon"><CloudUpload size={16}/></button>
+          <ToolbarIconButton label="Share" className="rn-toolbar-icon" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
           <div className="rn-feedback-tool"><FeedbackDialog iconOnly /></div>
-          <ToolbarOverflow>
-            <button type="button" className="rn-mobile-utility" onClick={() => { setShowProjectMenu(false); setShowPublish(true); }}>Publish</button>
-            <button type="button" className="rn-mobile-utility" onClick={() => { void shareSnapshot(); }}>Share snapshot</button>
-            {!playgroundMode && !vibeMode && <button type="button" className="rn-mobile-utility" onClick={props.onWorkflows}>Workflows</button>}
-            <button type="button" onClick={() => window.dispatchEvent(new Event("runium-open-feedback"))}>Send feedback</button>
-            <button type="button" onClick={props.onGuide}>Getting started</button>
-            <button type="button" onClick={() => { void studioAlert(buildIdentityText()); }}><Info size={15}/>About Runium</button>
-            <a href="#/home/library">Project library</a>
-          </ToolbarOverflow>
-          {!previewStopped && <ToolbarIconButton label="Stop" title="Stop preview" onClick={stopPreview}><Square size={14}/></ToolbarIconButton>}
           <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary rn-run-button" title="Run or refresh preview">
             <Play size={15} />Run
           </button>
@@ -385,7 +374,7 @@ export function CodeStudioProjectControls(props: Props) {
                 <button type="button" className="rn-project-menu-item" onClick={() => { onBackupWorkspace(); setShowProjectMenu(false); }}>Back up workspace</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { onImportWorkspace(); setShowProjectMenu(false); }}>Restore workspace</button>
               </div></details>
-              {!playgroundMode && <details className="rn-project-submenu"><summary><Code/>Website essentials<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+              {<details className="rn-project-submenu"><summary><Code/>Website essentials<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
                 <button type="button" className="rn-project-menu-item" onClick={async () => {
                   if (activeProject.files.some(file => file.name === "sitemap.xml" || file.name === "public/sitemap.xml")) {
                     await studioAlert("This project already has sitemap.xml. It was left unchanged.");
@@ -430,6 +419,9 @@ export function CodeStudioProjectControls(props: Props) {
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowCapabilities(value => !value); setShowProjectMenu(false); }}>Runtime capabilities</button>
               </div></details>}
               <button type="button" className="rn-project-menu-item" onClick={() => { props.onGuide(); setShowProjectMenu(false); }}>Getting started</button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { props.onWorkflows(); setShowProjectMenu(false); }}>Workflows</button>
+              <a className="rn-project-menu-item" href="#/home/library" onClick={() => setShowProjectMenu(false)}>Project library</a>
+              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); void studioAlert(buildIdentityText()); }}><Info/>About Runium</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("runium-open-ai-connections")); }}><Sparkles/>AI Connections</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("lycium-project-settings-open")); }}><Settings/>Project settings</button>
             </section>

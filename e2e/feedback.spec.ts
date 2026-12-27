@@ -10,8 +10,7 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("button", { name: "Send feedback" }).click();
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Feedback" });
   await dialog.getByRole("radio", { name: "Suggest an improvement" }).check();
   await dialog.getByRole("textbox", { name: "Description" }).fill("Please improve navigation");

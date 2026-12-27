@@ -5,12 +5,14 @@ import { GithubMark } from "./GithubMark";
 import { studioConfirm } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit";
+import { StudioDiffViewer } from "./StudioDiffViewer";
+import { studioGitChangeState } from "../../runtime/studioGitStatus";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
 import { githubOriginLink } from "../../runtime/codeStudioGitHub";
 import { useGitHubConnection } from "../../runtime/githubConnection";
 
 
-export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void }) {
+export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, onAskVibe }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void; onAskVibe?: (path: string, before: string, after: string) => void }) {
   const [repo, setRepo] = useState<Awaited<ReturnType<typeof openStudioGit>> | null>(null);
   const [rows, setRows] = useState<[string, number, number, number][]>([]);
   const [currentBranch, setCurrentBranch] = useState("");
@@ -206,7 +208,19 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         await onCheckout(await repo.readWorkingTree(getProject()));
         setRows(await repo.status()); setNotice("Public origin pulled.");
       })}>Pull public origin</button></>}
-      {rows.map(([path, head, work, stage]) => <label key={path}><input type="checkbox" disabled={busy} checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /> {path} · {head === work && work === stage ? "clean" : stage === work ? "staged" : "changed"}</label>)}
+      <div className="cp-git-file-list" aria-label="Changed files">
+        {rows.filter(([, head, work, stage]) => head !== work || head !== stage).map(([path, head, work, stage]) => {
+          const state = studioGitChangeState(head, work, stage);
+          return <label key={path}><input type="checkbox" disabled={busy} checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} />
+            <span title={path}>{path}</span><small>{state.label}</small></label>;
+        })}
+        {!rows.some(([, head, work, stage]) => head !== work || head !== stage) && <p>No changes in the working tree.</p>}
+      </div>
+      {rows.some(([, head, work, stage]) => head === work && head === stage) && <details>
+        <summary>Unchanged files ({rows.filter(([, head, work, stage]) => head === work && head === stage).length})</summary>
+        <div className="cp-git-file-list">{rows.filter(([, head, work, stage]) => head === work && head === stage).map(([path]) =>
+          <label key={path}><input type="checkbox" disabled={busy} checked={selected.includes(path)} onChange={() => setSelected(old => old.includes(path) ? old.filter(p => p !== path) : [...old, path])} /><span title={path}>{path}</span></label>)}</div>
+      </details>}
       <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
         const path = selected[0]!;
         const bytes = await repo.headFile(path);
@@ -214,10 +228,9 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone }:
         if (current?.content.startsWith("data:")) throw new Error("Binary files cannot be displayed as text diffs.");
         setDiff({ path, before: bytes ? new TextDecoder().decode(bytes) : "", after: current?.content ?? "" });
       })}>Compare selected to HEAD</button>
-      {diff && <details open><summary>Diff: {diff.path}</summary><pre>{compareStudioText(diff.before, diff.after).map((line, index) =>
-        <span key={index} style={{ display: "block", color: line.kind === "added" ? "#269b62" : line.kind === "removed" ? "#db5656" : "inherit" }}>
-          {line.kind === "added" ? "+ " : line.kind === "removed" ? "- " : "  "}{line.text}
-        </span>)}</pre></details>}
+      {diff && <details open><summary>Diff: {diff.path}</summary>
+        {onAskVibe && <button type="button" onClick={() => onAskVibe(diff.path, diff.before, diff.after)}>Ask Vibe Code about this diff</button>}
+        <StudioDiffViewer {...diff} /></details>}
       <div className="cp-toolbar-group">
         <button disabled={busy || selected.length !== 1} onClick={() => void action(async () => {
           const path = selected[0]!;

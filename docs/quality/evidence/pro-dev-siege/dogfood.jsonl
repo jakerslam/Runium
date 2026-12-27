@@ -1,0 +1,2 @@
+{"name":"Runium","commit":"8a4c6c3","tracked":849,"seeded":120,"bytes":953157,"targets":["api/feedback.ts","api/git.ts","api/vibe.ts"],"symbols":4,"editRestored":true,"restoredGroups":2,"quickOpenMs":[39,43,47,52,56,61,73,104,149,738]}
+{"name":"Lyceum","commit":"45c75d43","tracked":2427,"seeded":120,"bytes":998664,"targets":["apps/lycium-web/e2e/about.spec.ts","apps/lycium-web/e2e/academic-planner.spec.ts","apps/lycium-web/e2e/academic-text-utilities.spec.ts"],"symbols":6,"editRestored":true,"restoredGroups":2,"quickOpenMs":[39,40,46,48,52,70,98,107,185,211]}

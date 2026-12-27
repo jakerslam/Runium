@@ -20,7 +20,7 @@ export function StudioSettingsSearch({ children }: { children: ReactNode }) {
     return <div className="cp-settings-search-section" hidden={!visible}>{child}</div>;
   });
   return <>
-    <input className="cp-settings-search" type="search" aria-label="Search settings" placeholder="Search settings…" value={query} onChange={event => setQuery(event.target.value)} />
+    <div className="cp-settings-search-bar"><input className="cp-settings-search" type="search" aria-label="Search settings" placeholder="Search settings…" value={query} onChange={event => setQuery(event.target.value)} /></div>
     {sections}
     {!matches && <p role="status">No settings match this search.</p>}
   </>;

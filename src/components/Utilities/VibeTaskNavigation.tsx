@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Check, CircleAlert, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import type { VibeThread } from "./codeStudioVibePresentation";
 import type { VibeTask } from "./vibeTasks";
+import { matchesVibeConversation } from "./vibeConversationContinuity";
 
 export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, runningId, onSelect, onNewThread, onRenameThread, onDeleteThread, onEdit, onArchive, onDelete }: {
   tasks: VibeTask[];
@@ -33,7 +34,7 @@ export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, run
   return <div className="rn-vibe-task-groups">
     {tasks.map(task => {
       const members = threadsByTask.get(task.id) ?? [];
-      const matches = !query || task.title.toLowerCase().includes(query) || members.some(thread => thread.title.toLowerCase().includes(query));
+      const matches = !query || task.title.toLowerCase().includes(query) || members.some(thread => matchesVibeConversation(thread, query));
       if (!matches) return null;
       const expanded = !closed.has(task.id) || !!query;
       return <section key={task.id} className="rn-vibe-task-group" aria-label={task.title}>
@@ -51,7 +52,7 @@ export function VibeTaskNavigation({ tasks, threads, activeId, search, busy, run
           <button type="button" onClick={() => { setMenu(null); onDelete(task); }}>Delete task</button>
         </div>}
         {expanded && <div className="rn-vibe-task-threads">
-          {members.filter(thread => !query || task.title.toLowerCase().includes(query) || thread.title.toLowerCase().includes(query)).map(thread =>
+          {members.filter(thread => !query || task.title.toLowerCase().includes(query) || matchesVibeConversation(thread, query)).map(thread =>
             <div className={"rn-vibe-sidebar-row" + (thread.id === activeId ? " is-selected" : "")} key={thread.id}>
               <button type="button" className="rn-vibe-sidebar-open" title={thread.collaboration?.sessions.at(-1)?.state ? "Last response " + thread.collaboration.sessions.at(-1)?.state : undefined} aria-current={thread.id === activeId ? "true" : undefined} onClick={() => onSelect(thread)}><strong>{thread.title}</strong>{thread.id === runningId ? <small role="status">Generating</small> :
                 thread.collaboration?.sessions.at(-1)?.state === "completed" ? <Check size={12} aria-hidden="true"/> :

@@ -190,7 +190,7 @@ export function CodeStudioEmbed() {
     {presentation === "playground" && project ? <CodeStudioPlayground project={project} locked={readOnly}
       update={update => { if (!readOnly) setProject(p => p && update(p)); }} resourceStates={resourceStates}
       onAddFile={lang => { if (!readOnly) setProject(p => p && ({ ...p, files: [...p.files, { id: crypto.randomUUID(), name: lang === "html" ? "index.html" : lang === "css" ? "styles.css" : "script.js", lang, content: "" }] })); }}
-      fullscreen={() => { void document.documentElement.requestFullscreen?.(); }} error={error} onDismissError={() => setError("")}
+      error={error} onDismissError={() => setError("")}
       preview={running && srcDoc ? <iframe key={runId} ref={frame} title="Example result" sandbox="allow-scripts" srcDoc={srcDoc} /> : <p>Run to preview</p>}
       consolePanel={<pre className="cs-embed-console" aria-label="Console output">{logs.join("\n")}</pre>}
       renderEditor={(file, id) => <CodeStudioEditor key={id} fileId={id} name={file.name} value={file.content} readOnly={readOnly}

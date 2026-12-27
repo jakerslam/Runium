@@ -53,6 +53,8 @@ test("Vibe conversation lifecycle evidence", async ({ page }) => {
   await page.getByText("2 proposed changes", { exact: true }).click();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
   await expect(page.getByText("Applied all proposed changes", { exact: true })).toBeVisible();
+  await expect(page.getByText("Changes reviewed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Changes awaiting review", { exact: true })).toHaveCount(0);
   await shot("applied");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();

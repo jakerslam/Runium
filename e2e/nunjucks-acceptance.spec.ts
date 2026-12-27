@@ -1,3 +1,4 @@
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { expect, test } from "@playwright/test";
 
 test("Nunjucks compiles project templates consistently in preview and export", async ({ page }) => {
@@ -34,9 +35,7 @@ test("Nunjucks compiles project templates consistently in preview and export", a
 
 test("standalone project settings validate Nunjucks template context JSON", async ({ page }) => {
   await page.goto("/workspace?workspace=playground");
-  const settingsButton = page.getByRole("button", { name: "Settings", exact: true });
-  await expect(settingsButton).toBeVisible({ timeout: 20_000 });
-  await settingsButton.click();
+  await openPlaygroundSettings(page);
   await page.getByText("Templates and page settings", { exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Nunjucks template context" });
   await expect(editor).toBeVisible();

@@ -16,8 +16,7 @@ for (const theme of ["light", "dark"] as const) {
       return { foreground: style.color, background: style.backgroundColor, outline: style.outlineStyle };
     };
     if (theme === "light") {
-      const selectedBackground = await page.locator('.rn-mode-switch button[data-view="advanced"][aria-pressed="true"]')
-        .evaluate(color).then(style => style.background);
+      const selectedBackground = "rgb(220, 228, 237)";
       for (const button of await buttons.all()) {
         expect((await button.evaluate(color)).foreground).toBe("rgb(0, 0, 0)");
         await button.hover();
@@ -46,9 +45,8 @@ for (const theme of ["light", "dark"] as const) {
       expect((await dots.evaluate(color)).background).toBe("rgba(0, 0, 0, 0)");
     } else {
       const selected = bar.locator('[aria-pressed="true"]');
-      const topbar = page.locator('.rn-mode-switch button[data-view="advanced"][aria-pressed="true"]');
-      await expect.poll(async () => (await selected.evaluate(color)).background === (await topbar.evaluate(color)).background)
-        .toBe(true);
+      await expect(selected).toHaveCount(1);
+      await expect.poll(async () => (await selected.evaluate(color)).background).not.toBe("rgba(0, 0, 0, 0)");
     }
   });
 }

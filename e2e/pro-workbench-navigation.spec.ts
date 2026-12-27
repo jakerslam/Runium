@@ -18,9 +18,9 @@ test("Quick Open, command execution, history and pinned tabs work together", asy
   await palette.getByRole("searchbox").fill("Go: Back");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Code editor styles.css" })).toBeVisible();
-  await page.getByRole("button", { name: "styles.css", exact: true }).last().click({ button: "right" });
+  await page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "styles.css", exact: true }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Pin tab" }).click();
-  await page.getByRole("button", { name: "styles.css", exact: true }).last().click({ button: "right" });
+  await page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "styles.css", exact: true }).click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Unpin tab" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+p");

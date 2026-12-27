@@ -24,7 +24,7 @@ test("Dogfood IV measures five fresh browser sessions", async ({ browser, baseUR
     const editToPreview = performance.now() - run;
     const save = performance.now();
     await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
     samples.push({ editorReady, firstPreview, editToPreview, save: performance.now() - save });
     await context.close();
   }

@@ -2,12 +2,11 @@
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, FolderTree, GitBranch, Maximize2, Minimize2, Plus, RotateCcw, Settings, X } from "lucide-react";
+import { ChevronDown, FolderTree, Maximize2, Minimize2, X } from "lucide-react";
 import {
   SIMPLE_DEV_PRESETS,
   addSimpleDevPanel,
   assignSimpleDevPanelFile,
-  createDefaultSimpleDevLayout,
   loadSimpleDevLayout,
   reconcileSimpleDevLayout,
   removeSimpleDevPanel,
@@ -34,8 +33,8 @@ type Layout = "top" | "left" | "stacked" | "preview" | "editors";
 const layouts: [Layout, string][] = [["top", "Classic"], ["left", "Side by side"], ["stacked", "Stacked"], ["editors", "Editor only"], ["preview", "Preview only"]];
 
 
-export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, renderFileView, activeFileId, editorPreferences, fullscreen, error, onDismissError, resourceStates, locked = false, openGit, advancedOnSmallScreens, setAdvancedOnSmallScreens }: {
-  openGit?: () => void;
+export function CodeStudioPlayground({ project, update, renderEditor, preview, consolePanel, onAddFile, onSelectFile, renderFileView, activeFileId, editorPreferences, error, onDismissError, resourceStates, locked = false, settingsOnly = false, advancedOnSmallScreens, setAdvancedOnSmallScreens }: {
+  settingsOnly?: boolean;
   advancedOnSmallScreens?: boolean;
   setAdvancedOnSmallScreens?: (value: boolean) => void;
   project: SandboxProject;
@@ -56,7 +55,6 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   renderFileView?: (actions: SimpleExplorerActions) => React.ReactNode;
   activeFileId?: string;
   onSelectFile?: (id: string) => void;
-  fullscreen: () => void;
   error: string;
   onDismissError: () => void;
 }) {
@@ -83,8 +81,9 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fileIdentity]);
   useEffect(() => {
+    if (settingsOnly) return;
     saveSimpleDevLayout(project.id, { ...panelLayout, arrangement: layout, ratio, panelSizes, fileViewOpen, fileViewWidth });
-  }, [project.id, panelLayout, layout, ratio, panelSizes, fileViewOpen, fileViewWidth]);
+  }, [settingsOnly, project.id, panelLayout, layout, ratio, panelSizes, fileViewOpen, fileViewWidth]);
   const focusFile = (id: string, target?: string) => {
     const existing = activePanels.find(p => p.fileId === id);
     let next = panelLayout;
@@ -110,7 +109,6 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     },
     replace: id => focusFile(id, activePanel ?? activePanels[0]?.id),
   };
-  const [settings, setSettings] = useState(false);
   const [contextJson, setContextJson] = useState(() => JSON.stringify(project.playground?.context ?? {}, null, 2));
   const [contextError, setContextError] = useState("");
   const [tailwindConfigJson, setTailwindConfigJson] = useState(() => JSON.stringify(project.playground?.tailwindConfig ?? {}, null, 2));
@@ -126,12 +124,6 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const [resourceError, setResourceError] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
   const [blockFilePath, setBlockFilePath] = useState("");
-  useEffect(() => {
-    const openSettings = () => setSettings(true);
-    window.addEventListener("lycium-playground-settings", openSettings);
-    return () => window.removeEventListener("lycium-playground-settings", openSettings);
-  }, []);
-
   const config = playgroundConfig(project);
   const blockFiles = project.files.filter(file => (file.lang === "css" || file.lang === "js") && !file.content.startsWith("data:"));
   const selectedBlockFile = blockFiles.find(file => file.name === blockFilePath) ?? blockFiles.find(file => file.id === activeFileId) ?? blockFiles[0];
@@ -168,22 +160,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const panelDrag = React.useRef<{ coordinate: number; size: number } | null>(null);
   const resizePreview = (direction: number) => setRatio(value =>
     Math.max(20, Math.min(80, value + direction * 2)));
-  return <section className="cs-playground" aria-label="Playground">
-    <header className="cs-playground-bar">
-      {!locked && <button type="button" aria-label="Files" aria-expanded={fileViewOpen} title="Toggle FileView" onClick={() => { setFileViewOpen(!fileViewOpen); setBrowseTarget(null); }}><FolderTree size={16}/> Files</button>}
-      <SimpleDevLayoutPicker value={panelLayout.preset} onChange={preset => {
-        updatePanelLayout(setSimpleDevPreset(panelLayout, preset, project.files));
-        setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
-        setMaximized(null);
-      }} />
-      {!locked && textFiles.length > 0 && <button type="button" onClick={() => { setBrowseTarget(null); setFileViewOpen(true); }} title="Add editor panel" aria-label="Add editor panel"><Plus size={14} /></button>}
-      <button type="button" onClick={() => { setLayout("top"); setRatio(50); setPanelSizes({}); setCollapsed([]); setMaximized(null); updatePanelLayout(createDefaultSimpleDevLayout(project.files, "classic")); }} title="Reset layout" aria-label="Reset layout"><RotateCcw size={14} /></button>
-      {!locked && <button type="button" onClick={() => setSettings(!settings)} aria-label="Settings" title="Settings" aria-expanded={settings}><Settings size={16}/></button>}
-      {!locked && openGit && <button type="button" onClick={openGit} aria-label="Git" title="Git"><GitBranch size={16}/></button>}
-      <button type="button" onClick={fullscreen} title="Fullscreen preview" aria-label="Fullscreen preview"><Maximize2 size={14} /></button>
-    </header>
-    {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
-      <header><div><strong>Playground settings</strong><p>Configure your workspace and preview.</p></div><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
+  const settingsPanel = <section className="cs-playground-settings" aria-label="Playground settings">
       <section className="cs-settings-section"><h3>Workspace</h3>
       <div className="cs-playground-fields">
         <label className="cs-wide"><input type="checkbox" checked={advancedOnSmallScreens ?? false} onChange={event => setAdvancedOnSmallScreens?.(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
@@ -289,11 +266,21 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       <details className="cs-settings-section"><summary>Library presets</summary><input placeholder="Search libraries" aria-label="Search libraries" value={libraryQuery} onChange={e => setLibraryQuery(e.target.value)} />
         {PLAYGROUND_LIBRARIES.filter(lib => lib.name.toLowerCase().includes(libraryQuery.toLowerCase())).map(lib => <button type="button" key={lib.name} onClick={() => addResource(lib.url, lib.kind)}>+ {lib.name} · {lib.license}</button>)}
       </details>
-    </section>}
+    </section>;
+  if (settingsOnly) return settingsPanel;
+  return <section className="cs-playground" aria-label="Playground">
+    <header className="cs-playground-bar">
+      {!locked && <button type="button" aria-label="Files" aria-expanded={fileViewOpen} title="Toggle FileView" onClick={() => { setFileViewOpen(!fileViewOpen); setBrowseTarget(null); }}><FolderTree size={16}/> Files</button>}
+      <SimpleDevLayoutPicker value={panelLayout.preset} onChange={preset => {
+        updatePanelLayout(setSimpleDevPreset(panelLayout, preset, project.files));
+        setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
+        setMaximized(null);
+      }} />
+    </header>
     <div className="cs-simple-canvas">
     {fileViewOpen && !locked && <>
       <div className="cs-simple-fileview" style={{ width: fileViewWidth }}>
-        <div className="cs-simple-target">{browseTarget ? "Replace panel" : "FileView"} <button type="button" onClick={() => { if (browseTarget) setBrowseTarget(null); else setFileViewOpen(false); }}>{browseTarget ? "Cancel" : "Close FileView"}</button></div>
+        <div className="cs-simple-target">{browseTarget ? "Replace panel" : "FileView"} <button type="button" aria-label={browseTarget ? "Cancel panel replacement" : "Close FileView"} title={browseTarget ? "Cancel panel replacement" : "Close FileView"} onClick={() => { if (browseTarget) setBrowseTarget(null); else setFileViewOpen(false); }}><X size={14} aria-hidden="true" /></button></div>
         {renderFileView?.({ ...explorerActions, open: id => focusFile(id, browseTarget ?? undefined) })}
       </div>
       <div className="cs-simple-fileview-resize" role="separator" aria-label="Resize FileView" aria-orientation="vertical" tabIndex={0}
@@ -302,7 +289,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
         onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setFileViewWidth(Math.max(180, Math.min(480, e.clientX - e.currentTarget.parentElement!.getBoundingClientRect().left))); }}/>
     </>}
-    <div className={`cs-playground-layout cs-layout-${layout}`} style={{ "--cs-ratio": `${ratio}%` } as React.CSSProperties}>
+    <div className={`cs-playground-layout cs-layout-${layout} ${activePanels.length > 4 && (layout === "top" || layout === "editors") && !maximized ? "has-horizontal-overflow" : ""}`} style={{ "--cs-ratio": `${ratio}%` } as React.CSSProperties}>
       {layout !== "preview" && <div className="cs-mobile-tabs" role="group" aria-label="Editor panels">
         {activePanels.map(panel => <button type="button" key={panel.id} aria-pressed={activePanel === panel.id}
           onClick={() => setActivePanel(panel.id)}>{textFiles.find(f => f.id === panel.fileId)?.name.split("/").at(-1) ?? "Panel"}</button>)}
