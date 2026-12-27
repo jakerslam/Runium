@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, Server, LockKeyhole, MousePointer2, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
+import geminiMark from "../../assets/brand/gemini.png";
 import { RuniumSelect } from "./RuniumSelect";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 
@@ -136,7 +137,7 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
       <div><strong>{c.connected ? c.providerName : "API provider"}</strong>
         <small>{c.connected ? "Connected · Available in Vibe Code" : "Not connected · Select a provider and verify your key"}</small></div>
     </div>
-    <label className="rn-ai-label">Provider
+    <label className="rn-ai-label"><span className="rn-ai-provider-label">{c.provider === "google" && <img src={geminiMark} alt="" aria-hidden="true" />}Provider</span>
       <RuniumSelect aria-label="Provider" value={c.provider} disabled={c.connectionBusy} onChange={event => c.setProvider(event.target.value as VibeProviderId)}>
         {Object.values(VIBE_PROVIDER_CATALOG).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </RuniumSelect>

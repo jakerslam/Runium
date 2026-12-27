@@ -144,3 +144,6 @@
 @media (max-width: 520px) {
   .rn-ai-agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.rn-ai-provider-label { display: flex; align-items: center; gap: 6px; }
+.rn-ai-provider-label img { width: 22px; height: 22px; object-fit: contain; }
