@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.16.2 (2026-12-27)
+
+### Fixes
+
+- **native:** close shutdown race and restore npm operations (cef267b)
+
 ## 0.16.1 (2026-12-27)
 
 ### Fixes
