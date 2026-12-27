@@ -23,8 +23,31 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
   await expect(dialog.locator("pre")).toContainText("390x844");
   await dialog.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByText("Thank you. Your feedback was sent.")).toBeVisible();
-  expect(payloads[0]).toEqual({ category: "suggestion", description: "Please improve navigation" });
+  expect(payloads[0]).toMatchObject({ category: "suggestion", description: "Please improve navigation", context: { view: "Simple Dev" } });
   expect(payloads[1]).toMatchObject({ category: "suggestion", diagnostics: { viewport: "390x844" } });
+});
+
+test("feedback includes explicitly attached screenshot and reproduction details", async ({ page }) => {
+  let payload: unknown;
+  await page.route("**/api/feedback", route => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { ok: true } });
+  });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  await dialog.getByLabel("Description").fill("Preview did not update");
+  await dialog.getByText("Reproduction details").click();
+  await dialog.getByLabel("Steps to reproduce").fill("Edit HTML and run");
+  await dialog.getByLabel("Expected behavior").fill("Updated preview");
+  await dialog.getByLabel("Actual behavior").fill("Old preview");
+  await dialog.getByLabel("Screenshot").setInputFiles({
+    name: "screen.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64"),
+  });
+  await dialog.getByRole("button", { name: "Send feedback" }).click();
+  await expect(page.getByText("Thank you. Your feedback was sent.")).toBeVisible();
+  expect(payload).toMatchObject({ reproduction: "Edit HTML and run", expected: "Updated preview",
+    actual: "Old preview", screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } });
 });
 
 test("feedback is available across development views and projects", async ({ page }) => {

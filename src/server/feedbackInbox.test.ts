@@ -6,6 +6,19 @@ import { describeBrowser, validateFeedback } from "../runtime/feedback";
 
 let server: Server | undefined;
 const realFetch = globalThis.fetch;
+it("validates optional feedback details and bounded raster attachments", () => {
+  const base = { category: "bug", description: "Preview failed", context: { version: "0.14.0-dev", view: "Simple Dev" } } as const;
+  expect(validateFeedback({ ...base, reproduction: "Open preview", expected: "Refresh", actual: "Blank",
+    screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } })).toMatchObject({
+      reproduction: "Open preview", context: base.context, screenshot: { mime: "image/png" },
+    });
+  expect(validateFeedback({ ...base, screenshot: { mime: "image/svg+xml", base64: "AAAA" } })).toBeNull();
+  expect(validateFeedback({ ...base, screenshot: { mime: "image/png", base64: "AAAA" } })).toBeNull();
+  expect(validateFeedback({ ...base, expected: "x".repeat(2001) })).toBeNull();
+  expect(validateFeedback({ ...base, context: { version: "<script>", view: "Simple Dev" } })).toBeNull();
+  expect(feedbackIssue({ ...base, category: "bug", reproduction: "Open preview" }, "abc", new Date(0),
+    "https://github.com/example/screenshot").body).toContain("### Reproduction steps");
+});
 afterEach(async () => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -61,5 +74,21 @@ describe("feedback inbox", () => {
     recent = Array.from({ length: 40 }, () => ({ created_at: new Date().toISOString(), body: "" }));
     expect((await app.send(submission)).status).toBe(429);
     expect(writes).toBe(1);
+  });
+  it("uploads a consented screenshot only after checking the private inbox", async () => {
+    vi.stubEnv("RUNIUM_FEEDBACK_GITHUB_TOKEN", "test-token");
+    const calls: { url: string; method: string; body?: string }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
+      if (init?.method === "PUT") return Response.json({ commit: { sha: "a".repeat(40) } });
+      if (init?.method === "POST") return Response.json({ number: 1 }, { status: 201 });
+      return Response.json(url.includes("/issues?") ? [] : { private: true });
+    });
+    const app = await start();
+    expect((await app.send({ ...submission, screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } })).status).toBe(201);
+    expect(calls.map(c => c.method)).toEqual(["GET", "GET", "PUT", "POST"]);
+    expect(calls[2]!.url).toContain("/contents/screenshots/");
+    expect(JSON.parse(calls[3]!.body!).body).toContain("/blob/" + "a".repeat(40) + "/screenshots/");
   });
 });

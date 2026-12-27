@@ -18,6 +18,11 @@ export interface FeedbackSubmission {
   description: string;
   email?: string;
   diagnostics?: FeedbackDiagnostics;
+  reproduction?: string;
+  expected?: string;
+  actual?: string;
+  screenshot?: { mime: "image/png" | "image/jpeg"; base64: string };
+  context?: { version: string; view: FeedbackView };
 }
 
 const member = <T extends string>(values: readonly T[], value: unknown): value is T =>
@@ -44,7 +49,32 @@ export function validateFeedback(value: unknown): FeedbackSubmission | null {
       !d.errors.every(code => member(feedbackErrorCodes, code))) return null;
     diagnostics = { version: d.version, view, browser: d.browser, os: d.os, viewport: d.viewport, errors: d.errors as FeedbackErrorCode[] };
   }
-  return { category: input.category, description, ...(typeof input.email === "string" && input.email ? { email: input.email } : {}), ...(diagnostics ? { diagnostics } : {}) };
+  const details: Pick<FeedbackSubmission, "reproduction" | "expected" | "actual"> = {};
+  for (const key of ["reproduction", "expected", "actual"] as const) {
+    const value = input[key];
+    if (value !== undefined) {
+      if (typeof value !== "string" || value.length > 2000) return null;
+      if (value.trim()) details[key] = value.trim();
+    }
+  }
+  let screenshot: FeedbackSubmission["screenshot"];
+  if (input.screenshot !== undefined) {
+    if (!input.screenshot || typeof input.screenshot !== "object") return null;
+    const s = input.screenshot as Record<string, unknown>;
+    if (!member(["image/png", "image/jpeg"] as const, s.mime) || typeof s.base64 !== "string" ||
+      s.base64.length > 1_400_000 || s.base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s.base64)) return null;
+    const prefix = s.mime === "image/png" ? "iVBORw0KGgo" : "/9j/";
+    if (!s.base64.startsWith(prefix)) return null;
+    screenshot = { mime: s.mime, base64: s.base64 };
+  }
+  let context: FeedbackSubmission["context"];
+  if (input.context !== undefined) {
+    if (!input.context || typeof input.context !== "object") return null;
+    const c = input.context as Record<string, unknown>;
+    if (typeof c.version !== "string" || !/^[a-zA-Z0-9.+_-]{1,40}$/.test(c.version) || !member(feedbackViews, c.view)) return null;
+    context = { version: c.version, view: c.view };
+  }
+  return { category: input.category, description, ...details, ...(context ? { context } : {}), ...(screenshot ? { screenshot } : {}), ...(typeof input.email === "string" && input.email ? { email: input.email } : {}), ...(diagnostics ? { diagnostics } : {}) };
 }
 
 export function describeBrowser(agent: string): Pick<FeedbackDiagnostics, "browser" | "os"> {

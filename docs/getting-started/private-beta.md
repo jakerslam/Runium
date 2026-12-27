@@ -23,3 +23,7 @@ clearing browser data. Browser execution has package, filesystem and runtime
 limits. Large imports may be rejected. A source-only import can omit binary assets and generated files. Review compatibility warnings before importing Node projects, which may need a local Node environment to run. Native execution is a private local
 experiment and is unavailable on hosted deployments. Review
 [workspace blockers](../quality/workspace-replacement-blockers.md) for details.
+
+For a screenshot, use the optional attachment in Feedback. Remove private
+source and credentials from the image before sending it. Expand Reproduction
+details to describe the steps, expected result and actual result.

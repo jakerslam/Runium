@@ -1,9 +1,9 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { validateFeedback, type FeedbackSubmission } from "../runtime/feedback.js";
 
 const REPOSITORY = "jakerslam/runium-beta-feedback";
-const MAX_BYTES = 12_000;
+const MAX_BYTES = 1_430_000;
 const WINDOW_MS = 10 * 60_000;
 type Issue = { created_at: string; body: string | null; pull_request?: unknown };
 
@@ -20,7 +20,7 @@ function sameOrigin(req: IncomingMessage) {
   catch { return false; }
 }
 function indent(text: string) { return text.split(/\r?\n/).map(line => "    " + line).join("\n"); }
-export function feedbackIssue(submission: FeedbackSubmission, fingerprint: string, now: Date) {
+export function feedbackIssue(submission: FeedbackSubmission, fingerprint: string, now: Date, screenshotUrl?: string) {
   const titleText = submission.description.split(/\r?\n/)[0]!.replace(/[^\p{L}\p{N} .,!?'-]/gu, "").trim().slice(0, 80);
   return {
     title: `[${submission.category}] ${titleText || "Beta feedback"}`,
@@ -29,6 +29,11 @@ export function feedbackIssue(submission: FeedbackSubmission, fingerprint: strin
       `<!-- runium-feedback:${fingerprint} -->`,
       `Submitted ${now.toISOString()}`,
       "### Description", indent(submission.description),
+      ...(submission.context ? ["### Application", indent(submission.context.version + " · " + submission.context.view)] : []),
+      ...(submission.reproduction ? ["### Reproduction steps", indent(submission.reproduction)] : []),
+      ...(submission.expected ? ["### Expected behavior", indent(submission.expected)] : []),
+      ...(submission.actual ? ["### Actual behavior", indent(submission.actual)] : []),
+      ...(screenshotUrl ? ["### Screenshot", screenshotUrl] : []),
       ...(submission.email ? ["### Contact", indent(submission.email)] : []),
       ...(submission.diagnostics ? ["### Consented diagnostics", indent(JSON.stringify(submission.diagnostics, null, 2))] : []),
     ].join("\n\n"),
@@ -68,7 +73,24 @@ export async function feedbackHandler(req: IncomingMessage, res: ServerResponse)
       res.setHeader("Retry-After", "600");
       reply(res, 429, { error: "Too many submissions recently. Please try again in 10 minutes." }); return;
     }
-    const issue = await request(`${base}/issues`, { method: "POST", body: JSON.stringify(feedbackIssue(submission, fingerprint, now)) });
+    let screenshotUrl: string | undefined;
+    if (submission.screenshot) {
+      const { mime, base64 } = submission.screenshot;
+      const bytes = Buffer.from(base64, "base64");
+      const valid = mime === "image/png"
+        ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+      if (!valid || bytes.length > 1_048_576) { reply(res, 400, { error: "Choose a PNG or JPEG screenshot under 1 MB." }); return; }
+      const path = `screenshots/${randomUUID()}.${mime === "image/png" ? "png" : "jpg"}`;
+      const upload = await request(`${base}/contents/${path}`, {
+        method: "PUT", body: JSON.stringify({ message: "Add feedback screenshot", content: base64 }),
+      });
+      if (!upload.ok) throw new Error("Screenshot upload unavailable");
+      const result = await upload.json() as { commit?: { sha?: string } };
+      if (!result.commit?.sha || !/^[a-f0-9]{40}$/.test(result.commit.sha)) throw new Error("Invalid upload response");
+      screenshotUrl = `https://github.com/${REPOSITORY}/blob/${result.commit.sha}/${path}`;
+    }
+    const issue = await request(`${base}/issues`, { method: "POST", body: JSON.stringify(feedbackIssue(submission, fingerprint, now, screenshotUrl)) });
     if (!issue.ok) throw new Error("Inbox unavailable");
     reply(res, 201, { ok: true });
   } catch {
