@@ -57,6 +57,7 @@
 .rn-vibe .rn-vibe-inline-changes { border-radius: 11px; }
 .rn-vibe .rn-vibe-change-heading { background: var(--vibe-tint); padding: 10px 14px; }
 .rn-vibe .rn-vibe-change-title { color: var(--vibe-accent); font-weight: 700; }
+.cp-ide[data-theme="light"] .rn-vibe .rn-vibe-change-title { color: #6941a5; }
 .rn-vibe .rn-vibe-review-action {
   background: var(--vibe-accent); color: var(--vibe-panel); width: auto;
   padding: 7px 10px; font-weight: 650; border-radius: 7px;
