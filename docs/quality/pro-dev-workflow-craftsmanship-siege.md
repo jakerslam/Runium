@@ -57,7 +57,9 @@ The unit suite passed 565 tests with one skipped. Type checking, health checks, 
 
 ## 11. Integrated release status
 
-The branch includes the latest fetched main and coordinated Vibe changes. The owner-accessible deployment was verified separately. This local branch has not been deployed or accepted by the owner. Build output reports existing large chunks and dependency annotation warnings.
+The coordinated changes are pushed in [PR #218](https://github.com/jakerslam/Runium/pull/218) against main. The production alias still serves baseline `a3e2519`. Vercel reports a deployment rate limit with a 24-hour retry window, so the new branch has no verified hosted preview. The PR remains open pending release checks. Build output reports large chunks and dependency annotation warnings.
+
+A production build from the pushed `a23220e` source was served locally at [http://127.0.0.1:5598](http://127.0.0.1:5598/) and exercised in Chromium. The later `f40ac99` change only updates the Vibe report. See the [local production preview capture](evidence/pro-dev-siege/production-preview.png).
 
 ## 12. Remaining limitations
 
@@ -69,6 +71,10 @@ Review the paired captures and the deployed application after the branch is rele
 
 ## Verification record
 
-The Pro Dev browser suite passed 19 of 19 relevant cases on the final replay. The two Vibe context cases were rerun separately after updating their activity toggle and label assertions. A separate [cross-file rename replay](../../e2e/pro-dev-refactor.spec.ts) passed using real Runium source and a consumer fixture. The rename was reviewed before applying the consumer change.
+All 22 selected browser cases passed against the locally built production bundle from the pushed source. This includes the Vibe context cases and the [cross-file rename replay](../../e2e/pro-dev-refactor.spec.ts) using real Runium source and a consumer fixture. The rename was reviewed before applying the consumer change.
 
 Both screenshot capture result files report no failed steps. The production build completed with large-chunk and dependency annotation warnings. The owner-accessible production deployment was checked separately from the local release candidate.
+
+## Campaign conclusion
+
+The supported Pro Dev workflow refinements and local verification are complete. Further IDE parity work is deferred. Hosted verification and owner acceptance remain release steps after the Vercel limit clears and the PR checks finish.
