@@ -89,6 +89,7 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   // Hold the first tab's debounce so the second tab can commit independently.
   await page.evaluate(() => {
     const original = window.setTimeout;
+    Object.assign(window, { restoreSaveTimers: () => { window.setTimeout = original; } });
     window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
       original(handler, delay === 250 ? 10_000 : delay, ...args)) as typeof window.setTimeout;
   });
@@ -97,6 +98,9 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   await other.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText("Conflict detected", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
+  // The held debounce is only needed to create the conflict. Restore timers
+  // before resolving so the chosen draft can finish its normal save cycle.
+  await page.evaluate(() => (window as Window & { restoreSaveTimers: () => void }).restoreSaveTimers());
   await page.getByRole("button", { name: "Keep this tab" }).click();
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await other.close();
