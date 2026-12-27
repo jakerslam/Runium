@@ -12,12 +12,12 @@
 
 .ly-workbench-toolbar {
   display: flex;
-  flex: 0 0 38px;
-  min-height: 38px;
+  flex: 0 0 34px;
+  min-height: 34px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 3px 9px;
+  padding: 2px 9px;
   border-bottom: 1px solid var(--rn-border, #282b31);
   background: var(--rn-surface, #17191e);
 }
@@ -132,6 +132,16 @@
 .dv-dockview,.dv-grid-view,.dv-branch-node,.dv-groupview,.dv-content-container { background: var(--rn-bg); }
 .lycium-dockview-theme .dv-groupview > .dv-content-container { position: relative; z-index: 0; }
 .lycium-dockview-theme .dv-groupview > .dv-tabs-and-actions-container { position: relative; z-index: 2; }
+.ly-workbench .lycium-dockview-theme { --dv-tabs-and-actions-container-height: 30px; }
+.ly-workbench .lycium-dockview-theme .dv-tabs-and-actions-container { min-height: 30px; }
+.lycium-dockview-theme .dv-tabs-and-actions-container:has(> .ly-workbench-inline-header) > .dv-void-container { flex: 0 0 0; min-width: 0; }
+.lycium-dockview-theme .dv-tabs-and-actions-container:has(> .ly-workbench-inline-header) > .dv-right-actions-container { order: 2; flex: 0 0 auto; }
+.ly-workbench-inline-header { display: flex; align-items: stretch; order: 1; flex: 1 1 0; min-width: 0; height: 100%; }
+.ly-workbench-inline-header > .cp-tabs-bar,
+.ly-workbench-inline-header > .cp-preview-toolbar { width: 100%; min-width: 0; min-height: 0; height: 100%; border-bottom: 0; }
+.ly-workbench-inline-header > .cp-preview-toolbar { padding-block: 0; }
+.ly-workbench-inline-header .cp-preview-path { flex: 1 1 50px; min-width: 0; }
+.ly-workbench-inline-header .cp-preview-location { min-width: 0; }
 .ly-workbench-group-add { display: grid; width: 25px; height: 24px; place-items: center; margin-inline: 4px; border: 0; border-radius: 4px; background: transparent; color: #9499a4; cursor: pointer; }
 .ly-workbench-group-add:hover,.ly-workbench-group-add:focus-visible { background: #2b3039; color: #fff; outline: none; }
 .ly-workbench-catalog-backdrop { position: absolute; inset: 0; z-index: 1200; display: grid; place-items: start center; padding: min(12vh, 95px) 14px 20px; background: rgb(5 6 9 / 64%); }

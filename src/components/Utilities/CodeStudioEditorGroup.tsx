@@ -6,6 +6,7 @@ import { Columns2, Rows2, X, Pin } from "lucide-react";
 import type { IdeFile } from "./codePlaygroundHelpers";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { FileIcon } from "./CodeStudioFileIcon";
+import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 
 export interface EditorNavigationRequest {
   sequence: number;
@@ -227,7 +228,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
       event.preventDefault(); event.stopPropagation(); reopen();
     }
   }}>
-    <div className="cp-tabs-bar">
+    <WorkbenchInlineHeader><div className="cp-tabs-bar">
       <div ref={tabListRef} className="cp-tabs-list" role="group" aria-label="Open files" tabIndex={-1} onDragOver={event => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={event => {
         event.preventDefault();
         try {
@@ -260,7 +261,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
         <button type="button" onClick={() => onSplit(instanceId, "right")} title="Split editor right" aria-label="Split editor right"><Columns2 size={14} /></button>
         <button type="button" onClick={() => onSplit(instanceId, "below")} title="Split editor down" aria-label="Split editor down"><Rows2 size={14} /></button>
       </div>
-    </div>
+    </div></WorkbenchInlineHeader>
     {menu && createPortal(<div ref={menuRef} className="cp-editor-tab-menu" role="menu" aria-label="Editor tab actions" style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, Math.max(0, window.innerHeight - 230)) }} onKeyDown={event => {
       if (event.key === "Escape") { setMenu(null); tabButtonRefs.current.get(menu.fileId)?.focus(); }
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {

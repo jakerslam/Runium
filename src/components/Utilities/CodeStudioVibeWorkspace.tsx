@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, History, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
+  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
@@ -26,6 +26,7 @@ import { VibeTaskNavigation } from "./VibeTaskNavigation";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
 import { VibeMessageActions } from "./VibeMessageActions";
 import { VibeTurnActivity } from "./VibeTurnActivity";
+import { VibeHistoricalProposal } from "./VibeHistoricalProposal";
 import { splitVibeResponse } from "./vibeResponsePresentation";
 import { loadVibeCoordinationTasks, createVibeCoordinationTask, updateVibeCoordinationTask, deleteVibeCoordinationTask, archiveVibeCoordinationTask } from "./vibeCoordinationTasks";
 import { loadLocalProfile } from "../../runtime/localProfile";
@@ -126,12 +127,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [visitedSurfaces, setVisitedSurfaces] = useState<Set<string>>(() => new Set(["preview"]));
   const [mobileView, setMobileView] = useState<"chat" | "workspace">("chat");
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [chatSize, setChatSize] = useState(() => {
-    try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number }; if (typeof value.width === "number") return Math.max(280, Math.min(maxChatWidth(), value.width)); } catch { /* Use a responsive default. */ }
-    return Math.round((typeof window === "undefined" ? 1200 : window.innerWidth) * 0.5);
+  const [inspectorWidth, setInspectorWidth] = useState<number | null>(() => {
+    try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { inspectorWidth?: number }; return typeof value.inspectorWidth === "number" ? value.inspectorWidth : null; } catch { return null; }
   });
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -205,9 +203,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       setThreadHistory([]); setPrompt(""); setActivity([]);
     });
     try {
-      const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; collapsed?: boolean; sidebarWidth?: number; sidebarCollapsed?: boolean; inspectorOpen?: boolean };
-      if (typeof layout.width === "number") setChatSize(Math.max(280, Math.min(maxChatWidth(), layout.width)));
-      setCollapsed(Boolean(layout.collapsed)); setSidebarCollapsed(Boolean(layout.sidebarCollapsed)); setInspectorOpen(Boolean(layout.inspectorOpen));
+      const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; inspectorWidth?: number; collapsed?: boolean; sidebarWidth?: number; sidebarCollapsed?: boolean; inspectorOpen?: boolean };
+      setInspectorWidth(typeof layout.inspectorWidth === "number" ? layout.inspectorWidth : null);
+      setCollapsed(false); setSidebarCollapsed(Boolean(layout.sidebarCollapsed)); setInspectorOpen(Boolean(layout.inspectorOpen));
       setSidebarWidth(typeof layout.sidebarWidth === "number" ? Math.max(160, Math.min(360, layout.sidebarWidth)) : 224);
     } catch { /* Keep default layout. */ }
     return () => { current = false; };
@@ -282,8 +280,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [loadedProjectId, project.id, prompt]);
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
-    try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ width: chatSize, collapsed, sidebarWidth, sidebarCollapsed, inspectorOpen })); } catch { /* Storage may be unavailable. */ }
-  }, [loadedProjectId, project.id, chatSize, collapsed, sidebarWidth, sidebarCollapsed, inspectorOpen]);
+    try { localStorage.setItem(layoutKey(project.id), JSON.stringify({ inspectorWidth, collapsed, sidebarWidth, sidebarCollapsed, inspectorOpen })); } catch { /* Storage may be unavailable. */ }
+  }, [loadedProjectId, project.id, inspectorWidth, collapsed, sidebarWidth, sidebarCollapsed, inspectorOpen]);
   useEffect(() => { setSessionUsage(sessionUsageTotals.get(provider)); }, [provider]);
   useEffect(() => {
     const pane = messagesPane.current;
@@ -313,21 +311,19 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [surface, inspectorOpen, proposals, active?.lang, project.name, previewStopped, previewError, onStatusChange]);
 
   useEffect(() => {
-    if (!historyOpen && !moreOpen && !contextOpen) return;
+    if (!contextOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setHistoryOpen(false); setMoreOpen(false); setContextOpen(false);
+      setContextOpen(false);
     };
     const onPointer = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (historyOpen && !target?.closest(".rn-vibe-chat-head")) setHistoryOpen(false);
-      if (moreOpen && !target?.closest(".rn-vibe-chat-head")) setMoreOpen(false);
       if (contextOpen && !target?.closest(".rn-vibe-context-picker") && !target?.closest(".rn-vibe-composer-tools")) setContextOpen(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
-  }, [historyOpen, moreOpen, contextOpen]);
+  }, [contextOpen]);
 
   const safeFiles = useMemo(() => project.files.filter(safeContextFile), [project.files]);
   const selectedFiles = useMemo(() => {
@@ -402,7 +398,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       setProposals(next ? readConversationProposals(project.id, next.id) : []); setActivity(next ? readVibeActivity(project.id, next.id) : []); setError("");
       setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
     } else setThreadHistory(items => items.filter(old => old.id !== item.id));
-    setHistoryOpen(false); setMoreOpen(false);
+
   };
   const changeConversation = (next: VibeThread) => {
     setMobileSidebarOpen(false);
@@ -416,7 +412,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setProposals(readConversationProposals(project.id, next.id));
     restoreConfiguration(taskData.configurations[next.id]);
     setActivity(readVibeActivity(project.id, next.id, runningThreadId === next.id)); setError(""); setRetryAvailable(false);
-    setHistoryOpen(false);
+
   };
   const newConversation = (taskId?: string, title?: string) => {
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
@@ -427,7 +423,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     activeThreadId.current = next.id;
     setThread(next);
     setPrompt(""); setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
-    setProposals([]); setActivity([]); setError(""); setHistoryOpen(false); setMoreOpen(false);
+    setProposals([]); setActivity([]); setError("");
   };
 
   const createTask = async () => {
@@ -762,7 +758,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const matchingHistory = threadHistory.filter(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase()));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-chat-width": chatSize + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "25vw" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
@@ -829,6 +825,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : <>
 
 
+        <div className="rn-vibe-message-viewport">
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
           {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-empty">
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What are we building?</h2></div>
@@ -869,11 +866,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
                 <p>This response could not be validated as a change. No files were modified.</p>
                 <pre>{presentation.unrecognizedPayload}</pre>
               </details>}
-              {"changes" in presentation && presentation.changes && !message.review?.length && !(index === thread.messages.length - 1 && proposals.length) && <details className="rn-vibe-payload">
-                <summary>Suggested file operations · {presentation.changes.length} {presentation.changes.length === 1 ? "file" : "files"}</summary>
-                <ul>{presentation.changes.map((change, i) => <li key={i}><span>{change.op}</span> {change.path}</li>)}</ul>
-                <details><summary>View raw response</summary><pre>{presentation.payload}</pre></details>
-              </details>}
+              {"changes" in presentation && presentation.changes && !message.review?.length && !(index === thread.messages.length - 1 && proposals.length) &&
+                <VibeHistoricalProposal changes={presentation.changes} payload={presentation.payload}/>}
               {message.role === "assistant" && <VibeTurnActivity
                 events={message.identity?.sessionId ? (thread.collaboration?.events ?? activity).filter(event => event.sessionId === message.identity?.sessionId) : []}
                 proposals={index === thread.messages.length - 1 ? proposals : []}
@@ -882,6 +876,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               {shown && message.role === "assistant" && !currentBusy && <VibeMessageActions content={shown}/>}
             </article></React.Fragment>;
           })}
+        </div>
           {showJumpToLatest && <button type="button" className="rn-vibe-jump-latest" onClick={jumpToLatest}>Jump to latest</button>}
         </div>
         {busy && !currentBusy && <div className="rn-vibe-connection-warning" role="status"><span>Another conversation is generating.</span><button type="button" onClick={() => {
@@ -964,40 +959,26 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
 
-    {!collapsed && inspectorOpen && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" aria-valuemin={280} aria-valuemax={maxChatWidth()} aria-valuenow={chatSize} aria-valuetext={chatSize + " pixels"} tabIndex={0}
-      onPointerDown={event => { const chat = event.currentTarget.parentElement?.querySelector(".rn-vibe-chat")?.getBoundingClientRect(); resizeStart.current = { rootLeft: chat?.left ?? 0 }; event.currentTarget.setPointerCapture(event.pointerId); }}
-      onPointerMove={event => { if (!resizeStart.current) return; setChatSize(Math.max(280, Math.min(maxChatWidth(), event.clientX - resizeStart.current.rootLeft))); }}
+    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(window.innerWidth * 0.25)} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
+      onPointerDown={event => { const bounds = event.currentTarget.parentElement?.getBoundingClientRect(); if (!bounds) return; resizeStart.current = { rootLeft: bounds.right }; event.currentTarget.setPointerCapture(event.pointerId); }}
+      onPointerMove={event => { if (!resizeStart.current) return; setInspectorWidth(Math.max(180, Math.min(maxChatWidth(), resizeStart.current.rootLeft - event.clientX))); }}
       onPointerUp={() => { resizeStart.current = null; }}
-      onKeyDown={event => { if (event.key === "ArrowLeft") setChatSize(value => Math.max(280, value - (event.shiftKey ? 48 : 16))); if (event.key === "ArrowRight") setChatSize(value => Math.min(maxChatWidth(), value + (event.shiftKey ? 48 : 16))); }}/>
-    }
+      onLostPointerCapture={() => { resizeStart.current = null; }}
+      onKeyDown={event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const step = event.shiftKey ? 48 : 16;
+        setInspectorWidth(value => Math.max(180, Math.min(maxChatWidth(), (value ?? window.innerWidth * 0.25) + (event.key === "ArrowLeft" ? step : -step))));
+      }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
-      {!collapsed && <header className="rn-vibe-chat-head">
-          <div className="rn-vibe-header-context"><strong title={thread.title}>{thread.title}</strong><small>{project.name} / Conversation</small></div>
-          <div className="rn-vibe-conversation-actions">
-            <button type="button" aria-label="Conversation history" title="Conversation history" aria-expanded={historyOpen} onClick={() => { setHistoryOpen(value => !value); setMoreOpen(false); }}><History size={15}/></button>
-            <button type="button" aria-label="Conversation actions" title="Conversation actions" aria-expanded={moreOpen} onClick={() => { setMoreOpen(value => !value); setHistoryOpen(false); }}><MoreHorizontal size={16}/></button>
-            <button type="button" className="rn-vibe-collapse" aria-label="Collapse conversation panel" title="Collapse conversation panel" onClick={() => setCollapsed(true)}><PanelLeftClose size={15}/></button>
-          </div>
-          {historyOpen && <section className="rn-vibe-history" aria-label="Conversation history menu">
-            <label><Search size={14}/><input autoFocus type="search" placeholder="Search conversations" value={historySearch} onChange={event => setHistorySearch(event.target.value)} aria-label="Search conversations"/></label>
-            <div className="rn-vibe-history-list">
-              {matchingHistory.length ? matchingHistory.map(item => <article key={item.id}>
-                <button type="button" className="rn-vibe-history-open" onClick={() => changeConversation(item)}><strong>{item.title}</strong><span>{threadPreview(item)}</span><small>{timeLabel(item.updatedAt)}</small></button>
-                <button type="button" aria-label={"Rename " + item.title} title="Rename conversation" onClick={() => void renameConversation(item, true)}><MoreHorizontal size={14}/></button>
-                <button type="button" aria-label={"Delete " + item.title} title="Delete conversation" onClick={() => void deleteConversation(item)}><X size={14}/></button>
-              </article>) : <p>No saved conversations match.</p>}
-            </div>
-          </section>}
-          {moreOpen && <div className="rn-vibe-more-menu"><button type="button" onClick={() => { setMoreOpen(false); void renameConversation(thread, false); }}>Rename conversation</button><button type="button" disabled={!thread.messages.length} onClick={() => newConversation()}>Start a new conversation</button></div>}
-        </header>}
       {collapsed && <div className="rn-vibe-header-context"><strong>{thread.title}</strong><button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button></div>}
       <div aria-label="Development surface">
-        <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={14} aria-hidden="true"/><span className="rn-vibe-surface-label">Preview</span></button>
-        <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={14} aria-hidden="true"/><span className="rn-vibe-surface-label">Source</span></button>
-        <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={14} aria-hidden="true"/><span className="rn-vibe-surface-label">Changes</span>{proposals.length ? <small>{proposals.length}</small> : null}</button>
-        <button type="button" title={inspectorOpen && surface === "terminal" ? "Hide Terminal" : "Show Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={14} aria-hidden="true"/><span className="rn-vibe-surface-label">Terminal</span></button>
-        <button type="button" title={inspectorOpen && surface === "progress" ? "Hide Progress" : "Show Progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={14} aria-hidden="true"/><span className="rn-vibe-surface-label">Progress</span></button>
+        <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={14} aria-hidden="true"/>{proposals.length ? <small>{proposals.length}</small> : null}</button>
+        <button type="button" title={inspectorOpen && surface === "terminal" ? "Hide Terminal" : "Show Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={14} aria-hidden="true"/></button>
+        <button type="button" title={inspectorOpen && surface === "progress" ? "Hide Progress" : "Show Progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={14} aria-hidden="true"/></button>
       </div>
     </nav>
     <main className="rn-vibe-workspace" data-open={inspectorOpen} aria-label="Development workspace">

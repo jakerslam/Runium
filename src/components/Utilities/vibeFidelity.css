@@ -24,13 +24,15 @@
 .rn-vibe-header-context small { font-size: 11px; }
 .rn-vibe-header > [aria-label="Development surface"] { border: 0; gap: 5px; padding: 0; }
 .rn-vibe-header > [aria-label="Development surface"] > button {
-  display: inline-flex; align-items: center; gap: 5px; width: auto; height: 32px;
-  border: 1px solid var(--vibe-line); background: var(--vibe-panel); padding: 0 9px;
-  color: var(--vibe-text); font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: var(--vibe-muted);
 }
+.rn-vibe-header > [aria-label="Development surface"] > button:hover,
 .rn-vibe-header > [aria-label="Development surface"] > button[aria-pressed="true"] {
-  background: var(--vibe-tint); color: var(--vibe-accent); border-color: var(--vibe-accent);
+  background: var(--vibe-tint); color: var(--vibe-accent); border: 0;
 }
+.rn-vibe-header > [aria-label="Development surface"] > button:has(small) { width: auto; padding: 0 5px; }
 .rn-vibe .rn-vibe-messages { gap: 20px; padding: 28px 24px 22px; }
 .rn-vibe .rn-vibe-message { font-size: 15px; line-height: 1.65; }
 .rn-vibe-day-divider {
@@ -106,4 +108,65 @@
 .rn-vibe-tool-label { font-size: 12px; }
 @container vibe-chat (max-width: 420px) {
   .rn-vibe-tool-label { display: none; }
+}
+.rn-vibe-header > [aria-label="Development surface"] { margin-left: auto; }
+
+/* Surface toolbar has independent sizing. */
+.rn-vibe .rn-vibe-header {
+  box-sizing: border-box;
+  min-height: 0;
+  height: 34px;
+  padding: 0 8px;
+  gap: 0;
+}
+.rn-vibe-header > [aria-label="Development surface"] > button {
+  min-height: 0;
+  height: 28px;
+  width: 28px;
+}
+.rn-vibe-header > [aria-label="Development surface"] > button:has(small) { width: auto; }
+.rn-vibe .rn-vibe-header {
+  position: relative;
+  z-index: 6;
+  border: 0;
+  background: var(--vibe-canvas);
+}
+.rn-vibe .rn-vibe-header::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 24px;
+  background: linear-gradient(to bottom, var(--vibe-canvas), transparent);
+  pointer-events: none;
+}
+.rn-vibe .rn-vibe-workspace {
+  box-sizing: border-box;
+  padding-top: 12px;
+  background: var(--vibe-canvas);
+}
+@media (min-width: 761px) {
+  .rn-vibe,
+  .rn-vibe[data-inspector-open="false"],
+  .rn-vibe[data-collapsed="true"],
+  .rn-vibe[data-collapsed="true"][data-inspector-open="false"] {
+    grid-template-columns: min(var(--vibe-sidebar-width, 220px), 25vw) minmax(0, 1fr) 0px 0px;
+    transition: grid-template-columns 240ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .rn-vibe[data-inspector-open="true"] {
+    grid-template-columns: min(var(--vibe-sidebar-width, 220px), 25vw) minmax(0, 1fr) 5px min(var(--vibe-inspector-width, 25vw), 60%);
+  }
+  .rn-vibe .rn-vibe-chat { grid-column: 2; grid-row: 2; }
+  .rn-vibe .rn-vibe-chat-resize { grid-column: 3; grid-row: 2; }
+  .rn-vibe .rn-vibe-workspace { grid-column: 4; grid-row: 2; }
+}
+.rn-vibe .rn-vibe-workspace,
+.rn-vibe .rn-vibe-source > nav { border-left: 0; }
+.rn-vibe .rn-vibe-chat-resize::after { background: transparent; }
+.rn-vibe .rn-vibe-chat-resize:hover::after,
+.rn-vibe .rn-vibe-chat-resize:focus-visible::after { background: var(--vibe-accent); }
+.rn-vibe[data-inspector-open="false"] .rn-vibe-workspace { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rn-vibe, .rn-vibe[data-inspector-open="true"], .rn-vibe[data-inspector-open="false"] { transition: none; }
 }

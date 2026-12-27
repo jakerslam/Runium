@@ -1,98 +1,68 @@
 # Runium
 
-Runium is a standalone, browser-based development workspace extracted from Lycium Code Studio. Simple Dev is a low-friction HTML/CSS/JavaScript playground, Pro Dev is a multi-file IDE workbench, and Vibe Code is a project-aware prompt and change-review workspace. All three views share the same browser-local project files and isolated preview, with project files and assets, compilation, diagnostics, local Git, tests, and portable exports available as the work grows.
+Runium is a browser development workspace for building, previewing and sharing projects. The project home opens at the site root. Simple Dev, Pro Dev and Vibe Code work with the same local project files.
 
-[Runium home](https://runium.vercel.app/) · [Open the workspace](https://runium.vercel.app/workspace) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues/new/choose) · [Parity and support matrix](docs/parity/codepen-2.md) · [Browser-native ceiling](docs/parity/browser-native-ceiling.md) · [Multimodal product vision](docs/roadmap/multimodal-development-vision.md) · [Developer case study](docs/case-study.md)
+[Open Runium](https://runium.vercel.app/) · [Open Studio](https://runium.vercel.app/workspace) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues/new/choose)
 
-![Runium Pro Dev with Explorer, editor, diagnostics, and preview](docs/quality/evidence/campaign-production/advanced-terminal-1440.png)
+## Getting started
 
-## Start a project
+Create a project from Home, choose a template, or import a folder, ZIP or GitHub repository. The Library supports folders, favorites, project details, exports and trash. Open a project to enter Studio.
 
-Choose **Simple Dev** for a compact edit and preview loop, **Pro Dev** for a multi-file workspace with Explorer, search, history, terminal, Git and editor groups, or **Vibe Code** for project-specific conversation and proposed source changes. Starter projects and templates are available from **Project Options**. The optional **Website starter** includes a favicon, robots policy, web manifest and custom 404 page; create its sitemap only after you know the HTTPS deployment URL. Use the same browser profile to reopen local projects, and export a source ZIP for a portable backup.
+- **Simple Dev** provides configurable source panels, a FileView and a live preview.
+- **Pro Dev** provides a workbench with Explorer, editor groups, search, diagnostics, terminal, Git and other panels.
+- **Vibe Code** provides project context, conversation and review of proposed file changes. Connect a model in AI Connections to use an available provider.
 
-The project [case study](docs/case-study.md) describes the architecture and dogfood evidence. The [parity matrix](docs/parity/codepen-2.md) lists supported processors and browser boundaries; [Python runtime support](docs/parity/python-runtime.md) is documented separately.
+Edits save automatically in the current browser. Use the Library or Project Options to export a project or back up the workspace before moving devices or clearing browser data. Browser storage can be evicted.
 
 ## Local development
 
-Requires Node.js 24 and pnpm 10 (Corepack supported).
+Use Node.js 24 and pnpm 10. From the repository root:
 
 ```sh
 corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
 
-Open the Vite URL printed in the terminal. Run `corepack pnpm build` for a typechecked production build, `corepack pnpm preview` to serve it, `corepack pnpm test` for unit tests, and `corepack pnpm test:browser` for Playwright acceptance.
+Open the Vite URL printed in the terminal. The development and build scripts prepare the TypeScript library assets under `public/code-studio`.
 
-The preparation script generates TypeScript library and worker assets under `public/code-studio`; these are generated locally, not committed. Serve the built directory with a static host that falls back to index.html for application routes. Configure Vite's base for subdirectory hosting and verify worker and asset URLs on that host.
+| Command | Purpose |
+| --- | --- |
+| `corepack pnpm typecheck` | TypeScript checks |
+| `corepack pnpm test` | Unit tests |
+| `corepack pnpm exec playwright install chromium` | Install the browser for acceptance tests |
+| `corepack pnpm test:browser` | Playwright acceptance suite |
+| `corepack pnpm build` | Typecheck and build for production |
+| `corepack pnpm preview` | Serve the built client locally |
 
-## Boundaries
+## Connections and execution
 
-Projects are stored in the current browser's IndexedDB. Export a ZIP for backup and transfer; browser data may be evicted. Browser preview and package resolution do not provide a general Node.js process, npm installation or server hosting. Git operations use local storage and the existing optional `/api/git` gateway for authenticated remotes; its serverless request/response ceiling is 4 MiB and it does not provide large-repository transport. Publishing uses the user's GitHub Pages repository and credentials. Runium does not host sites itself.
+AI Connections supports API key providers, a separately paired local Ollama bridge, and external agents through the local MCP companion. Agent access is scoped to the project and the permissions granted in the browser. See [local MCP setup](docs/architecture/local-mcp.md) and [local AI setup](docs/native-local-ai/README.md).
 
-The Website starter's `robots.txt`, favicon, manifest, `404.html` and URL-based sitemap are project files, not managed hosting. Keep indexing policy appropriate to the destination; never publish secrets or assume `robots.txt` provides access control. Sitemap URLs use only a URL the user supplies. Static files under `public/` are included in build export and the supported Pages publication workflow.
+Browser compilation supports multiple languages and processors, including TypeScript, React, Vue, Svelte, Sass and Tailwind. Compatible packages can resolve through browser ESM services. Browser execution does not provide a general Node.js process or arbitrary package installation. Python support uses a browser runtime with package limitations.
 
-Tailwind has two project modes. Runtime Play CDN mode is convenient for experiments and uses Tailwind's development-only browser script. Build-time mode lazily loads Tailwind CSS v4 with the `tailwindcss-iso` browser/WASM scanner, generates CSS from project files, and exports that CSS without the Play CDN. It supports Tailwind's detected utilities, responsive and state variants, arbitrary values, and a validated JSON theme subset for colors and screen breakpoints. It includes a v3 inline source map for authored CSS; detected utility tokens are not mapped to exact HTML/TSX source positions. It does not execute Node configuration files or plugins. The first build-mode compile loads a roughly 1.7 MB WASM scanner asset (about 548 KB gzip) and a separate lazy JavaScript chunk (about 90 KB gzip); browser memory and timing vary by device.
+The [experimental native runtime](docs/native-runtime/architecture.md) is a separately authorized local companion. Hosted activation is disabled. Native commands run with the local user's OS permissions and require explicit approval.
 
-Where supported, Connect local folder uses the browser File System Access API. The selected folder handle lasts for the current tab session; explicit save/reload actions detect external edits and ask before overwriting conflicts. ZIP import/export remains available in browsers without that API.
+## Storage, Git and hosting
 
-The preview is sandboxed but is not an OS process boundary. Synchronous runaway preview code cannot reliably be interrupted. Tests and the limited JavaScript step debugger use disposable workers. Do not run untrusted code expecting server-grade isolation.
+- Projects live in browser storage. Keep portable backups of important work.
+- GitHub import and Git operations have size limits. Private repositories require an appropriately scoped token. The Git gateway limits each request and response to 4 MiB.
+- GitHub Pages publishing uses the user's authorized repository. Runium itself does not provide project hosting.
+- Preview code runs in a sandboxed browser frame. A synchronous loop can still block the preview process.
+- Vercel hosting uses the Vite build and the serverless routes in `api/`. Static hosts need an application fallback for Studio routes and cannot provide those server routes by themselves.
 
-The former Lycium lecture handoff remains an optional local artifact contract for compatibility; standalone Runium does not publish to a deployed Lycium instance. The legacy `window.lyciumCodeStudio` agent API and storage keys are retained for compatibility. New projects remain portable via source/build ZIP export.
+See [GitHub workflow](docs/github-workflow.md), [Vercel hosting](docs/vercel-hosting.md), [browser and native boundaries](docs/parity/browser-native-ceiling.md), and [Python support](docs/parity/python-runtime.md).
 
-## Product evidence
+## Further reading
 
-- [Final closure checklist](docs/quality/final-closure-checklist.md) separates resolved work, competitive gaps, external gates and deferrals.
-- [Real-world friction register](docs/quality/real-world-friction-register.md) records reproduced UI and environment friction, impact, fixes and verification.
-- [Dogfood report](docs/quality/campaign-dogfood.md), [performance sample](docs/quality/campaign-performance.md), and [release evidence](docs/quality/campaign-release-evidence.md) document the measured scope and its limits.
-- [Browser-native ceiling](docs/parity/browser-native-ceiling.md) explains the practical product boundary, official CodePen comparison, browser API tournament, and release stopping criteria.
+- [User guide](docs/user-guide.md)
+- [Studio shell](docs/studio-shell/README.md) and [project Library](docs/project-home/README.md)
+- [Development providers](docs/architecture/development-providers.md) and [native runtime recovery](docs/native-runtime/recovery.md)
+- [Parity and support matrix](docs/parity/codepen-2.md) and [local parity assessment](docs/parity/local-parity-closure-report.md)
+- [Product quality register](docs/quality/product-maturity-register.md) and [developer case study](docs/case-study.md)
+- [Version and release workflow](.github/workflows/version.yml)
 
-## Provenance
+## Project history
 
-Extracted from protheuslabs/Lycium main at bcaeff01. Existing source attribution and vendored JS-Interpreter license and notices are in `src/runtime/vendor`. Lycium remains independently maintained; this repository does not depend on its packages.
+Runium was extracted from Lycium Code Studio. Some storage keys and the `window.lyciumCodeStudio` interface retain their original names for compatibility. Existing source attribution and vendored interpreter notices are in `src/runtime/vendor`.
 
-## Commit messages
-
-Contributor commits and squash-merge pull request titles must use Conventional Commits:
-
-```text
-<type>(<optional-scope>): <description>
-<type>(<optional-scope>)!: <description>
-```
-
-Supported types are `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `style`, `ci`, `build`, `chore`, and `revert`. Mark a breaking change with `!` before the colon or a `BREAKING CHANGE:` footer. The Conventional commits check reports the rejected message, the expected format, and an example. Legitimate merge commits and automated `chore(release): <version>` commits are excluded. Existing history is not rewritten.
-
-## Version tracking
-
-Every branch push creates an immutable `v<package-version>-build.<workflow-run-number>`
-tag pointing to the pushed commit. The workflow also uploads a version manifest
-with the full SHA. Reruns reuse the same tag; tags never trigger the workflow.
-The app shows its version in the header. Local builds use `<package-version>-dev`
-and the current Git SHA. Stable releases use the package version itself.
-CI must have permission to create tags. Tags do not imply a production deployment.
-
-### GitHub Releases
-
-The push workflow runs tests and builds before publishing a prerelease for each
-branch push. Releases include generated notes, a `runium-web.zip` production
-bundle, the version manifest, and GitHub's automatic source archives. Tags
-identify the exact pushed commit. Reruns replace the release assets for the same
-version. Publishing requires Actions write permission for repository contents.
-
-Stable versions are computed only on `main`, after unit tests pass in the Version
-and release workflow, from Conventional Commits merged since the previous stable
-`vMAJOR.MINOR.PATCH` tag. Merge commits contribute the conventional subject lines
-from their bodies. Browser acceptance tests and production archives still run in
-the same workflow but no longer block the stable semver bump.
-Breaking changes bump major, features bump minor, and fixes, performance
-improvements, and reverts bump patch. Documentation, tests, refactors, and other
-maintenance commits do not publish a stable release unless a commit includes
-`Release-As: patch`, `Release-As: minor`, or `Release-As: major`, or the Version
-and release workflow is dispatched with an explicit release level.
-
-The first successful `main` run records the current package version as a baseline
-tag and does not republish earlier history. Later stable releases update
-`package.json`, prepend `CHANGELOG.md`, create the matching Git tag and GitHub
-Release, and attach the rebuilt archive. Release jobs are serialized, skip a
-commit when `main` has already moved, and ignore the automated release commit so
-the version bump cannot publish itself again. Failed or unmerged pull requests
-do not change the package version. The local MCP companion keeps its own version.
+Contributors use Conventional Commits. The [release workflow](.github/workflows/version.yml) manages version tags and GitHub release archives. A release tag alone does not confirm a Vercel deployment.

@@ -11,7 +11,7 @@ import { Check, AlignLeft, Archive, Bug, CloudUpload, Code2, Clipboard, Code, Co
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton, ToolbarOverflow } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
-import version from "../../version.generated.json";
+import { buildIdentityText } from "../../runtime/buildIdentity";
 import { makeProject } from "./codePlaygroundHelpers";
 import { saveSandboxProjects } from "./codePlaygroundStorage";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -232,7 +232,7 @@ export function CodeStudioProjectControls(props: Props) {
             {!playgroundMode && !vibeMode && <button type="button" className="rn-mobile-utility" onClick={props.onWorkflows}>Workflows</button>}
             <button type="button" onClick={() => window.dispatchEvent(new Event("runium-open-feedback"))}>Send feedback</button>
             <button type="button" onClick={props.onGuide}>Getting started</button>
-            <button type="button" onClick={() => { void studioAlert(`Runium ${version.version}\nCommit ${version.commit}`); }}><Info size={15}/>About Runium</button>
+            <button type="button" onClick={() => { void studioAlert(buildIdentityText()); }}><Info size={15}/>About Runium</button>
             <a href="#/home/library">Project library</a>
           </ToolbarOverflow>
           {!previewStopped && <ToolbarIconButton label="Stop" title="Stop preview" onClick={stopPreview}><Square size={14}/></ToolbarIconButton>}

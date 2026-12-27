@@ -6,6 +6,7 @@ import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
 import { RuniumSelect } from "../Utilities/RuniumSelect";
 import { studioPrompt } from "../Utilities/RuniumDialog";
 import { enableWorkbenchSashKeyboard } from "./workbenchSashKeyboard";
+import { WorkbenchInlineHeaderContext } from "./WorkbenchInlineHeader";
 import "dockview-react/dist/styles/dockview.css";
 import "./dockableWorkbench.css";
 import { isWorkbenchLayoutCompatible, makeWorkbenchPanelId, validateWorkbenchPreset, type WorkbenchPanelDefinition, type WorkbenchPanelParams, type WorkbenchPanelPlacement, type WorkbenchPreset } from "../../runtime/workbenchModel";
@@ -37,6 +38,7 @@ function syncActivityGroup(api: DockviewApi, activityTypes: Set<string>, externa
     const wrapper = document.querySelector<HTMLElement>(`.ly-workbench-panel-content[data-workbench-instance="${CSS.escape(panel.id)}"]`);
     wrapper?.classList.toggle("ly-workbench-sidebar-panel", panel.group.id === sidebar?.group.id);
   }
+  window.dispatchEvent(new Event("runium-workbench-headers-changed"));
 }
 
 function readSavedLayouts(storageKey: string): SavedWorkbenchLayout[] {
@@ -50,12 +52,40 @@ function readSavedLayouts(storageKey: string): SavedWorkbenchLayout[] {
 function PanelContent({ params, api }: IDockviewPanelProps<WorkbenchPanelParams>) {
   const context = useContext(WorkbenchContext);
   const [visible, setVisible] = useState(api.isVisible);
+  const [inlineHeader, setInlineHeader] = useState<HTMLElement | null>(null);
   const [inSidebar, setInSidebar] = useState(() => api.group.element.classList.contains("ly-workbench-sidebar-group"));
   useEffect(() => {
     setVisible(api.isVisible);
     const subscription = api.onDidVisibilityChange((event) => setVisible(event.isVisible));
     return () => subscription.dispose();
   }, [api]);
+  useEffect(() => {
+    const update = () => {
+      const group = api.group;
+      const inline = api.isVisible && group.panels.length === 1 &&
+        (params.type === "editor" || params.type === "preview") &&
+        (params.type !== "preview" || group.element.clientWidth >= 440) &&
+        !group.element.classList.contains("ly-workbench-sidebar-group") &&
+        group.api.getHeaderPosition() === "top";
+      setInlineHeader(inline ? group.element.querySelector<HTMLElement>(".dv-tabs-and-actions-container") : null);
+    };
+    update();
+    const resize = new ResizeObserver(update);
+    resize.observe(api.group.element);
+    const subscription = api.onDidGroupChange(() => {
+      resize.disconnect();
+      resize.observe(api.group.element);
+      update();
+    });
+    const visibility = api.onDidVisibilityChange(update);
+    window.addEventListener("runium-workbench-headers-changed", update);
+    return () => {
+      resize.disconnect();
+      subscription.dispose();
+      visibility.dispose();
+      window.removeEventListener("runium-workbench-headers-changed", update);
+    };
+  }, [api, params.type]);
   useEffect(() => {
     const update = () => setInSidebar(api.group.element.classList.contains("ly-workbench-sidebar-group"));
     update();
@@ -64,7 +94,9 @@ function PanelContent({ params, api }: IDockviewPanelProps<WorkbenchPanelParams>
   }, [api]);
   if (!context) return null;
   return <div className={`ly-workbench-panel-content${inSidebar ? " ly-workbench-sidebar-panel" : ""}`} data-workbench-panel-type={params.type} data-workbench-instance={params.instanceId}>
-    {context.renderPanel({ type: params.type, instanceId: params.instanceId, visible, onClose: () => api.close() })}
+    <WorkbenchInlineHeaderContext.Provider value={inlineHeader}>
+      {context.renderPanel({ type: params.type, instanceId: params.instanceId, visible, onClose: () => api.close() })}
+    </WorkbenchInlineHeaderContext.Provider>
   </div>;
 }
 

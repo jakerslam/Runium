@@ -99,6 +99,7 @@ import { studioBuildDiagnostics } from "../../runtime/codeStudioBuild";
 import { CodeStudioNetworkPanel } from "./CodeStudioNetworkPanel";
 import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioProblemsPanel";
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
 
@@ -2431,7 +2432,7 @@ export function CodeStudioWorkspace() {
     />;
 
     if (type === "preview") return <PreviewInactivityGuard visible={visible} onSuspend={suspendInactivePreview}><div className="cp-right-pane cp-dock-panel">
-      <PanelToolbar label="Preview controls" className="cp-preview-toolbar">
+      <WorkbenchInlineHeader><PanelToolbar label="Preview controls" className="cp-preview-toolbar">
         <span className={`cp-preview-state${(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) ? " is-stopped" : ""}`}><i aria-hidden="true" />{(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) ? "Stopped" : "Live"}</span>
         <form className="cp-preview-path" onSubmit={(event) => { event.preventDefault(); navigatePreview(previewPath); }}><input className="cp-preview-location" aria-label="Preview path" value={previewPath} onChange={(event) => setPreviewPath(event.target.value)} onBlur={(event) => navigatePreview(event.target.value)} /></form>
         <PanelIconButton label="Restart Preview" onClick={triggerRun}><RefreshCw size={14} /></PanelIconButton>
@@ -2448,7 +2449,7 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cs-panel-overflow-item" onClick={() => setPreviewDark((dark) => !dark)}><Monitor size={13} />Switch to {previewDark ? "light" : "dark"} canvas</button>
         </PreviewThumbnailMenu>
         <button type="button" className="cp-icon-btn" aria-label="Open in new tab" title="Open in new tab" onClick={() => { if (nativeRuntime.active) { if (nativeRuntime.preview) window.open(nativeRuntime.preview, "_blank", "noopener,noreferrer"); else setShowProjectSettings(true); } else openStandalonePreview(); }}><ExternalLink size={13} /></button>
-      </PanelToolbar>
+      </PanelToolbar></WorkbenchInlineHeader>
       <div className="cp-preview-wrap" data-runium-preview-slot={previewFullscreen ? undefined : ""} style={{ background: previewDark ? "#101010" : "#e5e5e5" }} />
       {(nativeRuntime.active ? !nativeRuntime.preview : previewStopped) && <div className="cp-preview-stopped"><span>Preview stopped · Run to resume</span><button type="button" className="cp-btn cp-btn-primary" onClick={triggerRun}><Play size={13} />Run preview</button></div>}
     </div></PreviewInactivityGuard>;

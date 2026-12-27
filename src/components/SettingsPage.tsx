@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { buildIdentity } from "../runtime/buildIdentity";
 import { Check, Copy, Download, Folder, Info, Plug, SlidersHorizontal, Upload, User } from "lucide-react";
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
 import {
@@ -290,7 +291,12 @@ export function SettingsPage({
           <section className="home-settings" aria-label="About Runium">
             <h2>About Runium</h2>
             <p>Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.</p>
-            <p className="home-muted">Version 0.1.0 · No account required for local projects.</p>
+            <dl className="home-muted">
+              <dt>Version</dt><dd>{buildIdentity.version}</dd>
+              <dt>Commit</dt><dd><code>{buildIdentity.commit}</code>{buildIdentity.dirty ? " (local changes)" : ""}</dd>
+              <dt>Environment</dt><dd>{buildIdentity.environment}</dd>
+              <dt>Built</dt><dd><time dateTime={buildIdentity.builtAt}>{buildIdentity.builtAt}</time></dd>
+            </dl>
           </section>
         )}
       </div>
