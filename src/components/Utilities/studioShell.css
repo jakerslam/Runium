@@ -140,3 +140,27 @@
   }
   .cp-ide .rn-project-control .runium-select { flex: 1 1 auto; }
 }
+
+/* Match hover surfaces to the selected view button. The root rules also
+   carry the color into menus rendered outside the workspace. */
+:root:has(.cp-ide[data-workspace-mode="simple"]) { --rn-studio-hover: color-mix(in srgb, #62cbbd 18%, var(--rn-surface)); }
+:root:has(.cp-ide[data-workspace-mode="advanced"]) { --rn-studio-hover: color-mix(in srgb, #75a8f8 18%, var(--rn-surface)); }
+:root:has(.cp-ide[data-workspace-mode="vibe"]) { --rn-studio-hover: color-mix(in srgb, #b49aff 18%, var(--rn-surface)); }
+:root:has(.cp-ide[data-theme="light"][data-workspace-mode="simple"]) { --rn-studio-hover: color-mix(in srgb, #087f72 18%, var(--rn-surface)); }
+:root:has(.cp-ide[data-theme="light"][data-workspace-mode="advanced"]) { --rn-studio-hover: color-mix(in srgb, #2f64b8 18%, var(--rn-surface)); }
+:root:has(.cp-ide[data-theme="light"][data-workspace-mode="vibe"]) { --rn-studio-hover: color-mix(in srgb, #734ac2 18%, var(--rn-surface)); }
+
+.cp-ide .rn-mode-switch button[data-view="simple"]:hover { background: color-mix(in srgb, var(--rn-mode-simple) 18%, var(--studio-bar-bg)); }
+.cp-ide .rn-mode-switch button[data-view="advanced"]:hover { background: color-mix(in srgb, var(--rn-mode-advanced) 18%, var(--studio-bar-bg)); }
+.cp-ide .rn-mode-switch button[data-view="vibe"]:hover { background: color-mix(in srgb, var(--rn-mode-vibe) 18%, var(--studio-bar-bg)); }
+.cp-ide :is(.rn-toolbar-icon, .rn-feedback-tool .runium-feedback-trigger, .rn-project-control button,
+  .ly-workbench-toolbar-button, .ly-workbench-group-tool, .ly-workbench-activity button,
+  .cp-icon-btn, .cp-icon-button, .cs-panel-icon-button, .cs-panel-overflow-trigger):hover,
+.cp-ide :is(.cs-playground-bar button, .ly-workbench-toolbar .cp-btn):hover,
+.cp-ide .rn-toolbar-popover :is(button, a):hover,
+.cp-ide :is(.rn-project-menu-item, .rn-project-submenu > summary, .cp-file-overflow-panel button,
+  .cp-editor-tab-menu button, .cs-panel-overflow-item):hover,
+.runium-action-menu button:hover, .runium-action-menu button:focus-visible,
+.runium-select-option:hover, .runium-select-option.is-active {
+  background: var(--rn-studio-hover, var(--rn-surface-hover));
+}
