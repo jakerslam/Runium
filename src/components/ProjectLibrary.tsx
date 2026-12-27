@@ -1,3 +1,4 @@
+import { HomeWelcome, HomeDashboardHeader } from "./HomeWelcome";
 import { ProjectCardArt } from "./ProjectCardArt";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Download, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, Info, List, Menu, MoreHorizontal, Plug, Plus, Search, Settings, SlidersHorizontal, Star, SunMoon, Terminal, Trash2, User, X } from "lucide-react";
@@ -359,7 +360,7 @@ export function ProjectLibrary() {
       </label>}
       <button className="home-card-open" disabled={m.deleted} onClick={() => openProject(p.id)} aria-label={"Open " + p.name}>
         <ProjectCardArt key={p.id + ":" + (thumbnailVersions[p.id] ?? 0)} project={p} technology={tech} designated={m.thumbnail} />
-        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>Edited {dateLabel(m.modified)}{layout === "list" && m.opened ? " · Opened " + dateLabel(m.opened) : ""}</small></span>
+        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>{m.opened ? "Opened " + dateLabel(m.opened) + " · " : ""}Edited {dateLabel(m.modified)}</small></span>
       </button>
       <div className="home-menu-wrap">
         <ActionMenu label={"Actions for " + p.name} icon={<MoreHorizontal size={19} />} items={actions.map(([id, label]) => ({
@@ -454,15 +455,13 @@ export function ProjectLibrary() {
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
             <button onClick={() => bulk("restore")}>Restore selected</button><button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
-          {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>Clear filters</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
+          {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
-        {page === "overview" && <>
-          <h1>Overview</h1>
-          <h2 className="home-overview-sub">Needs attention</h2>
-          <section className="home-attention" aria-label="Needs attention">
-            <span className="home-attention-main"><GitBranch size={15} aria-hidden="true" /><span>Development status isn't loaded yet — open Development to check live PRs, checks, and overlaps.</span></span>
-            <button type="button" className="home-attention-link" onClick={() => navigate("development")}>Open Development</button>
-          </section>
+        {page === "overview" && loaded && !projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <HomeWelcome
+          onCreate={() => newProject()} onImport={() => navigate("import")}
+          onExample={() => { void addProject(makeProject("Counter example", "counter")); }} />}
+        {page === "overview" && loaded && projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
+          <HomeDashboardHeader onCreate={() => newProject()} onImport={() => navigate("import")} />
           <div className="home-section-heading">
             <h2>Continue working</h2>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -478,13 +477,6 @@ export function ProjectLibrary() {
             <div className="home-section-heading"><h2>Favorites</h2></div>
             {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
           </>}
-          <div className="home-section-heading"><h2>Quick start</h2></div>
-          <div className="home-quickstart" role="group" aria-label="Quick start actions">
-            <button type="button" onClick={() => newProject()}><Plus size={15} aria-hidden="true" /><span>Create a project</span><ChevronRight size={15} aria-hidden="true" /></button>
-            <button type="button" onClick={() => navigate("github")}><GithubMark size={15} /><span>Clone Git repository</span><ChevronRight size={15} aria-hidden="true" /></button>
-            <button type="button" onClick={() => navigate("import")}><ArrowDownToLine size={15} aria-hidden="true" /><span>Open local project</span><ChevronRight size={15} aria-hidden="true" /></button>
-            <button type="button" onClick={() => navigate("templates")}><Files size={15} aria-hidden="true" /><span>Create from template</span><ChevronRight size={15} aria-hidden="true" /></button>
-          </div>
         </>}
         {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a curated project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
           <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => {
@@ -501,7 +493,7 @@ export function ProjectLibrary() {
               <p>{desc}</p>
               <button type="button" onClick={() => newProject(key)}>Create project</button></article>;
           })}</div></section>)}
-          <section aria-label="Custom templates"><h2>Custom templates</h2><div className="home-template-grid">
+          <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-subtitle">Save a project as a template from its Library actions to reuse it here.</p>}<div className="home-template-grid">
           {templates.map(t => <article key={t.id}><Files size={23} /><h2>{t.name}</h2><p>{t.description || "Custom template"}</p>
             <button onClick={() => void addProject(instantiateProjectFromTemplate(t, t.name + " Project"))}>Use template</button>
             <button onClick={() => setPreviewTemplate(previewTemplate === t.id ? null : t.id)}>{previewTemplate === t.id ? "Hide preview" : "Preview template"}</button>
