@@ -37,6 +37,7 @@ test("standalone project settings validate Nunjucks template context JSON", asyn
   const settingsButton = page.getByRole("button", { name: "Settings", exact: true });
   await expect(settingsButton).toBeVisible({ timeout: 20_000 });
   await settingsButton.click();
+  await page.getByText("Templates and page settings", { exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Nunjucks template context" });
   await expect(editor).toBeVisible();
   await editor.fill('{"items":["sample"],"showFooter":true}');
