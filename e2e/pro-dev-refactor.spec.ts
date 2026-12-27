@@ -27,7 +27,7 @@ test("review a cross-file rename on real Runium source", async ({ page }) => {
   const prompt = page.getByRole("dialog");
   await prompt.getByRole("textbox", { name: "Value" }).fill("matchWorkbenchText");
   await prompt.getByRole("button", { name: "Save" }).click();
-  const review = page.getByRole("region", { name: "Change Review" });
+  const review = page.locator(".cp-change-review-panel");
   await expect(review).toContainText("Review TypeScript rename", { timeout: 30000 });
   await expect(review.getByRole("button", { name: "src/consumer.ts" })).toBeVisible();
   await review.getByRole("button", { name: "src/consumer.ts" }).click();

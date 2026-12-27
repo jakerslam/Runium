@@ -53,7 +53,7 @@ The source, diagnostic, test and Git actions use the shared Vibe context referen
 
 ## 10. Regression results
 
-The unit suite passed 561 tests with one skipped before final integration. Type checking, health checks and the production build passed. Browser regression results and any subsequent reruns are recorded in the verification record below.
+The unit suite passed 565 tests with one skipped. Type checking, health checks, the file-size ratchet and the production build passed. Browser regression results and subsequent reruns are recorded below.
 
 ## 11. Integrated release status
 
@@ -69,4 +69,6 @@ Review the paired captures and the deployed application after the branch is rele
 
 ## Verification record
 
-Pending final browser replay results.
+The Pro Dev browser suite passed 19 of 19 relevant cases on the final replay. The two Vibe context cases were rerun separately after updating their activity toggle and label assertions. A separate [cross-file rename replay](../../e2e/pro-dev-refactor.spec.ts) passed using real Runium source and a consumer fixture. The rename was reviewed before applying the consumer change.
+
+Both screenshot capture result files report no failed steps. The production build completed with large-chunk and dependency annotation warnings. The owner-accessible production deployment was checked separately from the local release candidate.

@@ -2624,7 +2624,7 @@ export function CodeStudioWorkspace() {
 
     if (type === "diff-review") return <section className="cp-change-review-panel cp-dock-panel" aria-label="Change Review">
       <header><strong>{pendingReview ? `${pendingReview.title ?? "Review proposed changes"} (${pendingReview.changes.length} file(s))` : "Change Review"}</strong>{pendingReview && <div>
-        {pendingReview.changes.length > 1 && <button type="button" className="cp-btn cp-btn-primary" onClick={() => { void applyReviewedChanges(pendingReview.changes.map((_, index) => index)); }}>{pendingReview.source === "formatting" ? "Apply all formatting" : pendingReview.source === "agent" ? "Accept all and format" : "Apply all fixes"}</button>}
+        {pendingReview.changes.length > 1 && <button type="button" className="cp-btn cp-btn-primary" onClick={() => { void applyReviewedChanges(pendingReview.changes.map((_, index) => index)); }}>{pendingReview.source === "formatting" ? "Apply all formatting" : pendingReview.source === "agent" ? "Accept all and format" : pendingReview.source === "typescript" ? "Apply all changes" : "Apply all fixes"}</button>}
         <button type="button" className="cp-btn" onClick={() => setPendingReview(null)}>Reject all</button>
       </div>}</header>
       {pendingReview ? <>

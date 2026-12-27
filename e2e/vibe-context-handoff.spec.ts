@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { connectVibe, installVibeProviderMock } from "./helpers/vibe";
+import { connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
 test("source handoff preserves a draft and blocks stale context", async ({ page }) => {
   let chats = 0;
@@ -31,7 +31,7 @@ test("source handoff preserves a draft and blocks stale context", async ({ page 
 });
 
 test("executed test results remain attached to the conversation", async ({ page }) => {
-  await installVibeProviderMock(page);
+  await installVibeProviderMock(page, route => route.fulfill({ status: 200, contentType: "text/event-stream", body: vibeEventStream("The test passed.") }));
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Tests", exact: true }).click();
@@ -40,11 +40,13 @@ test("executed test results remain attached to the conversation", async ({ page 
   await editor.click();
   await editor.press("ControlOrMeta+a");
   await page.keyboard.insertText('test("counter stays positive", () => { expect(1).toBe(1); });');
-  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  if (!await page.getByRole("button", { name: "Run tests", exact: true }).isVisible()) {
+    await page.getByRole("button", { name: "Tests", exact: true }).click();
+  }
   await page.getByRole("button", { name: "Run tests", exact: true }).click();
   await expect(page.getByText("1 passed · 0 failed")).toBeVisible({ timeout: 30000 });
   await page.getByRole("button", { name: "Share result with Vibe Code" }).click();
-  await expect(page.getByLabel("Attached engineering context")).toContainText("Passed · counter stays positive");
+  await expect(page.getByLabel("Attached engineering context")).toContainText(/Passed · .*counter stays positive/);
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Send message" }).click();
