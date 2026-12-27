@@ -26,6 +26,29 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 
 ## Measurements
 
+### Workspace view readiness
+
+`RUNIUM_DOGFOOD_URL=https://runium.vercel.app/ node scripts/measure-view-readiness.mjs`
+creates a disposable browser project and measures each view switch through
+visible editor or composer readiness. The [production sample](../../benchmarks/daily-driver/view-readiness-production.json)
+contains eight rounds and no page errors. The first Vibe Code entry took
+336 ms, with a 32 ms warm median and 46 ms warm p95. The first Simple Dev
+sample includes initial workspace loading. These timings include Playwright
+interaction and assertion overhead. They do not measure input latency or
+prove readiness for large projects. Vercel reported production commit
+`22f4ff1fd4a76f9e36e10e7ebf49be259b1df6cb` when checked after the run.
+
+Vibe Code now begins loading its workspace module when its selector receives
+keyboard focus or pointer entry. The view remains closed until activation.
+The [local production-build experiment](../../benchmarks/daily-driver/vibe-intent-local.json)
+used Chromium with 150 ms network latency and 250,000 bytes/s download speed.
+Three immediate entries took 409–453 ms, compared with 329–393 ms after focus
+and completion of the module response. The latter excludes the time spent
+waiting before activation. Local unthrottled samples did not show a clear
+improvement. This measures one first entry per fresh browser context.
+Run `RUNIUM_DOGFOOD_URL=http://127.0.0.1:5298/ node scripts/measure-vibe-intent.mjs`
+against a local production preview to repeat the experiment.
+
 ### Local external-client comparison
 
 Claude Code 2.1.173 also connected with local Ollama and retrieved workspace identity and file listings after an explicit read-only grant. The [replay output](../../benchmarks/daily-driver/results/claude-code-local.json) includes the initial approval errors and successful retries. This verifies the local read-only path, with an isolated client configuration.
