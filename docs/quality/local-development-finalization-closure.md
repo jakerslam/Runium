@@ -11,7 +11,7 @@ conditional.
 ## Baseline and integration
 
 The campaign started from `fa190229` (v0.12.0). The final audit used
-`origin/main` at `010c0c26e0d6e70d63f7066472fc7b95be452a23`
+`origin/main` at `80d3c051e36039f18da4d8a59a177522405d7158`
 (December 27, 2026), following v0.14.0. No open PRs were listed at the audit.
 The local finalization, storage, release-evidence, daily-driver and Vibe visual
 campaign branch tips checked were ancestors of main. Other historical and
@@ -25,18 +25,21 @@ Relevant integrations include [#193](https://github.com/jakerslam/Runium/pull/19
 and [#201](https://github.com/jakerslam/Runium/pull/201),
 [#203](https://github.com/jakerslam/Runium/pull/203) and
 [#204](https://github.com/jakerslam/Runium/pull/204) (daily-driver work,
-replay and release evidence). No campaign branch was deleted.
+replay and release evidence), and [#206](https://github.com/jakerslam/Runium/pull/206)
+(on-demand file loading). No campaign branch was deleted.
 
 The [main release workflow](https://github.com/jakerslam/Runium/actions/runs/52036467601)
 passed for the v0.14.0 integration. [v0.14.0](https://github.com/jakerslam/Runium/releases/tag/v0.14.0)
 is the stable release at `fd649cb`. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52041731408)
-and Vercel status for `010c0c2` passed. The production replay at
+and Vercel status for `010c0c2` passed. The subsequent #206
+[release workflow](https://github.com/jakerslam/Runium/actions/runs/52051895712)
+was in progress at the audit. The production replay at
 [Runium](https://runium.vercel.app) returned workspace and API HTTP 200 and
 verified the three views, preview and edit persistence after reload. See the
 [release evidence](daily-driver-readiness-siege.md) for deployment identity
 and the full tracked-source replay. API availability does not verify inference.
 
-At the audited revision, local typecheck, health, source-size ratchet and
+At the pre-#206 revision `010c0c2`, local typecheck, health, source-size ratchet and
 production build passed. The unit suite passed 543 tests with one skipped.
 The focused browser replay passed 13 tests after warming the development
 server. The first cold-server run had one loading timeout and 12 passes.
@@ -56,10 +59,11 @@ The integrated main release workflow also passed its browser and package jobs.
   conflict resolution. It does not prove private-repository access.
 - IndexedDB stores file bodies separately, writes changed files and protects
   against stale writes. History deduplicates bodies. Imports are bounded,
-  cancellable and preserve supported binary assets. The library can display
-  metadata before source is loaded, while editing still hydrates the project.
-  Worker synchronization and literal search now send incremental changes after
-  initial load. See [daily-driver readiness](daily-driver-readiness-siege.md).
+  cancellable and preserve supported binary assets. The library can display metadata before source is loaded.
+  Projects with at least 200 files now load selected bodies on demand, with
+  bounded clean-body eviction and revision checks. Project-wide operations
+  and periodic snapshots can still hydrate full source. Worker synchronization
+  and literal search send incremental changes after initial load. See [daily-driver readiness](daily-driver-readiness-siege.md).
 - Browser JavaScript stepping, source navigation and test discovery/execution
   are supported within their runtime limits. Native DAP/LSP and arbitrary
   runners remain gated. The [browser ceiling](../parity/browser-native-ceiling.md)
@@ -126,7 +130,7 @@ boundary. Transfer assigns follow-up ownership and does not imply delivery.
 | 29 cloud | Explicitly deferred | [Cloud readiness](../architecture/cloud-runtime-readiness.md); hosted execution is outside scope. |
 | 30 design, 31 switching, 32 adaptive views | Complete within a supported subset | Visual and browser continuity evidence; physical assistive-technology review remains external. |
 | 33 baselines, 34 bottlenecks | Complete within a supported subset | Measured storage, interaction and worker improvements. |
-| 35 performance targets | Transferred to a successor campaign | Daily Driver Readiness owns lazy file hydration, large-project responsiveness, incremental synchronization and asset scale. Initial full synchronization remains. |
+| 35 performance targets | Transferred to a successor campaign | Daily Driver Readiness delivered on-demand editor loading for large projects and incremental worker deltas. Project-wide hydration, language dependency loading, responsiveness and asset scale remain with that successor. |
 | 36 green baseline, 38 release, 39 deployment | Complete and verified | Release, build, browser and production evidence above. |
 | 37 protection | Externally blocked | Owner action required; [recommended settings](repository-protection.md). No protection changes made. |
 | 40 Runium self-development | Transferred to a successor campaign | Daily Driver Dogfood owns the complete meaningful change/build/publish cycle. Import/edit/reload passed. |
@@ -141,7 +145,7 @@ boundary. Transfer assigns follow-up ownership and does not imply delivery.
 
 | Remaining work | Owner and reference |
 | --- | --- |
-| Lazy hydration, large-project responsiveness, incremental language synchronization, asset-heavy repositories | Daily Driver Readiness, [readiness](daily-driver-readiness-siege.md) and [hydration design](lazy-project-hydration.md). Incremental worker deltas are already supported; initial load and full file hydration remain. |
+| Lazy hydration, large-project responsiveness, incremental language synchronization, asset-heavy repositories | Daily Driver Readiness, [readiness](daily-driver-readiness-siege.md) and [hydration behavior](lazy-project-hydration.md). #206 delivered on-demand editor bodies for 200+ files; project-wide operations and initial language inputs can still hydrate all source. |
 | Secure persistent authorization and live MCP interoperability | Connectivity follow-up, [connection review](daily-driver-connectivity.md). Session-only credentials and explicit approval remain in force. |
 | Hosted model verification | Agent Integration, [Vibe verification](vibe-completion-verification.md). Requires authorized provider access. |
 | Native isolation/security, debugger and language servers | Native Runtime Fortification, [security readiness](../native-runtime/security-readiness.md). Activation requires independent review and owner approval. |

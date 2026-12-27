@@ -13,8 +13,8 @@ The browser database now stores project metadata and file bodies separately.
 A version upgrade migrates existing records in one transaction. Saves compare
 the previous project and write changed bodies only. Concurrent conflicting
 project changes are rejected. History stores content-addressed file bodies
-and prunes unreferenced bodies when retention removes snapshots. The full
-project remains in memory while editing. Later worker synchronization sends
+and prunes unreferenced bodies when retention removes snapshots. Projects with at least 200 files now load editor bodies on demand.
+Project-wide operations can still hydrate all source. Later worker synchronization sends
 incremental changes after the initial transfer. Binary bodies still use data URLs.
 
 The [synthetic results](../../benchmarks/finalization-storage/synthetic.json)
@@ -77,7 +77,7 @@ entries. Folder reads use bounded batches.
 | 12 Debug adapters | Native debugging is gated and requires an authorized adapter. |
 | 13 Tests | Browser discovery and execution have existing acceptance coverage. Arbitrary native runners remain gated. |
 | 14 Imports | Larger bounded archives, files, lockfiles and binary preservation supported. HexLand exceeds the cap. |
-| 15 Storage | Separate bodies and history deduplication verified. Studio still hydrates the project for editing; the library and read-only tree can show metadata first. |
+| 15 Storage | Separate bodies and history deduplication verified. Studio loads selected file bodies on demand for 200+ files; project-wide operations can still hydrate all source. |
 | 16 Benchmarks | Five target sizes measured in the synthetic results above. [UI measurements](../../benchmarks/finalization-storage/interaction-after.json) show remaining large-project latency. |
 | 17 Repositories | Six tracked repository replays passed. HexLand exceeds the retained limit. See replay files above. |
 | 18 Vibe audit | [Vibe completion](vibe-code-completion.md) and [visual fidelity](vibe-visual-craftsmanship-siege.md) record existing functionality. |
@@ -96,14 +96,14 @@ entries. Folder reads use bounded batches.
 | 31 View switching | Existing continuity tests cover shared project state. [Performance](campaign-performance.md) records interaction measurements. |
 | 32 Adaptive views | Existing responsive layouts and dockable panels are covered by browser tests. Physical device review remains external. |
 | 33 Baselines | [Synthetic storage measurements](../../benchmarks/finalization-storage/synthetic.json) and [performance report](campaign-performance.md). |
-| 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. Initial hydration remains costly; worker deltas now avoid repeat full transfers. |
-| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Lazy file access and further synchronization improvements transfer to Daily Driver Readiness. Incremental worker deltas are already supported. Large-project interactive targets remain unmet. |
+| 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. On-demand editor loading reduces initial hydration for large projects. Worker deltas avoid repeat full transfers; project-wide operations can still hydrate all source. |
+| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. On-demand editor bodies and incremental worker deltas are supported. Further project-wide hydration and synchronization improvements transfer to Daily Driver Readiness. Large-project interactive targets remain unmet. |
 | 36 Green baseline | Unit, typecheck, health and production build checks passed locally. A focused production browser run passed 24 tests. The integrated PR and release browser, package, visual and validation checks passed. |
 | 37 Protection | Classic main protection returned HTTP 404 with “Branch not protected”. The visible ruleset list was empty. Administration changes require owner approval. See the exact settings in the protection guide. See [protection guidance](repository-protection.md). |
 | 38 Release | [PR #199](https://github.com/jakerslam/Runium/pull/199) merged at `156099b`. The [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/52019661381) passed and published [v0.13.1](https://github.com/jakerslam/Runium/releases/tag/v0.13.1) at `8561ac9`. The full browser suite, package and semantic release jobs passed. |
 | 39 Deployment | Vercel reported success for release commit `8561ac9`. The [release replay](../../benchmarks/finalization-storage/production-release.json) passed on the release alias with workspace and API HTTP 200, all three views, preview and edit persistence after reload. [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52021973982) is tracked separately. |
 | 40 Runium through Runium | Full tracked source imported and edited through browser APIs. This does not certify native build or deployment from the workspace. |
-| 41 Replacement blockers | Lazy hydration, native execution, hosted providers and independent review remain open under the successor ownership in the formal closure. |
+| 41 Replacement blockers | Project-wide hydration, native execution, hosted providers and independent review remain open under the successor ownership in the formal closure. |
 | 42 Sustained sessions | Existing [interaction performance](campaign-performance.md) provides bounded tests. Physical prolonged sessions remain unverified. |
 | 43 Independent review | [Private beta guide](../getting-started/private-beta.md) supports reviewers. Independent feedback is still required. |
 | 44 Beta gate | Conditional for supported browser workflows. No broad readiness claim until release, production and independent review gates pass. |
