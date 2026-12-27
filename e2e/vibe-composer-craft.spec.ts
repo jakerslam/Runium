@@ -8,7 +8,7 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
-  await expect(page.locator(".rn-vibe-chat-head")).toHaveText("New conversation");
+  await expect(page.locator(".rn-vibe-header-context strong")).toHaveText("New conversation");
   await page.getByRole("button", { name: "Explain this project" }).click();
   const input = page.getByLabel("Message Runium");
   await expect(input).toHaveValue(/Explain how this project/);

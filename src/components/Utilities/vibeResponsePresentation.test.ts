@@ -16,6 +16,16 @@ describe("Vibe response presentation", () => {
   it("hides an incomplete proposal while streaming and preserves surrounding prose", () => {
     expect(splitVibeResponse('Working.\n```json\n{"changes":[', true)).toEqual({ prose: "Working." });
   });
+  it("keeps malformed fenced proposals read-only and preserves surrounding prose", () => {
+    const body = '{"changes":[{"path":"a.ts","content":broken}]}';
+    expect(splitVibeResponse("Before.\n\x60\x60\x60json\n" + body + "\n\x60\x60\x60\nAfter."))
+      .toEqual({ prose: "Before.\n\nAfter.", unrecognizedPayload: body });
+  });
+  it("separates a valid fenced proposal followed by prose", () => {
+    const payload = JSON.stringify({ changes: [{ op: "delete", path: "a.ts" }] });
+    expect(splitVibeResponse("Before.\n\x60\x60\x60json\n" + payload + "\n\x60\x60\x60\nAfter."))
+      .toEqual({ prose: "Before.\n\nAfter.", payload, changes: [{ op: "delete", path: "a.ts" }] });
+  });
   it("recognizes non-write operations only with their required fields", () => {
     expect(splitVibeResponse('{"changes":[{"op":"rename","path":"a","to":"b"}]}').changes).toEqual([{ op: "rename", path: "a" }]);
     expect(splitVibeResponse('{"changes":[{"op":"rename","path":"a"}]}').changes).toBeUndefined();

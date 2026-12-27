@@ -27,7 +27,7 @@ for (const theme of ["light", "dark"] as const) test("conversation hierarchy and
   await diff.click();
   const directory = process.env.RUNIUM_VIBE_EVIDENCE;
   if (directory) {
-    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    if (await page.getByRole("button", { name: "Preview", exact: true }).getAttribute("aria-pressed") === "true") await page.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(page.locator(".rn-vibe")).toHaveAttribute("data-inspector-open", "false");
     await page.evaluate(async () => {
       await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity)
