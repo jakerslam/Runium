@@ -19,6 +19,8 @@ export interface IdeFile {
   name: string;
   lang: "html" | "css" | "js";
   content: string;
+  /** The body is stored locally and has not been loaded into the editor. */
+  unloaded?: true;
 }
 
 export interface SandboxProject {

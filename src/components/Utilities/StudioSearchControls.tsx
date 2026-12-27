@@ -21,6 +21,7 @@ export function StudioSearchFilters({ filters }: { filters: ReturnType<typeof us
 }
 
 function SearchMatch({ result }: { result: StudioSearchResult }) {
+  if (result.file.unloaded) return <span>{result.snippet}</span>;
   const content = result.file.content;
   const start = content.lastIndexOf("\n", result.from - 1) + 1;
   const end = content.indexOf("\n", result.to);
@@ -60,9 +61,10 @@ function replacementExcerpt(before: string, after: string) {
   };
 }
 
-export function StudioReplaceReview({ project, options, replacement, disabled, onApply }: {
+export function StudioReplaceReview({ project, options, replacement, disabled, onApply, loadProjectSource }: {
   project: SandboxProject; options: StudioSearchOptions; replacement: string; disabled: boolean;
   onApply: (base: SandboxProject, next: SandboxProject) => Promise<void>;
+  loadProjectSource?: () => Promise<SandboxProject>;
 }) {
   const [review, setReview] = useState<{ base: SandboxProject; next: SandboxProject; selected: Set<string> } | null>(null);
   const [error, setError] = useState("");
@@ -70,10 +72,11 @@ export function StudioReplaceReview({ project, options, replacement, disabled, o
   const prepare = async () => {
     setBusy(true); setError("");
     try {
-      const next = options.regex ? await runStudioRegex(project, options, new AbortController().signal, replacement) : replaceStudioMatches(project, options, replacement);
+      const source = loadProjectSource ? await loadProjectSource() : project;
+      const next = options.regex ? await runStudioRegex(source, options, new AbortController().signal, replacement) : replaceStudioMatches(source, options, replacement);
       if (Array.isArray(next)) throw new Error("Invalid replacement result.");
-      const changed = next.files.filter((file, i) => file.content !== project.files[i]?.content);
-      setReview({ base: project, next, selected: new Set(changed.map(file => file.id)) });
+      const changed = next.files.filter((file, i) => file.content !== source.files[i]?.content);
+      setReview({ base: source, next, selected: new Set(changed.map(file => file.id)) });
     } catch (e) { setError(e instanceof Error ? e.message : "Replacement could not be prepared."); }
     finally { setBusy(false); }
   };

@@ -48,7 +48,10 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); setRecoveries([]); setRecovery(null); };
   const run = async (fn: () => Promise<void>) => {
     setWorking(true); setError("");
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Native operation failed."); }
+    try {
+      if (current.current.files.some(file => file.unloaded)) throw new Error("Load the full project before using the native runtime.");
+      await fn();
+    } catch (e) { setError(e instanceof Error ? e.message : "Native operation failed."); }
     finally { setWorking(false); }
   };
   const refresh = async () => {
