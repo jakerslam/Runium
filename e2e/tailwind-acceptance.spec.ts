@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chooseRuniumOption } from "./helpers/runiumSelect";
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 
 test("Tailwind Play CDN transforms configured utilities in preview and export", async ({ page }) => {
   await page.goto("/workspace");
@@ -57,8 +58,8 @@ test("Tailwind CDN configuration is editable and validates JSON in workspace set
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.locator(".cs-playground-bar").getByRole("button", { name: /Settings/ }).click();
-  await page.locator(".cs-playground-settings summary").filter({ hasText: "Templates and page settings" }).click();
+  const settings = await openPlaygroundSettings(page);
+  await settings.getByText("Templates and page settings", { exact: true }).click();
   const config = page.getByRole("textbox", { name: "Tailwind configuration" });
   await config.fill("[");
   await expect(config).toHaveAttribute("aria-invalid", "true");
