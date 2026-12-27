@@ -7,12 +7,14 @@ import { createStudioTestReport, runStudioTests, type StudioTestProgress, type S
 import { discoverStudioTests } from "../../runtime/codeStudioTestDiscovery";
 import { CircleStop, Play, RotateCw } from "lucide-react";
 import { PanelIconButton, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 
-export function CodeStudioTestsPanel({ project, onLocation, onCreateTestFile }: { project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void; onCreateTestFile?: () => void }) {
+export function CodeStudioTestsPanel({ project, onLocation, onCreateTestFile, onAskVibe }: { project: SandboxProject; onLocation: (location: { fileName: string; line: number; column: number }) => void; onCreateTestFile?: () => void; onAskVibe?: (result: StudioTestResult, revision: string) => void }) {
   const entries = discoverStudioTests(project);
   const [entry, setEntry] = useState("");
   const [results, setResults] = useState<StudioTestResult[] | null>(null);
   const [report, setReport] = useState<ReturnType<typeof createStudioTestReport> | null>(null);
+  const [revision, setRevision] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<StudioTestProgress | null>(null);
@@ -31,11 +33,14 @@ export function CodeStudioTestsPanel({ project, onLocation, onCreateTestFile }: 
     setBusy(true); setError(""); setResults(null); setReport(null); setProgress(null);
     const startedAt = Date.now();
     try {
-      const results = await runStudioTests(projectRef.current, entry || "*", current.signal, nameFilter, update => {
+      const snapshot = projectRef.current;
+      const revision = await studioProjectRevisionId(snapshot);
+      if (current.signal.aborted) return;
+      const results = await runStudioTests(snapshot, entry || "*", current.signal, nameFilter, update => {
         if (sequence === runSequence.current && !current.signal.aborted) setProgress(update);
       });
       if (sequence !== runSequence.current || current.signal.aborted) return;
-      setResults(results); setReport(createStudioTestReport(project.id, results, startedAt, Date.now()));
+      setResults(results); setRevision(revision); setReport(createStudioTestReport(project.id, results, startedAt, Date.now()));
     }
     catch (cause) { if (sequence === runSequence.current && !current.signal.aborted) setError(cause instanceof Error ? cause.message : "Test run failed."); }
     finally { if (sequence === runSequence.current) { setBusy(false); controller.current = null; } }
@@ -76,6 +81,7 @@ export function CodeStudioTestsPanel({ project, onLocation, onCreateTestFile }: 
       <div className="cp-tests-results">{results.filter(item => !testFilter || item.name.toLowerCase().includes(testFilter.toLowerCase())).map((item, index) => <article className={`cp-test-result ${item.passed ? "is-passed" : item.skipped ? "is-skipped" : "is-failed"}`} key={index}>
         <div><span aria-hidden="true">{item.skipped ? "○" : item.passed ? "✓" : "×"}</span><strong>{item.name}</strong><small>{item.durationMs ?? 0} ms</small></div>
         <div className="cp-test-result-actions"><button type="button" className="cp-btn" disabled={busy || !item.id || item.skipped} onClick={() => { void run(item.id); }}>Rerun</button>
+          {!item.skipped && onAskVibe && <button type="button" className="cp-btn" onClick={() => onAskVibe(item, revision)}>Share result with Vibe Code</button>}
           {item.location && <button type="button" className="cp-btn" onClick={() => item.location && onLocation(item.location)}>{item.location.fileName}:{item.location.line}</button>}</div>
         {item.error && <details><summary>Failure details</summary><pre>{item.error}</pre></details>}</article>)}</div></>}
   </section>;

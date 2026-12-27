@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+import { connectVibe, installVibeProviderMock } from "./helpers/vibe";
+
+test("source handoff preserves a draft and blocks stale context", async ({ page }) => {
+  let chats = 0;
+  await installVibeProviderMock(page, route => { chats++; return route.abort(); });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: /Code editor index.html/ });
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await editor.press("Shift+F10");
+  await page.getByText("Ask Vibe Code", { exact: true }).click();
+  const context = page.getByLabel("Attached engineering context");
+  await expect(context).toContainText("selection · index.html");
+  const input = page.getByRole("textbox", { name: "Message Runium" });
+  await input.fill("Review this selection");
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  await editor.click();
+  await editor.press("End");
+  await editor.press("Enter");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await expect(input).toHaveValue("Review this selection");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("alert")).toContainText("Attached source has changed");
+  expect(chats).toBe(0);
+  await context.getByRole("button", { name: "Remove context" }).click();
+  await expect(context).toHaveCount(0);
+});
+
+test("executed test results remain attached to the conversation", async ({ page }) => {
+  await installVibeProviderMock(page);
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  await page.getByRole("button", { name: "Create test file" }).click();
+  const editor = page.getByRole("textbox", { name: /Code editor example.test.ts/ });
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await page.keyboard.insertText('test("counter stays positive", () => { expect(1).toBe(1); });');
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  await page.getByRole("button", { name: "Run tests", exact: true }).click();
+  await expect(page.getByText("1 passed · 0 failed")).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: "Share result with Vibe Code" }).click();
+  await expect(page.getByLabel("Attached engineering context")).toContainText("Passed · counter stays positive");
+  await connectVibe(page);
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Attached verification and context")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  await expect(page.getByText("Attached verification and context")).toBeVisible();
+});

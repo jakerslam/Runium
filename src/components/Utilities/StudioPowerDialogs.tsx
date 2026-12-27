@@ -7,15 +7,17 @@ import type { PythonAgentHandle } from "./CodeStudioPythonAgent";
 import type { WorkflowHost } from "../../runtime/studioWorkflows";
 import type { StudioLanguageResult } from "./codeStudioTypeScriptService";
 
-export function StudioSymbolLocations({ locations, close, navigate }: {
+export function StudioSymbolLocations({ locations, close, navigate, onAskVibe }: {
   locations: NonNullable<StudioLanguageResult["locations"]>;
   close(): void; navigate(location: NonNullable<StudioLanguageResult["locations"]>[number]): void;
+  onAskVibe?: (location: NonNullable<StudioLanguageResult["locations"]>[number]) => void;
 }) {
   if (!locations.length) return null;
   return <section className="cp-capability-panel" aria-label="Symbol locations">
     <header><strong>Symbol locations</strong><button type="button" className="cp-btn" onClick={close}>Close</button></header>
-    {locations.map((location, index) => <button type="button" className="cp-btn" key={index} onClick={() => navigate(location)}>
-      {location.name ?? location.fileName} · {location.line}:{location.column}</button>)}
+    {locations.map((location, index) => <div key={index}><button type="button" className="cp-btn" onClick={() => navigate(location)}>
+      {location.name ?? location.fileName} · {location.line}:{location.column}</button>
+      {onAskVibe && <button type="button" className="cp-btn" onClick={() => onAskVibe(location)}>Ask Vibe Code</button>}</div>)}
   </section>;
 }
 
@@ -26,7 +28,7 @@ export function workspaceWorkflowHost(host: Omit<WorkflowHost, "python">, python
   } };
 }
 
-export function StudioPowerDialogs({ project, file, snapshots, architecture, history, librariesUrl, closeArchitecture, closeHistory, currentProject, update, refreshSnapshots, navigate }: {
+export function StudioPowerDialogs({ project, file, snapshots, architecture, history, librariesUrl, closeArchitecture, closeHistory, currentProject, update, refreshSnapshots, navigate, onAskArchitecture }: {
   project: SandboxProject; file: IdeFile; snapshots: SandboxSnapshot[];
   architecture: boolean; history: boolean; librariesUrl: string;
   closeArchitecture(): void; closeHistory(): void;
@@ -34,6 +36,7 @@ export function StudioPowerDialogs({ project, file, snapshots, architecture, his
   update(fn: (project: SandboxProject) => SandboxProject): void;
   refreshSnapshots(snapshots: SandboxSnapshot[]): void;
   navigate(id: string, offset: number): void;
+  onAskArchitecture?: (fileId: string, excerpt: string, revision: string) => void;
 }) {
   return <>
     {history && <StudioFileHistoryDialog file={file} snapshots={snapshots} close={closeHistory}
@@ -44,7 +47,7 @@ export function StudioPowerDialogs({ project, file, snapshots, architecture, his
         update(next => next.id !== project.id ? next : { ...next, files: next.files.map(item => item.id === file.id && item.content === expected ? { ...item, content } : item) });
         refreshSnapshots(await loadProjectSnapshots(project.id));
       }}/>}
-    {architecture && <StudioArchitectureDialog project={project} initialFile={file.name} librariesUrl={librariesUrl} close={closeArchitecture}
+    {architecture && <StudioArchitectureDialog project={project} initialFile={file.name} librariesUrl={librariesUrl} close={closeArchitecture} onAskVibe={onAskArchitecture}
       openFile={(id, line = 1) => {
         const source = project.files.find(item => item.id === id);
         if (source) navigate(id, source.content.split("\n").slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0));

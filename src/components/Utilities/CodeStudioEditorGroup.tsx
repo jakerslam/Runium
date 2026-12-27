@@ -6,6 +6,7 @@ import { Columns2, Rows2, X, Pin } from "lucide-react";
 import type { IdeFile } from "./codePlaygroundHelpers";
 import { CodeStudioEditorSurface } from "./CodeStudioEditorSurface";
 import { FileIcon } from "./CodeStudioFileIcon";
+import { EditorBreadcrumbs } from "./EditorBreadcrumbs";
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 
 export interface EditorNavigationRequest {
@@ -279,6 +280,7 @@ export function CodeStudioEditorGroup({ projectId, instanceId, files, initialFil
         onOpenInGroup(group, menu.fileId); onMove(instanceId, menu.fileId); setMenu(null);
       }}>Move to editor group {index + 1}</button>)}
     </div>, document.body)}
+    {activeFile && openFileIds.length > 0 && <EditorBreadcrumbs file={activeFile} files={files} onOpen={selectFile} />}
     {!activeFile || openFileIds.length === 0 ? <div className="cp-editor-empty">Select a file from Explorer to start editing</div>
       : activeFile.content.startsWith("data:") ? renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)
         : <CodeStudioEditorSurface>{renderEditor(activeFile, `${instanceId}:${activeFile.id}`, true)}</CodeStudioEditorSurface>}

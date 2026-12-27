@@ -212,3 +212,15 @@
  .cs-playground .cs-mobile-tabs{overflow:auto;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.cs-simple-fileview,.cs-simple-picker-menu{transition:none}}
+
+.cs-playground .cs-simple-target button{border:0;background:transparent;box-shadow:none;padding:4px;display:inline-flex;align-items:center;justify-content:center}
+.cs-playground .cs-simple-target button:hover{background:var(--rn-surface-selected,#ffffff12)}
+.cs-playground .cs-simple-target button:focus-visible{outline:2px solid var(--rn-accent,#3b82f6);outline-offset:1px}
+
+.cs-playground .has-horizontal-overflow .cs-playground-editors{flex-direction:row;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.cs-playground .has-horizontal-overflow .cs-playground-editor:not([hidden]){display:flex;flex-basis:max(180px,25%);flex-shrink:0;min-width:180px}
+.cs-playground .has-horizontal-overflow .cs-editor-divider{display:block;flex-shrink:0}
+@media(max-width:700px){
+ .cs-playground .has-horizontal-overflow .cs-mobile-tabs{display:none}
+ .cs-playground .has-horizontal-overflow .cs-playground-editor header{display:flex}
+}

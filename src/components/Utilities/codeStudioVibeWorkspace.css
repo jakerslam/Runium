@@ -910,3 +910,26 @@
 .rn-vibe-sidebar-row:not(.is-selected) .rn-vibe-sidebar-open { display: grid; gap: 2px; }
 .rn-vibe-sidebar-list > .rn-vibe-new-task { margin-top: 12px; }
 .rn-vibe-sidebar-label { text-transform: uppercase; font-size: 10px; letter-spacing: .06em; }
+.rn-vibe-instruction-details {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.rn-vibe-instruction-details summary { cursor: pointer; }
+.rn-vibe-instruction-details small { display: block; margin: 6px 0; }
+.rn-vibe-instruction-details pre {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rn-vibe-changes > header,
+.rn-vibe-changes article > header { flex-wrap: wrap; }
+.rn-vibe-changes > header button,
+.rn-vibe-changes article > header button { white-space: nowrap; font-size: 12px; }
+.rn-vibe-changes > header small,
+.rn-vibe-changes article > header small { font-size: 11px; }
+.rn-vibe-changes pre { font-size: 12px; line-height: 1.65; }
+.cp-ide[data-theme="light"] .rn-vibe-changes pre .is-context { color: #334155; background: #f1f3f6; }
+.cp-ide[data-theme="light"] .rn-vibe-changes pre .is-added { color: #176039; background: #e1f3e6; }
+.cp-ide[data-theme="light"] .rn-vibe-changes pre .is-removed { color: #9d3037; background: #fbe6e8; }
+.cp-ide[data-theme="light"] .rn-vibe-changes pre .is-skip { color: #526174; background: #e9edf2; }

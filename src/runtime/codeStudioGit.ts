@@ -337,9 +337,14 @@ export async function openStudioGit(project: SandboxProject) {
     hashContent: async (content: Uint8Array) => (await git.hashBlob({ object: content })).oid,
     headFile: async (name: string): Promise<Uint8Array | null> => {
       const filepath = safePath(name);
-      const tracked = await git.listFiles({ fs, dir, ref: "HEAD" });
+      let oid: string;
+      try { oid = await git.resolveRef({ fs, dir, ref: "HEAD" }); }
+      catch (error) {
+        if (error && typeof error === "object" && "code" in error && error.code === "NotFoundError") return null;
+        throw error;
+      }
+      const tracked = await git.listFiles({ fs, dir, ref: oid });
       if (!tracked.includes(filepath)) return null;
-      const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
       return (await git.readBlob({ fs, dir, oid, filepath })).blob;
     },
     branch: (ref: string) => git.branch({ fs, dir, ref }),

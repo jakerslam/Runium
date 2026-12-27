@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, X } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 import "./runiumDialog.css";
+import { PopupHeader } from "./PopupHeader";
 
 type DialogKind = "prompt" | "confirm" | "alert" | "choice";
 export type StudioChoice = { value: string; label: string; description?: string; destructive?: boolean };
@@ -82,7 +83,7 @@ export function RuniumDialogHost() {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
     }}>
-      <header className="runium-dialog-header"><span className="runium-dialog-icon"><AlertTriangle size={16} aria-hidden="true" /></span><h2 id={`runium-dialog-title-${dialog.id}`}>{dialog.title}</h2><button type="button" className="runium-dialog-close" aria-label="Close dialog" onClick={cancel}><X size={15} /></button></header>
+      <PopupHeader title={dialog.title} titleId={`runium-dialog-title-${dialog.id}`} icon={<span className="runium-dialog-icon"><AlertTriangle size={16} aria-hidden="true" /></span>} onClose={cancel} />
       <p id={`runium-dialog-message-${dialog.id}`}>{dialog.message}</p>
       {dialog.kind === "prompt" && <input ref={inputRef} type="text" aria-label={dialog.title === "Rename project" ? "Project name" : "Value"} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); finish(draft); } }} />}
       {dialog.kind === "choice" && <div className="runium-dialog-choices">{dialog.choices?.map((choice, index) => <button key={choice.value} ref={index === 2 ? primaryRef : undefined} type="button" className={choice.destructive ? "runium-dialog-choice is-destructive" : "runium-dialog-choice"} onClick={() => finish({ value: choice.value, applyToRemaining })}><span>{choice.label}</span>{choice.description && <small>{choice.description}</small>}</button>)}{dialog.applyLabel && <label className="runium-dialog-apply"><input type="checkbox" checked={applyToRemaining} onChange={event => setApplyToRemaining(event.target.checked)} />{dialog.applyLabel}</label>}</div>}

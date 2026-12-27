@@ -8,9 +8,10 @@ import { pythonLanguage } from "@codemirror/lang-python";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
 import { VIBE_AGENT, type ConversationMetadata, type MessageIdentity } from "../../runtime/vibeCollaboration";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import type { VibeContextReference } from "../../runtime/vibeContextReferences";
 
 export type VibeReviewRecord = { path: string; status: "Applied" | "Rejected"; added: number; removed: number };
-export type VibeMessage = { review?: VibeReviewRecord[]; role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
+export type VibeMessage = { review?: VibeReviewRecord[]; contextEvidence?: Pick<VibeContextReference, "kind" | "path" | "label" | "revision">[]; role: "user" | "assistant" | "system" | "service"; content: string; time: number; identity?: MessageIdentity };
 export type VibeThread = { id: string; title: string; updatedAt: number; messages: VibeMessage[]; taskId?: string; interrupted?: boolean; collaboration?: ConversationMetadata };
 export function VibeMessageAuthor({ message, agentLabel = false }: { message: VibeMessage; agentLabel?: boolean }) {
   const name = message.identity?.origin === "local" ? agentLabel && message.identity.author.id === VIBE_AGENT.id ? "Runium Agent" : message.identity.author.displayName :
@@ -63,6 +64,9 @@ export function normalizeThread(value: unknown): VibeThread | null {
     updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
     messages: messages.map(message => ({
       ...message,
+      contextEvidence: Array.isArray(message.contextEvidence) ? message.contextEvidence.filter(ref => ref &&
+        ["selection", "diagnostic", "test", "git", "symbol", "architecture"].includes(ref.kind) && typeof ref.path === "string" &&
+        typeof ref.label === "string" && typeof ref.revision === "string" && /^[a-f0-9]{64}$/.test(ref.revision)).slice(0, 20) : undefined,
       review: Array.isArray(message.review) ? message.review.filter(record => record &&
         typeof record.path === "string" && (record.status === "Applied" || record.status === "Rejected") &&
         Number.isFinite(record.added) && record.added >= 0 && Number.isFinite(record.removed) && record.removed >= 0).slice(0, 100) : undefined,

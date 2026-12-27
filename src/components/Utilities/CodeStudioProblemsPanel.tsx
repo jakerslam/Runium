@@ -13,7 +13,7 @@ export interface CodeStudioProblem {
   onSelect: () => void;
 }
 
-export function CodeStudioProblemsPanel({ problems, serviceError, onFixAll }: { problems: CodeStudioProblem[]; serviceError: string; onFixAll: () => void }) {
+export function CodeStudioProblemsPanel({ problems, serviceError, onFixAll, onAskVibe }: { problems: CodeStudioProblem[]; serviceError: string; onFixAll: () => void; onAskVibe?: (problem: CodeStudioProblem) => void }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -28,12 +28,12 @@ export function CodeStudioProblemsPanel({ problems, serviceError, onFixAll }: { 
       <PanelIconButton label={searchOpen ? "Close problems search" : "Search problems"} onClick={() => { setSearchOpen((open) => !open); if (!searchOpen) window.setTimeout(() => searchRef.current?.focus(), 0); }}><Search size={14} /></PanelIconButton>
     </PanelToolbar>
     <div className="cp-problem-rows" role="list" aria-label="Problem list">
-      {visible.map((item) => <button type="button" role="listitem" key={item.id} className={`cp-problem-row is-${item.severity}`} onClick={item.onSelect}>
+      {visible.map((item) => <div className="cp-problem-item" key={item.id}><button type="button" role="listitem" className={`cp-problem-row is-${item.severity}`} onClick={item.onSelect}>
         <span className="cp-problem-severity" aria-label={item.severity}>{item.severity === "error" ? "×" : "!"}</span>
         <span className="cp-problem-kind">{item.kind}</span>
         <code className="cp-problem-location">{item.location}</code>
         <span className="cp-problem-message">{item.message}</span>
-      </button>)}
+      </button>{onAskVibe && <button type="button" className="cp-btn cp-problem-agent-action" onClick={() => onAskVibe(item)}>Ask Vibe Code</button>}</div>)}
       {!visible.length && <div className="cp-console-empty" role="listitem">{serviceError ? `TypeScript service: ${serviceError}` : query.trim() ? "No problems match this filter." : "No problems found."}</div>}
     </div>
     <PanelStatusStrip className="cp-problems-status"><span>{problems.length} problem{problems.length === 1 ? "" : "s"}</span><span>{errors} error{errors === 1 ? "" : "s"}</span><span>{warnings} warning{warnings === 1 ? "" : "s"}</span>{serviceError && <span title={serviceError}>Service limited</span>}</PanelStatusStrip>

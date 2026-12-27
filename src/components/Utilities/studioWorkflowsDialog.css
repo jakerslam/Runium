@@ -1,0 +1,33 @@
+.runium-workflows-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(85dvh, 760px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--rn-border, #414650);
+  border-radius: 9px;
+  background: var(--rn-surface, #20242c);
+  color: var(--rn-text, #eee);
+  box-shadow: 0 18px 60px #0005;
+  font-size: 13px;
+}
+.runium-workflows-dialog::backdrop { background: #0008; }
+.runium-workflows-dialog > .runium-popup-header { display: flex; align-items: center; justify-content: space-between; padding: 0 0 12px; }
+.runium-workflows-dialog > p { color: var(--rn-text-secondary, #aeb5c0); margin: 0 0 14px; }
+.runium-workflows-dialog details > summary { cursor: pointer; padding: 7px 0; font-weight: 600; }
+.runium-workflows-dialog section[aria-label="Development tasks"] { padding: 10px 0 14px; border-bottom: 1px solid var(--rn-border, #414650); }
+.runium-workflows-dialog h3 { margin: 0 0 8px; font-size: 14px; }
+.runium-workflows-dialog label { display: grid; gap: 5px; margin: 10px 0; }
+.runium-workflows-dialog select, .runium-workflows-dialog textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--rn-border, #414650);
+  border-radius: 5px;
+  color: inherit;
+  background: var(--rn-editor-bg, #151922);
+}
+.runium-workflows-dialog textarea, .runium-workflows-dialog pre { font-family: ui-monospace, monospace; }
+.runium-workflows-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.runium-workflows-dialog .cp-toolbar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }

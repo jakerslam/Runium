@@ -5,8 +5,8 @@ import { studioLanguageFiles } from "../../runtime/codeStudioBrowserPackages";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { ArchitectureInspection } from "../../runtime/studioArchitecture";
 
-export function StudioArchitectureDialog({ project, initialFile, librariesUrl, openFile, close }: {
-  project: SandboxProject; initialFile: string; librariesUrl: string; openFile(id: string, line?: number): void; close(): void;
+export function StudioArchitectureDialog({ project, initialFile, librariesUrl, openFile, close, onAskVibe }: {
+  project: SandboxProject; initialFile: string; librariesUrl: string; openFile(id: string, line?: number): void; close(): void; onAskVibe?: (fileId: string, excerpt: string, revision: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState(initialFile);
@@ -43,6 +43,12 @@ export function StudioArchitectureDialog({ project, initialFile, librariesUrl, o
     {!inspection && !error && <p role="status">Analyzing source relationships…</p>}
     {inspection && <>
       <p>{inspection.filesAnalyzed} source files analyzed{inspection.truncated ? " · analysis limit reached" : ""} · Revision {revision.slice(0, 8)}</p>
+      {onAskVibe && files.some(file => file.name === selected) && <button className="cp-btn" onClick={() => {
+        const file = files.find(item => item.name === selected);
+        if (!file) return;
+        onAskVibe(file.id, JSON.stringify({ file: selected, dependencies: inspection.dependencies, dependents: inspection.dependents, cycles: inspection.cycles }).slice(0, 20000), revision);
+        close();
+      }}>Ask Vibe Code about this architecture</button>}
       <div className="cp-toolbar-group">{(["dependencies", "dependents", "cycles"] as const).map(item =>
         <button key={item} className="cp-btn" aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div>
       {filter === "cycles" ? <ul>{inspection.cycles.map((cycle, index) => <li key={index}>{cycle.map((path, i) =>

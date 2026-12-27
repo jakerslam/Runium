@@ -17,6 +17,7 @@ import { CodeStudioPreviewSurface } from "./CodeStudioPreviewSurface";
 import { RuniumSelect } from "./RuniumSelect";
 import { RuniumSpinner } from "./RuniumSpinner";
 import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./RuniumDialog";
+import { PopupHeader } from "./PopupHeader";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
 import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
@@ -28,7 +29,8 @@ import { studioPreviewCss } from "./codeStudioPreviewAssets";
 import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems, readWorkbenchRecent, recordWorkbenchRecent } from "../../runtime/proWorkbenchNavigation";
+import { createVibeContextReference, findVibeContextFile, queueVibeContext, testVibeContextPath, type VibeContextKind } from "../../runtime/vibeContextReferences";
+import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWorkbenchItems, rankWorkbenchFiles, readWorkbenchRecent, recordWorkbenchRecent } from "../../runtime/proWorkbenchNavigation";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
@@ -108,16 +110,13 @@ import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPa
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
-
 function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
   return left.length === right.length && left.every(file => {
     const match = right.find(candidate => candidate.id === file.id);
     return match?.name === file.name && match.content === file.content;
   });
 }
-
 const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
-
 function PreviewInactivityGuard({ visible, onSuspend, children }: { visible: boolean; onSuspend: () => void; children: React.ReactNode }) {
   useEffect(() => {
     if (visible) return;
@@ -135,7 +134,6 @@ import {
   type ConsoleEntry,
   type SandboxProject,
 } from "./codePlaygroundHelpers";
-
 declare global {
   interface Window {
     lyciumCodeStudio?: {
@@ -154,11 +152,9 @@ declare global {
     };
   }
 }
-
 import { FileIcon } from "./CodeStudioFileIcon";
 import type { SimpleExplorerActions } from "../../runtime/simpleDevLayout";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
-
 export function CodeStudioWorkspace() {
   const nativeRef = useRef<NativeRuntimeController | null>(null);
   const modelConnection = useVibeConnections();
@@ -238,7 +234,7 @@ export function CodeStudioWorkspace() {
       requestAnimationFrame(() => projectSettingsCloseButtonRef.current?.focus());
     } else if (projectSettingsWasOpenRef.current) {
       projectSettingsWasOpenRef.current = false;
-      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Project Options"]')?.focus());
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Project settings"]')?.focus());
     }
   }, [showProjectSettings]);
   useEffect(() => {
@@ -275,10 +271,11 @@ export function CodeStudioWorkspace() {
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(false);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
-  const [phoneViewport, setPhoneViewport] = useState(false);
+  const [phoneViewport, setPhoneViewport] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [modeLoaded, setModeLoaded] = useState(false);
+  const [resolvedViewProjectId, setResolvedViewProjectId] = useState<string | null>(null);
   const mobileFallbackProjectRef = useRef<string | null>(null);
   const autoSave = true;
   const [formatOnSave, setFormatOnSave] = useState(true);
@@ -357,6 +354,7 @@ export function CodeStudioWorkspace() {
     } else if (advancedOnSmallScreens) mobileFallbackProjectRef.current = null;
     setVibeModeState(available === "vibe");
     setPlaygroundModeState(available === "simple");
+    setResolvedViewProjectId(activeProjectId);
   }, [activeProjectId, modeLoaded, projectsLoaded, defaultSimple, phoneViewport, advancedOnSmallScreens]);
   const [clearOnRun, setClearOnRun] = useState(true);
   const [formatStatus, setFormatStatus] = useState("");
@@ -498,7 +496,6 @@ export function CodeStudioWorkspace() {
   const agentRuntimeRef = useRef({ activeProjectId, logs, networkEntries });
   projectsRef.current = projects;
   agentRuntimeRef.current = { activeProjectId, logs, networkEntries };
-
   useEffect(() => {
     if (!openFileActionsId) return;
     const closeOutside = (event: PointerEvent) => {
@@ -530,7 +527,6 @@ export function CodeStudioWorkspace() {
       window.removeEventListener("resize", repositionMenu);
     };
   }, [openFileActionsId]);
-
   useEffect(() => {
     if (!showAddMenu) return;
     const menu = addMenuRef.current;
@@ -568,7 +564,6 @@ export function CodeStudioWorkspace() {
         inspectionRequestsRef.current.set(requestId, (result) => { window.clearTimeout(timeout); inspectionRequestsRef.current.delete(requestId); resolve(result); });
         iframeRef.current?.contentWindow?.postMessage({ type: "lycium-preview-inspect", token: sessionToken, requestId, selector }, "*");
       });
-
   useEffect(() => {
     const api = {
       getCapabilities: () => CODE_STUDIO_CAPABILITIES,
@@ -697,7 +692,6 @@ export function CodeStudioWorkspace() {
     window.lyciumCodeStudio = exposed;
     return () => { activeTest?.abort(); if (window.lyciumCodeStudio === exposed) delete window.lyciumCodeStudio; publishDemoRef.current = null; };
   }, [sessionToken]);
-
   useEffect(() => {
     void (async () => {
       let hasSavedProjects = false;
@@ -752,7 +746,6 @@ export function CodeStudioWorkspace() {
       setProjectsLoaded(true);
     })();
   }, []);
-
   useEffect(() => {
     const leave = (event: Event) => {
       const detail = (event as CustomEvent<{ resolve: (allowed: boolean) => void; handled: () => void }>).detail;
@@ -768,20 +761,17 @@ export function CodeStudioWorkspace() {
     window.addEventListener("runium:leave-studio", leave);
     return () => window.removeEventListener("runium:leave-studio", leave);
   }, [projectsLoaded, autoSave, storageUnavailable]);
-
   useEffect(() => {
     if (!projectsLoaded) return;
     try { localStorage.setItem("lycium.code-studio.active-project.v1", activeProjectId); } catch { /* optional selection */ }
     recordLibraryActivity(activeProjectId, "opened");
     if (location.hash.startsWith("#/studio/")) history.replaceState(null, "", "#/studio/" + encodeURIComponent(activeProjectId));
   }, [projectsLoaded, activeProjectId]);
-
   useProjectBroadcast({ projectsLoaded, projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, setProjects, setActiveProjectId, setTabConflict });
   const flushLocal = useLocalProjectPersistence({
     projectsRef, knownProjectsRef, broadcastChannelRef, conflictRef, flushLocalRef,
     projectsLoaded, storageUnavailable, setSaveState, setSaveError, setTabConflict,
   });
-
   useEffect(() => {
     if (!projectsLoaded || storageUnavailable) return;
     const different = projects.some(project => !sameProject(project, knownProjectsRef.current.get(project.id) ?? undefined))
@@ -797,9 +787,7 @@ export function CodeStudioWorkspace() {
     }, delay);
     return () => window.clearTimeout(timeout);
   }, [projects, projectsLoaded, storageUnavailable, showStartScreen, flushLocal]);
-
   useConflictChoiceFlush(projects, flushConflictChoiceRef, flushLocalRef);
-
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden") void flushLocal(); };
     const warn = (event: BeforeUnloadEvent) => {
@@ -813,11 +801,9 @@ export function CodeStudioWorkspace() {
       window.removeEventListener("beforeunload", warn);
     };
   }, [flushLocal]);
-
   useEffect(() => {
     void loadProjectSnapshots(activeProjectId).then(setSnapshots).catch(() => setSaveState("error"));
   }, [activeProjectId]);
-
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
@@ -884,7 +870,6 @@ export function CodeStudioWorkspace() {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [sessionToken, runProject, recordPreviewFailure]);
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === "ArrowLeft" || event.key === "ArrowRight") && navigationActionsRef.current(event.key === "ArrowLeft" ? -1 : 1)) { event.preventDefault(); return; }
@@ -901,6 +886,11 @@ export function CodeStudioWorkspace() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
+  const askVibe = async (fileId: string, kind: VibeContextKind, label: string, excerpt: string, revision?: string) => {
+    const ref = await createVibeContextReference(projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject, fileId, kind, label, excerpt, revision).catch(() => null);
+    if (!ref || agentRuntimeRef.current.activeProjectId !== activeProject.id) { setLectureDemoStatus("Source context is unavailable or the project changed."); return; }
+    queueVibeContext(ref); setVibeMode(true);
+  };
   const nativeRuntime = useNativeRuntime(activeProject, fn => updateProject(fn), () => saveSnapshot("Before native synchronization", "Native workspace changes"));
   nativeRef.current = nativeRuntime;
   const openStandalonePreview = useDetachedPreview(
@@ -947,10 +937,12 @@ export function CodeStudioWorkspace() {
     const savedFile = savedFiles.get(file.id);
     return !savedFile || savedFile.name !== file.name || savedFile.content !== file.content;
   };
-
   useEffect(() => {
     if (activeProject.files.some(file => file.unloaded)) return;
     const projectFiles = activeProject.files;
+    // Results from the previous revision must not navigate into newly edited source.
+    setProjectDiagnostics([]);
+    setTypeDiagnostics([]);
     const controller = new AbortController();
     const importDiagnostics = analyzeProjectImportsAsync(projectFiles, controller.signal).catch(() => []);
     void importDiagnostics.then(diagnostics => { if (!controller.signal.aborted) setProjectDiagnostics(diagnostics); });
@@ -997,7 +989,6 @@ export function CodeStudioWorkspace() {
         ? { ...next, browserPackageLock: undefined, browserTypeFiles: undefined } : next;
     }));
   };
-
   useEffect(() => {
     const wasStopped = previousPreviewStopped.current;
     previousPreviewStopped.current = previewStopped;
@@ -1732,6 +1723,7 @@ export function CodeStudioWorkspace() {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [quickOpen, symbolScope, quickQuery.query, activeProject, activeFile.name]);
   const commands = createWorkbenchCommands({
+    "focus-editor": () => window.dispatchEvent(new Event("runium-toggle-editor-focus")),
     back: () => { const id = navigationHistory.move(-1); if (id) openFile(id); }, forward: () => { const id = navigationHistory.move(1); if (id) openFile(id); },
     ...locationCommands,
     ...Object.fromEntries(["split-right", "split-down", "close-tab", "reopen-tab", "pin-tab"].map(command => [command, () => window.dispatchEvent(new CustomEvent("runium-editor-group-command", { detail: { instanceId: activeEditorInstanceRef.current, command } }))])),
@@ -1769,8 +1761,7 @@ export function CodeStudioWorkspace() {
       .slice(0, 30).map(s => ({ id: s.fileId + ":" + s.start, label: s.name ?? "Symbol", detail: s.fileName, run: () => {
         jumpToSymbol({ fileId: s.fileId, from: s.start, to: s.start + s.length }, currentLocation());
       } }))
-    : rankWorkbenchItems(files, quickQuery.query, f => f.name, readWorkbenchRecent(activeProject.id, "files"), f => f.id)
-      .slice(0, 30).map(file => ({ id: file.id, label: file.name, detail: "File", run: () => openFile(file.id) }));
+    : rankWorkbenchFiles(files, quickQuery.query, readWorkbenchRecent(activeProject.id, "files")).map(file => ({ id: file.id, label: file.name, detail: "File", run: () => openFile(file.id) }));
 
   const importFiles = async (incoming: SandboxProject["files"], folders: string[], defaultChoice: ImportChoice) => {
     const assessment = assessStudioImport(incoming);
@@ -2164,6 +2155,7 @@ export function CodeStudioWorkspace() {
     automaticFormatting={formatOnSave}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
+    onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
     onChange={(value, position) => {
       lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
       updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }));
@@ -2449,7 +2441,7 @@ export function CodeStudioWorkspace() {
     if (type === "build-output") return <section className="cp-build-workspace" aria-label="Build workspace">{nativeRuntime.active && <NativeProcessOutput runtime={nativeRuntime}/>}<CodeStudioBuildOutput entries={buildOutput} buildState={buildState} onClear={() => setBuildOutput([])} onOpenLocation={(entry) => openConsoleLocation({ ...entry, level: "error" })} />
       <CodeStudioBuildExtras activeProject={activeProject} inspectedBuildGraph={inspectedBuildGraph} setInspectedBuildGraph={setInspectedBuildGraph} setFormatStatus={setFormatStatus} selectedBuildEntries={selectedBuildEntries} setSelectedBuildEntries={setSelectedBuildEntries} buildingEntries={buildingEntries} setBuildingEntries={setBuildingEntries} entryBuildResults={entryBuildResults} setEntryBuildResults={setEntryBuildResults} entryBuildNotice={entryBuildNotice} setEntryBuildNotice={setEntryBuildNotice} entryBuildController={entryBuildController} executions={executions} onPreviewEntry={entry => { setRunProject({ ...activeProject, entryFile: entry }); setPreviewStopped(false); setRunKey(key => key + 1); }} /></section>;
 
-    if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
+    if (type === "problems") return <CodeStudioProblemsPanel problems={problems} serviceError={languageServiceError} onAskVibe={problem => { const file = findVibeContextFile(activeProject, problem.location); if (file) void askVibe(file.id, "diagnostic", problem.kind, problem.location + "\n" + problem.message); }} onFixAll={() => { void fixAllAutoFixableProblems(); }} />;
 
     if (type === "network") return <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "auto" }}><CodeStudioNetworkPanel entries={networkEntries} onClear={() => setNetworkEntries([])} />
       <div className="cp-network-performance" style={{ flex: "0 0 auto", maxHeight: "50%", overflow: "auto", background: "var(--rn-surface)", color: "var(--rn-text)", borderTop: "1px solid var(--rn-border)", padding: 6 }}>
@@ -2463,7 +2455,7 @@ export function CodeStudioWorkspace() {
       <p>Choose Inspect in the Preview panel, then select an element. Inspection data stays in this browser.</p>{inspectionResult ? <pre>{JSON.stringify(inspectionResult, null, 2)}</pre> : <small>No element selected.</small>}
     </section>;
 
-    if (type === "tests") return <CodeStudioTestsPanel key={activeProject.id} project={activeProject} onLocation={location => {
+    if (type === "tests") return <CodeStudioTestsPanel key={activeProject.id} project={activeProject} onAskVibe={(result, revision) => { const file = findVibeContextFile(activeProject, testVibeContextPath(result)); if (file) void askVibe(file.id, "test", (result.passed ? "Passed · " : "Failed · ") + result.name, result.error ?? "Test passed" + (result.durationMs === undefined ? "." : " in " + result.durationMs + " ms."), revision); }} onLocation={location => {
       const file = files.find(item => item.name === location.fileName);
       if (!file) return;
       openFile(file.id);
@@ -2475,7 +2467,7 @@ export function CodeStudioWorkspace() {
       const next = writeProjectText(activeProject, "example.test.ts", ""); updateProject(() => next);
       const created = next.files.find(file => file.name === "example.test.ts"); if (created) openFile(created.id);
     }} />;
-    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
+    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} onAskVibe={(path, before, after) => { const file = activeProject.files.find(f => f.name === path && f.content === after); if (file) void askVibe(file.id, "git", "Working diff against HEAD", "Before (HEAD):\n" + before.slice(0, 9000) + "\nAfter (working tree):\n" + after.slice(0, 9000)); else setLectureDemoStatus("The diff source changed or is unavailable. Compare again."); }} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
       setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} onCheckout={async next => {
@@ -2652,6 +2644,7 @@ export function CodeStudioWorkspace() {
   if (!projectsLoaded) return loadingProjectMetadata
     ? <ProjectLoadingExplorer project={loadingProjectMetadata} />
     : <RuniumSpinner fullHeight label="Loading local projects…" />;
+  if (!modeLoaded || resolvedViewProjectId !== activeProjectId) return <RuniumSpinner fullHeight label="Restoring workspace view…" />;
   if (activeFile?.unloaded) return <div className="cp-loading-explorer">
     {fileLoadError ? <><p role="alert">{fileLoadError}</p><button type="button" onClick={() => {
       setFileLoadError("");
@@ -2749,8 +2742,16 @@ export function CodeStudioWorkspace() {
 
       {showProjectSettings && <div className="rn-project-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowProjectSettings(false); }}>
         <section className="rn-project-settings-dialog" role="dialog" aria-modal="true" aria-label="Project Settings">
-          <header><strong>Project Settings</strong><button ref={projectSettingsCloseButtonRef} type="button" className="cp-btn" onClick={() => setShowProjectSettings(false)}>Close settings</button></header>
+          <PopupHeader title="Project Settings" closeLabel="Close settings" closeButtonRef={projectSettingsCloseButtonRef} onClose={() => setShowProjectSettings(false)} />
+          <div className="rn-project-settings-content">
           {renderWorkbenchPanel({ type: "settings", instanceId: "project-settings-dialog", visible: true, onClose: () => setShowProjectSettings(false) })}
+          <details className="rn-project-playground-settings"><summary>Languages, packages and playground settings</summary>
+            <CodeStudioPlayground key={activeProject.id} settingsOnly project={activeProject} update={updateProject} resourceStates={resourceStates}
+              advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens}
+              editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
+              renderEditor={() => null} preview={null} consolePanel={null} onAddFile={() => undefined} error="" onDismissError={() => undefined} />
+          </details>
+          </div>
         </section>
       </div>}
 
@@ -2804,9 +2805,9 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         })().catch(error => { void studioAlert(error instanceof Error ? error.message : "Backup failed."); });
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, stopPreview: () => { if (nativeRuntime.active) void nativeRuntime.stopAll(); else setPreviewStopped(true); }, previewStopped, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
-      {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} snapshots={snapshots}
+      {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} onAskArchitecture={(id, excerpt, revision) => { void askVibe(id, "architecture", "Architecture inspection", excerpt, revision); }} snapshots={snapshots}
         architecture={powerDialog === "architecture"} history={powerDialog === "history"} librariesUrl={browserPathForRoute("/code-studio/typescript-libs.json")}
         closeArchitecture={() => setPowerDialog(null)} closeHistory={() => setPowerDialog(null)}
         currentProject={() => projectsRef.current.find(item => item.id === agentRuntimeRef.current.activeProjectId)}
@@ -2819,19 +2820,18 @@ export function CodeStudioWorkspace() {
         checkpoint: async () => saveProjectSnapshot(await loadProjectBodies(activeProject.id), true, { label: "Workflow checkpoint", always: true }),
       }, pythonAgent)} />}
       {showCapabilities && <CodeStudioCapabilitiesPanel agent={agent.current} projectId={activeProject.id} onClose={() => setShowCapabilities(false)} onChange={() => setAgentRevision(value => value + 1)} />}
-      <StudioSymbolLocations locations={languageLocations} close={() => setLanguageLocations([])} navigate={location => {
+      <StudioSymbolLocations locations={languageLocations} onAskVibe={location => { const file = activeProject.files.find(f => f.id === location.fileId); if (file) { void askVibe(file.id, "symbol", location.name ?? file.name, "Symbol at " + file.name + ":" + location.line + ":" + location.column + "\n" + (file.content.split("\n")[location.line - 1] ?? "")); setLanguageLocations([]); } }} close={() => setLanguageLocations([])} navigate={location => {
         jumpToSymbol({ fileId: location.fileId, from: location.start, to: location.start + location.length }, symbolOrigin.current); setLanguageLocations([]);
       }} />
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={mcpHost} />
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} openGit={() => { setVibeMode(false); setPlaygroundMode(false); openWorkbenchPanel("git"); }} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         error={previewError} onDismissError={() => setPreviewError("")}
         preview={renderWorkbenchPanel({ type: "preview", instanceId: "playground-preview", visible: true, onClose: () => undefined })}
         consolePanel={renderWorkbenchPanel({ type: "debug-console", instanceId: "playground-console", visible: true, onClose: () => undefined })}
-        fullscreen={() => { void iframeRef.current?.requestFullscreen?.().catch(() => undefined); }}
         onAddFile={lang => {
           const base = { html: "index.html", css: "styles.css", js: "script.js" }[lang];
           updateProject(p => ({ ...p, files: [...p.files, { id: crypto.randomUUID(), name: p.files.some(f => f.name === base) ? `new-${base}` : base, lang, content: "" }] }));

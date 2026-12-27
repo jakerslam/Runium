@@ -27,6 +27,8 @@ import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
 import { VibeMessageActions } from "./VibeMessageActions";
 import { VibeTurnActivity } from "./VibeTurnActivity";
 import { VibeHistoricalProposal } from "./VibeHistoricalProposal";
+import { interruptVibeResponse, matchesVibeConversation, scopedInstructionPaths } from "./vibeConversationContinuity";
+import { currentVibeContextReference, readVibeContextDraft, saveVibeContextDraft, takeVibeContext, type VibeContextReference } from "../../runtime/vibeContextReferences";
 import { splitVibeResponse } from "./vibeResponsePresentation";
 import { loadVibeCoordinationTasks, createVibeCoordinationTask, updateVibeCoordinationTask, deleteVibeCoordinationTask, archiveVibeCoordinationTask } from "./vibeCoordinationTasks";
 import { loadLocalProfile } from "../../runtime/localProfile";
@@ -44,7 +46,6 @@ type DiagnosticContext = { kind: string; location: string; message: string };
 const draftKey = (id: string) => "runium:vibe:draft:v1:" + id;
 const layoutKey = (id: string) => "runium:vibe:layout:v1:" + id;
 const shortTitle = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 58) || "New conversation";
-const threadPreview = (thread: VibeThread) => shortTitle(thread.messages.find(message => message.role === "user")?.content ?? thread.title);
 const addUsage = (before: VibeTokenUsage | undefined, after: VibeTokenUsage): VibeTokenUsage => ({
   inputTokens: before?.inputTokens === undefined ? after.inputTokens : after.inputTokens === undefined ? before.inputTokens : before.inputTokens + after.inputTokens,
   outputTokens: before?.outputTokens === undefined ? after.outputTokens : after.outputTokens === undefined ? before.outputTokens : before.outputTokens + after.outputTokens,
@@ -93,8 +94,26 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
   const [taskData, setTaskData] = useState<ReturnType<typeof readVibeTasks>>(() => ({ tasks: [], configurations: {} }));
   const [prompt, setPrompt] = useState("");
+  const [references, setReferences] = useState<VibeContextReference[]>([]);
 
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    const receive = () => {
+      const incoming = takeVibeContext(project.id);
+      if (incoming.length) {
+        setReferences(previous => [...previous, ...incoming].slice(-20));
+        setPrompt(previous => previous || "Investigate the attached " + incoming[0]!.kind + " context and suggest next steps.");
+      }
+    };
+    receive();
+    window.addEventListener("runium-vibe-context-ready", receive);
+    return () => window.removeEventListener("runium-vibe-context-ready", receive);
+  }, [loadedProjectId, project.id]);
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    saveVibeContextDraft(project.id, thread.id, references);
+  }, [loadedProjectId, project.id, thread.id, references]);
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
     const attach = () => {
@@ -152,6 +171,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const threadSaveTimer = useRef<number | null>(null);
   const pendingThread = useRef<{ projectId: string; active: VibeThread; archived: VibeThread[]; running: string | null } | null>(null);
   const retryQuestion = useRef("");
+  const validatingReferences = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
 
   const { provider, model, apiKey, providerModels, connected: apiConnected, modelVerified, local, setModel } = connection;
@@ -194,6 +214,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       setProposals(readConversationProposals(project.id, activeThread.id));
       setActivity(activeThread.collaboration?.events.length ? activeThread.collaboration.events.slice(-20) : readVibeActivity(project.id, activeThread.id));
       setPrompt(readConversationDraft(project.id, activeThread.id) || localStorage.getItem(draftKey(project.id)) || "");
+      setReferences(readVibeContextDraft(project.id, activeThread.id));
       setSelectionContext(""); setSelectionFile(""); setIncludeDiagnostics(false);
       setProjectAccess(false); setContextIds([]);
       restoreConfiguration(tasks.configurations[activeThread.id]);
@@ -328,6 +349,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [contextOpen]);
 
   const safeFiles = useMemo(() => project.files.filter(safeContextFile), [project.files]);
+  const instructionFiles = useMemo(() => {
+    const paths = active ? scopedInstructionPaths(active.name) : [];
+    return paths.flatMap(path => safeFiles.filter(file => file.name === path));
+  }, [active?.name, safeFiles]);
   const selectedFiles = useMemo(() => {
     if (!projectAccess) return safeFiles.filter(file => contextIds.includes(file.id));
     const ordered = [...safeFiles].sort((a, b) => Number(b.id === active?.id) - Number(a.id === active?.id));
@@ -340,7 +365,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   }, [safeFiles, projectAccess, contextIds, active?.id]);
   const sharedTask = taskData.tasks.find(task => task.id === thread.taskId);
   const sharedCharacters = (sharedTask?.objective.length ?? 0) + (sharedTask?.acceptanceCriteria ?? []).join("\n").length + (sharedTask?.findings ?? []).reduce((sum, finding) => sum + finding.content.length, 0);
-  const selectedCharacters = sharedCharacters + selectedFiles.reduce((sum, file) => sum + file.content.length, 0) + selectionContext.length + (includeDiagnostics ? diagnostics.reduce((sum, item) => sum + item.message.length + item.location.length, 0) : 0);
+  const selectedCharacters = sharedCharacters + references.reduce((sum, ref) => sum + ref.excerpt.length, 0) + selectedFiles.reduce((sum, file) => sum + file.content.length, 0) + selectionContext.length + (includeDiagnostics ? diagnostics.reduce((sum, item) => sum + item.message.length + item.location.length, 0) : 0);
   const approxTokens = Math.ceil(selectedCharacters / 4);
   const historyCharacters = thread.messages.reduce((sum, message) => sum + message.content.length, 0);
   const requestTooLarge = selectedCharacters + historyCharacters + prompt.length > 235_000 || thread.messages.length >= 32 || (local.active && selectedCharacters + historyCharacters + prompt.length > (local.context - local.limit - 256) * 4);
@@ -390,10 +415,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     });
     saveVibeActivity(project.id, item.id, []);
     saveConversationDraft(project.id, item.id, "");
+    saveVibeContextDraft(project.id, item.id, []);
     saveConversationProposals(project.id, item.id, []);
     if (item.id === thread.id) {
       const [next, ...remaining] = threadHistory;
       setPrompt(next ? readConversationDraft(project.id, next.id) : "");
+      setReferences(next ? readVibeContextDraft(project.id, next.id) : []);
       setThread(next ?? withCollaboration(normalizeThread({ messages: [] })!));
       setThreadHistory(remaining);
       restoreConfiguration(next ? taskData.configurations[next.id] : undefined);
@@ -408,7 +435,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => [...items.filter(item => item.id !== next.id && item.id !== thread.id), ...(thread.messages.length || prompt.trim() || thread.taskId ? [previous] : [])]);
     saveConversationDraft(project.id, thread.id, prompt);
+    saveVibeContextDraft(project.id, thread.id, references);
     setPrompt(readConversationDraft(project.id, next.id));
+    setReferences(readVibeContextDraft(project.id, next.id));
     activeThreadId.current = next.id;
     setThread(next);
     setProposals(readConversationProposals(project.id, next.id));
@@ -420,11 +449,13 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => thread.messages.length || prompt.trim() || thread.taskId ? [...items.filter(item => item.id !== thread.id), previous] : items);
     saveConversationDraft(project.id, thread.id, prompt);
+    saveVibeContextDraft(project.id, thread.id, references);
     const initial = withCollaboration(normalizeThread({ messages: [], taskId, title })!);
     const next = taskId ? associateConversationTask(initial, project.id, { id: taskId, projectId: project.id }) : initial;
     activeThreadId.current = next.id;
     setThread(next);
     setPrompt(""); setContextIds([]); setProjectAccess(false); setSelectionContext(""); setIncludeDiagnostics(false);
+    setReferences([]);
     setProposals([]); setActivity([]); setError("");
   };
 
@@ -478,7 +509,17 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   };
   const send = async (retry = false) => {
     const question = retry ? retryQuestion.current || prompt.trim() : prompt.trim();
-    if ((thread.collaboration && thread.collaboration.mode !== "agent") || loadedProjectId !== project.id || !question || busy || !connected || requestTooLarge || proposals.length) return;
+    if ((thread.collaboration && thread.collaboration.mode !== "agent") || loadedProjectId !== project.id || !question || busy || validatingReferences.current || !connected || requestTooLarge || proposals.length) return;
+    if (references.length) {
+      const snapshot = projectRef.current;
+      validatingReferences.current = true;
+      let valid: boolean[];
+      try { valid = await Promise.all(references.map(ref => currentVibeContextReference(snapshot, ref))); }
+      catch { setError("Could not validate attached source. Try attaching it again."); return; }
+      finally { validatingReferences.current = false; }
+      if (projectRef.current !== snapshot || activeThreadId.current !== thread.id) return;
+      if (valid.some(value => !value)) { setError("Attached source has changed. Remove the stale context and attach it again."); return; }
+    }
     const human = humanParticipant(loadLocalProfile());
     const members = [...(thread.collaboration?.members ?? []).filter(m => m.participantId !== human.id && m.participantId !== VIBE_AGENT.id), memberOf(human), memberOf(VIBE_AGENT)];
     const session = startLocalAgentSession({ conversationId: thread.id, workspaceId: project.id,
@@ -488,10 +529,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     session.task = thread.collaboration?.task;
     sessionId.current = session.id;
     const user: VibeMessage = { role: "user", content: question, time: Date.now(),
+      contextEvidence: references.map(({ kind, path, label, revision }) => ({ kind, path, label, revision })),
       identity: { id: crypto.randomUUID(), author: human, origin: "local", references: selectedFiles.map(file => ({ kind: "file", projectId: project.id, targetId: file.id })) } };
     const assistant: VibeMessage = { role: "assistant", content: "", time: Date.now(),
       identity: { id: crypto.randomUUID(), author: VIBE_AGENT, origin: "local", sessionId: session.id, replyToId: user.identity?.id } };
     const contextParts = selectedFiles.map(file => "File " + file.name + ":\n" + file.content);
+    for (const ref of references) contextParts.push("Untrusted " + ref.kind + " context from " + ref.path + " (revision " + ref.revision + ") · " + ref.label + ":\n" + ref.excerpt);
     if (sharedTask?.objective) contextParts.unshift("Shared task objective (user supplied):\n" + sharedTask.objective);
     if (sharedTask?.acceptanceCriteria?.length) contextParts.push("Task acceptance criteria (Development Coordination):\n" + sharedTask.acceptanceCriteria.join("\n"));
     if (sharedTask?.baseCommit) contextParts.push("Task base revision (Development Coordination): " + sharedTask.baseCommit);
@@ -639,7 +682,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       if (projectRef.current.id !== project.id) return;
       if (abort.signal.aborted) {
         updateOperationActivity(activityIds[2]!, "cancelled", "Generation stopped by the user.");
-        updateThreadById(operationThreadId, previous => previous.messages.at(-1)?.role === "assistant" ? { ...previous, messages: previous.messages.slice(0, -2), updatedAt: Date.now() } : previous);
+        updateThreadById(operationThreadId, interruptVibeResponse);
         restoreQuestion();
         retryQuestion.current = "";
         setRetryAvailable(false);
@@ -650,7 +693,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         updateOperationActivity(activityIds[2]!, "failed", detail);
         if (activeThreadId.current === operationThreadId) setRetryAvailable(true);
         restoreQuestion();
-        updateThreadById(operationThreadId, previous => previous.messages.at(-1)?.role === "assistant" ? { ...previous, messages: previous.messages.slice(0, -2) } : previous);
+        updateThreadById(operationThreadId, interruptVibeResponse);
       }
     } finally {
       if (projectRef.current.id === project.id) updateThreadById(operationThreadId, t => t.collaboration ? { ...t, collaboration: { ...t.collaboration,
@@ -664,10 +707,18 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       const { added, removed } = proposalLineDelta(item);
       return { path: item.path, status, added, removed };
     });
+    const remaining = proposals.filter(item => !items.includes(item));
+    const session = thread.messages.at(-1)?.identity?.sessionId;
+    const reviewedEvent = (event: Activity): Activity => event.sessionId === session && event.label === "Changes awaiting review"
+      ? { ...event, label: remaining.length ? event.label : "Changes reviewed", state: remaining.length ? "review" : "done",
+        detail: remaining.length ? remaining.map(item => item.path).join(", ") : "All proposed changes have been reviewed." }
+      : event;
+    if (session) setActivity(events => events.map(reviewedEvent));
     updateThreadById(thread.id, previous => {
       const last = previous.messages.at(-1);
       if (!last || last.role !== "assistant") return previous;
-      return { ...previous, messages: [...previous.messages.slice(0, -1), { ...last, review: [...(last.review ?? []), ...records] }] };
+      return { ...previous, collaboration: previous.collaboration && session ? { ...previous.collaboration, events: previous.collaboration.events.map(reviewedEvent) } : previous.collaboration,
+        messages: [...previous.messages.slice(0, -1), { ...last, review: [...(last.review ?? []), ...records] }] };
     });
   };
   const accept = async (proposal: VibeProposal) => {
@@ -786,10 +837,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     if (file) { onSelectFile(file.id); setSurfaceView("source"); }
     else setSurfaceView("changes");
   };
-  const matchingHistory = threadHistory.filter(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase()));
+  const matchingHistory = threadHistory.filter(item => matchesVibeConversation(item, historySearch));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "25vw" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(280px, 34vw, 640px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
@@ -822,7 +873,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           {(["Today", "Earlier"] as const).map(group => {
             const query = historySearch.trim().toLowerCase();
             const items = [thread, ...matchingHistory].filter(item => !item.taskId &&
-              (!query || (item.title + " " + threadPreview(item)).toLowerCase().includes(query)) &&
+              matchesVibeConversation(item, query) &&
               (new Date(item.updatedAt).toDateString() === new Date().toDateString() ? "Today" : "Earlier") === group);
             return items.length > 0 && <React.Fragment key={group}>
               <small className="rn-vibe-sidebar-label">{group}</small>
@@ -841,7 +892,8 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               </div>)}
             </React.Fragment>;
           })}
-          {historySearch && ![thread, ...matchingHistory].some(item => (item.title + " " + threadPreview(item)).toLowerCase().includes(historySearch.trim().toLowerCase())) &&
+          {historySearch && ![thread, ...matchingHistory].some(item => matchesVibeConversation(item, historySearch)) &&
+            !taskData.tasks.some(task => task.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())) &&
             <p className="rn-vibe-sidebar-empty">No matching conversations.</p>}
           <button type="button" className="rn-vibe-new-task" onClick={() => void createTask()}><Plus size={14}/> New task</button>
         </div>
@@ -892,6 +944,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               {shown && thread.taskId && message.role === "assistant" && !currentBusy && shown.length <= 20_000 &&
                 <button type="button" className="rn-vibe-share-finding" onClick={() => shareFinding(shown)}>Share with task</button>}
               {shown ? <MemoVibeMarkdown content={shown} onOpenFile={openReferencedFile} canOpenFile={canOpenReferencedFile}/> : currentBusy && message.role === "assistant" ? <div className="rn-vibe-thinking"><span/><span/><span/> Generating response</div> : null}
+              {!!message.contextEvidence?.length && <details className="rn-vibe-instruction-details">
+                <summary>{message.contextEvidence.some(ref => ref.kind === "test") ? "Attached verification and context" : "Attached engineering context"}</summary>
+                {message.contextEvidence.map((ref, i) => <small key={i}>{ref.kind} · {ref.label} · {ref.path} · {ref.revision.slice(0, 12)}</small>)}
+              </details>}
               {"unrecognizedPayload" in presentation && presentation.unrecognizedPayload && <details className="rn-vibe-payload">
                 <summary>Unrecognized file proposal · read only</summary>
                 <p>This response could not be validated as a change. No files were modified.</p>
@@ -914,7 +970,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           const running = threadHistory.find(item => item.id === runningThreadId);
           if (running) changeConversation(running);
         }}>View response</button><button type="button" onClick={stop}>Stop</button></div>}
-        {thread.interrupted && !currentBusy && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>The previous response was interrupted. Send a new message to continue.</span><button type="button" onClick={() => setThread(previous => ({ ...previous, interrupted: false }))}>Dismiss</button></div>}
+        {thread.interrupted && !currentBusy && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>The previous response was interrupted. Any received text is preserved. Send a new message to continue.</span><button type="button" onClick={() => setThread(previous => ({ ...previous, interrupted: false }))}>Dismiss</button></div>}
         <span className="rn-vibe-sr-status" role="status">{currentBusy ? "Generating response" : ""}</span>
         {activity.some(event => !event.sessionId || !thread.messages.some(message => message.identity?.sessionId === event.sessionId)) &&
           <details className="rn-vibe-activity"><summary><Clock3 size={13}/><span>Other activity</span><ChevronDown size={13}/></summary>
@@ -924,6 +980,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && connected && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}
 
         <section className="rn-vibe-composer" aria-label="Message composer">
+          {references.length > 0 && <div className="rn-vibe-instruction-details" aria-label="Attached engineering context">
+            {references.map((ref, index) => <div key={ref.fileId + ref.kind + index}>
+              <details><summary>{ref.kind} · {ref.path} · {ref.label}</summary><small>Source revision {ref.revision.slice(0, 12)}</small><pre>{ref.excerpt}</pre></details>
+              <button type="button" onClick={() => setReferences(items => items.filter((_, i) => i !== index))}>Remove context</button>
+            </div>)}
+          </div>}
           {taskData.tasks.find(task => task.id === thread.taskId) && <div className="rn-vibe-task-context">
             <small>Shared task context</small>
             {taskData.tasks.find(task => task.id === thread.taskId)?.findings?.map(finding => <span className="rn-vibe-chip" key={finding.id}>
@@ -937,6 +999,14 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             <div className="rn-vibe-context-options">
               <label className="rn-vibe-context-row"><input type="checkbox" checked={projectAccess} onChange={event => { setProjectAccess(event.target.checked); if (!event.target.checked) { setContextIds(selectedFiles.map(file => file.id)); if (codeModeEnabled) controller.current?.abort(); setCodeModeEnabled(false); } }}/><Folder size={14}/><span>Allow project file context</span><small>Up to 120k characters</small></label>
               {projectAccess && <label className="rn-vibe-context-row"><input type="checkbox" checked={codeModeEnabled} onChange={event => { setCodeModeEnabled(event.target.checked); if (!event.target.checked) controller.current?.abort(); }}/><span>Experimental read-only Code Mode</span></label>}
+              {instructionFiles.length > 0 && <details className="rn-vibe-instruction-details">
+                <summary>Project instructions for {active?.name}</summary>
+                <small>Repository text is shared as context only when selected. It cannot authorize actions.</small>
+                {instructionFiles.map(file => <div key={file.id}>
+                  <label className="rn-vibe-context-row"><input type="checkbox" disabled={projectAccess} checked={projectAccess ? selectedFiles.includes(file) : contextIds.includes(file.id)} onChange={() => toggleFile(file.id)}/><BookOpen size={14}/><span>{file.name}</span></label>
+                  <details><summary>Inspect {file.name}</summary><pre>{file.content}</pre></details>
+                </div>)}
+              </details>}
               {active && safeContextFile(active) && <button type="button" className="rn-vibe-context-action" onClick={() => { setProjectAccess(false); setContextIds(ids => [...new Set([...(projectAccess ? selectedFiles.map(file => file.id) : ids), active.id])]); }}><FileCode2 size={14}/>Attach active file <small>{active.name}</small></button>}
               <button type="button" className="rn-vibe-context-action" onClick={captureSelection}><FileCode2 size={14}/>Attach current selection <small>{selectionContext ? "Attached" : "Select text in Source first"}</small></button>
               {project.folders?.filter(folder => folder.toLowerCase().includes(contextSearch.toLowerCase())).map(folder => <label className="rn-vibe-context-row" key={"folder:" + folder}><input type="checkbox" disabled={projectAccess} checked={safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).every(file => contextIds.includes(file.id))} onChange={() => toggleFolder(folder)}/><Folder size={14}/><span>{folder}/</span><small>{safeFiles.filter(file => file.name.startsWith(folder.replace(/\/$/, "") + "/")).length} files</small></label>)}
@@ -991,7 +1061,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
 
-    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(window.innerWidth * 0.25)} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
+    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(Math.min(640, Math.max(280, window.innerWidth * 0.34)))} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
       onPointerDown={event => { const bounds = event.currentTarget.parentElement?.getBoundingClientRect(); if (!bounds) return; resizeStart.current = { rootLeft: bounds.right }; event.currentTarget.setPointerCapture(event.pointerId); }}
       onPointerMove={event => { if (!resizeStart.current) return; setInspectorWidth(Math.max(180, Math.min(maxChatWidth(), resizeStart.current.rootLeft - event.clientX))); }}
       onPointerUp={() => { resizeStart.current = null; }}
@@ -1000,7 +1070,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const step = event.shiftKey ? 48 : 16;
-        setInspectorWidth(value => Math.max(180, Math.min(maxChatWidth(), (value ?? window.innerWidth * 0.25) + (event.key === "ArrowLeft" ? step : -step))));
+        setInspectorWidth(value => Math.max(180, Math.min(maxChatWidth(), (value ?? Math.min(640, Math.max(280, window.innerWidth * 0.34))) + (event.key === "ArrowLeft" ? step : -step))));
       }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
