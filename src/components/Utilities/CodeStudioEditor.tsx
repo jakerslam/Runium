@@ -15,10 +15,10 @@ import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentUnit, St
 import { tags } from "@lezer/highlight";
 import { pug } from "@codemirror/legacy-modes/mode/pug";
 import { stylus } from "@codemirror/legacy-modes/mode/stylus";
-import { lintGutter, linter } from "@codemirror/lint";
+import { lintGutter, linter, setDiagnostics } from "@codemirror/lint";
 import { expand as expandEmmet } from "@emmetio/expand-abbreviation";
 import { search, searchKeymap, selectSelectionMatches } from "@codemirror/search";
-import type { StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
+import type { StudioLanguageQuery, StudioLanguageResult, TypeScriptDiagnostic } from "./codeStudioTypeScriptService";
 import { Compartment, EditorSelection, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { rectangularSelection, crosshairCursor, drawSelection, hoverTooltip, showTooltip, type Tooltip, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 
@@ -39,6 +39,7 @@ type Props = {
   formatOnPaste?: boolean;
   automaticFormatting?: boolean;
   formattingFiles?: { name: string; content: string }[];
+  typeDiagnostics?: TypeScriptDiagnostic[];
   onChange: (value: string, position: number) => void;
   onCursor: (line: number, column: number) => void;
   onRun: () => void;
@@ -147,7 +148,7 @@ function formatEditorDocument(
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -194,14 +195,14 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
         EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), EditorState.allowMultipleSelections.of(true),
         lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), rectangularSelection(), crosshairCursor(), drawSelection(), bracketMatching(), closeBrackets(), history(),
         ...(/\.html?$/.test(editorName.toLowerCase()) ? [autoCloseTags] : []),
-        lintGutter(), linter((view) => {
+        lintGutter(), ...(/\.[cm]?tsx?$/i.test(editorName) ? [] : [linter((view) => {
           const diagnostics: { from: number; to: number; severity: "error"; message: string }[] = [];
           syntaxTree(view.state).iterate({ enter: (node) => {
             if (node.type.isError) diagnostics.push({ from: node.from, to: Math.max(node.to, node.from + 1), severity: "error", message: "Unable to parse this syntax here." });
           } });
           callbacks.current.onDiagnostics(diagnostics.map((diagnostic) => ({ line: view.state.doc.lineAt(diagnostic.from).number, message: diagnostic.message })));
           return diagnostics;
-        }, { delay: 350 }),
+        }, { delay: 350 })]),
         search(), EditorState.languageData.of(() => [{ autocomplete: snippetOptions }]), /\.[cm]?[jt]sx?$/.test(editorName) ? autocompletion({ override: [snippetOptions, async context => {
           const word = context.matchBefore(/[\w$-]*/);
           if (!word || (!context.explicit && word.from === word.to)) return null;
@@ -454,6 +455,19 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
 
   useEffect(() => { viewRef.current?.dispatch({ effects: indentCompartment.reconfigure(indentUnit.of(indentStyle === "tabs" ? "\t" : " ".repeat(indentSize))) }); }, [indentSize, indentStyle, indentCompartment]);
   useEffect(() => { viewRef.current?.dom.style.setProperty("--cm-code-font-size", `${fontSize}px`); }, [fontSize]);
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !/\.[cm]?tsx?$/i.test(editorName)) return;
+    callbacks.current.onDiagnostics([]);
+    const doc = view.state.doc;
+    const diagnostics = (typeDiagnostics ?? []).filter(item => item.fileName === name && item.line <= doc.lines).map(item => {
+      const line = doc.line(Math.max(1, item.line));
+      const from = Math.min(line.to, line.from + Math.max(0, item.column - 1));
+      const word = /^[\w$]+/.exec(doc.sliceString(from, line.to))?.[0];
+      return { from, to: Math.min(line.to, from + (word?.length ?? 1)), severity: "error" as const, message: item.message };
+    });
+    view.dispatch(setDiagnostics(view.state, diagnostics));
+  }, [typeDiagnostics, fileId, name, editorName]);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; position: number } | null>(null);
   const closeContextMenu = useCallback(() => { setContextMenu(null); viewRef.current?.focus(); }, []);
   const menuActions: StudioEditorMenuAction[] = [];
