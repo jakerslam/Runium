@@ -3,6 +3,23 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.16.1 (2026-12-27)
+
+### Fixes
+
+- **mcp:** distinguish server tool errors in results (f0d2557)
+
+### Maintenance
+
+- **vibe:** record successful 0.16.0 release acceptance (6651845)
+- **vibe:** conclude workflow mastery release audit (e80f8db)
+- **mcp:** verify Claude Code with isolated local model (68962e0)
+- **mcp:** verify Claude Code with isolated local model (26fe66d)
+- **mcp:** verify Claude change review and application (1940f75)
+- **mcp:** verify Claude change review and application (9b505dc)
+- **mcp:** verify Codex change review and application (965f5b3)
+- **mcp:** verify Codex change review and application (06194b5)
+
 ## 0.16.0 (2026-12-27)
 
 ### Features
