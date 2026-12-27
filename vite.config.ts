@@ -43,9 +43,12 @@ const localFeedbackGateway: Plugin = {
 };
 export default defineConfig({
   plugins: [react(), localGitGateway, localVibeGateway, localFeedbackGateway],
-  resolve: { alias: { assert: "assert/" } },
+  resolve: { alias: { assert: "assert/" }, dedupe: ["react", "react-dom"] },
   base: process.env.RUNIUM_BASE_PATH || "/",
-  optimizeDeps: { esbuildOptions: { target: "es2022" } },
+  optimizeDeps: {
+    include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "dockview-react"],
+    esbuildOptions: { target: "es2022" },
+  },
   build: { target: "es2022" },
   test: { include: ["src/**/*.test.{ts,tsx}", "mcp/**/*.test.mjs", "experimental/native-runtime/*.test.mjs"], testTimeout: 15_000 },
   worker: { format: "es" },

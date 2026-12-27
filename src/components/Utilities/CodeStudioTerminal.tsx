@@ -69,6 +69,11 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
     terminal.loadAddon(search);
     terminal.loadAddon(new WebLinksAddon((event, uri) => { event.preventDefault(); window.open(uri, "_blank", "noopener,noreferrer"); }));
     terminal.open(hostRef.current);
+    // Establish the column count before xterm parses the initial prompt.
+    // Otherwise a narrow, not-yet-fitted buffer can lose part of the first line.
+    if (hostRef.current.clientWidth >= 20 && hostRef.current.clientHeight >= 20) {
+      try { fit.fit(); } catch { /* ResizeObserver will retry after layout. */ }
+    }
     terminal.write("\x1b[?2004h");
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== "keydown" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return true;
@@ -123,13 +128,20 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       renderedCursorRef.current = cursor;
     };
     terminal.write(prompt());
+    let interacted = false;
+    let initialPaintTimer: number | undefined;
     const reportDimensions = () => {
       hostRef.current?.setAttribute("data-terminal-cols", String(terminal.cols));
       hostRef.current?.setAttribute("data-terminal-rows", String(terminal.rows));
     };
     const resize = () => {
+      const host = hostRef.current;
+      if (!host || host.clientWidth < 20 || host.clientHeight < 20) return;
       try {
         fit.fit();
+        terminal.refresh(0, terminal.rows - 1);
+        window.clearTimeout(initialPaintTimer);
+        if (!interacted) initialPaintTimer = window.setTimeout(() => { if (!interacted) redraw(); }, 300);
         reportDimensions();
       } catch { /* the panel may not have a measurable size yet */ }
     };
@@ -153,6 +165,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       redraw();
     };
     const inputSubscription = terminal.onData((data) => {
+      interacted = true;
       const pasteStart = "\x1b[200~";
       const pasteEnd = "\x1b[201~";
       if (isBracketedPaste || data.includes(pasteStart)) {
@@ -237,7 +250,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
             if (result.project && typeof result.project === "object" && "files" in result.project) onProjectChangeRef.current(result.project as SandboxProject);
             if (result.clearOutput) return;
             if (result.output.length) terminal.write(`${result.output.join("\r\n")}\r\n`);
-            terminal.write(prompt());
+            terminal.write(prompt(), () => { terminal.refresh(0, terminal.rows - 1); });
           }).catch((error: unknown) => {
             if (commandSequence !== commandSequenceRef.current) return;
             terminal.write(`\x1b[31m${error instanceof Error ? error.message : "Command failed."}\x1b[0m\r\n${prompt()}`);
@@ -263,7 +276,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
           inputCursorRef.current = 0;
           renderedLineRef.current = "";
           renderedCursorRef.current = 0;
-          terminal.write(prompt());
+          terminal.write(prompt(), () => { terminal.refresh(0, terminal.rows - 1); });
           continue;
         }
         if (character === "\u000c") {
@@ -291,6 +304,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       }
     });
     return () => {
+      window.clearTimeout(initialPaintTimer);
       observer.disconnect();
       window.removeEventListener("resize", onWindowResize);
       resizeSubscription.dispose();

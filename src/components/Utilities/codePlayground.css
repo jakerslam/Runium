@@ -1030,7 +1030,7 @@
   .cs-terminal-runtime-state { display: none; }
   .cs-terminal-search.is-open { flex-basis: 95px; }
   .cs-terminal-toolbar { gap: 2px; padding-inline: 3px; }
-  .cs-terminal-host { padding-inline: 3px; }
+  .cs-terminal-surface { padding-inline: 3px; }
 }
 
 .cs-terminal { display: flex; width: 100%; height: 100%; min-width: 0; min-height: 0; flex-direction: column; background: #101114; color: #d6d8dd; font: 11px var(--lycium-font-body, system-ui, sans-serif); }
@@ -1049,11 +1049,11 @@
 .cs-terminal-session-actions button:hover,.cs-terminal-surface button:hover { border-color: var(--rn-border, #393e48); background: var(--rn-surface-hover, #262a32); color: var(--rn-text, #f2f4f7); }
 .cs-terminal-surface-grid { display: grid; flex: 1; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
 .cs-terminal-surface-grid.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cs-terminal-surface { display: flex; min-width: 0; min-height: 0; flex-direction: column; border-right: 1px solid #282b31; background: #101114; }
+.cs-terminal-surface { display: flex; box-sizing: border-box; min-width: 0; min-height: 0; flex-direction: column; padding: 5px 7px; border-right: 1px solid #282b31; background: #101114; }
 .cs-terminal-toolbar { display: flex; min-height: 27px; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 8px; border-bottom: 1px solid #23262d; color: #858b96; font-size: 10px; }
 .cs-terminal-toolbar > div { display: flex; min-width: 0; align-items: center; }
 .cs-terminal-toolbar input { width: min(180px, 28vw); min-width: 70px; padding: 3px 5px; border: 1px solid var(--rn-border, #30343d); border-radius: 4px; background: var(--rn-bg, #17191e); color: var(--rn-text, #d7dbe2); font: inherit; }
-.cs-terminal-host { flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 5px 7px; }
+.cs-terminal-host { flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 0; }
 .cs-terminal-host .xterm { height: 100%; }
 .cs-terminal-host .xterm-viewport { overflow-y: auto !important; }
 .cs-terminal > footer { padding: 5px 8px; border-top: 1px solid #282b31; color: #777e8a; font-size: 9px; }

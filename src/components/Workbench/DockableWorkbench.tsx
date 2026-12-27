@@ -219,7 +219,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
   const setPresetId = (value: string) => { presetIdRef.current = value; setPresetIdState(value); };
   const sidebarDockedTypes = useMemo(() => {
     const bottomTypes = new Set(definitions.filter((item) => item.activityDock === "bottom").map((item) => item.id));
-    return new Set(activityItems.filter((item) => !bottomTypes.has(item.type) && item.type !== "tests").map((item) => item.type));
+    return new Set(activityItems.filter((item) => !bottomTypes.has(item.type)).map((item) => item.type));
   }, [activityItems, definitions]);
   const activeSidebarType = sidebarDockedTypes.has(activeType) ? activeType : (sidebarDockedTypes.has("explorer") ? "explorer" : [...sidebarDockedTypes][0] ?? "");
   const activeSidebarDef = definitions.find((def) => def.id === activeSidebarType);
