@@ -8,7 +8,7 @@ The previous dialog combined provider selection, credentials, setup instructions
 
 The owner URL is [localhost:5174](http://localhost:5174). The listener was Node/Vite, PID 93158, with working directory `/Users/jay/Document (Lcl)/Coding/Runium`. The initial checkout was `feat/vibe-toolbar-header-architecture` at `2d9a398`. Existing Pro Dev and terminal changes were preserved in `0fcd157` and a local backup branch. The redesign was applied in the owner checkout, with Vite serving source directly.
 
-The locally integrated merge is `04952c3` with `a5690e0` containing the redesign and `a4efa58` as the then-current origin/main. Development metadata reports version 0.14.0-dev. Screenshots below were captured against the running owner URL. The About metadata is generated at server start and can lag subsequent commits until regenerated. The application is available locally. No remote deployment is asserted.
+The locally integrated merge is `25a9ed4` with `a5690e0` containing the redesign and `f224c67` as the then-current origin/main. The earlier `04952c3` merge included PR 210. PR 211 added the brand assets already used by the redesigned picker. Its merge retained the redesigned components. Development metadata reports version 0.14.0-dev. Screenshots below were captured against the running owner URL. The About metadata is generated at server start and can lag subsequent commits until regenerated. The application is available locally. No remote deployment is asserted.
 
 ## 3. Reference inventory
 
@@ -82,7 +82,7 @@ Browser tests exercised hosted validation and failure handling, local pairing an
 
 ## 10. Regression and release status
 
-The unit suite passed 549 tests with one skipped. Type checking passed. The production build passed with existing bundler warnings about large chunks and browser-externalized modules. The targeted browser suite passed all 26 tests on the integrated checkout. An initial run had one outdated test step for the newly disclosed disconnect action. The corrected test passed individually and in the full rerun. The redesign is integrated locally with the fetched main branch. Remote publication and production deployment remain unverified.
+The unit suite passed 549 tests with one skipped. Type checking passed. The production build passed with existing bundler warnings about large chunks and browser-externalized modules. The targeted browser suite passed all 26 tests on the integrated checkout. An initial run had one outdated test step for the newly disclosed disconnect action. The corrected test passed individually and in the full rerun. The redesign is integrated locally with the fetched main branch through PR 211. Remote publication and production deployment remain unverified.
 
 ## 11. Reproducing evidence
 
