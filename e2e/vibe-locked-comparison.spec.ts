@@ -21,16 +21,17 @@ for (const theme of ["light", "dark"] as const) test("locked conversation compar
   await resize.focus();
   for (let i = 0; i < 15; i++) {
     const width = Number(await resize.getAttribute("aria-valuenow"));
-    if (width === 300) break;
-    await resize.press(width < 300 ? "ArrowRight" : "ArrowLeft");
+    if (width === 312) break;
+    await resize.press(width < 312 ? "ArrowRight" : "ArrowLeft");
   }
-  await expect(resize).toHaveAttribute("aria-valuenow", "300");
+  await expect(resize).toHaveAttribute("aria-valuenow", "312");
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("textbox", { name: "Message Runium" }).fill("Update the counter status");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("2 proposed changes", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const preview = page.getByRole("button", { name: "Preview", exact: true });
+  if (await preview.getAttribute("aria-pressed") === "true") await preview.click();
   await expect(page.locator(".rn-vibe")).toHaveAttribute("data-inspector-open", "false");
   await page.evaluate(async () => {
     await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity)

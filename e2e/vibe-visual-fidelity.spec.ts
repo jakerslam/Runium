@@ -17,6 +17,8 @@ for (const theme of ["light", "dark"] as const) test("conversation hierarchy and
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("textbox", { name: "Message Runium" }).fill("Update the counter status");
   await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.locator(".rn-vibe-header-context strong")).toHaveText("Update the counter status");
+  await expect(page.locator(".rn-vibe-message.is-user .rn-vibe-message-meta")).toHaveCount(0);
   const turn = page.locator(".rn-vibe-message.is-assistant").last();
   await expect(turn.getByText("Runium Agent", { exact: true })).toBeVisible();
   await expect(turn.getByText("Completed", { exact: true })).toBeVisible();

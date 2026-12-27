@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
+  ArrowDown, ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles,
 } from "lucide-react";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
@@ -155,7 +155,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(224);
+  const [sidebarWidth, setSidebarWidth] = useState(248);
   const sidebarDrag = useRef<{ left: number } | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
   const sessionId = useRef<string | undefined>(undefined);
@@ -229,7 +229,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       const layout = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { width?: number; inspectorWidth?: number; collapsed?: boolean; sidebarWidth?: number; sidebarCollapsed?: boolean; inspectorOpen?: boolean };
       setInspectorWidth(typeof layout.inspectorWidth === "number" ? layout.inspectorWidth : null);
       setCollapsed(false); setSidebarCollapsed(Boolean(layout.sidebarCollapsed)); setInspectorOpen(Boolean(layout.inspectorOpen));
-      setSidebarWidth(typeof layout.sidebarWidth === "number" ? Math.max(160, Math.min(360, layout.sidebarWidth)) : 224);
+      setSidebarWidth(typeof layout.sidebarWidth === "number" ? Math.max(160, Math.min(360, layout.sidebarWidth)) : 248);
     } catch { /* Keep default layout. */ }
     return () => { current = false; };
   }, [project.id]);
@@ -932,15 +932,15 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               {(index === 0 || new Date(thread.messages[index - 1]!.time).toDateString() !== new Date(message.time).toDateString()) &&
                 <div className="rn-vibe-day-divider"><span>{new Date(message.time).toDateString() === new Date().toDateString() ? "Today" : new Date(message.time).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span></div>}
               <article className={"rn-vibe-message is-" + message.role}>
-              <div className="rn-vibe-message-meta">
+              {message.role === "assistant" && <div className="rn-vibe-message-meta">
                 {message.role === "assistant" && <span className="rn-vibe-agent-mark" aria-hidden="true"><Sparkles size={15}/></span>}
                 <VibeMessageAuthor message={message} agentLabel/>
                 {message.role === "assistant" && index === thread.messages.length - 1 && currentBusy
                   ? <span className="rn-vibe-message-status">Generating</span>
                   : message.role === "assistant" && messageSession && messageSession.state !== "running"
                     ? <span className="rn-vibe-message-status">{messageSession.state === "completed" ? "Completed" : messageSession.state}</span>
-                    : <time>{timeLabel(message.time)}</time>}
-              </div>
+                    : <time dateTime={new Date(message.time).toISOString()}>{timeLabel(message.time)}</time>}
+              </div>}
               {shown && thread.taskId && message.role === "assistant" && !currentBusy && shown.length <= 20_000 &&
                 <button type="button" className="rn-vibe-share-finding" onClick={() => shareFinding(shown)}>Share with task</button>}
               {shown ? <MemoVibeMarkdown content={shown} onOpenFile={openReferencedFile} canOpenFile={canOpenReferencedFile}/> : currentBusy && message.role === "assistant" ? <div className="rn-vibe-thinking"><span/><span/><span/> Generating response</div> : null}
@@ -964,7 +964,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             </article></React.Fragment>;
           })}
         </div>
-          {showJumpToLatest && <button type="button" className="rn-vibe-jump-latest" onClick={jumpToLatest}>Jump to latest</button>}
+          {showJumpToLatest && <button type="button" className="rn-vibe-jump-latest" aria-label="Jump to latest" title="Jump to latest" onClick={jumpToLatest}><ArrowDown size={16} aria-hidden="true"/></button>}
         </div>
         {busy && !currentBusy && <div className="rn-vibe-connection-warning" role="status"><span>Another conversation is generating.</span><button type="button" onClick={() => {
           const running = threadHistory.find(item => item.id === runningThreadId);
@@ -1074,7 +1074,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
-      {collapsed && <div className="rn-vibe-header-context"><strong>{thread.title}</strong><button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button></div>}
+      <div className="rn-vibe-header-context"><strong title={thread.title}>{thread.title}</strong>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}</div>
       <div aria-label="Development surface">
         <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={14} aria-hidden="true"/></button>
         <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={14} aria-hidden="true"/></button>
