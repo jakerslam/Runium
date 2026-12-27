@@ -1,0 +1,27 @@
+{
+  "base": "https://jakerslam.github.io/Runium/",
+  "cycles": 6,
+  "diagnosticLatencyMs": {
+    "cold": 914.1,
+    "warm": [
+      675.2,
+      858.9,
+      917.3,
+      897.8,
+      965.5
+    ],
+    "median": 914.1,
+    "p95": 965.5,
+    "worst": 965.5
+  },
+  "pointerActionsAfterViewEntry": 0,
+  "operations": [
+    "Quick Open",
+    "edit",
+    "inspect inline and Problems diagnostics",
+    "remove sample",
+    "save",
+    "reload"
+  ],
+  "errors": []
+}
