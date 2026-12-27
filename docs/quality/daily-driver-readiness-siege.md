@@ -27,6 +27,8 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 
 ### Local external-client comparison
 
+Claude Code 2.1.173 also connected with local Ollama and retrieved workspace identity and file listings after an explicit read-only grant. The [replay output](../../benchmarks/daily-driver/results/claude-code-local.json) includes the initial approval errors and successful retries. This verifies the local read-only path, with an isolated client configuration.
+
 Codex CLI 0.180.0-alpha.5.1 connected to the local companion using an isolated Codex home and an explicitly paired disposable browser workspace. The local Ollama models were `qwen3.5:4b` and `qwen2.5:0.5b`. The [sample](../../benchmarks/daily-driver/results/codex-ollama-sample.json) compares basic tools and Runium MCP for reference lookup and diagnostic repair, one trial each. Both 4B reference runs returned the expected paths, with 78 s and 93 s elapsed respectively. The MCP diagnostic run timed out at 180 s. Neither smaller-model configuration passed either task. Reference checks only test path presence, and the sample cannot establish comparative superiority. Hosted cost was not measured.
 
 To reproduce with an already installed local model and a running development server, set `RUNIUM_BENCH_LOCAL_OLLAMA=1`, `RUNIUM_BENCH_LARGE_MODEL`, `RUNIUM_BENCH_SMALL_MODEL`, and `RUNIUM_BENCH_URL` before running `node scripts/benchmark-agent-tools.mjs`. Set `RUNIUM_BENCH_CASES=references,diagnostic` for this sample. The runner uses a temporary Codex home and pairs each trial separately. Set `RUNIUM_BENCH_RESULT_FILE` to keep results separate from the default output. Full trials can take several minutes per configuration.
