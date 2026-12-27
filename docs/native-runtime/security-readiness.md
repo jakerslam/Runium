@@ -1,5 +1,8 @@
 # Native runtime security readiness
 
+> Campaign closure preserves the production gate and all authorization
+> restrictions. See the [formal closure](../quality/local-development-finalization-closure.md).
+
 **Decision: keep production activation closed.** The private experiment runs
 ordinary programs with the user's OS permissions. It is not an OS sandbox.
 

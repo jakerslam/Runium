@@ -1,5 +1,8 @@
 # Pro Dev power capability matrix
 
+> This matrix records the Pro Dev campaign scope. Later integration and
+> verification are summarized in the [formal closure](../quality/local-development-finalization-closure.md).
+
 This campaign extends the existing Pro Dev workbench. The default layout and
 project identity remain unchanged. Status refers to the browser workspace
 unless a native runtime is explicitly mentioned.

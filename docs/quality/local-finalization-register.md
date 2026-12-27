@@ -1,6 +1,8 @@
 # Local development finalization register
 
-This register maps the original finalization requirements to current evidence.
+This register maps the original finalization requirements to campaign evidence.
+The [formal closure](local-development-finalization-closure.md) reconciles
+subsequent daily-driver changes and records the final disposition.
 The starting release is 0.12.0 at `fa19022`. Evidence in older reports applies
 to their stated revisions and scopes. Release and production checks must be
 repeated for the merged candidate. The integration and release results are recorded below.
@@ -12,7 +14,8 @@ A version upgrade migrates existing records in one transaction. Saves compare
 the previous project and write changed bodies only. Concurrent conflicting
 project changes are rejected. History stores content-addressed file bodies
 and prunes unreferenced bodies when retention removes snapshots. The full
-project remains in memory while editing. Binary bodies still use data URLs.
+project remains in memory while editing. Later worker synchronization sends
+incremental changes after the initial transfer. Binary bodies still use data URLs.
 
 The [synthetic results](../../benchmarks/finalization-storage/synthetic.json)
 cover 100 through 10,000 files and 2 through 250 MiB of repeated source text.
@@ -67,14 +70,14 @@ entries. Folder reads use bounded batches.
 | 5 Configuration | JS and TS configuration and aliases covered by worker tests. Native project builds remain outside browser analysis. |
 | 6 Other languages | Supported syntax and diagnostics vary by language. See [browser ceiling](../parity/browser-native-ceiling.md). Full native language servers remain gated. |
 | 7 Navigation | Session history and position handling covered by workbench tests and [prior verification](local-development-finalization.md). |
-| 8 Git | Browser history, comparisons and conflict review are supported within the documented subset. Hunk and blame capabilities require separate verification. See [Git workflows](../parity/git-github.md). |
+| 8 Git | Browser history, comparisons and conflict review are supported within the documented subset. Guarded text hunk staging is supported; blame remains outside the browser subset. See [Git workflows](../parity/git-github.md). |
 | 9 Git CLI | Supported terminal commands share browser Git services. Native shell and hooks remain gated. See [CLI matrix](../parity/terminal-cli-matrix.md). |
 | 10 Git dogfood | [Live GitHub replay](../../benchmarks/finalization-storage/git-remote.json) verified clone, branch, commit, fetch, pull, push and conflict resolution. The test branch was removed. The repository was public. |
 | 11 Debugging | Browser JavaScript stepping is scoped to actual browser execution. See [browser ceiling](../parity/browser-native-ceiling.md). |
 | 12 Debug adapters | Native debugging is gated and requires an authorized adapter. |
 | 13 Tests | Browser discovery and execution have existing acceptance coverage. Arbitrary native runners remain gated. |
 | 14 Imports | Larger bounded archives, files, lockfiles and binary preservation supported. HexLand exceeds the cap. |
-| 15 Storage | Separate bodies and history deduplication verified. Whole-project hydration remains an opening and memory limitation. |
+| 15 Storage | Separate bodies and history deduplication verified. Studio still hydrates the project for editing; the library and read-only tree can show metadata first. |
 | 16 Benchmarks | Five target sizes measured in the synthetic results above. [UI measurements](../../benchmarks/finalization-storage/interaction-after.json) show remaining large-project latency. |
 | 17 Repositories | Six tracked repository replays passed. HexLand exceeds the retained limit. See replay files above. |
 | 18 Vibe audit | [Vibe completion](vibe-code-completion.md) and [visual fidelity](vibe-visual-craftsmanship-siege.md) record existing functionality. |
@@ -93,14 +96,14 @@ entries. Folder reads use bounded batches.
 | 31 View switching | Existing continuity tests cover shared project state. [Performance](campaign-performance.md) records interaction measurements. |
 | 32 Adaptive views | Existing responsive layouts and dockable panels are covered by browser tests. Physical device review remains external. |
 | 33 Baselines | [Synthetic storage measurements](../../benchmarks/finalization-storage/synthetic.json) and [performance report](campaign-performance.md). |
-| 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. Full hydration remains costly. |
-| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Lazy file access and incremental language-service synchronization are deferred to a separate workspace architecture change. Large-project interactive targets remain unmet. |
+| 34 Bottlenecks | Reduced file-body write amplification and avoided whole-project history serialization. Initial hydration remains costly; worker deltas now avoid repeat full transfers. |
+| 35 Targets | The 250 MiB stress run exceeded interactive frame targets. Lazy file access and further synchronization improvements transfer to Daily Driver Readiness. Incremental worker deltas are already supported. Large-project interactive targets remain unmet. |
 | 36 Green baseline | Unit, typecheck, health and production build checks passed locally. A focused production browser run passed 24 tests. The integrated PR and release browser, package, visual and validation checks passed. |
 | 37 Protection | Classic main protection returned HTTP 404 with “Branch not protected”. The visible ruleset list was empty. Administration changes require owner approval. See the exact settings in the protection guide. See [protection guidance](repository-protection.md). |
 | 38 Release | [PR #199](https://github.com/jakerslam/Runium/pull/199) merged at `156099b`. The [version and release workflow](https://github.com/jakerslam/Runium/actions/runs/52019661381) passed and published [v0.13.1](https://github.com/jakerslam/Runium/releases/tag/v0.13.1) at `8561ac9`. The full browser suite, package and semantic release jobs passed. |
 | 39 Deployment | Vercel reported success for release commit `8561ac9`. The [release replay](../../benchmarks/finalization-storage/production-release.json) passed on the release alias with workspace and API HTTP 200, all three views, preview and edit persistence after reload. [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52021973982) is tracked separately. |
 | 40 Runium through Runium | Full tracked source imported and edited through browser APIs. This does not certify native build or deployment from the workspace. |
-| 41 Replacement blockers | Large project hydration, native execution, hosted providers and independent review remain open. |
+| 41 Replacement blockers | Lazy hydration, native execution, hosted providers and independent review remain open under the successor ownership in the formal closure. |
 | 42 Sustained sessions | Existing [interaction performance](campaign-performance.md) provides bounded tests. Physical prolonged sessions remain unverified. |
 | 43 Independent review | [Private beta guide](../getting-started/private-beta.md) supports reviewers. Independent feedback is still required. |
 | 44 Beta gate | Conditional for supported browser workflows. No broad readiness claim until release, production and independent review gates pass. |
