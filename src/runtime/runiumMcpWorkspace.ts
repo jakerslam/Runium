@@ -113,11 +113,16 @@ export class RuniumMcpWorkspace {
       });
     }
     const args = parsedInput as Record<string, any>;
-    let project = this.current();
-    if (project.files.some(file => file.unloaded)) {
+    const visible = this.current();
+    const partial = visible.files.some(file => file.unloaded);
+    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint"].includes(name)
+      ? studioProjectRevisionPayload(visible) : undefined;
+    let project = visible;
+    if (partial) {
       if (!this.host.ensureProject) throw new Error("Project source is not loaded.");
-      await this.host.ensureProject();
-      project = this.current();
+      project = await this.host.ensureProject();
+      if (studioProjectRevisionPayload(this.current()) !== visiblePayload || project.id !== this.projectId)
+        throw new Error("Workspace changed while loading source. Retry the request.");
       if (project.files.some(file => file.unloaded)) throw new Error("Project source is not loaded.");
     }
     const files = project.files.filter(file => {
@@ -128,9 +133,7 @@ export class RuniumMcpWorkspace {
     if (["list_development_tasks", "run_development_task"].includes(name) &&
       project.files.some(f => f.name === "runium.tasks.json" && !files.includes(f))) throw new Error("Task configuration is protected.");
     const revision = () => studioProjectRevisionId(project);
-    const payload = ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint"].includes(name)
-      ? studioProjectRevisionPayload(project) : undefined;
-    const unchanged = () => studioProjectRevisionPayload(this.current()) === payload;
+    const unchanged = () => studioProjectRevisionPayload(this.current()) === visiblePayload;
     const execute = async <T>(task: (signal: AbortSignal) => Promise<T>) => {
       if (this.operations.size >= 4) throw new Error("Too many active executions.");
       const controller = new AbortController();

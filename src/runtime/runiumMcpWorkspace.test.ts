@@ -3,6 +3,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "./runiumMcpWorkspace";
 import { studioProjectRevisionId } from "./codeStudioRevision";
+import { retainUnloadedAgentFiles } from "../components/Utilities/useProjectBodyLoading";
 
 function fixture() {
   let project = makeProject("MCP test");
@@ -19,6 +20,34 @@ function fixture() {
 }
 
 describe("local MCP workspace", () => {
+  it("reads a detached snapshot without hydrating the editor and preserves lazy files on edits", async () => {
+    const f = fixture();
+    const full = structuredClone(f.current());
+    const file = f.current().files[0]!;
+    file.content = "";
+    file.unloaded = true;
+    f.host.ensureProject = async () => full;
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);
+    await expect(workspace.invoke("read_file", { path: file.name })).resolves.toMatchObject({ content: full.files[0]!.content });
+    expect(f.current().files[0]?.unloaded).toBe(true);
+    const next = { ...full, files: full.files.map((item, index) => index === 1 ? { ...item, content: "edited" } : item) };
+    const retained = retainUnloadedAgentFiles(f.current(), full, next);
+    expect(retained.files[0]).toMatchObject({ content: "", unloaded: true });
+    expect(retained.files[1]?.content).toBe("edited");
+  });
+
+  it("rejects a detached snapshot when permission or workspace changes during loading", async () => {
+    const f = fixture(), full = structuredClone(f.current());
+    f.current().files[0]!.content = "";
+    f.current().files[0]!.unloaded = true;
+    f.host.ensureProject = async () => { f.revoke(); return full; };
+    const workspace = new RuniumMcpWorkspace(f.host, full.id, "read", f.valid);
+    await expect(workspace.invoke("list_files", {})).rejects.toThrow("unavailable");
+    const g = fixture(), original = structuredClone(g.current());
+    g.current().files[0]!.unloaded = true;
+    g.host.ensureProject = async () => { g.current().name = "Changed"; return original; };
+    await expect(new RuniumMcpWorkspace(g.host, original.id, "read", g.valid).invoke("list_files", {})).rejects.toThrow("changed");
+  });
   it("gates shared development tasks and scopes architecture to the project", async () => {
     const f = fixture();
     const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);

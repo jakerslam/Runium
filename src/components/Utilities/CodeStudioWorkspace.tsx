@@ -33,7 +33,7 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
-import { useProjectBodyLoading } from "./useProjectBodyLoading";
+import { readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
 import { useProjectBroadcast } from "./useProjectBroadcast";
 import { useProjectSearch } from "./useProjectSearch";
 import { loadLanguageProject } from "./lazyProjectLanguage";
@@ -2782,17 +2782,18 @@ export function CodeStudioWorkspace() {
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={{
         architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
         project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
-        ensureProject: () => loadProjectBodies(agentRuntimeRef.current.activeProjectId),
+        ensureProject: () => readProjectForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId)),
         activeFile: () => activeFileId,
         replace: async (expected, next, valid) => {
           if (!valid()) throw new Error("Workspace authorization changed.");
           await saveProjectSnapshot(expected);
           if (!valid()) throw new Error("Workspace changed while saving the checkpoint.");
-          const updated = projectsRef.current.map(p => p.id === expected.id ? next : p);
+          const visible = projectsRef.current.find(p => p.id === expected.id)!;
+          const updated = projectsRef.current.map(p => p.id === expected.id ? retainUnloadedAgentFiles(visible, expected, next) : p);
           projectsRef.current = updated;
           setProjects(updated);
         },
-        checkpoint: () => saveProjectSnapshot(projectsRef.current.find(p => p.id === activeProjectId)! , true, { label: "Agent checkpoint", always: true }),
+        checkpoint: async () => saveProjectSnapshot(await readProjectForAgent(projectsRef.current.find(p => p.id === activeProjectId)!, knownProjectsRef.current.get(activeProjectId)), true, { label: "Agent checkpoint", always: true }),
         checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
         checkpointProject: async id => (await loadProjectSnapshots(activeProjectId)).find(snapshot => snapshot.id === id)?.project,
         diagnostics: () => problems.map(({ kind, location, message }) => ({ kind, location, message })),

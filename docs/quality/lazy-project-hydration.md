@@ -20,7 +20,7 @@ The browser regression in `e2e/lazy-project-loading.spec.ts` imports a ZIP with 
 
 ## Remaining work
 
-Language queries currently load all code and JSON inputs. Project-wide operations can still require full hydration. The MCP workspace currently loads full source on its first tool request. A future revision can resolve language dependencies and agent file reads independently while preserving project revision identity and approval checks. Automatic history snapshots periodically load full source for the existing deduplicated history format. Large-project preview and language responsiveness need end-to-end profiling under representative repository workloads.
+Language queries currently load all code and JSON inputs. Project-wide operations can still require full hydration. MCP requests materialize a detached full-source snapshot to preserve revision identity and approval checks, while unopened files remain unloaded in the editor. Future work can resolve language dependencies and agent file reads independently. Automatic history snapshots periodically load full source for the existing deduplicated history format. Large-project preview and language responsiveness need end-to-end profiling under representative repository workloads.
 
 ## Interaction measurements
 
