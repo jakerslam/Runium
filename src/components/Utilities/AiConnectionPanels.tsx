@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BookOpen, Clipboard, Eye, EyeOff, Folder, LockKeyhole, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
-import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
+import { describeVibeModel, VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
 import { AiBrandMark } from "./AiBrandMark";
 import { RuniumSelect } from "./RuniumSelect";
 import { type VibeConnections } from "./useVibeConnections";
@@ -118,6 +118,11 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
           {c.providerModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
         </RuniumSelect>
       </label>
+      {(() => {
+        const model = c.providerModels.find(item => item.id === c.model);
+        const details = model ? describeVibeModel(model) : [];
+        return details.length > 0 && <p>{details.join(" · ")}. Runium currently uses text streaming only.</p>;
+      })()}
       <p role="status">Key verified. Model inference has {c.modelVerified ? "been tested" : "not been tested"}.</p>
       <button type="button" className="rn-ai-primary" onClick={() => { c.useApi(); onDone(); }}>Use model</button>
       <details><summary>Connection management</summary><div className="rn-ai-inline">
