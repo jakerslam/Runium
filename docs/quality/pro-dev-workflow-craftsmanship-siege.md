@@ -116,3 +116,7 @@ The [keyboard diagnostic replay](evidence/pro-dev-siege/keyboard-diagnostics.jso
 [PR #226](https://github.com/jakerslam/Runium/pull/226) merged as `1af3a54`. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52089674184) succeeded. The [hosted verification](evidence/pro-dev-siege/hosted-final-verification.json) confirmed the exact commit and passed Quick Open, search, preview, and edit/reload in both themes.
 
 The [hosted keyboard replay](evidence/pro-dev-siege/hosted-keyboard-diagnostics.json) completed six diagnostic cycles without pointer actions after entering Pro Dev. Median diagnostic latency was 914.1 ms and the worst observed was 965.5 ms. This small sample includes automation overhead. The [integrated release run](https://github.com/jakerslam/Runium/actions/runs/52089674180) was still running when this record was prepared.
+
+### Release validation record
+
+The Conventional Commit checks on the pushes for PRs #226 and #228 failed because their contributor commits lacked type prefixes. Their pull request titles were corrected. The merged commit messages remain in shared history. The application changes and hosted verification above are unaffected. Future contributor commits should use the repository's Conventional Commit format.
