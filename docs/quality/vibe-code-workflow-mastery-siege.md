@@ -30,7 +30,7 @@ Recorded session and activity events drive status. Stop aborts supported streami
 
 ## 8. Change review
 
-Existing proposal validation and explicit whole-proposal approval remain in use. The inspector has more room for diffs, improved theme contrast and keyboard resizing. Reviewed proposals show their resolved status. Selective hunk approval remains unsupported because dependency and revision checks would need to cover partial application.
+Existing proposal validation supports individual file proposals and atomic batch approval. Each file checks its source revision and saves a recovery checkpoint. The inspector has more room for diffs, improved theme contrast and keyboard resizing. Reviewed proposals show their resolved status. Individual approval can leave related changes pending. Hunk approval remains unsupported because dependency checks would need to cover partial application.
 
 ## 9. Verification presentation
 

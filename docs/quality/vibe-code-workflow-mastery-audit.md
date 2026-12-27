@@ -28,7 +28,7 @@ This audit links the requested sections to evidence in the repository. The [camp
 | 22 | `e2e/vibe-interaction-evidence.spec.ts` and the live session record cover affected files and review. |
 | 23 | `owner-rendered/light-change-review.png` and `owner-rendered-after/light-change-review.png` under the evidence directory show the rendered diff layout. |
 | 24 | `e2e/vibe-craftsmanship.spec.ts` covers pending review across view switches. The live session records explicit approval. |
-| 25 | Whole proposal approval remains in use. Partial approval requires dependency-aware validation and is deferred. |
+| 25 | The existing review surface supports individual file proposals and atomic batch approval. Source revision checks and checkpoints protect each application. Hunk approval and dependency-aware partial batches remain deferred. |
 | 26 | Existing checkpoint history and restoration are exercised in `e2e/vibe-daily-driver.spec.ts` and the live session record. |
 | 27 | Existing source and checkpoint inspection remain available. The live session compares proposed changes before approval. |
 | 28 | The live session records confirmed restoration of the original heading in a disposable project. Existing revision guards remain enabled. |
