@@ -21,7 +21,7 @@ try {
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("\n<!-- production verification -->");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await expect(page.locator(".cm-content").first()).toContainText("production verification");
   const catalog = await page.request.get(origin + "/api/vibe");
