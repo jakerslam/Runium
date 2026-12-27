@@ -1202,3 +1202,9 @@
 .cp-explorer-pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 5px; font-size: 11px; }
 .cp-explorer-pagination button { color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px 5px; }
 .cp-explorer-pagination button:disabled { opacity: .4; }
+
+/* The size controls stay above the shared preview surface and Dockview clipping. */
+.cp-custom-viewport > button { cursor: pointer; padding: 5px 7px; border: 1px solid var(--rn-border, #414650); border-radius: 4px; background: transparent; color: inherit; font: inherit; }
+.cp-viewport-popover { position: fixed; z-index: 1000; display: grid; gap: 8px; width: 190px; box-sizing: border-box; padding: 10px; font-size: 12px; color: var(--rn-text, #d5d8de); background: var(--rn-surface, #24272d); border: 1px solid var(--rn-border, #414650); border-radius: 6px; box-shadow: 0 5px 18px #0004; }
+.cp-viewport-popover label { display: grid; gap: 3px; }
+.cp-viewport-popover input { width: 100%; box-sizing: border-box; }

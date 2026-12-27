@@ -124,13 +124,13 @@ test("Dockview tabs reorder within a group and survive workspace reload", async 
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   const diagnostics = page.locator('.dv-groupview[data-workbench-panel-types~="problems"]');
   const tabLabels = () => diagnostics.locator(".dv-tab").evaluateAll((tabs) => tabs.map(tab => tab.getAttribute("aria-label")));
-  const source = diagnostics.locator('.dv-tab[aria-label="Tests"]');
+  const source = diagnostics.locator('.dv-tab[aria-label="Console"]');
   const destination = diagnostics.locator('.dv-tab[aria-label="Problems"]');
   await expect(source).toBeVisible();
   const before = await tabLabels();
   await source.dragTo(destination, { targetPosition: { x: 2, y: 14 }, steps: 8 });
   const reordered = await tabLabels();
-  expect(reordered.indexOf("Tests")).toBeLessThan(reordered.indexOf("Problems"));
+  expect(reordered.indexOf("Console")).toBeLessThan(reordered.indexOf("Problems"));
   expect(reordered).toHaveLength(before.length);
   await page.screenshot({ path: "docs/design/evidence/workbench-tab-ordering.png", fullPage: true });
 

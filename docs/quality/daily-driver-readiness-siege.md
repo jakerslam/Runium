@@ -10,6 +10,7 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | --- | --- | --- |
 | Project metadata before bodies | Supported subset | Studio opens large projects from metadata and loads the selected file on demand. See [hydration behavior and limits](lazy-project-hydration.md). |
 | Per-file lazy hydration and bounded content cache | Supported subset | Projects with 200 or more files load bodies on demand. Project-wide operations still hydrate full source. See [hydration behavior](lazy-project-hydration.md). |
+| Agent access to lazy projects | Supported subset | Agent requests use a detached full-source snapshot and retain unopened files in their lazy editor state. Approved edits preserve unchanged unloaded bodies. Revision and permission changes during loading are rejected. Reads still materialize full source. |
 | Incremental persistence and migration | Existing supported subset | Canonical records and separate file bodies remain compatible. Existing conflict protection is retained. Catalog reads no longer rely on a stale localStorage index. |
 | Language synchronization | Verified subset | Worker receives initial files followed by changed files, removals and ordering changes. Repeated queries reuse the language service snapshot. Export-name parsing is cached by content. Full initial synchronization still loads source. |
 | Search | Verified subset | Literal search runs in a cancellable worker with incremental file transfers; results return file IDs. Regex remains time-limited. Cached per-file matches are invalidated on edits. |
@@ -23,6 +24,8 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | Branch protection | External | Repository administration is needed to enable protection. Do not bypass required checks. |
 
 ## Measurements
+
+The local MCP protocol replay also passed with a 206-file ZIP imported through Pro Dev, saved and reopened. The SDK read an unopened file and exercised approval, edits, revocation and development tools. Run `RUNIUM_MCP_LARGE_PROJECT=1 RUNIUM_TEST_URL=http://127.0.0.1:5173/workspace node scripts/verify-local-mcp.mjs` against a running local server. This verifies the local companion protocol with an SDK client, and does not establish compatibility with a hosted provider or an external coding agent.
 
 The [lazy hydration interaction replay](lazy-project-hydration.md#interaction-measurements) measured 1,324 ms Explorer startup, 411 ms file opening and 751 ms edit/save for 10,000 files. These are single synthetic local samples. PR #206 deployed the changes to Vercel and the live large-project replay passed.
 

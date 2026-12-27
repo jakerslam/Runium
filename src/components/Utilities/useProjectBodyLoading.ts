@@ -4,6 +4,31 @@ import { loadLibraryProject, loadProjectFileContent } from "./codePlaygroundStor
 import { markProjectRevision, projectRevision } from "./projectFileStorage";
 import { trimEditorBodies } from "./projectContentCache";
 
+/** Materialize an isolated tool snapshot without retaining its bodies in the editor. */
+export async function readProjectForAgent(project: SandboxProject, baseline: SandboxProject | null | undefined): Promise<SandboxProject> {
+  if (!project.files.some(file => file.unloaded)) return project;
+  const revision = baseline && projectRevision(baseline);
+  if (revision == null) throw new Error("Project revision is unavailable.");
+  const full = await loadLibraryProject(project.id);
+  if (projectRevision(full) !== revision) throw new Error("Project changed in another tab. Retry the request.");
+  const bodies = new Map(full.files.map(file => [file.id, file.content]));
+  return { ...project, files: project.files.map(file => {
+    if (!file.unloaded) return file;
+    const content = bodies.get(file.id);
+    if (content === undefined) throw new Error("Project file contents are missing.");
+    const { unloaded: _unloaded, ...metadata } = file;
+    return { ...metadata, content };
+  }) };
+}
+
+/** Keep unchanged unopened files lazy after an approved tool edit. */
+export function retainUnloadedAgentFiles(visible: SandboxProject, expected: SandboxProject, next: SandboxProject): SandboxProject {
+  const unloaded = new Set(visible.files.filter(file => file.unloaded).map(file => file.id));
+  const original = new Map(expected.files.map(file => [file.id, file.content]));
+  return { ...next, files: next.files.map(file => unloaded.has(file.id) && original.get(file.id) === file.content
+    ? { ...file, content: "", unloaded: true as const } : file) };
+}
+
 type Options = {
   projectsRef: RefObject<SandboxProject[]>;
   knownProjectsRef: RefObject<Map<string, SandboxProject | null>>;
