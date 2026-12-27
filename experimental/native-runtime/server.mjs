@@ -23,7 +23,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   const canonical = await realpath(parent), stat = await lstat(canonical);
   if (!stat.isDirectory() || (process.getuid && stat.uid !== process.getuid()) || (stat.mode & 0o077)) throw new Error("Choose a private, user-owned workspace parent.");
   if (process.platform === "win32") throw new Error("Native execution is currently POSIX experimental only.");
-  let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0;
+  let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0, closing = false, closePromise;
   const workspaces = await loadRegistry(canonical), processes = new OwnedProcesses();
   // Keep bounded, sanitized diagnostics for the authorized project across reconnects.
   const diagnostics = new Map();
@@ -37,7 +37,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
     } catch { project.watchUnavailable = true; }
   }
   for (const workspace of workspaces.values()) watchWorkspace(workspace);
-  const rotate = () => { code = secret(); expires = Date.now() + 600000; attempts = 0; onReady(code, server.address()?.port); };
+  const rotate = () => { if (closing) return; code = secret(); expires = Date.now() + 600000; attempts = 0; onReady(code, server.address()?.port); };
   async function revoke() {
     const projectId = session?.projectId;
     session = null;
@@ -52,6 +52,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   }
   const server = http.createServer(async (req, res) => {
     const send = (status, value) => { if (res.destroyed) return; res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(value)); };
+    if (closing) return send(503, { error: "Native service is shutting down." });
     const address = server.address();
     if (!address || req.headers.host !== "127.0.0.1:" + address.port || req.headers.origin !== origin) return send(403, { error: "Origin or host denied." });
     res.setHeader("Access-Control-Allow-Origin", origin); res.setHeader("Vary", "Origin");
@@ -61,6 +62,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
     try {
       let body = "", size = 0;
       for await (const chunk of req) { size += chunk.length; if (size > 34 * 1024 * 1024) { send(413, { error: "Payload too large." }); req.destroy(); return; } body += chunk.toString(); }
+      if (closing) return send(503, { error: "Native service is shutting down." });
       const d = JSON.parse(body || "{}");
       if (!d || typeof d !== "object" || Array.isArray(d)) return send(400, { error: "Invalid request." });
       if (req.url === "/pair") {
@@ -259,7 +261,20 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
   const timer = setInterval(() => {
     if (session && (Date.now() > session.expires || Date.now() - session.seen > 20000)) void revoke();
   }, 2000); timer.unref();
-  return { server, close: async () => { clearInterval(timer); for (const p of workspaces.values()) p.watcher?.close(); await processes.stopAll(); await new Promise(resolve => server.close(resolve)); } };
+  return { server, close: () => {
+    if (closePromise) return closePromise;
+    closing = true;
+    session = null;
+    clearInterval(timer);
+    closePromise = (async () => {
+      const drained = new Promise(resolve => server.close(resolve));
+      await processes.stopAll();
+      await drained;
+      await processes.stopAll();
+      for (const p of workspaces.values()) p.watcher?.close();
+    })();
+    return closePromise;
+  } };
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2), parent = args[args.indexOf("--root") + 1], origin = args[args.indexOf("--origin") + 1];

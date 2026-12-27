@@ -1,12 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
-import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../src/runtime/vibeProviderContract.js";
+import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeProviderModel } from "../src/runtime/vibeProviderContract.js";
 
 type ChatRole = "user" | "assistant";
 type ChatMessage = { role: ChatRole; content: string };
 type VibeRequest = IncomingMessage & { body?: unknown };
-type ProviderModel = { id: string; name: string };
+type ProviderModel = VibeProviderModel;
+const tokenLimit = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= 10_000_000_000 ? value : undefined;
 type ProviderAdapter = {
   id: VibeProviderId;
   baseURL: string;
@@ -146,12 +147,13 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
     const seen = new Set<string>();
     return rows.flatMap(row => {
       if (!row || typeof row !== "object") return [];
-      const item = row as { name?: unknown; displayName?: unknown; supportedGenerationMethods?: unknown };
+      const item = row as { name?: unknown; displayName?: unknown; supportedGenerationMethods?: unknown; inputTokenLimit?: unknown };
       const name = typeof item.name === "string" ? item.name.replace(/^models\//, "") : "";
       const methods = Array.isArray(item.supportedGenerationMethods) ? item.supportedGenerationMethods : [];
       if (!name || name.length > 200 || seen.has(name) || !/^gemini-/i.test(name) || !methods.includes("generateContent") || /(embedding|image|tts|audio|live|robotics)/i.test(name)) return [];
       seen.add(name);
-      return [{ id: name, name: typeof item.displayName === "string" && item.displayName.trim() ? `${item.displayName} (${name})` : name }];
+      return [{ id: name, name: typeof item.displayName === "string" && item.displayName.trim() ? `${item.displayName} (${name})` : name,
+        ...(tokenLimit(item.inputTokenLimit) ? { inputTokenLimit: tokenLimit(item.inputTokenLimit) } : {}) }];
     }).slice(0, 500);
   }
   const maxCatalogBytes = adapter.id === "openrouter" ? 4 * MAX_MODEL_CATALOG_BYTES : MAX_MODEL_CATALOG_BYTES;
@@ -183,11 +185,15 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
   const seen = new Set<string>();
   return rows.flatMap(row => {
     if (!row || typeof row !== "object") return [];
-    const item = row as { id?: unknown; name?: unknown; display_name?: unknown };
+    const item = row as { id?: unknown; name?: unknown; display_name?: unknown; context_length?: unknown; supported_parameters?: unknown };
     const id = typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : "";
     if (!id || id.length > 200 || seen.has(id) || !adapter.filterModel(id)) return [];
     seen.add(id);
-    return [{ id, name: typeof item.display_name === "string" ? item.display_name : id }];
+    const parameters = adapter.id === "openrouter" && Array.isArray(item.supported_parameters) ? item.supported_parameters : undefined;
+    const contextTokens = adapter.id === "openrouter" ? tokenLimit(item.context_length) : undefined;
+    return [{ id, name: typeof item.display_name === "string" ? item.display_name : adapter.id === "openrouter" && typeof item.name === "string" ? item.name : id,
+      ...(contextTokens ? { contextTokens } : {}),
+      ...(parameters ? { nativeTools: parameters.includes("tools"), structuredOutput: parameters.includes("structured_outputs") } : {}) }];
   }).slice(0, 500);
 }
 

@@ -12,7 +12,7 @@ test("provider setup validates without inference and reuses the session", async 
   await page.route("**/api/vibe", route => {
     actions.push(route.request().postDataJSON().action);
     return route.fulfill(fail ? { status: 401, json: { error: "Invalid API key" } } :
-      { json: { models: [{ id: "fixture", name: "Fixture model" }] } });
+      { json: { models: [{ id: "fixture", name: "Fixture model", inputTokenLimit: 1048576 }] } });
   });
   await page.goto("/workspace");
   const dialog = await openConnections(page);
@@ -29,6 +29,7 @@ test("provider setup validates without inference and reuses the session", async 
   fail = false;
   await dialog.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(dialog.getByRole("combobox", { name: "Select model" })).toBeVisible();
+  await expect(dialog.getByText(/input tokens maximum.*text streaming only/)).toBeVisible();
   await dialog.getByRole("button", { name: "Use model" }).click();
   await expect(dialog).toBeHidden();
   expect(actions).toEqual(["models", "models"]);

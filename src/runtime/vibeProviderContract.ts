@@ -47,7 +47,23 @@ export const VIBE_ADAPTER_CAPABILITIES = {
   contextModality: "text-only",
   modelContextLimit: "unknown",
 } as const;
-export type VibeProviderModel = { id: string; name: string };
+export type VibeProviderModel = {
+  id: string;
+  name: string;
+  contextTokens?: number;
+  inputTokenLimit?: number;
+  nativeTools?: boolean;
+  structuredOutput?: boolean;
+};
+
+export function describeVibeModel(model: VibeProviderModel): string[] {
+  const details: string[] = [];
+  if (Number.isSafeInteger(model.contextTokens) && model.contextTokens! > 0) details.push(model.contextTokens!.toLocaleString() + " context tokens");
+  if (Number.isSafeInteger(model.inputTokenLimit) && model.inputTokenLimit! > 0) details.push(model.inputTokenLimit!.toLocaleString() + " input tokens maximum");
+  if (typeof model.nativeTools === "boolean") details.push(model.nativeTools ? "Provider reports tool support" : "Provider reports no tool support");
+  if (typeof model.structuredOutput === "boolean") details.push(model.structuredOutput ? "Provider reports structured output support" : "Provider reports no structured output support");
+  return details;
+}
 export type VibeTokenUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 
 export function isVibeProviderId(value: unknown): value is VibeProviderId {
