@@ -27,7 +27,7 @@ test("large projects open individual files without loading all bodies and preser
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tree.getByRole("button", { name: "a.js", exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.waitForTimeout(500);
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
@@ -43,7 +43,7 @@ test("large projects open individual files without loading all bodies and preser
   await expect(editor).toContainText("const a = 1;");
   await editor.fill("const a = 2;");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.waitForTimeout(500);
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();

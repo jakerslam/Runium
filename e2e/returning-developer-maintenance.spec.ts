@@ -18,7 +18,7 @@ test("returning developer adds a feature, restructures source, changes dependenc
   await chooseProjectTemplate(page, "React + TypeScript");
   await expect(preview.getByRole("heading", { name: "React + TypeScript" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
@@ -88,7 +88,7 @@ createRoot(document.getElementById("root")!).render(<App />);`);
   await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
   await expect(problems).toHaveText("No problems found.");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
 
   await page.getByRole("button", { name: "History", exact: true }).click();
   if (!(await historyCreation.evaluate(element => element.hasAttribute("open")))) await historyCreation.locator("summary").click();

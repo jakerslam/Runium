@@ -41,7 +41,7 @@ test("source, selection and scroll survive all three development views", async (
   await view("Pro Dev").click();
   await expect(editor).toContainText("retained");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await view("Simple Dev").click();
   await openSimpleFile(page, "src/source.js");

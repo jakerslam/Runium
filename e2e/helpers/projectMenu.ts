@@ -33,11 +33,23 @@ export async function clickProjectMenuAction(page: Page, actionName: string) {
 
 export async function openProjectSettings(page: Page) {
   await clickProjectMenuAction(page, "Project settings");
-  const settings = page.locator(".cp-settings-panel[aria-label='Project Settings']");
+  const settings = page.getByRole("dialog", { name: "Project Settings" });
   await settings.waitFor({ state: "visible" });
   return settings;
 }
 
 export async function closeProjectSettings(page: Page) {
   await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
+}
+
+export async function openPlaygroundSettings(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
+  if (!await dialog.isVisible()) {
+    await page.locator('.rn-toolbar-icon[aria-label="Project settings"]').click();
+  }
+  const details = dialog.locator(".rn-project-playground-settings");
+  if (!await details.evaluate(element => (element as HTMLDetailsElement).open)) {
+    await details.locator(":scope > summary").click();
+  }
+  return dialog.getByRole("region", { name: "Playground settings" });
 }

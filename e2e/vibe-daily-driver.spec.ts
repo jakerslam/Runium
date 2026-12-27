@@ -59,7 +59,7 @@ test("daily driver imports, edits, navigates and restores the tracked Runium rep
     await expect(editor).toContainText("Daily driver isolated replay verification.");
     await checkpoint("02-source-edit");
     // Reload only after the workspace confirms the asynchronous local save.
-    await expect(page.getByRole("status").filter({ hasText: "Saved locally" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator('[data-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
     await page.reload();
     await expect(page.getByRole("button", { name: "Pro Dev", exact: true })).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press("ControlOrMeta+p"); interactions++;

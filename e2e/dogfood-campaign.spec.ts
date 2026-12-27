@@ -1,7 +1,7 @@
 import { ensureActivityOpen } from "./helpers/activity";
 import { expect, test, type Page } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
-import { chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
+import { openPlaygroundSettings, chooseProjectTemplate, clickProjectSubmenuAction, openProjectSubmenu, openProjectSettings, closeProjectSettings } from "./helpers/projectMenu";
 import { chooseVibeModel, connectVibe, installVibeProviderMock, vibeEventStream } from "./helpers/vibe";
 
 import { openSimpleFile } from "./helpers/simpleFile";
@@ -131,7 +131,7 @@ else connectSignup();`); metrics.count++;
     timeout: 10_000,
   }).toBeLessThanOrEqual(390);
   await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
@@ -594,7 +594,7 @@ test("dogfood interactive JavaScript, runtime error recovery, and project contin
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("heading", { name: "Recovered preview" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await expect(javascript).toContainText("Recovered preview");
   await page.reload();
   const advanced = page.getByRole("button", { name: "Pro Dev", exact: true });
@@ -616,7 +616,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.goto("/workspace?workspace=playground");
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
-  await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
+  await openPlaygroundSettings(page); metrics.count++;
   await page.getByText("Packages", { exact: true }).click(); metrics.count++;
   const npmSearch = page.getByRole("searchbox", { name: "Search npm packages" });
   await npmSearch.fill("date-fns");
@@ -686,7 +686,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
 
   await page.getByRole("group", { name: "Open files" }).getByRole("button", { name: "catalog.ts", exact: true }).click(); metrics.count++;
   await page.keyboard.press("ControlOrMeta+s"); metrics.count++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   const advancedAfterReload = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await advancedAfterReload.getAttribute("aria-pressed") !== "true") await advancedAfterReload.click();
@@ -849,7 +849,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await expect(appEditor).toContainText("persistent editor tab marker");
   await expect(appTab).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ControlOrMeta+s"); interactions++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   const restoredGroup = page.getByRole("group", { name: "Open files" });
   for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(restoredGroup.getByRole("button", { name, exact: true })).toBeVisible();
@@ -937,7 +937,7 @@ test("ten-file web project stays navigable through edit, split, terminal, and re
   await page.screenshot({ path: "test-results/editor-tabs-ten-file-project.png", fullPage: true });
 
   await page.keyboard.press("ControlOrMeta+s"); interactions++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await firstGroup.getByRole("button", { name: "Split editor right", exact: true }).click(); interactions++;
   await expect(page.locator(".dv-groupview:has(.cp-tab-split-actions)")).toHaveCount(2);
   const secondGroup = page.locator(".dv-groupview:has(.cp-tab-split-actions)").last();
@@ -1037,7 +1037,7 @@ test("keyboard-only developer can edit, save, run, and leave the editor", async 
   await page.keyboard.press("ControlOrMeta+End"); keyPresses++;
   await page.keyboard.type("\n// keyboard-only dogfood marker"); keyPresses += 31;
   await page.keyboard.press("ControlOrMeta+s"); keyPresses++;
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter"); keyPresses++;
   await expect(preview.getByRole("heading", { name: "Ideas worth exploring" })).toBeVisible();
 

@@ -1,3 +1,4 @@
+import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync, zipSync } from "fflate";
@@ -449,12 +450,12 @@ test("simple editor preferences persist", async ({ page }) => {
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("Indent using"), "Tabs");
   await chooseRuniumOption(page, settings.getByLabel("Font size"), "16px");
   await page.reload();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   await expect(settings.getByLabel("Indent using")).toHaveAttribute("data-value", "tabs");
   await expect(settings.getByLabel("Font size")).toHaveAttribute("data-value", "16");
 });
@@ -490,7 +491,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
 
   await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
@@ -502,7 +503,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Calc");
   await settings.getByRole("button", { name: "Add PostCSS plugin" }).click();
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   // HTML
@@ -545,13 +546,13 @@ test("mixed-technology project auto-detects processors and exposes Build manifes
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await chooseRuniumOption(page, settings.getByLabel("HTML preprocessor"), "Markdown");
   await chooseRuniumOption(page, settings.getByLabel("CSS preprocessor"), "scss");
   await chooseRuniumOption(page, settings.getByLabel("JavaScript preprocessor"), "typescript");
   await expect(settings).toContainText("Detected processors");
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   await editors.nth(0).click();
@@ -625,11 +626,11 @@ test("custom JSX pragma (h) and interactive state render in preview", async ({ p
   await page.goto("/workspace");
   const simple = page.getByRole("button", { name: "Simple Dev", exact: true });
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPlaygroundSettings(page);
   const settings = page.getByRole("region", { name: "Playground settings" });
   await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
   await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();
-  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("dialog", { name: "Project Settings" }).getByRole("button", { name: "Close settings" }).click();
 
   const editors = page.locator(".cs-playground-editor .cm-content");
   await editors.nth(0).click();

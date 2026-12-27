@@ -9,7 +9,7 @@ test("edits persist without Save across views and reload", async ({ page }) => {
   const editor = page.getByRole("textbox", { name: "Code editor index.html" }).first();
   await editor.fill("<h1>Saved without a button</h1>");
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("Saved without a button");
@@ -19,7 +19,7 @@ test("automatic formatting can be disabled while local saving stays active", asy
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "Project settings" }).click();
+  await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings" }).click();
   const settings = page.getByRole("dialog", { name: "Project Settings" });
   const formatting = settings.getByLabel("Automatic formatting");
   await expect(formatting).toBeChecked();
@@ -31,17 +31,17 @@ test("automatic formatting can be disabled while local saving stays active", asy
   await editor.click();
   await editor.press("ControlOrMeta+a");
   await page.keyboard.insertText("const answer=42");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.waitForTimeout(2100);
   await expect(editor).toContainText("const answer=42");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
 });
 
 test("a failed local write keeps source available and can be retried", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.evaluate(() => {
     const original = IDBDatabase.prototype.transaction;
     let fail = true;
@@ -58,7 +58,7 @@ test("a failed local write keeps source available and can be retried", async ({ 
   await expect(page.getByRole("alert").filter({ hasText: "Test storage quota exceeded" })).toBeVisible();
   await expect(editor).toContainText("Recover this draft");
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("Recover this draft");
@@ -81,11 +81,11 @@ test("idle formatting affects only the edited document and can be undone", async
 test("concurrent tabs require a choice before overwriting a draft", async ({ page, context }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   const other = await context.newPage();
   await other.goto("/workspace");
   await other.getByRole("button", { name: "Pro Dev", exact: true }).click();
-  await expect(other.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(other.locator('[data-save-state="saved"]')).toBeVisible();
   // Hold the first tab's debounce so the second tab can commit independently.
   await page.evaluate(() => {
     const original = window.setTimeout;
@@ -98,7 +98,7 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   await expect(page.getByText("Conflict detected", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.getByRole("button", { name: "Keep this tab" }).click();
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await other.close();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();

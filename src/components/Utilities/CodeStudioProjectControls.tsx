@@ -161,7 +161,7 @@ export function CodeStudioProjectControls(props: Props) {
       setLectureDemoStatus("Clipboard unavailable. Use Download Project ZIP in Project Options to share a copy.");
     }
   };
-  return <div className="rn-project-chrome" onKeyDown={event => {
+  return <div className="rn-project-chrome" data-save-state={props.saveLabel === "Saved locally" ? "saved" : props.saveLabel === "Saving…" ? "saving" : "unavailable"} onKeyDown={event => {
     if (event.key !== "Escape") return;
     if (showProjectMenu) { setShowProjectMenu(false); projectTrigger.current?.focus(); }
     if (showPublish) { setShowPublish(false); publishTrigger.current?.focus(); }
