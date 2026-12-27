@@ -96,6 +96,9 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>First draft</h1>");
   await other.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Second draft</h1>");
   await other.keyboard.press("ControlOrMeta+s");
+  // Wait for the competing write to finish before resolving the conflict.
+  await expect(other.locator('[data-save-state="saved"]')).toBeVisible();
+  await other.close();
   await expect(page.getByText("Conflict detected", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
   // The held debounce is only needed to create the conflict. Restore timers
@@ -103,7 +106,6 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   await page.evaluate(() => (window as Window & { restoreSaveTimers: () => void }).restoreSaveTimers());
   await page.getByRole("button", { name: "Keep this tab" }).click();
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
-  await other.close();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("First draft");
