@@ -3,6 +3,75 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.15.0 (2026-12-27)
+
+### Features
+
+- **studio:** load large project files on demand (3c5aa64)
+- **studio:** load large project files on demand (80d3c05)
+- **connections:** introduce guided contextual setup (a5690e0)
+- **mcp:** add Antigravity setup and reset connection navigation (14943e8)
+- **mcp:** add Antigravity setup and reset connection menu (7ec76f7)
+- **code-mode:** add experimental read-only tool composition (8812222)
+- **code-mode:** add experimental read-only tool composition (a3e2519)
+
+### Fixes
+
+- **workbench:** repair Pro Dev navigation and shared terminal rendering (0fcd157)
+- **mcp:** preserve lazy editor state during agent reads (219e080)
+- **test:** replay current MCP pairing and permission flow (222db13)
+- **preview:** keep size controls above the preview surface (fe0880a)
+- **workspace:** polish explorer menus, theme states and playground settings (5ba786d)
+- **mcp:** preserve lazy editor state during agent reads (c14394b)
+- **studio:** keep merged workspace within the line ratchet (396f9d2)
+- **studio:** keep merged workspace within the line ratchet (8a4c6c3)
+- **feedback:** support actionable private beta reports and audit readiness (be70e71)
+- **feedback:** actionable beta feedback and product readiness audit (09b0242)
+
+### Performance
+
+- **studio:** record large project interaction replay (454e25a)
+- **studio:** record large project interaction replay (767d3a6)
+
+### Maintenance
+
+- **quality:** record daily driver release verification (fd8f823)
+- **quality:** record daily driver release verification (010c0c2)
+- **quality:** formally close local development finalization (431afc3)
+- **quality:** reconcile closure with on-demand hydration (eb35205)
+- **studio:** match icon hovers to view accents (7712881)
+- **studio:** match icon hovers to view accents (e958329)
+- **quality:** record latest integration and deployment boundary (2b8bf3e)
+- **home:** fade in homepage on load (a863e42)
+- **home:** fade in homepage on load (4ba641b)
+- **ai:** show official Gemini mark in provider menu (bc8d0f5)
+- **ai:** show official Gemini mark in provider menu (a4efa58)
+- **ai:** add provider and agent brand marks (e8861ed)
+- **ai:** add provider and agent brand marks (f224c67)
+- **ai:** use standalone Codex cloud glyph (46dde8f)
+- **connections:** record visual evidence and verification (9524222)
+- **ai:** use standalone Codex cloud glyph (8930b9d)
+- **connections:** record final browser verification (2245fb7)
+- **connections:** note latest upstream integration (0f78190)
+- **quality:** formally close local development finalization (d8de5af)
+- **connections:** remove trailing whitespace (8762f16)
+- **mcp:** verify detached snapshot revision handling (a763309)
+- **mcp:** replay protocol against large imported projects (0167509)
+- **studio:** open package settings in returning workflow (c141ee2)
+- **studio:** expand template settings in Nunjucks replay (3f9e998)
+- **quality:** record idle performance and MCP verification (ba3e5a7)
+
+### Other changes
+
+- Polish Vibe workspace layout and expose build identity (2d9a398)
+- # Conflicts: (04952c3)
+- #	src/assets/brand/README.md (04952c3)
+- #	src/components/Utilities/AiConnectionPanels.tsx (04952c3)
+- #	src/components/Utilities/aiConnections.css (04952c3)
+- # Conflicts: (25a9ed4)
+- #	src/components/Utilities/AiConnectionPanels.tsx (25a9ed4)
+- #	src/components/Utilities/aiConnections.css (25a9ed4)
+
 ## 0.14.0 (2026-12-27)
 
 ### Features
