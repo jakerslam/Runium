@@ -3,6 +3,26 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.14.0 (2026-12-27)
+
+### Features
+
+- redesign Vibe conversation workspace against visual target (1435911)
+- redesign Vibe Code conversation workspace (96c3ef0)
+
+### Fixes
+
+- **workspace:** harden daily driver workflows (90f6351)
+- **workspace:** harden daily driver workflows (f1f4694)
+
+### Maintenance
+
+- **quality:** record verified release and production results (c6eeaa9)
+- **quality:** record verified release and production results (5f0a17d)
+- **workspace:** wait for autosave in repository replay (8ff93d7)
+- **vibe:** open inspection panels in browser replays (cd2caf0)
+- **workspace:** wait for autosave in repository replay (120e55e)
+
 ## 0.13.1 (2026-12-26)
 
 ### Fixes
