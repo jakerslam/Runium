@@ -15,15 +15,21 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | Language synchronization | Verified subset | Worker receives initial files followed by changed files, removals and ordering changes. Repeated queries reuse the language service snapshot. Export-name parsing is cached by content. Full initial synchronization still loads source. |
 | Search | Verified subset | Literal search runs in a cancellable worker with incremental file transfers; results return file IDs. Regex remains time-limited. Cached per-file matches are invalidated on edits. |
 | Explorer and binary assets | Existing supported subset | Existing pagination and binary handling remain in place. No new virtualization or binary storage migration was introduced. |
-| Secure connections and provider handling | Supported subset | [Connection review and external prerequisites](daily-driver-connectivity.md). No live provider account, OAuth registration or external coding client was authorized. |
+| Secure connections and provider handling | Supported subset | [Connection review and external prerequisites](daily-driver-connectivity.md). Local Codex with Ollama was exercised in an isolated profile. Hosted providers and OAuth registration remain unverified. |
 | Native runtime | Supported experimental subset | [Security readiness](../native-runtime/security-readiness.md) and [verification](../native-runtime/verification.md). Trusted macOS replay passed; production gate stays closed. |
 | Self development | Supported subset | [Dogfood evidence](daily-driver-dogfood.md) and [UI checkpoints](evidence/daily-driver/). Full tracked source import, edit and reload were exercised. |
-| Agent tool comparison | Supported subset | Reproducible benchmark cases and runner in `benchmarks/daily-driver/` and `scripts/benchmark-agent-tools.mjs`. A smoke run is not evidence of model superiority. |
+| Agent tool comparison | Supported subset | [Local Codex/Ollama sample](../../benchmarks/daily-driver/results/codex-ollama-sample.json) covers references and diagnostic repair across four configurations. One trial per configuration does not establish model superiority. |
 | Production verification | Release dependent | Vercel production at https://runium.vercel.app/ reported commit `f1f469453975b876b28c932c9986a7b4951e511a` in About Runium. Project creation, search, full tracked-source import, edit and restore passed in an isolated browser after waiting for Saved locally. The intervening commit `96c3ef0d68a44b1e7a740f21e8e4ab618d08595e` was rate-limited. The later v0.14.0 release `fd649cbfe11548e731639f6b9657a4ca9fb0a37b` deployed successfully and About Runium confirmed its identity. |
 | Independent onboarding | External | Use the existing beta guide with a fresh local project and optional model setup. No independent feedback was collected. |
 | Branch protection | External | Repository administration is needed to enable protection. Do not bypass required checks. |
 
 ## Measurements
+
+### Local external-client comparison
+
+Codex CLI 0.180.0-alpha.5.1 connected to the local companion using an isolated Codex home and an explicitly paired disposable browser workspace. The local Ollama models were `qwen3.5:4b` and `qwen2.5:0.5b`. The [sample](../../benchmarks/daily-driver/results/codex-ollama-sample.json) compares basic tools and Runium MCP for reference lookup and diagnostic repair, one trial each. Both 4B reference runs returned the expected paths, with 78 s and 93 s elapsed respectively. The MCP diagnostic run timed out at 180 s. Neither smaller-model configuration passed either task. Reference checks only test path presence, and the sample cannot establish comparative superiority. Hosted cost was not measured.
+
+To reproduce with an already installed local model and a running development server, set `RUNIUM_BENCH_LOCAL_OLLAMA=1`, `RUNIUM_BENCH_LARGE_MODEL`, `RUNIUM_BENCH_SMALL_MODEL`, and `RUNIUM_BENCH_URL` before running `node scripts/benchmark-agent-tools.mjs`. Set `RUNIUM_BENCH_CASES=references,diagnostic` for this sample. The runner uses a temporary Codex home and pairs each trial separately. Set `RUNIUM_BENCH_RESULT_FILE` to keep results separate from the default output. Full trials can take several minutes per configuration.
 
 The local MCP protocol replay also passed with a 206-file ZIP imported through Pro Dev, saved and reopened. The SDK read an unopened file and exercised approval, edits, revocation and development tools. Run `RUNIUM_MCP_LARGE_PROJECT=1 RUNIUM_TEST_URL=http://127.0.0.1:5173/workspace node scripts/verify-local-mcp.mjs` against a running local server. This verifies the local companion protocol with an SDK client, and does not establish compatibility with a hosted provider or an external coding agent.
 
