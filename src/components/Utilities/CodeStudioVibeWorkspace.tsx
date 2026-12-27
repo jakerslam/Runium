@@ -23,6 +23,8 @@ import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 import { readConversationDraft, readConversationProposals, saveConversationDraft, saveConversationProposals } from "./vibeConversationStorage";
 import { readVibeTasks, saveVibeTasks, readVibeActivity as readStoredVibeActivity, saveVibeActivity, type ThreadConfiguration, type VibeTask } from "./vibeTasks";
 import { VibeTaskNavigation } from "./VibeTaskNavigation";
+import { VibeConversationTitleMenu, readConversationFlags, saveConversationFlags, type ConversationFlagMap, type ConversationFlags } from "./VibeConversationTitleMenu";
+import "./vibeConversationTitleMenu.css";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
 import { InspectorEmpty, isInspectorProposalStale, VibeExecutionInspector, VibeSourceInspector } from "./VibeInspectorPanels";
 import "./vibeInspector.css";
@@ -94,6 +96,21 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const active = project.files.find(file => file.id === activeFileId) ?? project.files[0];
   const [thread, setThread] = useState<VibeThread>(() => withCollaboration(normalizeThread({ messages: [] })!));
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
+  const [conversationFlags, setConversationFlags] = useState<ConversationFlagMap>(() => readConversationFlags(project.id));
+  const flagsRef = useRef(conversationFlags);
+  const [showArchived, setShowArchived] = useState(false);
+  const [menuNotice, setMenuNotice] = useState("");
+  const updateFlags = (id: string, patch: ConversationFlags) => {
+    const next = { ...flagsRef.current, [id]: { ...flagsRef.current[id], ...patch } };
+    flagsRef.current = next;
+    setConversationFlags(next);
+    saveConversationFlags(project.id, next);
+  };
+  useEffect(() => {
+    if (!menuNotice) return;
+    const timer = window.setTimeout(() => setMenuNotice(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [menuNotice]);
   const [taskData, setTaskData] = useState<ReturnType<typeof readVibeTasks>>(() => ({ tasks: [], configurations: {} }));
   const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState<VibeContextReference[]>([]);
@@ -411,6 +428,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   };
   const deleteConversation = async (item: VibeThread) => {
     if (busy || !await studioConfirm('Delete "' + item.title + '"? This removes its conversation history.', "Delete conversation")) return;
+    if (flagsRef.current[item.id]) {
+      const next = { ...flagsRef.current }; delete next[item.id];
+      flagsRef.current = next; setConversationFlags(next); saveConversationFlags(project.id, next);
+    }
     setTaskData(previous => {
       const configurations = { ...previous.configurations }; delete configurations[item.id];
       return { ...previous, configurations };
@@ -433,6 +454,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   };
   const changeConversation = (next: VibeThread) => {
     setMobileSidebarOpen(false);
+    if (flagsRef.current[next.id]?.unread) updateFlags(next.id, { unread: false });
     if (next.id === thread.id) return;
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => [...items.filter(item => item.id !== next.id && item.id !== thread.id), ...(thread.messages.length || prompt.trim() || thread.taskId ? [previous] : [])]);
@@ -802,6 +824,50 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     else setThread(value => ({ ...value, title, updatedAt: Date.now() }));
   };
 
+  const moveConversation = (taskId?: string) => {
+    const next = { ...thread, taskId, updatedAt: Date.now() };
+    if (taskId) setThread(associateConversationTask(next, project.id, { id: taskId, projectId: project.id }));
+    else setThread({ ...next, collaboration: next.collaboration ? { ...next.collaboration, task: undefined } : undefined });
+    setMenuNotice("Conversation moved.");
+  };
+  const conversationAction = async (action: Parameters<React.ComponentProps<typeof VibeConversationTitleMenu>["onAction"]>[0]) => {
+    const flags = flagsRef.current[thread.id] ?? {};
+    if (action === "pin") { updateFlags(thread.id, { pinned: !flags.pinned }); return; }
+    if (action === "unread") { updateFlags(thread.id, { unread: !flags.unread }); return; }
+    if (action === "rename") { await renameConversation(thread, false); return; }
+    if (action === "archive" && !busy) {
+      updateFlags(thread.id, { archived: !flags.archived });
+      if (!flags.archived) {
+        const previous = thread;
+        const next = threadHistory.find(item => !flagsRef.current[item.id]?.archived) ?? withCollaboration(normalizeThread({ messages: [] })!);
+        changeConversation(next);
+        if (!previous.messages.length && !prompt.trim() && !previous.taskId) {
+          setThreadHistory(items => [...items.filter(item => item.id !== previous.id), previous]);
+        }
+      }
+      setMenuNotice(flags.archived ? "Conversation restored." : "Conversation archived.");
+      return;
+    }
+    if (action === "fork" && !busy) {
+      let next = withCollaboration(normalizeThread({ title: "Fork of " + thread.title, messages: structuredClone(thread.messages), taskId: thread.taskId })!);
+      if (thread.taskId) next = associateConversationTask(next, project.id, { id: thread.taskId, projectId: project.id });
+      const previous = thread;
+      changeConversation(next);
+      if (!previous.messages.length && !prompt.trim() && !previous.taskId)
+        setThreadHistory(items => [...items.filter(item => item.id !== previous.id), previous]);
+      setMenuNotice("Conversation forked.");
+      return;
+    }
+    const transcript = thread.messages.map(message => (message.role === "user" ? "You" : message.role === "assistant" ? "Runium" : message.role) + ":\n" + message.content).join("\n\n");
+    const text = action === "copy-title" ? thread.title : action === "copy-id" ? thread.id : thread.title + (transcript ? "\n\n" + transcript : "");
+    try {
+      if (action === "share" && navigator.share) await navigator.share({ title: thread.title, text });
+      else { await navigator.clipboard.writeText(text); setMenuNotice("Copied to clipboard."); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setMenuNotice("Could not share or copy this conversation.");
+    }
+  };
+
   const suggestPrompt = (text: string) => {
     setPrompt(text);
     textarea.current?.focus();
@@ -843,6 +909,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
   return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(320px, 43vw, 760px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+    {menuNotice && <div className="rn-vibe-menu-notice" role="status">{menuNotice}</div>}
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
@@ -861,7 +928,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         </div>
         <label className="rn-vibe-sidebar-search"><Search size={14}/><input type="search" aria-label="Search conversations" placeholder="Search conversations" value={historySearch} onChange={event => setHistorySearch(event.target.value)}/></label>
         <div className="rn-vibe-sidebar-list">
-          <VibeTaskNavigation tasks={taskData.tasks} threads={[thread, ...threadHistory]} activeId={thread.id} search={historySearch} busy={busy} runningId={runningThreadId}
+          <VibeTaskNavigation tasks={taskData.tasks} threads={[thread, ...threadHistory].filter(item => !conversationFlags[item.id]?.archived && !conversationFlags[item.id]?.pinned)} activeId={thread.id} search={historySearch} busy={busy} runningId={runningThreadId}
             onSelect={changeConversation} onNewThread={task => {
               void studioPrompt("Thread name", "New thread").then(name => { if (name?.trim()) newConversation(task.id, name.trim()); });
             }}
@@ -872,17 +939,19 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: updated.archived, previousStatus: updated.previousStatus } : item) }));
             }).catch(reason => setError(reason instanceof Error ? reason.message : "Could not archive task.")); }}
             onDelete={task => void deleteTask(task)}/>
-          {(["Today", "Earlier"] as const).map(group => {
+          {(["Pinned", "Today", "Earlier", "Archived"] as const).map(group => {
             const query = historySearch.trim().toLowerCase();
-            const items = [thread, ...matchingHistory].filter(item => !item.taskId &&
+            const items = [thread, ...matchingHistory].filter(item =>
               matchesVibeConversation(item, query) &&
-              (new Date(item.updatedAt).toDateString() === new Date().toDateString() ? "Today" : "Earlier") === group);
+              (conversationFlags[item.id]?.archived ? showArchived && group === "Archived" :
+                (!item.taskId || conversationFlags[item.id]?.pinned) && (conversationFlags[item.id]?.pinned ? "Pinned" : new Date(item.updatedAt).toDateString() === new Date().toDateString() ? "Today" : "Earlier") === group));
             return items.length > 0 && <React.Fragment key={group}>
               <small className="rn-vibe-sidebar-label">{group}</small>
               {items.map(item => <div className={"rn-vibe-sidebar-row" + (item.id === thread.id ? " is-selected" : "")} key={item.id}>
                 <button type="button" className="rn-vibe-sidebar-open" aria-current={item.id === thread.id ? "true" : undefined}
-                  onClick={() => item.id === thread.id ? setHistorySearch("") : changeConversation(item)}>
+                  onClick={() => { setHistorySearch(""); changeConversation(item); }}>
                   {item.id === thread.id && <span className="rn-vibe-selected-dot" aria-hidden="true"/>}
+                  {conversationFlags[item.id]?.unread && <span className="rn-vibe-unread-dot" aria-label="Unread"/>}
                   <strong title={item.title}>{item.title}</strong>
                   {item.id !== thread.id && <small>{timeLabel(item.updatedAt)}</small>}
                 </button>
@@ -894,6 +963,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               </div>)}
             </React.Fragment>;
           })}
+          {Object.values(conversationFlags).some(flags => flags.archived) && <button type="button" className="rn-vibe-new-task" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{showArchived ? "Hide archived" : "Show archived"}</button>}
           {historySearch && ![thread, ...matchingHistory].some(item => matchesVibeConversation(item, historySearch)) &&
             !taskData.tasks.some(task => task.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())) &&
             <p className="rn-vibe-sidebar-empty">No matching conversations.</p>}
@@ -913,8 +983,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         <div className="rn-vibe-message-viewport">
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
           {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-empty">
-            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What are we building?</h2></div>
-            <p>{connecting ? "Connecting your AI…" : connection.connectionIssue || agentStatus || local.active || apiKey ? connectionGuidance : "Prepare a task below, then connect an AI model to begin."}</p>
+            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>{connecting ? "Connecting AI" : "Connect an AI to get started"}</h2></div>
+            <p>{connecting ? "Connecting your AI…" : connectionGuidance}</p>
+            <button type="button" className="rn-vibe-empty-connect" disabled={connecting} onClick={openConversationConnection}><Plug size={16}/>{connecting ? "Connecting…" : "Connect AI"}</button>
           </div> : thread.messages.length === 0 ? <div className="rn-vibe-empty">
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What do you want to build?</h2></div>
             <p>Ask about your project or describe a change.</p>
@@ -1076,7 +1147,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
-      <div className="rn-vibe-header-context"><strong title={thread.title}>{thread.title}</strong>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}</div>
+      <div className="rn-vibe-header-context"><VibeConversationTitleMenu title={thread.title} flags={conversationFlags[thread.id] ?? {}} busy={busy} tasks={taskData.tasks.filter(task => !task.archived)} onAction={action => void conversationAction(action)} onMove={moveConversation} onOpen={next => { if (!inspectorOpen || surface !== next || mobileView === "chat") setSurfaceView(next); }}/>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}</div>
       <div aria-label="Development surface">
         <button type="button" data-tooltip={inspectorOpen && surface === "preview" ? "Close Preview" : "Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={16} aria-hidden="true"/></button>
         <button type="button" data-tooltip={inspectorOpen && surface === "source" ? "Close Source" : "Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={16} aria-hidden="true"/></button>
