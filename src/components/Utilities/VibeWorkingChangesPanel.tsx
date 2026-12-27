@@ -38,9 +38,9 @@ export function VibeWorkingChangesPanel({ project, onOpenFile }: {
     return () => { live = false; };
   }, [selected, project.id, project.files]);
   return <section className="rn-vibe-working-changes" aria-label="Git working changes">
-    <header><strong>Working changes</strong><small>Editor files compared with Git HEAD. Includes changes made outside Vibe Code.</small></header>
+    <header className="rn-inspector-header"><strong>Working changes</strong></header>
     {error && <p role="alert">{error}</p>}
-    {changes === undefined ? <p>Inspecting Git…</p> : changes === null ? <p>No local Git commit is available for comparison.</p> :
+    {changes === undefined ? <p>Inspecting Git…</p> : changes === null ? <div className="rn-inspector-empty"><strong>No Git baseline</strong><p>Create an initial commit to compare working changes.</p></div> :
       !changes.length ? <p>No working changes relative to HEAD.</p> : changes.map(change => <article key={change.path}>
         <button type="button" className="rn-vibe-working-row" aria-expanded={selected === change.path}
           onClick={() => { setError(""); setSelected(selected === change.path ? null : change.path); }}>

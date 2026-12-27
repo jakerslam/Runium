@@ -13,6 +13,8 @@ import { browserFilesystemBackend, completeBrowserTerminal, type BrowserTerminal
 import { TerminalSessionService, type TerminalSessionRecord } from "../../runtime/terminalSessionService";
 import { nextTerminalCursor, previousTerminalCursor, removeTerminalGraphemeBefore, terminalCellsAfterCursor, terminalCellsBetween } from "../../runtime/terminalInput";
 import "@xterm/xterm/css/xterm.css";
+import { currentTerminalAppearance } from "./terminalAppearance";
+import { THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 
 const services = new Map<string, TerminalSessionService<BrowserTerminalContext>>();
 
@@ -61,7 +63,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       fontSize: 12,
       scrollback: 10_000,
-      theme: { background: "#101114", foreground: "#d6d8dd", cursor: "#82b9ff", selectionBackground: "#315580", black: "#1b1d22", red: "#f17070", green: "#89d185", yellow: "#e5c07b", blue: "#70a8ed", magenta: "#c792ea", cyan: "#70c5c4", white: "#d6d8dd" },
+      theme: currentTerminalAppearance(),
     });
     const fit = new FitAddon();
     const search = new SearchAddon();
@@ -103,7 +105,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
     const sessionAtMount = service.list().find((candidate) => candidate.id === session.id);
     if (sessionAtMount?.output.length) terminal.write(`${sessionAtMount.output.join("\r\n")}\r\n`);
     const promptText = () => `${projectRef.current.name}:${sessionRef.current.cwd} $ `;
-    const prompt = () => `\x1b[38;5;75m${projectRef.current.name}\x1b[0m:\x1b[38;5;110m${sessionRef.current.cwd}\x1b[0m $ `;
+    const prompt = () => `\x1b[34m${projectRef.current.name}\x1b[0m:\x1b[36m${sessionRef.current.cwd}\x1b[0m $ `;
     const positionForCells = (cells: number, columns: number) => ({
       row: cells === 0 ? 0 : Math.floor((cells - 1) / columns),
       column: cells === 0 ? 1 : (cells % columns === 0 ? columns : (cells % columns) + 1),
@@ -330,7 +332,7 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
       const endRow = endCells === 0 ? 0 : Math.floor((endCells - 1) / columns);
       const cursorRow = cursorCells === 0 ? 0 : Math.floor((cursorCells - 1) / columns);
       const cursorColumn = cursorCells === 0 ? 1 : (cursorCells % columns === 0 ? columns : (cursorCells % columns) + 1);
-      terminal.write(`\x1b[38;5;75m${projectRef.current.name}\x1b[0m:\x1b[38;5;110m${session.cwd}\x1b[0m $ ${line}`);
+      terminal.write(`\x1b[34m${projectRef.current.name}\x1b[0m:\x1b[36m${session.cwd}\x1b[0m $ ${line}`);
       if (endRow > cursorRow) terminal.write(`\x1b[${endRow - cursorRow}A`);
       terminal.write(`\x1b[${cursorColumn}G`);
       renderedLineRef.current = line;
@@ -338,6 +340,14 @@ function TerminalSurface({ project, session, service, onProjectChange, registerS
     }
     previousClearRevisionRef.current = session.clearRevision;
   }, [project.name, session.clearRevision, session.cwd]);
+
+  useEffect(() => {
+    const updateAppearance = () => {
+      if (terminalRef.current) terminalRef.current.options.theme = currentTerminalAppearance();
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, updateAppearance);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, updateAppearance);
+  }, []);
 
   useEffect(() => {
     const terminal = terminalRef.current;
