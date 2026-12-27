@@ -3,6 +3,30 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.17.0 (2026-12-27)
+
+### Features
+
+- **vibe:** unify inspector presentation and continuity (08d5e7c)
+
+### Fixes
+
+- **connections:** repair Gemini Ollama and Antigravity marks (24e321d)
+- **vibe:** restore light theme change title contrast (157ef60)
+
+### Maintenance
+
+- **vibe:** record current owner and public build identities (d33fd79)
+- **vibe:** record compiled production smoke verification (62db64d)
+- **dogfood:** exercise repeated full-repository sessions (df3551e)
+- **vibe:** refine conversation workspace visual precision (10761d1)
+- **vibe:** refine conversation workspace visual precision (c007951)
+
+### Other changes
+
+- # Conflicts: (cd4c2d3)
+- #	docs/quality/vibe-code-workflow-mastery-siege.md (cd4c2d3)
+
 ## 0.16.2 (2026-12-27)
 
 ### Fixes
