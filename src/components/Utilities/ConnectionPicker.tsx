@@ -8,7 +8,7 @@ import type { VibeConnections } from "./useVibeConnections";
 const categories = [
   ["model", "AI models", "Connect a hosted AI provider", Sparkles],
   ["local", "Local models", "Run models on your computer", Laptop],
-  ["agent", "External coding agents", "Connect Codex, Claude Code or Cursor", Terminal],
+  ["agent", "External coding agents", "Connect Codex, Claude Code, Cursor or Antigravity", Terminal],
   ["tools", "MCP tools", "Connect external services", Server],
 ] as const;
 

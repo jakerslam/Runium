@@ -92,3 +92,17 @@ for (const theme of ["light", "dark"] as const) {
     await expect(dialog).toBeHidden();
   });
 }
+
+test("Antigravity setup and closing return to connection root", async ({ page }) => {
+  await page.goto("/workspace");
+  const dialog = await openConnections(page);
+  await dialog.getByRole("button", { name: /External coding agents/ }).click();
+  await dialog.getByRole("button", { name: "Antigravity" }).click();
+  await dialog.getByText("Set up the companion").click();
+  await expect(dialog.getByText(/\.gemini\/config\/mcp_config\.json/)).toBeVisible();
+  await expect(dialog.getByText(/"runium-mcp"/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Close AI Connections" }).click();
+  const reopened = await openConnections(page);
+  await expect(reopened.getByRole("heading", { name: "Connect to Runium" })).toBeVisible();
+  await expect(reopened.getByRole("button", { name: /External coding agents/ })).toBeVisible();
+});
