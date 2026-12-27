@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, CircleAlert, Folder, Plug, X } from "lucide-react";
+import { AiBrandMark } from "./AiBrandMark";
 import { AgentSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
 import { ConnectionCategories, GeminiMark, ProviderPicker } from "./ConnectionPicker";
 import { VIBE_PROVIDER_CATALOG } from "../../runtime/vibeProviderContract";
@@ -26,7 +27,7 @@ const agentPreference = "runium:ai-connection-agent:v1";
 function preferredAgent(): AgentChoice {
   try {
     const saved = localStorage.getItem(agentPreference);
-    if (saved === "Codex" || saved === "Claude Code" || saved === "Cursor" || saved === "Other MCP") return saved;
+    if (saved === "Codex" || saved === "Claude Code" || saved === "Cursor" || saved === "Antigravity" || saved === "Other MCP") return saved;
   } catch { /* Preferences are optional. */ }
   return "Codex";
 }
@@ -303,7 +304,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     else chooseKind("home");
   };
   return <dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => {
-      setOpen(false); pairAbort.current?.abort();
+      setOpen(false); chooseKind("home"); pairAbort.current?.abort();
       const previous = trigger.current;
       requestAnimationFrame(() => {
         if (previous?.isConnected) previous.focus();
@@ -342,7 +343,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
               {agents.length === 0 && <p>Start a tool in your external client to request access.</p>}
               {agents.map(agent => <article key={agent.id} className="rn-ai-agent-card">
                 <strong className="rn-ai-agent-name">
-                  {/codex/i.test(agent.name) ? <span aria-hidden="true" className="rn-ai-brand-mark is-codex"/> :
+                  {/antigravity/i.test(agent.name) ? <AiBrandMark brand="antigravity"/> : /cursor/i.test(agent.name) ? <AiBrandMark brand="cursor"/> : /codex/i.test(agent.name) ? <AiBrandMark brand="codex"/> :
                     /claude/i.test(agent.name) ? <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/> : <Plug size={16} aria-hidden="true"/>}
                   {agent.name} · {agent.id.slice(0, 8)}</strong>
                 <p>{agent.mode ? permissionLabels[agent.mode] + " · " + project.name : "Awaiting your permission"}</p>
