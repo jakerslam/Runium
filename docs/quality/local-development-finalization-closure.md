@@ -11,7 +11,7 @@ conditional.
 ## Baseline and integration
 
 The campaign started from `fa190229` (v0.12.0). The final audit used
-`origin/main` at `80d3c051e36039f18da4d8a59a177522405d7158`
+`origin/main` at `e9583293d4b1401454d13aa0f88166875f9b74f5`
 (December 27, 2026), following v0.14.0. No open PRs were listed at the audit.
 The local finalization, storage, release-evidence, daily-driver and Vibe visual
 campaign branch tips checked were ancestors of main. Other historical and
@@ -26,14 +26,19 @@ and [#201](https://github.com/jakerslam/Runium/pull/201),
 [#203](https://github.com/jakerslam/Runium/pull/203) and
 [#204](https://github.com/jakerslam/Runium/pull/204) (daily-driver work,
 replay and release evidence), and [#206](https://github.com/jakerslam/Runium/pull/206)
-(on-demand file loading). No campaign branch was deleted.
+(on-demand file loading). [#208](https://github.com/jakerslam/Runium/pull/208)
+added an unrelated Studio hover style after that integration. No campaign
+branch was deleted.
 
 The [main release workflow](https://github.com/jakerslam/Runium/actions/runs/52036467601)
 passed for the v0.14.0 integration. [v0.14.0](https://github.com/jakerslam/Runium/releases/tag/v0.14.0)
 is the stable release at `fd649cb`. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52041731408)
-and Vercel status for `010c0c2` passed. The subsequent #206
+and Vercel status for `010c0c2` passed. The #206
 [release workflow](https://github.com/jakerslam/Runium/actions/runs/52051895712)
-was in progress at the audit. The production replay at
+was superseded and cancelled by #208. The [latest release workflow](https://github.com/jakerslam/Runium/actions/runs/52053626273)
+was running at the audit. Vercel reported a deployment rate limit for
+`e958329`. The production replay below covers the last verified v0.14.0
+application, and does not certify #206 or #208 in production. The production replay at
 [Runium](https://runium.vercel.app) returned workspace and API HTTP 200 and
 verified the three views, preview and edit persistence after reload. See the
 [release evidence](daily-driver-readiness-siege.md) for deployment identity
