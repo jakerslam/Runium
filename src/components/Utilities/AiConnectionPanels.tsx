@@ -1,8 +1,8 @@
 import { useState, type KeyboardEvent } from "react";
-import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, Server, LockKeyhole, MousePointer2, Plug } from "lucide-react";
+import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, Server, LockKeyhole, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
-import geminiMark from "../../assets/brand/gemini.png";
+import { AiBrandMark } from "./AiBrandMark";
 import { RuniumSelect } from "./RuniumSelect";
 import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 
@@ -40,8 +40,8 @@ export function AgentSelector({ value, onChange }: { value: AgentChoice; onChang
   return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
     {(["Codex", "Claude Code", "Cursor", "Other MCP"] as const).map(name =>
       <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
-        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <MousePointer2 size={21} aria-hidden="true"/> :
-          <span aria-hidden="true" className={"rn-ai-brand-mark " + (name === "Codex" ? "is-codex" : "is-claude")}/>}
+        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <AiBrandMark brand="cursor"/> : name === "Codex" ? <AiBrandMark brand="codex"/> :
+          <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/>}
         <span>{name}</span>
       </button>)}
   </div>;
@@ -137,7 +137,7 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
       <div><strong>{c.connected ? c.providerName : "API provider"}</strong>
         <small>{c.connected ? "Connected · Available in Vibe Code" : "Not connected · Select a provider and verify your key"}</small></div>
     </div>
-    <label className="rn-ai-label"><span className="rn-ai-provider-label">{c.provider === "google" && <img src={geminiMark} alt="" aria-hidden="true" />}Provider</span>
+    <label className="rn-ai-label"><span className="rn-ai-provider-label">{(c.provider === "google" || c.provider === "ollama" || c.provider === "openrouter") && <AiBrandMark brand={c.provider} />}Provider</span>
       <RuniumSelect aria-label="Provider" value={c.provider} disabled={c.connectionBusy} onChange={event => c.setProvider(event.target.value as VibeProviderId)}>
         {Object.values(VIBE_PROVIDER_CATALOG).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </RuniumSelect>
