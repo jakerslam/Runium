@@ -3,6 +3,64 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.16.0 (2026-12-27)
+
+### Features
+
+- **studio:** polish workbench and Vibe workflow continuity (f80566d)
+- **studio:** polish workbench and Vibe workflow continuity (401b6d1)
+
+### Fixes
+
+- **studio:** finalize Pro Dev verification and review labels (947aef1)
+- **settings:** prevent size containment from overlapping playground controls (549112c)
+- **pro-dev:** keep search results accessible and verify sustained workflows (1aba75f)
+- **vibe:** verify engineering handoffs and keep diagnostics readable (9c3a04a)
+- **pro-dev:** use TypeScript diagnostics for editor markers (0c672b5)
+- **editor:** retain parser diagnostics for configured script modes (593281b)
+- **quality:** verify local Codex benchmark and refresh pairing (7f31eb0)
+- **pro-dev:** verify hosted workbench and correct TypeScript diagnostics (be3bba1)
+- **workspace:** finalize Vibe release audit and settings acceptance (822bcd1)
+- **quality:** verify local Codex benchmark and refresh pairing (9f3fa3c)
+
+### Maintenance
+
+- **vibe:** conclude workflow mastery evidence report (a23220e)
+- **vibe:** record deployment rate limit (f40ac99)
+- **studio:** align navigation and save checks with workbench (eaed500)
+- **pro-dev:** record production replay and release status (3f9e96e)
+- **quality:** record verified release and deployment identities (e17843d)
+- **studio:** verify current toolbar and preview controls (131db45)
+- **vibe:** record current owner and public build identities (50de356)
+- **vibe:** record compiled production smoke verification (0ffd418)
+- **vibe:** audit merged deployment and record owner smoke (da58225)
+- **quality:** record product readiness release verification (38a4ff2)
+- **vibe:** verify live Vercel production workflows (fd1df7c)
+- **vibe:** clarify existing file approval safeguards (0f3eb71)
+- **workspace:** use current settings in Tailwind acceptance (44febbb)
+- **studio:** open Tailwind configuration through project settings (724509c)
+- **studio:** open current settings in Tailwind replay (93f3378)
+- **studio:** fix Tailwind release settings navigation (8500c85)
+- **pro-dev:** record deployed verification and release closure (78685af)
+- **pro-dev:** record hosted verification and release closure (69f3112)
+- **vibe:** select exact workspace navigation in draft replay (daf6b5f)
+- **quality:** record Pro Dev commit validation results (8892557)
+- **quality:** record Pro Dev commit validation results (d74d63d)
+- **quality:** verify current production save indicator (80c8e37)
+- **vibe:** disambiguate workspace navigation in draft replay (81e2853)
+- **quality:** verify current production save indicator (29bcab7)
+
+### Other changes
+
+- # Conflicts: (00fc238)
+- #	e2e/tailwind-acceptance.spec.ts (00fc238)
+- # Conflicts: (283bd83)
+- #	e2e/tailwind-acceptance.spec.ts (283bd83)
+- Restore editor focus after Quick Open and measure keyboard diagnostics (6af7f1c)
+- Restore keyboard editor handoff and record diagnostic timings (1af3a54)
+- Record hosted keyboard and workbench verification (295b3a0)
+- Record final hosted Pro Dev verification (e990652)
+
 ## 0.15.0 (2026-12-27)
 
 ### Features
