@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, CircleAlert, Code2, FileDiff, LoaderCircle, Minus, Search, TestTube2 } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, Code2, FileDiff, ArrowRight, LoaderCircle, Minus, Search, TestTube2 } from "lucide-react";
 import type { ExecutionEvent } from "../../runtime/vibeCollaboration";
 import { proposalDiffRows, proposalLineDelta, type VibeProposal, type VibeReviewRecord } from "./codeStudioVibePresentation";
 
@@ -68,11 +68,14 @@ export function VibeTurnActivity({ events, proposals = [], records = [], onRevie
     {proposals.length > 0 && <div className="rn-vibe-inline-changes">
       <div className="rn-vibe-change-heading">
         <button type="button" className="rn-vibe-change-title" onClick={onReview}>{proposals.length} proposed change{proposals.length === 1 ? "" : "s"}</button>
-        <span className="rn-vibe-delta-add">{approximate ? "~" : ""}+{added}</span><span className="rn-vibe-delta-remove">{approximate ? "~" : ""}−{removed}</span>
-        <button type="button" className="rn-vibe-review-action" onClick={onReview}>Review changes <ChevronDown size={13}/></button>
+        <small>{proposals.length} file{proposals.length === 1 ? "" : "s"}</small>
       </div>
       <div className="rn-vibe-inline-file-list">{proposals.map((proposal, index) =>
         <InlineProposal key={proposal.path + index} proposal={proposal} delta={deltas[index]!} onReview={onReview}/>)}</div>
+      <footer className="rn-vibe-review-footer">
+        <span><span className="rn-vibe-delta-add">{approximate ? "~" : ""}+{added}</span> <span className="rn-vibe-delta-remove">{approximate ? "~" : ""}−{removed}</span></span>
+        <button type="button" className="rn-vibe-review-action" onClick={onReview}>Review changes <ArrowRight size={14}/></button>
+      </footer>
     </div>}
     {records.length > 0 && <div className="rn-vibe-inline-changes">
       <div className="rn-vibe-change-heading"><strong>Reviewed changes</strong></div>

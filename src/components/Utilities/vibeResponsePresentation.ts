@@ -3,8 +3,26 @@ type DisplayChange = { path: string; op: string };
 // This is a display classifier only. Proposal validation and approval remain
 // in readVibeProposals and the existing application path.
 export function splitVibeResponse(text: string, streaming = false): {
-  prose: string; payload?: string; changes?: DisplayChange[];
+  prose: string; payload?: string; changes?: DisplayChange[]; unrecognizedPayload?: string;
 } {
+  // Keep malformed legacy proposals inspectable without presenting them as
+  // executable changes or allowing them to overwhelm the conversation.
+  if (!streaming) {
+    const fence = /(?:^|\n)\s*\x60\x60\x60(?:json)?[ \t]*\n([\s\S]*?)\n\s*\x60\x60\x60(?=\s|$)/gi;
+    for (const match of text.matchAll(fence)) {
+      const body = match[1]!;
+      if (!/^\s*\{\s*"changes"\s*:/.test(body)) continue;
+      try {
+        const parsed = JSON.parse(body) as { changes?: unknown };
+        if (!Array.isArray(parsed.changes)) continue;
+        const valid = splitVibeResponse(body, true);
+        if (valid.changes) {
+          return { ...valid, prose: (text.slice(0, match.index) + "\n" + text.slice(match.index! + match[0].length)).trim() };
+        }
+      } catch { /* Preserve malformed proposal below as read-only text. */ }
+      return { prose: (text.slice(0, match.index) + "\n" + text.slice(match.index! + match[0].length)).trim(), unrecognizedPayload: body };
+    }
+  }
   const starts = [...text.matchAll(/\{\s*"changes"\s*:/g)];
   for (const start of starts.reverse()) {
     const index = start.index!;

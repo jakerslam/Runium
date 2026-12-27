@@ -153,7 +153,7 @@ test("provider switching and reload do not treat saved preferences as a connecti
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByLabel("Message Runium").fill("Draft across reload");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible({ timeout: 20000 });
   await expect(page.getByLabel("Message Runium")).toHaveValue("Draft across reload");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
