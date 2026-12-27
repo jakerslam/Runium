@@ -2155,6 +2155,7 @@ export function CodeStudioWorkspace() {
     automaticFormatting={formatOnSave}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
+    typeDiagnostics={typeDiagnostics}
     onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
     onChange={(value, position) => {
       lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
