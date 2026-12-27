@@ -20,6 +20,7 @@ type FileOperation = { kind: "move" | "delete"; path: string; destination?: stri
 type Proposal = { revision: string; changes: Change[]; approved: boolean; restoreId?: string; operation?: FileOperation };
 export type McpWorkspaceHost = {
   project(): SandboxProject | undefined;
+  ensureProject?(): Promise<SandboxProject>;
   activeFile(): string | undefined;
   replace(expected: SandboxProject, next: SandboxProject, valid: () => boolean): Promise<void>;
   checkpoint(): Promise<unknown>;
@@ -112,7 +113,13 @@ export class RuniumMcpWorkspace {
       });
     }
     const args = parsedInput as Record<string, any>;
-    const project = this.current();
+    let project = this.current();
+    if (project.files.some(file => file.unloaded)) {
+      if (!this.host.ensureProject) throw new Error("Project source is not loaded.");
+      await this.host.ensureProject();
+      project = this.current();
+      if (project.files.some(file => file.unloaded)) throw new Error("Project source is not loaded.");
+    }
     const files = project.files.filter(file => {
       try { safePath(file.name); return safeContextFile(file) && !containsCredential(file.content); } catch { return false; }
     });

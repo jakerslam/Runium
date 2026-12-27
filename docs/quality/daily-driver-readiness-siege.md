@@ -2,14 +2,14 @@
 
 ## Release assessment
 
-Private beta readiness remains **conditional**. The changes here improve worker synchronization, search, connection review and native process cleanup. They do not establish full lazy workspace hydration or live hosted-provider and external-client compatibility. Independent onboarding and repository administration remain owner-controlled. Native execution remains disabled in production.
+Private beta readiness remains **conditional**. The changes here improve worker synchronization, search, connection review and native process cleanup. Live hosted-provider and external-client compatibility remains unverified. Independent onboarding and repository administration remain owner-controlled. Native execution remains disabled in production.
 
 ## Outstanding-work register
 
 | Requirement | Status | Evidence or next boundary |
 | --- | --- | --- |
-| Project metadata before bodies | Supported subset | Studio displays the canonical read-only file tree during loading. Editing still waits for full hydration. See [hydration design](lazy-project-hydration.md). |
-| Per-file lazy hydration and bounded content cache | Incomplete | Editable projects still contain all bodies. Implement explicit catalog, per-project revisions, safe backup and deletion before changing persistence semantics. |
+| Project metadata before bodies | Supported subset | Studio opens large projects from metadata and loads the selected file on demand. See [hydration behavior and limits](lazy-project-hydration.md). |
+| Per-file lazy hydration and bounded content cache | Supported subset | Projects with 200 or more files load bodies on demand. Project-wide operations still hydrate full source. See [hydration behavior](lazy-project-hydration.md). |
 | Incremental persistence and migration | Existing supported subset | Canonical records and separate file bodies remain compatible. Existing conflict protection is retained. Catalog reads no longer rely on a stale localStorage index. |
 | Language synchronization | Verified subset | Worker receives initial files followed by changed files, removals and ordering changes. Repeated queries reuse the language service snapshot. Export-name parsing is cached by content. Full initial synchronization still loads source. |
 | Search | Verified subset | Literal search runs in a cancellable worker with incremental file transfers; results return file IDs. Regex remains time-limited. Cached per-file matches are invalidated on edits. |

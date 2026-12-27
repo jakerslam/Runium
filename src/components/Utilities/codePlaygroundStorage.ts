@@ -1,6 +1,7 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { PROJECT_FILES, projectMetadata, putProjectFiles, readProjectFiles, migrateProjectFiles, sameProject, snapshotProject, projectRevision, storedRevision, storedProject, markProjectRevision } from "./projectFileStorage";
 import { SNAPSHOT_FILES, prepareSnapshotFiles, putSnapshotFiles, hydrateSnapshotProject, pruneSnapshotFiles, type SnapshotFiles } from "./projectSnapshotFiles";
+import { ProjectContentCache } from "./projectContentCache";
 
 const DATABASE_NAME = "lycium-code-studio";
 const STORE_NAME = "projects";
@@ -8,6 +9,92 @@ const SNAPSHOT_STORE = "snapshots";
 const RECORD_STORE = "project-records";
 const THUMBNAIL_STORE = "project-thumbnails";
 const PROJECTS_KEY = "lycium_code_sandbox_projects_v1";
+const contentCache = new ProjectContentCache();
+const LAZY_FILE_THRESHOLD = 200;
+
+/** Open large projects with metadata and only the initially selected file body. */
+export async function loadStudioProjects(): Promise<SandboxProject[] | null> {
+  const catalog = await loadProjectCatalogMetadata();
+  if (!catalog.length) return loadSandboxProjects();
+  const lastId = localStorage.getItem("lycium.code-studio.active-project.v1");
+  const activeId = catalog.find(project => project.id === lastId)?.id ?? catalog[0].id;
+  const projects = await Promise.all(catalog.map(async project => {
+    if (project.files.length < LAZY_FILE_THRESHOLD) return loadLibraryProject(project.id);
+    const revision = projectRevision(project) ?? 0;
+    const partial = markProjectRevision({ ...project, files: project.files.map(file => ({ ...file, unloaded: true as const })) }, revision);
+    if (project.id === activeId && partial.files.length) {
+      const remembered = localStorage.getItem(`lycium.code-studio.active-file.v1:${project.id}`);
+      const file = partial.files.find(item => item.id === remembered) ?? partial.files[0];
+      const content = await loadProjectFileContent(project.id, file.id, revision);
+      partial.files = partial.files.map(item => item.id === file.id ? { id: item.id, name: item.name, lang: item.lang, content } : item);
+    }
+    return partial;
+  }));
+  return projects;
+}
+
+/** Read one body at a known project revision. Never substitute an empty body on failure. */
+export async function loadProjectFileContent(projectId: string, fileId: string, revision: number): Promise<string> {
+  const cached = contentCache.get(projectId, revision, fileId);
+  if (cached !== undefined) return cached;
+  const database = await openProjectDatabase();
+  try {
+    const content = await new Promise<string>((resolve, reject) => {
+      const transaction = database.transaction([RECORD_STORE, PROJECT_FILES], "readonly");
+      const request = transaction.objectStore(RECORD_STORE).get(projectId);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        if (!request.result || storedRevision(request.result as SandboxProject) !== revision) {
+          reject(new Error("Project changed in another tab. Reopen the project to load this file."));
+          return;
+        }
+        const body = transaction.objectStore(PROJECT_FILES).get([projectId, fileId]);
+        body.onerror = () => reject(body.error);
+        body.onsuccess = () => typeof body.result?.content === "string"
+          ? resolve(body.result.content) : reject(new Error("Project file contents are missing from local storage."));
+      };
+    });
+    contentCache.set(projectId, revision, fileId, content);
+    return content;
+  } finally { database.close(); }
+}
+
+/** Read a bounded batch without retaining unopened bodies in the workspace. */
+export async function loadProjectFileContents(projectId: string, fileIds: string[], revision: number): Promise<Map<string, string>> {
+  if (fileIds.length > 128) throw new Error("File read batch exceeds the supported size.");
+  const result = new Map<string, string>();
+  const missing: string[] = [];
+  for (const id of fileIds) {
+    const cached = contentCache.get(projectId, revision, id);
+    if (cached === undefined) missing.push(id); else result.set(id, cached);
+  }
+  if (!missing.length) return result;
+  const database = await openProjectDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction([RECORD_STORE, PROJECT_FILES], "readonly");
+      const record = transaction.objectStore(RECORD_STORE).get(projectId);
+      record.onerror = () => reject(record.error);
+      record.onsuccess = () => {
+        if (!record.result || storedRevision(record.result as SandboxProject) !== revision) {
+          reject(new Error("Project changed in another tab. Reopen the project.")); return;
+        }
+        for (const id of missing) {
+          const request = transaction.objectStore(PROJECT_FILES).get([projectId, id]);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            if (typeof request.result?.content !== "string") { reject(new Error("Project file contents are missing.")); return; }
+            result.set(id, request.result.content);
+          };
+        }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error ?? new Error("File read aborted."));
+    });
+    for (const id of missing) contentCache.set(projectId, revision, id, result.get(id)!);
+    return result;
+  } finally { database.close(); }
+}
 
 function projectSummary(project: SandboxProject): SandboxProject {
   return { id: project.id, name: project.name, packages: [...project.packages],
@@ -36,7 +123,8 @@ export async function loadProjectCatalogMetadata(): Promise<SandboxProject[]> {
   try {
     return await new Promise<SandboxProject[]>((resolve, reject) => {
       const request = database.transaction(RECORD_STORE, "readonly").objectStore(RECORD_STORE).getAll();
-      request.onsuccess = () => resolve((request.result as SandboxProject[]).map(projectMetadata));
+      request.onsuccess = () => resolve((request.result as SandboxProject[]).map(project =>
+        markProjectRevision(projectMetadata(project), storedRevision(project))));
       request.onerror = () => reject(request.error);
     });
   } finally { database.close(); }
@@ -260,7 +348,11 @@ async function writeSandboxProjects(projects: SandboxProject[], baseline?: Sandb
     });
   } finally { database.close(); }
   for (const project of changed) {
-    try { await saveProjectSnapshot(project, false); }
+    if (Date.now() - (lastAutomaticSnapshot.get(project.id) ?? 0) < 120_000) continue;
+    try {
+      const full = project.files.some(file => file.unloaded) ? await loadLibraryProject(project.id) : project;
+      await saveProjectSnapshot(full, false);
+    }
     catch (error) { console.warn("Automatic project history could not be saved.", error); }
   }
   return committed;
@@ -319,6 +411,7 @@ export async function loadProjectSnapshots(projectId: string): Promise<SandboxSn
 }
 
 export async function saveProjectSnapshot(project: SandboxProject, force = true, options: { label?: string; description?: string; kind?: SandboxSnapshot["kind"]; always?: boolean } = {}): Promise<void> {
+  if (project.files.some(file => file.unloaded)) throw new Error("Load the project source before saving a snapshot.");
   if (!force && Date.now() - (lastAutomaticSnapshot.get(project.id) ?? 0) < 120_000) return;
   const { metadata, fileHashes, storageHash } = await prepareSnapshotFiles(project);
   const retention = getProjectSnapshotRetention();

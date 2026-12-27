@@ -28,6 +28,7 @@ interface Props {
   onGuide: () => void;
   saveLabel: string;
   onBackupWorkspace: () => void; onImportWorkspace: () => void;
+  ensureProjectSource?: () => Promise<unknown>;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
   advancedOnSmallScreens: boolean; setAdvancedOnSmallScreens: Setter<boolean>;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
@@ -70,6 +71,8 @@ export function CodeStudioProjectControls(props: Props) {
     snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
     setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff } = props;
   const [showPublish, setShowPublish] = React.useState(false);
+  const [sourceLoading, setSourceLoading] = React.useState(false);
+  const [sourceError, setSourceError] = React.useState("");
   const [pubRepo, setPubRepo] = React.useState("");
   const [pubBranch, setPubBranch] = React.useState("gh-pages");
   const [pubToken, setPubToken] = React.useState("");
@@ -331,7 +334,20 @@ export function CodeStudioProjectControls(props: Props) {
         </section>
       )}
       {showProjectMenu && (
-        <section ref={projectPanel} id="runium-project-options" className="rn-project-popover rn-project-options-popover" aria-label="Project options">
+        <section ref={projectPanel} id="runium-project-options" className="rn-project-popover rn-project-options-popover" aria-label="Project options"
+          onClickCapture={event => {
+            const button = (event.target as Element).closest<HTMLButtonElement>("button");
+            if (!button?.closest("[data-source-required]") || !props.ensureProjectSource) return;
+            event.preventDefault(); event.stopPropagation();
+            if (sourceLoading) return;
+            setSourceLoading(true); setSourceError("");
+            void props.ensureProjectSource().then(() => {
+              setSourceLoading(false);
+              requestAnimationFrame(() => { if (button.isConnected) button.click(); });
+            }).catch(error => { setSourceLoading(false); setSourceError(error instanceof Error ? error.message : "Could not load project."); });
+          }}>
+          {sourceLoading && <p role="status">Loading project source…</p>}
+          {sourceError && <p role="alert">{sourceError}</p>}
           <div className="rn-project-menu-groups">
             <section className="rn-project-menu-group" aria-label="Project library">
               <a className="rn-project-menu-item" href="#/home/library" onClick={() => setShowProjectMenu(false)}><FolderOpen/>Open Library</a>
@@ -344,20 +360,20 @@ export function CodeStudioProjectControls(props: Props) {
               <details className="rn-project-submenu"><summary><Archive/>Templates<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowStartScreen(true); }}>Browse templates</button>
                 <RuniumSelect aria-label="Create from template" onChange={event => { loadProjectTemplate(event.currentTarget.value); requestAnimationFrame(() => projectTrigger.current?.focus()); }} defaultValue=""><option value="" disabled>Create from template…</option>{Object.entries(PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}</RuniumSelect>
-                <button type="button" className="rn-project-menu-item" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save current project as template</button>
+                <button data-source-required type="button" className="rn-project-menu-item" onClick={() => { createTemplateFromProject(activeProject, activeProject.name); setLectureDemoStatus("Saved as custom template."); setShowProjectMenu(false); }}>Save current project as template</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); void saveAsTemplate(); }}>Save named workspace template</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { window.location.assign(browserPathForRoute("/projects")); }}>Manage custom templates</button>
               </div></details>
               <button type="button" className="rn-project-menu-item" onClick={() => playgroundImportRef.current?.click()}><FolderOpen/>Import project</button>
             </section>
-            <section className="rn-project-menu-group" aria-label="Project management">
+            <section data-source-required className="rn-project-menu-group" aria-label="Project management">
               <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(project => ({ ...project, name })); }}><Pencil/>Rename project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { const id = crypto.randomUUID(); setProjects(p => [...p, { ...activeProject, id, name: nextProjectCopyName(activeProject.name, p.map(project => project.name)), files: activeProject.files.map(file => ({ ...file })) }]); setActiveProjectId(id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); setShowProjectMenu(false); }}><Save/>Save snapshot</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowHistory(true); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
             </section>
             <section className="rn-project-menu-group" aria-label="Utilities">
-              <details className="rn-project-submenu"><summary><Download/>Export<span className="rn-menu-chevron">›</span></summary><div className="rn-project-submenu-content">
+              <details className="rn-project-submenu"><summary><Download/>Export<span className="rn-menu-chevron">›</span></summary><div data-source-required className="rn-project-submenu-content">
                 <button type="button" className="rn-project-menu-item" aria-label="Source ZIP" title="Excludes secret files" onClick={() => { downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? []); setShowProjectMenu(false); }}>Source ZIP · excludes secret files</button>
                 <button type="button" className="rn-project-menu-item" aria-label="Compiled build" title="Excludes secret files" onClick={() => { void import("../../runtime/codeStudioExport").then(({ studioBuildArchive, studioArchiveBase64 }) => studioBuildArchive(activeProject).then(bytes => downloadFile({ id: "build", name: `${activeProject.name}.zip`, lang: "js", content: "data:application/zip;base64," + studioArchiveBase64(bytes) }))).catch(error => { void studioAlert(error instanceof Error ? error.message : "Export failed."); }); setShowProjectMenu(false); }}>Compiled build · excludes secret files</button>
                 <button type="button" className="rn-project-menu-item" onClick={() => { setShowCompiledSource(true); setShowProjectMenu(false); }}>Inspect compiled source</button>
@@ -417,7 +433,7 @@ export function CodeStudioProjectControls(props: Props) {
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("runium-open-ai-connections")); }}><Sparkles/>AI Connections</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); window.dispatchEvent(new Event("lycium-project-settings-open")); }}><Settings/>Project settings</button>
             </section>
-            {projects.length > 1 && <section className="rn-project-menu-group rn-project-menu-danger" aria-label="Destructive actions"><button type="button" className="rn-project-menu-item" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const id = activeProject.id; const next = projects.filter(project => project.id !== id); setSaveState("saving"); void saveSandboxProjects(next, projects).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(project => project.id !== id)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(async () => { setSaveState("error"); await studioAlert("Project could not be deleted safely. Save or export your changes and retry."); }); }}><Trash2/>Delete project</button></section>}
+            {projects.length > 1 && <section data-source-required className="rn-project-menu-group rn-project-menu-danger" aria-label="Destructive actions"><button type="button" className="rn-project-menu-item" onClick={async () => { if (!await studioConfirm(`Delete "${activeProject.name}"? You can restore it from trash.`, "Delete project")) return; const id = activeProject.id; const next = projects.filter(project => project.id !== id); setSaveState("saving"); void saveSandboxProjects(next, projects).then(() => { setDeletedProjects(old => [structuredClone(activeProject), ...old.filter(project => project.id !== id)].slice(0, 10)); setProjects(next); setActiveProjectId(next[0].id); setActiveFileId(next[0].files[0]?.id ?? ""); setRunProject(next[0]); setShowProjectMenu(false); setSaveState("saved"); }).catch(async () => { setSaveState("error"); await studioAlert("Project could not be deleted safely. Save or export your changes and retry."); }); }}><Trash2/>Delete project</button></section>}
           </div>
           {deletedProjects.length > 0 && <section aria-label="Deleted projects" className="cp-snapshot-list">
             <strong>Deleted projects</strong>
