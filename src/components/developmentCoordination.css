@@ -36,7 +36,7 @@
 .dc-subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  opacity: 0.72;
+  color: var(--rn-text-muted);
 }
 
 .dc-freshness {
@@ -155,7 +155,7 @@
   cursor: default;
 }
 
-.dc-btn-primary {
+.dc-btn.dc-btn-primary {
   background: var(--rn-accent);
   border-color: var(--rn-accent);
   color: var(--rn-accent-contrast);
@@ -745,7 +745,7 @@
 .dc-empty,
 .dc-muted {
   font-size: 12px;
-  opacity: 0.65;
+  color: var(--rn-text-muted);
 }
 
 .dc-spin {
