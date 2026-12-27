@@ -4,8 +4,9 @@
 
 **Not ready** for public expansion yet. The supported workflows have substantial
 automated coverage, but the owner-accessible development instance is behind
-main, release publication is still being verified, and large-project interaction
-latency misses the warm-open target. Independent onboarding and visual
+main at the initial audit, and large-project interaction latency misses the
+aspirational warm-open target. The stable release and Pages deployment passed;
+Vercel still serves the preceding application-equivalent commit. Independent onboarding and visual
 acceptance remain outstanding. No fourth view is implemented.
 
 | Criterion | Assessment | Evidence and boundary |
@@ -23,7 +24,7 @@ acceptance remain outstanding. No fourth view is implemented.
 | Performance | Requires engineering correction | Synthetic 10,000-file open measured 1,308 ms; warm target is about 150 ms. See benchmark limitations in the campaign report. |
 | Data integrity | Ready within documented supported scope | Autosave, concurrent-tab conflict, lazy hydration and restore tests. |
 | Security | Ready within documented supported scope | Existing authorization checks and private inbox restrictions; no native execution expansion. |
-| Release engineering | Requires engineering correction | Integrated release must finish successfully and production smoke must match the released SHA. |
+| Release engineering | Ready within documented supported scope | Version 0.15.0 published and Pages deployed at its release SHA. Vercel serves the preceding application-equivalent commit after a rate limit. |
 | Onboarding | Requires independent validation | Fresh Chromium workflow exercised; no independent reviewer participated. |
 | Daily dogfood | Ready within documented supported scope | Full tracked-source import and bounded guide edit through Runium; Git commit and push use external tooling. |
 | Future integration | Ready within documented supported scope | [View integration map](../architecture/view-integration.md). |
