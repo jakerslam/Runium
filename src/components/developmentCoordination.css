@@ -123,7 +123,7 @@
 }
 
 .dc-mode-switch button.active {
-  background: var(--home-active, rgba(59, 130, 246, 0.16));
+  background: var(--rn-surface-selected);
   color: var(--home-text, inherit);
   font-weight: 600;
 }
@@ -228,7 +228,7 @@
 
 .dc-tabs button {
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 0;
   background: transparent;
   color: inherit;
   padding: 8px 12px;
@@ -240,7 +240,8 @@
 .dc-tabs button.active {
   opacity: 1;
   font-weight: 600;
-  border-bottom-color: var(--rn-accent);
+  background: var(--rn-surface-selected);
+  border-radius: var(--rn-radius-md);
 }
 
 .dc-summary-strip {
@@ -378,7 +379,7 @@
 
 .dc-card:hover,
 .dc-card.selected {
-  border-color: var(--rn-accent);
+  border-color: var(--rn-border-strong);
   background: color-mix(in srgb, var(--home-hover, #292e37) 40%, var(--home-bg, #15181d));
 }
 
@@ -815,7 +816,7 @@
 }
 
 .dc-view-toggle button[aria-pressed="true"] {
-  background: var(--home-active, rgba(59, 130, 246, 0.16));
+  background: var(--rn-surface-selected);
   font-weight: 600;
 }
 

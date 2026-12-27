@@ -1,7 +1,7 @@
 .runium-home {
   --home-bg:var(--rn-bg); --home-side:var(--rn-sidebar); --home-surface:var(--rn-surface); --home-art:var(--rn-surface-elevated);
   --home-line:var(--rn-border); --home-text:var(--rn-text); --home-muted:var(--rn-text-muted); --home-accent:var(--rn-accent);
-  --home-active:var(--rn-accent-soft); --home-hover:var(--rn-surface-hover);
+  --home-active:var(--rn-surface-selected); --home-hover:var(--rn-surface-hover);
   display:flex; flex:1; min-height:0; flex-direction:column; background:var(--home-bg); color:var(--home-text);
   font-family:var(--rn-font-sans); font-size:14px;
 }
@@ -29,7 +29,7 @@
 .home-sidebar button,.home-folder-tools button,.home-overview-actions button { display:flex; align-items:center; gap:11px; background:transparent; border:0; text-align:left; border-radius:7px; padding:9px 11px; color:var(--home-muted); min-width:0 }
 .home-sidebar button:hover,.home-folder-tools button:hover,.home-overview-actions button:hover { background:var(--home-hover); color:var(--home-text) }
 .home-sidebar button[aria-current] { background:var(--home-surface); color:var(--home-text); font-weight:550 }
-.home-sidebar button[aria-current] svg { color:var(--home-accent) }
+.home-sidebar button[aria-current] svg { color:var(--home-text) }
 .home-sidebar button span,.home-recent button span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .home-collapse { margin-left:auto; padding:2px 9px!important; font-size:19px!important }
 .home-recent { border-top:1px solid var(--home-line); margin:19px 4px 0; padding-top:13px }
@@ -40,8 +40,9 @@
 .home-content h2 { font-size:16px; font-weight:550; letter-spacing:-.015em; margin:18px 0 10px }
 .home-content p,.home-subtitle { color:var(--home-muted); line-height:1.5 }
 .home-tabs { display:flex; gap:22px; border-bottom:1px solid var(--home-line); margin-bottom:20px }
-.home-tabs button { padding:0 0 12px; border:0; border-bottom:2px solid transparent; background:none; color:var(--home-muted) }
-.home-tabs button[aria-pressed=true] { color:var(--home-accent); border-bottom-color:var(--home-accent) }
+.home-tabs button { padding:7px 10px; margin-bottom:5px; border:0; border-radius:var(--rn-radius-md); background:none; color:var(--home-muted) }
+.home-tabs button:hover { background:var(--home-hover) }
+.home-tabs button[aria-pressed=true] { color:var(--rn-text-selected); background:var(--home-active) }
 .home-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .home-search,.home-toolbar select,.home-dialog input,.home-dialog select { background:var(--home-bg); border:1px solid var(--home-line); border-radius:8px; padding:9px 10px; min-height:38px }
 .home-search { display:flex; align-items:center; gap:8px; flex:1 1 210px; color:var(--home-muted) }
@@ -49,7 +50,7 @@
 .home-search:focus-within { outline:2px solid var(--home-accent) }
 .home-view-toggle { display:flex; border:1px solid var(--home-line); border-radius:8px; overflow:hidden }
 .home-view-toggle button,.home-icon-button { display:grid; place-items:center; padding:8px; background:transparent; border:0; color:var(--home-muted) }
-.home-view-toggle button[aria-pressed=true] { background:var(--home-active); color:var(--home-accent) }
+.home-view-toggle button[aria-pressed=true] { background:var(--home-active); color:var(--rn-text-selected) }
 .home-folder-tools,.home-overview-actions { display:flex; flex-wrap:wrap; gap:5px; margin:12px 0 }
 .home-folder-tools button { font-size:12px; padding:6px 8px }
 .home-projects,.home-template-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr)); gap:14px; margin-top:14px }
