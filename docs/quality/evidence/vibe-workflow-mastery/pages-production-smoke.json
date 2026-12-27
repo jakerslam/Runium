@@ -1,0 +1,12 @@
+{
+  "url": "https://jakerslam.github.io/Runium/",
+  "environment": "GitHub Pages deployment",
+  "steps": [
+    "Read deployed application identity",
+    "Source handoff preserved draft",
+    "Reload preserved draft and attachment"
+  ],
+  "http": 200,
+  "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.15.0-build.187\nCommit\n401b6d1e7e62dff70c81cf8d678720906276993d\nEnvironment\nproduction\nBuilt\n2026-12-27T08:09:29.441Z",
+  "outcome": "passed"
+}

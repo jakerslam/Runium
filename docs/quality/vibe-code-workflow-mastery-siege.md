@@ -2,7 +2,7 @@
 
 ## 1. Baseline and coordination
 
-The initial review began at origin/main `8a4c6c3`. The current integration base is `a3e2519`, which includes [Code Mode #215](https://github.com/jakerslam/Runium/pull/215) and [product readiness #217](https://github.com/jakerslam/Runium/pull/217). The shared workbench and Vibe changes are on [PR #218](https://github.com/jakerslam/Runium/pull/218). Existing conversation storage, session events, MCP, proposal validation and checkpoints remain the foundation.
+The initial review began at origin/main `8a4c6c3`. The current integration base is `a3e2519`, which includes [Code Mode #215](https://github.com/jakerslam/Runium/pull/215) and [product readiness #217](https://github.com/jakerslam/Runium/pull/217). The shared workbench and Vibe changes were merged in [PR #218](https://github.com/jakerslam/Runium/pull/218) at `401b6d1`. Existing conversation storage, session events, MCP, proposal validation and checkpoints remain the foundation.
 
 ## 2. Observed deficiencies
 
@@ -30,7 +30,7 @@ Recorded session and activity events drive status. Stop aborts supported streami
 
 ## 8. Change review
 
-Existing proposal validation and explicit whole-proposal approval remain in use. The inspector has more room for diffs, improved theme contrast and keyboard resizing. Reviewed proposals show their resolved status. Selective hunk approval remains unsupported because dependency and revision checks would need to cover partial application.
+Existing proposal validation supports individual file proposals and atomic batch approval. Each file checks its source revision and saves a recovery checkpoint. The inspector has more room for diffs, improved theme contrast and keyboard resizing. Reviewed proposals show their resolved status. Individual approval can leave related changes pending. Hunk approval remains unsupported because dependency checks would need to cover partial application.
 
 ## 9. Verification presentation
 
@@ -66,11 +66,11 @@ Safe project file filtering, explicit approval, revision validation, companion p
 
 ## 17. Regression results
 
-The integrated unit suite passed 565 tests with 1 skipped. Typecheck, production build, health checks and the source-size ratchet passed locally. Both contextual handoff browser tests passed, including an executed test result surviving reload and a stale selection being rejected. Browser coverage also includes lifecycle, source import, continuity, performance, owner light and dark rendering, accessibility and Code Mode. A browser run overlapping a build encountered a hot-reload navigation failure and passed on an isolated server retry. See PR checks for the current integrated revision.
+The integrated unit suite passed 565 tests with 1 skipped. Typecheck, production build, health checks and the source-size ratchet passed locally. Contextual handoff browser tests passed, including an executed test result surviving reload and a stale selection being rejected. Browser coverage also includes lifecycle, source import, continuity, performance, owner light and dark rendering, accessibility and Code Mode. A browser run overlapping a build encountered a hot-reload navigation failure and passed on an isolated server retry. The [main release run](https://github.com/jakerslam/Runium/actions/runs/52080495969) passed unit tests and build. Its browser suite had 293 passes, 21 skips and one failure from an obsolete Tailwind settings selector. The selector was updated to use the current settings helper and all four Tailwind tests passed locally. The follow-up PR checks cover the correction.
 
 ## 18. Integrated release status
 
-The [owner identity capture](evidence/vibe-workflow-mastery/owner-identity.png) records the owner-accessible local application at http://127.0.0.1:5174, version 0.14.0-dev, environment production, build identity `09b0242` with local changes. It was served from this workspace with live updates. The generated identity records the build-time commit and does not identify every subsequent edit. The public [Studio](https://runium.vercel.app/workspace) returned HTTP 200 during inspection and did not expose the new About menu. PR #218 is the integration path. Vercel reported a deployment rate limit with a 24-hour retry window. The new public deployment remains unverified.
+The [current owner identity](evidence/vibe-workflow-mastery/current-owner-application-identity.png) records the local application at http://127.0.0.1:5174, version 0.15.0-dev, environment production, build identity `9c3a04a` with local changes. It was served from this workspace with live updates. The generated identity records the build-time commit and does not identify every subsequent edit. A separate [compiled production preview smoke](evidence/vibe-workflow-mastery/production-preview-smoke.json) passed draft, source handoff and reload checks. The [Vercel production application](https://runium.vercel.app/) returned HTTP 200 and its [current identity](evidence/vibe-workflow-mastery/vercel-review/application-identity.png) reported version 0.15.0 at `38a4ff2` with local changes. The [source handoff and reload smoke](evidence/vibe-workflow-mastery/vercel-review/source-handoff.json) passed. The [deployed review and recovery replay](evidence/vibe-workflow-mastery/vercel-review/results.json) passed in light and dark themes using a deterministic browser provider fixture. The [earlier identity](evidence/vibe-workflow-mastery/public-application-identity.png) recorded version 0.14.0 at `a3e2519` during the rate limit. The [GitHub Pages deployment](https://jakerslam.github.io/Runium/) succeeded from merge `401b6d1` and reported version 0.15.0-build.187. Its [identity](evidence/vibe-workflow-mastery/pages-application-identity.png) and [source handoff and reload smoke](evidence/vibe-workflow-mastery/pages-production-smoke.json) were verified in the live application. [Light and dark review captures](evidence/vibe-workflow-mastery/pages-review/results.json) used a deterministic browser provider fixture. The Vercel deployment subsequently completed successfully.
 
 ## 19. Remaining limitations
 
@@ -78,4 +78,4 @@ Hosted inference and authenticated competitor comparisons remain unverified. Pro
 
 ## 20. Owner acceptance and conclusion
 
-The campaign's supported local workflows have been implemented and exercised. Review the live evidence and the rendered comparisons, confirm the current PR checks, then verify the deployed build identity and repeat the owner smoke test after integration. Release acceptance remains pending until that deployment is verified. Track the non-blocking limitations in the backlog.
+The campaign's supported workflows were implemented, merged and verified locally and on the GitHub Pages deployment. The deployed light and dark review flow passed with a deterministic provider fixture. Real local inference and recovery were verified separately. The Vercel production identity, source handoff, review, applied source and checkpoint restoration were verified on the merged application. Track the non-blocking limitations in the backlog. See the [section-by-section audit](vibe-code-workflow-mastery-audit.md).
