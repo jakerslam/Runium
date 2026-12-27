@@ -7,6 +7,18 @@ try {
   for (const [count, mib] of [[100,2],[500,10],[2000,50],[5000,100],[10000,250]]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      const sample = { maxFrameGapMs: 0, peakHeapBytes: 0 };
+      window.__runiumBenchmarkFrames = sample;
+      let previous;
+      const frame = now => {
+        if (previous !== undefined) sample.maxFrameGapMs = Math.max(sample.maxFrameGapMs, now - previous);
+        previous = now;
+        sample.peakHeapBytes = Math.max(sample.peakHeapBytes, performance.memory?.usedJSHeapSize ?? 0);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
     page.setDefaultTimeout(90000);
     try {
       await page.route(origin + "/interaction-harness", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Interaction benchmark</title>" }));
@@ -57,6 +69,10 @@ try {
         } finally { db.close(); }
       }, count - 1, { timeout: 90000 });
       const editSaveMs = Date.now() - start;
+      const frameSample = await page.evaluate(() => ({
+        maxFrameGapMs: Math.round(window.__runiumBenchmarkFrames.maxFrameGapMs),
+        peakHeapBytes: window.__runiumBenchmarkFrames.peakHeapBytes,
+      }));
       const cancellation = await page.evaluate(async () => {
         const { readStudioUploads } = await import("/src/components/Utilities/codeStudioProjectImports.ts");
         const files = Array.from({ length: 10000 }, (_, i) => new File(["hello"], "file-" + i + ".ts"));
@@ -66,7 +82,7 @@ try {
         try { await readStudioUploads(files, controller.signal); return { cancelled: false }; }
         catch { return { cancelled: controller.signal.aborted, elapsedMs: Math.round(performance.now() - start) }; }
       });
-      results.push({ count, mib, ...seed, explorerMs, openMs, editSaveMs, cancellation });
+      results.push({ count, mib, ...seed, explorerMs, openMs, editSaveMs, ...frameSample, cancellation });
     } catch (error) { results.push({ count, mib, error: String(error) }); }
     finally { await context.close(); }
     console.error("Measured interaction", count);
