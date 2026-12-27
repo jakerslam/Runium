@@ -1,0 +1,758 @@
+{
+  "method": "Deterministic plans; local browser. Git history and branch are captured snapshots.",
+  "results": [
+    {
+      "name": "Runium",
+      "files": 100,
+      "chars": 551506,
+      "fixtureHash": "ba82f209798ccc8e755f1bbea72de22ce557f384f09eaa98f27b9250da61124b",
+      "results": [
+        {
+          "task": "locate symbol",
+          "sequential": {
+            "ms": 8.8,
+            "calls": 1,
+            "chars": 1090,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 7.3,
+            "calls": 1,
+            "chars": 1090,
+            "matches": true
+          },
+          "code": {
+            "ms": 77,
+            "calls": 1,
+            "chars": 1090,
+            "matches": true
+          }
+        },
+        {
+          "task": "references",
+          "sequential": {
+            "ms": 250.6,
+            "calls": 1,
+            "chars": 103,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 7.5,
+            "calls": 1,
+            "chars": 103,
+            "matches": true
+          },
+          "code": {
+            "ms": 30.5,
+            "calls": 1,
+            "chars": 103,
+            "matches": true
+          }
+        },
+        {
+          "task": "interface impact",
+          "sequential": {
+            "ms": 35,
+            "calls": 2,
+            "chars": 140,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 31.6,
+            "calls": 2,
+            "chars": 140,
+            "matches": true
+          },
+          "code": {
+            "ms": 47.1,
+            "calls": 2,
+            "chars": 140,
+            "matches": true
+          }
+        },
+        {
+          "task": "subsystem",
+          "sequential": {
+            "ms": 30.6,
+            "calls": 2,
+            "chars": 154,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 17.9,
+            "calls": 2,
+            "chars": 154,
+            "matches": true
+          },
+          "code": {
+            "ms": 31.7,
+            "calls": 2,
+            "chars": 154,
+            "matches": true
+          }
+        },
+        {
+          "task": "cycles",
+          "sequential": {
+            "ms": 18.3,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 18.7,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "code": {
+            "ms": 28.1,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          }
+        },
+        {
+          "task": "diagnostics",
+          "sequential": {
+            "ms": 127.3,
+            "calls": 1,
+            "chars": 3637,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 9.8,
+            "calls": 1,
+            "chars": 3637,
+            "matches": true
+          },
+          "code": {
+            "ms": 28.6,
+            "calls": 1,
+            "chars": 3637,
+            "matches": true
+          }
+        },
+        {
+          "task": "validation discovery",
+          "sequential": {
+            "ms": 8.8,
+            "calls": 1,
+            "chars": 1336,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 5.6,
+            "calls": 1,
+            "chars": 1336,
+            "matches": true
+          },
+          "code": {
+            "ms": 25.6,
+            "calls": 1,
+            "chars": 1336,
+            "matches": true
+          }
+        },
+        {
+          "task": "git changes",
+          "sequential": {
+            "ms": 11.2,
+            "calls": 2,
+            "chars": 597,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 10.6,
+            "calls": 2,
+            "chars": 597,
+            "matches": true
+          },
+          "code": {
+            "ms": 26.1,
+            "calls": 2,
+            "chars": 597,
+            "matches": true
+          }
+        },
+        {
+          "task": "readiness",
+          "sequential": {
+            "ms": 28.2,
+            "calls": 4,
+            "chars": 3745,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 24.6,
+            "calls": 4,
+            "chars": 3745,
+            "matches": true
+          },
+          "code": {
+            "ms": 47,
+            "calls": 4,
+            "chars": 3745,
+            "matches": true
+          }
+        },
+        {
+          "task": "multi-file defect investigation",
+          "sequential": {
+            "ms": 68.5,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 47,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          },
+          "code": {
+            "ms": 67.5,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "PsychMap",
+      "files": 45,
+      "chars": 142707,
+      "fixtureHash": "ad58dff009800372ec095341bd496715f5e57c06e536cba31406afc3b585cad6",
+      "results": [
+        {
+          "task": "locate symbol",
+          "sequential": {
+            "ms": 2.4,
+            "calls": 1,
+            "chars": 215,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 1.8,
+            "calls": 1,
+            "chars": 215,
+            "matches": true
+          },
+          "code": {
+            "ms": 30.2,
+            "calls": 1,
+            "chars": 215,
+            "matches": true
+          }
+        },
+        {
+          "task": "references",
+          "sequential": {
+            "ms": 259.7,
+            "calls": 1,
+            "chars": 303,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 4.2,
+            "calls": 1,
+            "chars": 303,
+            "matches": true
+          },
+          "code": {
+            "ms": 21.3,
+            "calls": 1,
+            "chars": 303,
+            "matches": true
+          }
+        },
+        {
+          "task": "interface impact",
+          "sequential": {
+            "ms": 52.1,
+            "calls": 2,
+            "chars": 476,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 38.4,
+            "calls": 2,
+            "chars": 476,
+            "matches": true
+          },
+          "code": {
+            "ms": 58.1,
+            "calls": 2,
+            "chars": 476,
+            "matches": true
+          }
+        },
+        {
+          "task": "subsystem",
+          "sequential": {
+            "ms": 34.4,
+            "calls": 2,
+            "chars": 33,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 25.1,
+            "calls": 2,
+            "chars": 33,
+            "matches": true
+          },
+          "code": {
+            "ms": 44.4,
+            "calls": 2,
+            "chars": 33,
+            "matches": true
+          }
+        },
+        {
+          "task": "cycles",
+          "sequential": {
+            "ms": 29.5,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 30.6,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "code": {
+            "ms": 46.6,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          }
+        },
+        {
+          "task": "diagnostics",
+          "sequential": {
+            "ms": 466.4,
+            "calls": 1,
+            "chars": 22531,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 10.5,
+            "calls": 1,
+            "chars": 22531,
+            "matches": true
+          },
+          "code": {
+            "ms": 24.4,
+            "calls": 1,
+            "chars": 22531,
+            "matches": true
+          }
+        },
+        {
+          "task": "validation discovery",
+          "sequential": {
+            "ms": 2.4,
+            "calls": 1,
+            "chars": 3351,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 1.8,
+            "calls": 1,
+            "chars": 3351,
+            "matches": true
+          },
+          "code": {
+            "ms": 17.4,
+            "calls": 1,
+            "chars": 3351,
+            "matches": true
+          }
+        },
+        {
+          "task": "git changes",
+          "sequential": {
+            "ms": 3.4,
+            "calls": 2,
+            "chars": 473,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 3,
+            "calls": 2,
+            "chars": 473,
+            "matches": true
+          },
+          "code": {
+            "ms": 15.7,
+            "calls": 2,
+            "chars": 473,
+            "matches": true
+          }
+        },
+        {
+          "task": "readiness",
+          "sequential": {
+            "ms": 16.6,
+            "calls": 4,
+            "chars": 22621,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 11.2,
+            "calls": 4,
+            "chars": 22621,
+            "matches": true
+          },
+          "code": {
+            "ms": 23.8,
+            "calls": 4,
+            "chars": 22621,
+            "matches": true
+          }
+        },
+        {
+          "task": "multi-file defect investigation",
+          "sequential": {
+            "ms": 97.7,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 79.6,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          },
+          "code": {
+            "ms": 91.4,
+            "calls": 4,
+            "chars": 117,
+            "matches": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Namespace Analyzer",
+      "files": 33,
+      "chars": 164385,
+      "fixtureHash": "03dc7534aac3d81be8836eb873ba9b123befcfc3f0fad7af8e01f78e1f467c72",
+      "results": [
+        {
+          "task": "locate symbol",
+          "sequential": {
+            "ms": 2.6,
+            "calls": 1,
+            "chars": 211,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 2,
+            "calls": 1,
+            "chars": 211,
+            "matches": true
+          },
+          "code": {
+            "ms": 23.7,
+            "calls": 1,
+            "chars": 211,
+            "matches": true
+          }
+        },
+        {
+          "task": "references",
+          "sequential": {
+            "ms": 291.8,
+            "calls": 1,
+            "chars": 500,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 4.9,
+            "calls": 1,
+            "chars": 500,
+            "matches": true
+          },
+          "code": {
+            "ms": 20,
+            "calls": 1,
+            "chars": 500,
+            "matches": true
+          }
+        },
+        {
+          "task": "interface impact",
+          "sequential": {
+            "ms": 47.1,
+            "calls": 2,
+            "chars": 919,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 45.8,
+            "calls": 2,
+            "chars": 919,
+            "matches": true
+          },
+          "code": {
+            "ms": 53.1,
+            "calls": 2,
+            "chars": 919,
+            "matches": true
+          }
+        },
+        {
+          "task": "subsystem",
+          "sequential": {
+            "ms": 36.5,
+            "calls": 2,
+            "chars": 798,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 32.5,
+            "calls": 2,
+            "chars": 798,
+            "matches": true
+          },
+          "code": {
+            "ms": 46,
+            "calls": 2,
+            "chars": 798,
+            "matches": true
+          }
+        },
+        {
+          "task": "cycles",
+          "sequential": {
+            "ms": 37.3,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 28.5,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          },
+          "code": {
+            "ms": 43.1,
+            "calls": 1,
+            "chars": 2,
+            "matches": true
+          }
+        },
+        {
+          "task": "diagnostics",
+          "sequential": {
+            "ms": 406,
+            "calls": 1,
+            "chars": 18645,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 7.2,
+            "calls": 1,
+            "chars": 18645,
+            "matches": true
+          },
+          "code": {
+            "ms": 25.6,
+            "calls": 1,
+            "chars": 18645,
+            "matches": true
+          }
+        },
+        {
+          "task": "validation discovery",
+          "sequential": {
+            "ms": 2.6,
+            "calls": 1,
+            "chars": 5804,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 2.9,
+            "calls": 1,
+            "chars": 5804,
+            "matches": true
+          },
+          "code": {
+            "ms": 17,
+            "calls": 1,
+            "chars": 5804,
+            "matches": true
+          }
+        },
+        {
+          "task": "git changes",
+          "sequential": {
+            "ms": 3.9,
+            "calls": 2,
+            "chars": 443,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 3.8,
+            "calls": 2,
+            "chars": 443,
+            "matches": true
+          },
+          "code": {
+            "ms": 18.1,
+            "calls": 2,
+            "chars": 443,
+            "matches": true
+          }
+        },
+        {
+          "task": "readiness",
+          "sequential": {
+            "ms": 17.3,
+            "calls": 4,
+            "chars": 18735,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 13.5,
+            "calls": 4,
+            "chars": 18735,
+            "matches": true
+          },
+          "code": {
+            "ms": 28,
+            "calls": 4,
+            "chars": 18735,
+            "matches": true
+          }
+        },
+        {
+          "task": "multi-file defect investigation",
+          "sequential": {
+            "ms": 77.5,
+            "calls": 3,
+            "chars": 87,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 77.1,
+            "calls": 3,
+            "chars": 87,
+            "matches": true
+          },
+          "code": {
+            "ms": 80.8,
+            "calls": 3,
+            "chars": 87,
+            "matches": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Market Demand Analyzer",
+      "files": 17,
+      "chars": 41250,
+      "fixtureHash": "06c1fda209dd86d0a3507414cc845b6eac14d245d240c939b4cf60b4a1a1c93c",
+      "results": [
+        {
+          "task": "locate symbol",
+          "sequential": {
+            "ms": 1.1,
+            "calls": 1,
+            "chars": 162,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 0.7,
+            "calls": 1,
+            "chars": 162,
+            "matches": true
+          },
+          "code": {
+            "ms": 16.1,
+            "calls": 1,
+            "chars": 162,
+            "matches": true
+          }
+        },
+        {
+          "task": "references",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "interface impact",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "subsystem",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "cycles",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "diagnostics",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "validation discovery",
+          "sequential": {
+            "ms": 0.5,
+            "calls": 1,
+            "chars": 1149,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 0.8,
+            "calls": 1,
+            "chars": 1149,
+            "matches": true
+          },
+          "code": {
+            "ms": 17.3,
+            "calls": 1,
+            "chars": 1149,
+            "matches": true
+          }
+        },
+        {
+          "task": "git changes",
+          "sequential": {
+            "ms": 1,
+            "calls": 2,
+            "chars": 529,
+            "matches": true
+          },
+          "parallel": {
+            "ms": 0.8,
+            "calls": 2,
+            "chars": 529,
+            "matches": true
+          },
+          "code": {
+            "ms": 11.4,
+            "calls": 2,
+            "chars": 529,
+            "matches": true
+          }
+        },
+        {
+          "task": "readiness",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        },
+        {
+          "task": "multi-file defect investigation",
+          "skipped": "TypeScript semantic or diagnostic service required."
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight, FileJson, Server } from "lucide-react";
+import { canTrustMcpTool, isMcpToolTrusted, trustMcpTool } from "../../runtime/codeModeMcp";
 import { GithubMark } from "./GithubMark";
 import { callMcpTool, connectMcpTools, disconnectMcpTools, getTools, parseMcpConfiguration, queueToolResult, refreshMcpTools, subscribeTools } from "../../runtime/runiumMcpTools";
 
@@ -15,6 +16,7 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
   const [args, setArgs] = useState("{}");
   const [result, setResult] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [, refreshTrust] = useState(0);
   const selectedConnection = connections.find(c => c.id === selected?.id);
   const selectedTool = selectedConnection?.tools.find(t => t.name === selected?.name);
   const connect = async () => {
@@ -77,6 +79,12 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
       </>}
     </>}
     {selected && selectedConnection && selectedTool && <div className="rn-mcp-tool-card">
+      {canTrustMcpTool(projectId, selected.id, selected.name) && <label className="rn-ai-label">
+        <input type="checkbox" checked={isMcpToolTrusted(projectId, selected.id, selected.name)} onChange={event => {
+          trustMcpTool(projectId, selected.id, selected.name, event.target.checked); refreshTrust(n => n + 1);
+        }}/> Trust this tool for experimental Code Mode
+      </label>}
+      {canTrustMcpTool(projectId, selected.id, selected.name) && <p>Only enable for a trusted server and tool. Read-only annotations are supplied by the server and cannot be independently verified.</p>}
       <strong>Run {selected.name}</strong>
       <p>{selectedTool.description || "No description provided."}</p>
       <details><summary>Input schema</summary><pre>{JSON.stringify(selectedTool.inputSchema, null, 2)}</pre></details>

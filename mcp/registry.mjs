@@ -9,6 +9,7 @@ const all = ["read", "review", "edit", "development"];
 const editing = ["review", "edit", "development"];
 const development = ["development"];
 export const registry = {
+  run_code_mode: { description: "Experimental read-only Code Mode. Omit code to discover authorized tool signatures. Requires explicit enablement in Runium.", modes: all, schema: z.object({ code: z.string().min(1).max(32000).optional() }).strict() },
   get_workspace_info: { description: "Inspect the paired project and revision.", modes: all, schema: z.object({}).strict() },
   get_project_structure: { description: "List safe project paths.", modes: all, schema: z.object({}).strict() },
   get_runtime_capabilities: { description: "Inspect browser runtime, test conventions, package limits, permissions and approval requirements.", modes: all, schema: z.object({}).strict() },

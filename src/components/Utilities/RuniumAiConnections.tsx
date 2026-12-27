@@ -215,7 +215,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           if (!hostRef.current.architecture) throw new Error("Architecture inspection unavailable.");
           return hostRef.current.architecture(files, path);
         },
-        project: () => hostRef.current.project(), activeFile: () => hostRef.current.activeFile(),
+        project: () => hostRef.current.project(), ensureProject: () => hostRef.current.ensureProject?.() ?? Promise.reject(new Error("Project source is not loaded.")), activeFile: () => hostRef.current.activeFile(),
         replace: (...args) => hostRef.current.replace(...args), checkpoint: () => hostRef.current.checkpoint(),
         checkpoints: () => hostRef.current.checkpoints(), checkpointProject: id => hostRef.current.checkpointProject(id),
         runPreview: stop => hostRef.current.runPreview(stop), consoleOutput: () => hostRef.current.consoleOutput(),
@@ -347,6 +347,16 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
                     /claude/i.test(agent.name) ? <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/> : <Plug size={16} aria-hidden="true"/>}
                   {agent.name} · {agent.id.slice(0, 8)}</strong>
                 <p>{agent.mode ? permissionLabels[agent.mode] + " · " + project.name : "Awaiting your permission"}</p>
+                {agent.mode && <label className="rn-ai-label"><input type="checkbox"
+                  checked={connection.current?.agents.get(agent.id)?.isCodeModeEnabled() ?? false}
+                  onChange={event => {
+                    connection.current?.agents.get(agent.id)?.setCodeModeEnabled(event.target.checked);
+                    setAgents(old => [...old]);
+                  }}/> Enable experimental read-only Code Mode</label>}
+                {connection.current?.agents.get(agent.id)?.codeModeHistory().map((run, index) => <details key={run.time + ":" + index}>
+                  <summary>Code Mode · {run.status} · {new Date(run.time).toLocaleTimeString()}</summary>
+                  <pre>{run.code}</pre><p>{run.calls.join(" · ") || "No tool calls recorded."}</p>
+                </details>)}
                 {pending.filter(p => p.agentId === agent.id && !p.approved).length > 0 && <small>Changes awaiting approval</small>}
                 {agent.lastActivity > 0 && <small>Last request {new Date(agent.lastActivity).toLocaleTimeString()}</small>}
                 <label className="rn-ai-label">Permission for {agent.name}

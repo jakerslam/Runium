@@ -65,12 +65,12 @@ export async function disconnectMcpTools(id: string) {
   await client?.close().catch(() => {});
 }
 
-export async function callMcpTool(id: string, name: string, args: Record<string, unknown>): Promise<string> {
+export async function callMcpTool(id: string, name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
   const connection = connections.find(c => c.id === id);
   const client = sessions.get(id);
   if (!client || !connection?.tools.some(tool => tool.name === name)) throw new Error("Tool connection is no longer available.");
   try {
-    const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 30000 });
+    const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 30000, signal });
     publish(connections.map(c => c.id === id ? { ...c, healthy: true } : c));
     return formatMcpResult(result, sessionTokens.get(id));
   } catch (error) {
