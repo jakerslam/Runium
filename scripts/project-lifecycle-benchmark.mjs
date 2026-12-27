@@ -1,9 +1,12 @@
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
+import { dirname } from "node:path";
 
 const base = process.env.HOME_URL || "http://127.0.0.1:5271";
 const repetitions = Number(process.env.BENCH_REPETITIONS || 3);
+const counts = process.env.BENCH_COUNTS ? process.env.BENCH_COUNTS.split(",").map(Number) : [0, 1, 5, 20, 50, 100, 250, 500, 1000];
+const output = process.env.BENCH_OUTPUT || "docs/project-lifecycle/benchmark.json";
 const browser = await chromium.launch();
 const results = [];
 async function timed(run) { const start = performance.now(); await run(); return Math.round(performance.now() - start); }
@@ -12,7 +15,7 @@ function summary(values) {
   return { median: sorted[Math.floor((sorted.length - 1) / 2)], p95: sorted[Math.ceil(sorted.length * .95) - 1], samples: sorted };
 }
 try {
-  for (const count of [0, 1, 5, 20, 50, 100, 250, 500, 1000]) {
+  for (const count of counts) {
     console.log("Benchmarking", count, "projects");
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -39,7 +42,7 @@ try {
     }
     const timings = { home: [], library: [], search: [], sort: [], filter: [], layout: [], folder: [], menu: [], scroll: [] };
     for (let i = 0; i < repetitions; i++) {
-      timings.home.push(await timed(async () => { await page.goto(base + "/#/home/overview"); await page.getByRole("heading", { name: /Overview|Your workspace/ }).first().waitFor(); }));
+      timings.home.push(await timed(async () => { await page.goto(base + "/#/home/overview"); await page.getByRole("heading", { name: /Overview|Your workspace|One workspace/ }).first().waitFor(); }));
       timings.library.push(await timed(async () => { await page.getByRole("button", { name: "Library", exact: true }).click(); await page.getByRole("heading", { name: "Library", exact: true }).waitFor(); if (count) await page.locator(".home-card").first().waitFor(); }));
       const search = page.getByRole("searchbox", { name: "Search projects" });
       timings.search.push(await timed(async () => { await search.fill("Project 000"); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve))); }));
@@ -65,6 +68,6 @@ try {
       renderedCards: await page.locator(".home-card").count(), memory });
     await context.close();
   }
-  await mkdir("docs/project-lifecycle", { recursive: true });
-  await writeFile("docs/project-lifecycle/benchmark.json", JSON.stringify({ method: "Disposable Chromium profiles, 1440x900, milliseconds including Playwright overhead. Heap and storage are Chromium estimates.", repetitions, results }, null, 2) + "\n");
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(output, JSON.stringify({ method: "Disposable Chromium profiles, 1440x900, milliseconds including Playwright overhead. Heap and storage are Chromium estimates.", repetitions, results }, null, 2) + "\n");
 } finally { await browser.close(); }

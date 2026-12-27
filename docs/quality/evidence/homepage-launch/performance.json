@@ -1,0 +1,36 @@
+{
+  "environment": "Local Vite development server, Chromium, cold browser contexts; synthetic 100 Python projects",
+  "samples": [
+    {
+      "readyMs": 879,
+      "domContentLoadedMs": 65,
+      "transferredBytes": 11035778,
+      "layoutShift": 0,
+      "search100Ms": 30
+    },
+    {
+      "readyMs": 964,
+      "domContentLoadedMs": 85,
+      "transferredBytes": 11035778,
+      "layoutShift": 0
+    },
+    {
+      "readyMs": 860,
+      "domContentLoadedMs": 63,
+      "transferredBytes": 11035778,
+      "layoutShift": 0
+    },
+    {
+      "readyMs": 979,
+      "domContentLoadedMs": 74,
+      "transferredBytes": 11035778,
+      "layoutShift": 0
+    },
+    {
+      "readyMs": 887,
+      "domContentLoadedMs": 82,
+      "transferredBytes": 11035778,
+      "layoutShift": 0
+    }
+  ]
+}
