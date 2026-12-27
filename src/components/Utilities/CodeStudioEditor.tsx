@@ -195,7 +195,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
         EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), EditorState.allowMultipleSelections.of(true),
         lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), foldGutter(), rectangularSelection(), crosshairCursor(), drawSelection(), bracketMatching(), closeBrackets(), history(),
         ...(/\.html?$/.test(editorName.toLowerCase()) ? [autoCloseTags] : []),
-        lintGutter(), ...(/\.[cm]?tsx?$/i.test(editorName) ? [] : [linter((view) => {
+        lintGutter(), ...(/\.[cm]?tsx?$/i.test(name) ? [] : [linter((view) => {
           const diagnostics: { from: number; to: number; severity: "error"; message: string }[] = [];
           syntaxTree(view.state).iterate({ enter: (node) => {
             if (node.type.isError) diagnostics.push({ from: node.from, to: Math.max(node.to, node.from + 1), severity: "error", message: "Unable to parse this syntax here." });
@@ -457,7 +457,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
   useEffect(() => { viewRef.current?.dom.style.setProperty("--cm-code-font-size", `${fontSize}px`); }, [fontSize]);
   useEffect(() => {
     const view = viewRef.current;
-    if (!view || !/\.[cm]?tsx?$/i.test(editorName)) return;
+    if (!view || !/\.[cm]?tsx?$/i.test(name)) return;
     callbacks.current.onDiagnostics([]);
     const doc = view.state.doc;
     const diagnostics = (typeDiagnostics ?? []).filter(item => item.fileName === name && item.line <= doc.lines).map(item => {
