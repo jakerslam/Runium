@@ -493,6 +493,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
     viewSwitchLatencies.push(performance.now() - switchStarted);
   }
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Preview", exact: true }).click(); interactions++;
   const separator = page.getByRole("separator", { name: "Resize conversation panel" });
   for (let i = 0; i < 30; i++) {
     const box = await separator.boundingBox(); expect(box).not.toBeNull();
@@ -518,6 +519,7 @@ test("workspace control stress: 50 view switches, 30 resizes, 30 menu cycles, 20
   await page.screenshot({ path: "test-results/dogfood-control-stress-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click(); interactions++;
+  await page.getByRole("button", { name: "Chat", exact: true }).click(); interactions++;
   await expect(page.getByLabel("Message Runium")).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-control-stress-mobile.png", fullPage: true });
   const sortedSwitches = [...viewSwitchLatencies].sort((a, b) => a - b);

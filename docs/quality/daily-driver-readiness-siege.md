@@ -18,7 +18,7 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | Native runtime | Supported experimental subset | [Security readiness](../native-runtime/security-readiness.md) and [verification](../native-runtime/verification.md). Trusted macOS replay passed; production gate stays closed. |
 | Self development | Supported subset | [Dogfood evidence](daily-driver-dogfood.md) and [UI checkpoints](evidence/daily-driver/). Full tracked source import, edit and reload were exercised. |
 | Agent tool comparison | Supported subset | Reproducible benchmark cases and runner in `benchmarks/daily-driver/` and `scripts/benchmark-agent-tools.mjs`. A smoke run is not evidence of model superiority. |
-| Production verification | Release dependent | Production home and local project creation checked at https://runium.vercel.app/ in an isolated browser. The new changes require a deployment and commit-identity check after merge. |
+| Production verification | Release dependent | Vercel production at https://runium.vercel.app/ reported commit `f1f469453975b876b28c932c9986a7b4951e511a` in About Runium. Project creation, search, full tracked-source import, edit and restore passed in an isolated browser after waiting for Saved locally. The subsequent main commit `96c3ef0d68a44b1e7a740f21e8e4ab618d08595e` was rate-limited by Vercel and has not been verified in production. |
 | Independent onboarding | External | Use the existing beta guide with a fresh local project and optional model setup. No independent feedback was collected. |
 | Branch protection | External | Repository administration is needed to enable protection. Do not bypass required checks. |
 
@@ -28,9 +28,9 @@ Run `node scripts/measure-daily-driver-sync.mjs` with Node 24. The [recorded mea
 
 ## Validation and release
 
-Run the unit suite, production build, native tests and the browser navigation/search regressions. The full repository UI replay is opt-in through `RUNIUM_DAILY_DRIVER=1`. Its recorded checkpoints include 20 instrumented actions and 51.6 seconds through restore. See the linked dogfood report for the environment and limits.
+The unit suite passed 541 tests with one skipped. The build, source-size ratchet, health checks and native tests passed. PR #201 CI passed the full browser suite. The local full browser run had one Tailwind timing failure, which passed three focused replays. The browser navigation/search regressions passed against both development and production builds. The full repository UI replay is opt-in through `RUNIUM_DAILY_DRIVER=1`. Its recorded checkpoints include 20 instrumented actions and 51.6 seconds through restore. See the linked dogfood report for the environment and limits.
 
-Release validation must check the merged commit in GitHub Actions and the Vercel deployment separately from GitHub Pages. Record the deployment identity and repeat project creation, import, editing, preview, persistence and connection-interface checks against the deployed release. Keep provider inference, OAuth and external-client checks open until authorized credentials and clients are available.
+PR [#201](https://github.com/jakerslam/Runium/pull/201) merged as `f1f469453975b876b28c932c9986a7b4951e511a`. Its [CI run](https://github.com/jakerslam/Runium/actions/runs/52027896871) passed and its [Vercel deployment](https://vercel.com/jakerslam-3033/runium/AqpsCrSQhUEiWU73T9CxdF3wEjgy) completed. The next main deployment was rate-limited. Recheck the latest main commit and deployment when the limit clears. Verify GitHub Pages separately from Vercel. Record the deployment identity and repeat project creation, import, editing, preview, persistence and connection-interface checks against the deployed release. Keep provider inference, OAuth and external-client checks open until authorized credentials and clients are available.
 
 ## First session
 
