@@ -70,6 +70,18 @@ describe("Git HTTP gateway (/api/git)", () => {
     expect(r.res.statusCode).toBe(413);
   });
 
+  it("returns a clear error before sending an oversized upstream pack", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(Buffer.alloc(MAX_GIT_TRANSFER_BYTES + 1), { status: 200 }),
+    );
+    try {
+      const r = mockRes();
+      await handler(mockReq("/api/git?repo=owner/repo&op=git-upload-pack", "POST"), r.res);
+      expect(r.res.statusCode).toBe(413);
+      expect(r.bodyText()).toContain("4 MiB gateway transfer limit");
+    } finally { fetchSpy.mockRestore(); }
+  });
+
   it("proxies valid GitHub smart HTTP requests without following redirects", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response("001e# service=git-upload-pack\n0000", {

@@ -17,4 +17,5 @@ test("Vibe uses the shared terminal and paints its full prompt after resizing", 
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await page.getByRole("button", { name: "Terminal", exact: true }).click();
   await expect(host).toBeVisible();
+  await expect(host.locator(".xterm-rows > div").first()).toContainText(":/ $");
 });

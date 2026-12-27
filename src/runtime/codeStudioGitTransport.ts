@@ -29,6 +29,10 @@ export function githubGitHttp(repository: string, signal?: AbortSignal) {
     const response = await fetch("/api/git?" + params, { method, headers, redirect: "error", credentials: "omit",
       body: chunks.length ? new Blob(chunks as BlobPart[]) : undefined,
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000) });
+    if (response.status === 413) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error("Git transfer exceeds the 4 MiB gateway limit. Import a source ZIP or use an authorized local Git workflow.");
+    }
     async function* stream() {
       const reader = response.body?.getReader(); if (!reader) return;
       let bytes = 0;

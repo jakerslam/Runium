@@ -1,5 +1,14 @@
 # Workspace replacement blockers
 
+## Full Runium clone
+
+Cloning the public Runium repository through Source Control exceeded the
+4 MiB gateway transfer limit in a live browser replay. The gateway now returns
+an explicit limit error before sending a partial pack, and Source Control
+suggests a source ZIP or an authorized local Git workflow. Full Git history
+through the hosted gateway remains unavailable for this repository. The
+complete tracked-source ZIP replay covers editing and restoration separately.
+
 This register describes the supported local workspace, not a replacement for every
 feature of a desktop IDE. Status is scoped to the reproduction below.
 See the [formal closure](local-development-finalization-closure.md) for
