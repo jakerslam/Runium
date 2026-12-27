@@ -75,9 +75,11 @@ The unit suite passed 565 tests with one skipped. Type checking, health checks, 
 
 [PR #218](https://github.com/jakerslam/Runium/pull/218) merged as `401b6d1`. The [GitHub Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52079375717) succeeded. The [public application](https://jakerslam.github.io/Runium/) reported that exact commit in About Runium. The Vercel alias still served the older build during verification and its deployment was rate-limited.
 
-The hosted smoke ran in isolated Chromium contexts in Light and Dark mode. It verified Quick Open, search, preview, editing and reload. [Results](evidence/pro-dev-siege/hosted-verification.json), [Light capture](evidence/pro-dev-siege/hosted-light.png), and [Dark capture](evidence/pro-dev-siege/hosted-dark.png) are available. Reproduce with `node scripts/verify-hosted-pro-workbench.mjs URL COMMIT OUTPUT`.
+The TypeScript diagnostic fix merged in [PR #221](https://github.com/jakerslam/Runium/pull/221) as `be3bba1`. The Tailwind settings browser test correction merged in [PR #224](https://github.com/jakerslam/Runium/pull/224) as `8500c85`. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52084483650) succeeded for `8500c85`.
 
-Hosted inspection revealed false TypeScript parser errors on valid source. The follow-up included with this record uses the TypeScript language service for inline diagnostics, and the regression test verifies both valid source and actual errors. The previous build failed that test. The follow-up passed locally with the formatter and diagnostics acceptance tests and type checking. Verify the public build again after this follow-up is deployed.
+The hosted smoke ran against `8500c85` in isolated Chromium contexts in Light and Dark mode. It verified Quick Open, search, preview, editing and reload. [Results](evidence/pro-dev-siege/hosted-verification.json), [Light capture](evidence/pro-dev-siege/hosted-light.png), and [Dark capture](evidence/pro-dev-siege/hosted-dark.png) are available. Reproduce with `node scripts/verify-hosted-pro-workbench.mjs URL COMMIT OUTPUT`.
+
+Hosted inspection revealed false TypeScript parser errors on valid source. PR #221 uses the TypeScript language service for inline diagnostics. The regression test verifies valid source and actual errors, and failed against the previous build. The fix passed locally with the formatter and diagnostics acceptance tests and type checking. The deployed build was verified after the fix merged.
 
 The production build reports large chunks and dependency annotation warnings.
 
@@ -97,6 +99,8 @@ The fresh production build also passed autosave, concurrent-tab conflict, format
 
 Both screenshot capture result files report no failed steps. The owner-accessible Pages deployment was checked separately from the local release candidate.
 
+The [full release workflow](https://github.com/jakerslam/Runium/actions/runs/52084242393) on the PR #224 source passed 295 browser tests with 21 skipped. Unit validation, package creation and publishing also succeeded. The application and test sources match `8500c85` and the subsequent documentation-only merge. The Pages production identity and smoke are recorded above. The Vercel status remained rate-limited.
+
 ## Campaign conclusion
 
-The supported workflow refinements are merged and verified on the public Pages deployment. The TypeScript diagnostic follow-up requires release verification. Further IDE parity work is deferred. Owner acceptance remains with the owner.
+The supported workflow refinements and TypeScript diagnostic fix are merged and verified on the public Pages deployment. Further IDE parity work is deferred. Owner acceptance remains with the owner.
