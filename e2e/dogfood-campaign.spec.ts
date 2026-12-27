@@ -617,6 +617,7 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await page.getByRole("button", { name: "Project Options" }).click(); metrics.count++;
   await chooseProjectTemplate(page, "React + TypeScript"); metrics.count++;
   await page.getByRole("button", { name: "Settings", exact: true }).click(); metrics.count++;
+  await page.getByText("Packages", { exact: true }).click(); metrics.count++;
   const npmSearch = page.getByRole("searchbox", { name: "Search npm packages" });
   await npmSearch.fill("date-fns");
   await page.getByRole("button", { name: "Search", exact: true }).click(); metrics.count++;
