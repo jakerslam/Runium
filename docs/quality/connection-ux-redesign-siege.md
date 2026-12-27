@@ -82,7 +82,7 @@ Browser tests exercised hosted validation and failure handling, local pairing an
 
 ## 10. Regression and release status
 
-The unit suite passed 549 tests with one skipped. Type checking passed. The production build passed with existing bundler warnings about large chunks and browser-externalized modules. The targeted browser run passed 25 of 26 tests on its first pass. The remaining test expected the disconnect action to be visible before expanding its new disclosure. After updating that step, the test passed on rerun. The redesign is integrated locally with the fetched main branch. Remote publication and production deployment remain unverified.
+The unit suite passed 549 tests with one skipped. Type checking passed. The production build passed with existing bundler warnings about large chunks and browser-externalized modules. The targeted browser suite passed all 26 tests on the integrated checkout. An initial run had one outdated test step for the newly disclosed disconnect action. The corrected test passed individually and in the full rerun. The redesign is integrated locally with the fetched main branch. Remote publication and production deployment remain unverified.
 
 ## 11. Reproducing evidence
 
