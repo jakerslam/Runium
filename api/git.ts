@@ -102,8 +102,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
       signal: AbortSignal.timeout(GIT_GATEWAY_TIMEOUT_MS),
     });
-    res.statusCode = upstream.status;
-    res.setHeader("Content-Type", upstream.headers.get("content-type") ?? "application/octet-stream");
+    const responseChunks: Buffer[] = [];
     let received = 0;
     if (upstream.body) {
       const reader = upstream.body.getReader();
@@ -112,13 +111,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         if (done) break;
         received += value.byteLength;
         if (received > MAX_GIT_TRANSFER_BYTES) {
-          res.destroy();
+          await reader.cancel().catch(() => undefined);
+          res.statusCode = 413;
+          res.end("Git repository exceeds the 4 MiB gateway transfer limit.");
           return;
         }
-        res.write(value);
+        responseChunks.push(Buffer.from(value));
       }
     }
-    res.end();
+    res.statusCode = upstream.status;
+    res.setHeader("Content-Type", upstream.headers.get("content-type") ?? "application/octet-stream");
+    res.end(Buffer.concat(responseChunks));
   } catch (error) {
     if (!res.headersSent) {
       const isTimeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
