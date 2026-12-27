@@ -1,0 +1,62 @@
+{
+  "scope": "Synthetic in-process delta construction and literal search. Excludes browser, worker transport, storage and rendering.",
+  "node": "v24.22.1",
+  "platform": "darwin",
+  "rows": [
+    {
+      "files": 100,
+      "initialSyncMs": 0.16,
+      "changedFileSyncMs": 0.14,
+      "initialMessageBytes": 118086,
+      "changedMessageBytes": 1182,
+      "firstSearchMs": 4.13,
+      "searchAfterOneEditMs": 0.23,
+      "matches": 0,
+      "heapUsedBytes": 8709520
+    },
+    {
+      "files": 500,
+      "initialSyncMs": 0.15,
+      "changedFileSyncMs": 0.26,
+      "initialMessageBytes": 592486,
+      "changedMessageBytes": 1182,
+      "firstSearchMs": 8.42,
+      "searchAfterOneEditMs": 0.41,
+      "matches": 0,
+      "heapUsedBytes": 10448968
+    },
+    {
+      "files": 2000,
+      "initialSyncMs": 0.42,
+      "changedFileSyncMs": 1.73,
+      "initialMessageBytes": 2376486,
+      "changedMessageBytes": 1182,
+      "firstSearchMs": 32.53,
+      "searchAfterOneEditMs": 1.41,
+      "matches": 0,
+      "heapUsedBytes": 17819656
+    },
+    {
+      "files": 5000,
+      "initialSyncMs": 3.07,
+      "changedFileSyncMs": 8.3,
+      "initialMessageBytes": 5949486,
+      "changedMessageBytes": 1182,
+      "firstSearchMs": 63.33,
+      "searchAfterOneEditMs": 5.16,
+      "matches": 0,
+      "heapUsedBytes": 41042536
+    },
+    {
+      "files": 10000,
+      "initialSyncMs": 6.68,
+      "changedFileSyncMs": 8.21,
+      "initialMessageBytes": 11904486,
+      "changedMessageBytes": 1182,
+      "firstSearchMs": 160.87,
+      "searchAfterOneEditMs": 10.11,
+      "matches": 0,
+      "heapUsedBytes": 62938520
+    }
+  ]
+}

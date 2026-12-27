@@ -1,0 +1,20 @@
+{
+  "scope": "UI actions counted individually where instrumented; includes isolated source edit and reload. No remote Git or model calls.",
+  "checkpoints": [
+    {
+      "name": "01-import-and-navigation",
+      "interactions": 15,
+      "elapsedMs": 29577
+    },
+    {
+      "name": "02-source-edit",
+      "interactions": 17,
+      "elapsedMs": 36657
+    },
+    {
+      "name": "03-restored",
+      "interactions": 20,
+      "elapsedMs": 51624
+    }
+  ]
+}

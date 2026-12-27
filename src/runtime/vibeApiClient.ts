@@ -67,30 +67,39 @@ export async function streamVibeChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let completed = false;
   const readFrame = (frame: string) => {
     const data = frame.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n");
     if (!data) return;
     let event: StreamEvent;
-    try { event = JSON.parse(data) as StreamEvent; } catch { return; }
+    try { event = JSON.parse(data) as StreamEvent; } catch { throw new Error("The provider returned an invalid stream. Retry the request."); }
     if (event.type === "text" && typeof event.text === "string") onText(event.text);
     else if (event.type === "usage") onUsage({
       inputTokens: typeof event.inputTokens === "number" ? event.inputTokens : undefined,
       outputTokens: typeof event.outputTokens === "number" ? event.outputTokens : undefined,
       totalTokens: typeof event.totalTokens === "number" ? event.totalTokens : undefined,
     });
+    else if (event.type === "done") completed = true;
     else if (event.type === "error") throw new Error(typeof event.error === "string" ? event.error : "The provider stream was interrupted.");
   };
-  for (;;) {
-    const { value, done } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, "\n");
-    let boundary = buffer.indexOf("\n\n");
-    while (boundary !== -1) {
-      const frame = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary + 2);
-      readFrame(frame);
-      boundary = buffer.indexOf("\n\n");
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        readFrame(frame);
+        boundary = buffer.indexOf("\n\n");
+      }
+      if (buffer.length > 1_000_000) throw new Error("The provider returned an oversized stream frame.");
+      if (done) break;
     }
-    if (done) break;
+    if (buffer.trim()) readFrame(buffer);
+    if (!completed) throw new Error("The provider stream ended before completion. Retry the request.");
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-  if (buffer.trim()) readFrame(buffer);
 }

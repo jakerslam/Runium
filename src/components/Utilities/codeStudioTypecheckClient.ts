@@ -1,13 +1,15 @@
+import { languageFileDelta, type LanguageFileDelta } from "./codeStudioLanguageSync";
 import type { TypeScriptDefinition, TypeScriptDiagnostic, TypeScriptProjectFile, StudioLanguageQuery, StudioLanguageResult } from "./codeStudioTypeScriptService";
 import type { LintDiagnostic } from "../../compiler/browserLinter";
 import type { StudioImportScanResult } from "../../runtime/codeStudioImportScanner";
 import type { ArchitectureInspection } from "../../runtime/studioArchitecture";
 
 type Response = { id: number; result?: unknown; error?: string };
-type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports" | "architecture"; kind?: StudioLanguageQuery; files: TypeScriptProjectFile[]; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
+type WorkerRequest = { id: number; action: "analyze" | "definition" | "intelligence" | "lint" | "imports" | "architecture"; kind?: StudioLanguageQuery; sync: LanguageFileDelta; librariesUrl?: string; fileName?: string; offset?: number; completionIndex?: number; symbolQuery?: string; packages?: string[] };
 type Pending = { resolve: (value: Response) => void; reject: (error: Error) => void };
 let worker: Worker | null = null;
 let nextRequestId = 0;
+let sentFiles: Map<string, TypeScriptProjectFile> | null = null;
 const pending = new Map<number, Pending>();
 
 function getWorker() {
@@ -27,15 +29,22 @@ function getWorker() {
     pending.clear();
     worker?.terminate();
     worker = null;
+    sentFiles = null;
   });
   return worker;
 }
 
-function request<T>(payload: Omit<WorkerRequest, "id">) {
+function request<T>(payload: Omit<WorkerRequest, "id" | "sync"> & { files: TypeScriptProjectFile[] }) {
   const id = ++nextRequestId;
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: (response) => resolve(response.result as T), reject });
-    try { getWorker().postMessage({ id, ...payload }); }
+    try {
+      const target = getWorker();
+      const { files, ...query } = payload;
+      const { delta, next } = languageFileDelta(files, sentFiles);
+      target.postMessage({ id, ...query, sync: delta });
+      sentFiles = next;
+    }
     catch (error) { pending.delete(id); reject(error instanceof Error ? error : new Error("Could not start the TypeScript worker.")); }
   });
 }

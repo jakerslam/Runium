@@ -22,29 +22,52 @@ function eligible(file: SandboxProject["files"][number], options: StudioSearchOp
     && (!options.exclude?.trim() || !pathMatches(file.name, options.exclude));
 }
 
+// File objects are replaced on edit. Keep a small per-file cache so subsequent
+// searches after an edit only rescan changed files. Weak keys release closed projects.
+type SearchFile = SandboxProject["files"][number];
+type FileMatch = Omit<StudioSearchResult, "file">;
+const fileMatches = new WeakMap<SearchFile, Map<string, { content: string; name: string; matches: FileMatch[] }>>();
+
+function searchFile(file: SearchFile, options: StudioSearchOptions, pattern: RegExp): FileMatch[] {
+  const key = JSON.stringify([options.query, options.caseSensitive, options.regex, options.wholeWord, options.filename, options.include, options.exclude]);
+  let cache = fileMatches.get(file);
+  if (!cache) { cache = new Map(); fileMatches.set(file, cache); }
+  const cached = cache.get(key);
+  if (cached && cached.content === file.content && cached.name === file.name) return cached.matches;
+  const matches: FileMatch[] = [];
+  if (eligible(file, options)) {
+    if (options.filename) {
+      pattern.lastIndex = 0;
+      if (pattern.test(file.name)) matches.push({ line: 1, snippet: file.name, from: 0, to: 0 });
+    } else {
+      let offset = 0, line = 0;
+      for (const text of file.content.split("\n")) {
+        line++;
+        pattern.lastIndex = 0;
+        for (const match of text.matchAll(pattern)) {
+          if (matches.length >= 2000) break;
+          const from = offset + (match.index ?? 0);
+          matches.push({ line, snippet: text.trim().slice(0, 300) || "(blank line)", from, to: from + match[0].length });
+        }
+        if (matches.length >= 2000) break;
+        offset += text.length + 1;
+      }
+    }
+  }
+  if (cache.size >= 2) cache.delete(cache.keys().next().value!);
+  cache.set(key, { content: file.content, name: file.name, matches });
+  return matches;
+}
+
 /** Search and replacement share line boundaries and exclude binary assets. */
 export function searchStudioProject(project: SandboxProject, options: StudioSearchOptions, limit = 2000): StudioSearchResult[] {
   const pattern = matcher(options);
-  if (!pattern) return [];
+  if (!pattern || limit <= 0) return [];
   const results: StudioSearchResult[] = [];
   for (const file of project.files) {
-    if (!eligible(file, options)) continue;
-    if (options.filename) {
-      pattern.lastIndex = 0;
-      if (pattern.test(file.name)) results.push({ file, line: 1, snippet: file.name, from: 0, to: 0 });
+    for (const match of searchFile(file, options, pattern)) {
+      results.push({ file, ...match });
       if (results.length >= limit) return results;
-      continue;
-    }
-    let offset = 0, line = 0;
-    for (const text of file.content.split("\n")) {
-      line++;
-      pattern.lastIndex = 0;
-      for (const match of text.matchAll(pattern)) {
-        if (results.length >= limit) return results;
-        const from = offset + (match.index ?? 0);
-        results.push({ file, line, snippet: text.trim().slice(0, 300) || "(blank line)", from, to: from + match[0].length });
-      }
-      offset += text.length + 1;
     }
   }
   return results;

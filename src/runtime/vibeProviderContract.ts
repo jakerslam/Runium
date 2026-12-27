@@ -39,6 +39,14 @@ export const VIBE_PROVIDER_CATALOG = {
 } as const;
 
 export type VibeProviderId = keyof typeof VIBE_PROVIDER_CATALOG;
+// These describe Runium's current adapter, not all capabilities of a provider's models.
+export const VIBE_ADAPTER_CAPABILITIES = {
+  streaming: true,
+  nativeToolCalling: false,
+  structuredOutput: false,
+  contextModality: "text-only",
+  modelContextLimit: "unknown",
+} as const;
 export type VibeProviderModel = { id: string; name: string };
 export type VibeTokenUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 

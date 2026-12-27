@@ -81,8 +81,13 @@ export class OwnedProcesses {
   async stop(id, reason = "cancelled") {
     const item = this.items.get(id);
     if (!item) throw new Error("Unknown owned process.");
-    if (item.state !== "running" || item.stopping) return;
+    if (item.stopPromise) return item.stopPromise;
+    if (item.state !== "running") return;
     item.stopping = true; item.reason = reason;
+    item.stopPromise = this.stopProcess(item);
+    return item.stopPromise;
+  }
+  async stopProcess(item) {
     if (item.child.pid) {
       try { process.kill(-item.child.pid, "SIGTERM"); } catch {}
       await new Promise(resolve => setTimeout(resolve, 400));

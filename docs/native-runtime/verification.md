@@ -44,3 +44,9 @@ The first import flattened source directories and discarded lockfiles. Lockfile 
 ## Remaining security limitations
 
 Native execution is not an OS sandbox. Reviewed package scripts and executable configuration can access the user's files and network. Installation can download packages. Output redaction is best effort. Path checks cannot eliminate same-user filesystem races. Process groups do not contain deliberately detached descendants. The process service has bounded output and concurrency but lacks OS-enforced CPU and memory quotas. Pairing and capability grants are independent of MCP and Local AI. The hosted gate remains closed.
+
+## Daily driver replay
+
+The trusted macOS arm64 fixture passed again using Node 24.22.1 and pnpm 11.25.0. The isolated Studio replay covered installation, CRUD, preview, manual and automatic hot reload, external changes, backend edits, tests, build, restart, persistence, endpoint cleanup and browser reopening. See the [concise results](evidence/daily-driver-results.json) and [preview](evidence/daily-driver-preview.png). The native suite passed 14 tests across four files, including overlapping termination, traversal, symlink, authorization, conflict and recovery coverage.
+
+The harness accepts `RUNIUM_STUDIO_ORIGIN` and `RUNIUM_NATIVE_EVIDENCE_DIR` to support isolated instances. Create the output directory before running. For concurrent checkouts, use a separate Vite cache directory. Measurements are local observations with network and UI polling overhead. Linux and Windows were not tested.

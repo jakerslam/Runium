@@ -34,7 +34,8 @@ import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
-import { getProjectSnapshotRetention, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { getProjectSnapshotRetention, loadInitialProjectMetadata, loadProjectSnapshots, loadSandboxProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { ProjectLoadingExplorer } from "./ProjectLoadingExplorer";
 import "./codePlayground.css";
 import "./studioShell.css";
 import { CodeStudioEditor } from "./CodeStudioEditor";
@@ -56,6 +57,7 @@ import { startExplorerDrag, readExplorerDrop } from "./codeStudioExplorerDrag";
 import { transferProjectPath, projectPath, createProjectDirectory, writeProjectText, editProjectSelection, removeProjectPath, projectDirectories } from "../../runtime/codeStudioFilesystem";
 import { searchStudioProject } from "../../runtime/codeStudioProjectSearch";
 import { runStudioRegex } from "../../runtime/codeStudioSearchClient";
+import { runStudioTextSearch } from "../../runtime/codeStudioTextSearchClient";
 import { StudioSettingsSearch } from "./StudioSettingsSearch";
 import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
@@ -156,6 +158,7 @@ export function CodeStudioWorkspace() {
   const [agentConnection, setAgentConnection] = useState("");
   const [projects, setProjects] = useState<SandboxProject[]>(() => [makeProject("My Sandbox", "counter")]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [loadingProjectMetadata, setLoadingProjectMetadata] = useState<SandboxProject | null>(null);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const pythonAgent = useRef<PythonAgentHandle>(null);
   const [deletedProjects, setDeletedProjects] = useState<SandboxProject[]>([]);
@@ -680,6 +683,7 @@ export function CodeStudioWorkspace() {
     void (async () => {
       let hasSavedProjects = false;
       try {
+        setLoadingProjectMetadata(await loadInitialProjectMetadata());
         const saved = await loadSandboxProjects();
         hasSavedProjects = Boolean(saved?.length);
         if (saved?.length) {
@@ -1617,19 +1621,22 @@ export function CodeStudioWorkspace() {
   const searchOptions = React.useMemo(() => ({ query: searchQuery, caseSensitive: searchCaseSensitive, regex: searchRegex, wholeWord: filters.wholeWord, filename: filters.filename, include: filters.include, exclude: filters.exclude }), [searchQuery, searchCaseSensitive, searchRegex, filters.wholeWord, filters.filename, filters.include, filters.exclude]);
   const [regexResults, setRegexResults] = useState<ReturnType<typeof searchStudioProject>>([]);
   const [searchError, setSearchError] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
   useEffect(() => {
     setRegexResults([]);
     setSearchError("");
-    if (!searchRegex || !searchQuery.trim()) return;
+    if (!searchQuery.trim()) { setSearchLoading(false); return; }
+    setSearchLoading(true);
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void runStudioRegex(activeProject, searchOptions, controller.signal)
+      void (searchRegex ? runStudioRegex(activeProject, searchOptions, controller.signal) : runStudioTextSearch(activeProject, searchOptions, controller.signal))
         .then(result => { if (!controller.signal.aborted && Array.isArray(result)) setRegexResults(result); })
-        .catch((error: unknown) => { if (!controller.signal.aborted) setSearchError(error instanceof Error ? error.message : "Search failed."); });
+        .catch((error: unknown) => { if (!controller.signal.aborted) setSearchError(error instanceof Error ? error.message : "Search failed."); })
+        .finally(() => { if (!controller.signal.aborted) setSearchLoading(false); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [activeProject, searchOptions, searchQuery, searchRegex]);
-  const searchResults = React.useMemo(() => searchRegex ? regexResults : searchStudioProject(activeProject, searchOptions), [activeProject, searchOptions, searchRegex, regexResults]);
+  const searchResults = regexResults;
 
   const openSearchResult = (result: (typeof searchResults)[number]) => {
     openFile(result.file.id);
@@ -2336,7 +2343,7 @@ export function CodeStudioWorkspace() {
         <input autoFocus type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search files…" aria-label="Search project files" />
         <div className="cp-search-options"><label><input type="checkbox" checked={searchCaseSensitive} onChange={(event) => setSearchCaseSensitive(event.target.checked)} />Match case</label><label><input type="checkbox" checked={searchRegex} onChange={(event) => setSearchRegex(event.target.checked)} />Regex</label></div>
         <StudioSearchFilters filters={filters} /><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div>
-        <div className="cp-project-search-results" role="list" aria-live="polite">{searchResults.slice(0, 100).map((result) => <button type="button" role="listitem" key={`${result.file.id}-${result.from}`} onClick={() => openSearchResult(result)}><strong>{result.file.name}:{result.line}</strong><span>{result.snippet}</span></button>)}{searchQuery.trim() && !searchResults.length && <small>No matches</small>}</div>
+        <div className="cp-project-search-results" role="list" aria-live="polite">{searchResults.slice(0, 100).map((result) => <button type="button" role="listitem" key={`${result.file.id}-${result.from}`} onClick={() => openSearchResult(result)}><strong>{result.file.name}:{result.line}</strong><span>{result.snippet}</span></button>)}{searchLoading ? <small role="status">Searching…</small> : searchQuery.trim() && !searchResults.length && <small>No matches</small>}</div>
       </section>}
       <input ref={fileUploadRef} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
       <input ref={(node) => { folderUploadRef.current = node; node?.setAttribute("webkitdirectory", ""); }} hidden type="file" multiple onChange={(event) => { void uploadFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
@@ -2585,8 +2592,8 @@ export function CodeStudioWorkspace() {
     if (type === "search") return <section className="cp-search-panel cp-dock-panel" aria-label="Project Search"><header><strong>Search</strong><button type="button" className="cp-icon-button" title="Match case" aria-label="Match case" aria-pressed={searchCaseSensitive} onClick={() => setSearchCaseSensitive(value => !value)}>Aa</button><button type="button" className="cp-icon-button" title="Regular expression" aria-label="Regular expression" aria-pressed={searchRegex} onClick={() => setSearchRegex(value => !value)}>.*</button></header>
       {searchError && <p role="alert">{searchError}</p>}
       <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search all project files…" aria-label="Search all project files" /><StudioSearchFilters filters={filters} /><details className="cp-search-replace-disclosure"><summary>Replace</summary><div className="cp-search-replace"><input type="text" value={replaceQuery} onChange={(event) => setReplaceQuery(event.target.value)} placeholder="Replace with…" aria-label="Replace with" /><StudioReplaceReview project={activeProject} options={searchOptions} replacement={replaceQuery} disabled={!searchResults.length} onApply={applySearchReview} /></div></details>
-      {searchQuery.trim() && !searchError && <p className="cp-search-count" role="status">{searchResults.length ? `${searchResults.length} matches across ${new Set(searchResults.map(result => result.file.id)).size} files` : "No matches"}</p>}
-      <StudioSearchResults results={searchResults} onOpen={openSearchResult} />{searchQuery.trim() && !searchResults.length && <small>No matches</small>}
+      {searchQuery.trim() && !searchError && <p className="cp-search-count" role="status">{searchLoading ? "Searching…" : searchResults.length ? `${searchResults.length} matches across ${new Set(searchResults.map(result => result.file.id)).size} files` : "No matches"}</p>}
+      <StudioSearchResults results={searchResults} onOpen={openSearchResult} />{searchLoading ? <small role="status">Searching…</small> : searchQuery.trim() && !searchResults.length && <small>No matches</small>}
     </section>;
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
@@ -2651,7 +2658,9 @@ export function CodeStudioWorkspace() {
     return <section className="cp-empty-panel cp-dock-panel" aria-label="Workspace panel"><span>Panel is unavailable.</span><button type="button" onClick={onClose}>Close</button></section>;
   };
 
-  if (!projectsLoaded) return <RuniumSpinner fullHeight label="Loading local projects…" />;
+  if (!projectsLoaded) return loadingProjectMetadata
+    ? <ProjectLoadingExplorer project={loadingProjectMetadata} />
+    : <RuniumSpinner fullHeight label="Loading local projects…" />;
 
   const openQuickOpen = (mode: "files" | "commands", trigger: HTMLButtonElement) => {
     quickOpenReturnFocusRef.current = trigger;

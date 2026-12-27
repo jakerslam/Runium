@@ -33,6 +33,7 @@ const DEFAULT_EXTERNAL_DECLARATIONS = `declare module "*";\ndeclare namespace JS
 export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standardLibraries: Record<string, string>) {
   const sourceFiles = new Map<string, TypeScriptProjectFile>();
   const scriptNames = new Map<string, string>();
+  const exportNames = new Map<string, { content: string; names: string[] }>();
   let externalDeclarations = DEFAULT_EXTERNAL_DECLARATIONS;
   const virtualFiles = new Map<string, string>();
   const versions = new Map<string, number>();
@@ -148,6 +149,7 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
     }
     externalDeclarations = DEFAULT_EXTERNAL_DECLARATIONS;
     virtualFiles.set("/project/__code_studio_external_modules.d.ts", externalDeclarations);
+    for (const name of exportNames.keys()) if (!sourceFiles.has(name)) exportNames.delete(name);
     const current = new Map([...virtualFiles, ...[...sourceFiles.values()].map(file => [projectPath(file.name), file.content] as const)]);
     const configChanged = previousConfig !== JSON.stringify(buildConfig);
     for (const [path, content] of current) {
@@ -196,20 +198,27 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       entries.splice(0, entries.length, ...matching);
       for (const [name, file] of sourceFiles) {
         if (name === fileName || !/\.[cm]?[jt]sx?$/.test(name)) continue;
-        const tree = ts.createSourceFile(name, file.content, ts.ScriptTarget.Latest, true);
-        for (const statement of tree.statements) {
-          if (!ts.canHaveModifiers(statement) || !ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
-            || ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) continue;
-          const names = ts.isVariableStatement(statement) ? statement.declarationList.declarations.map(d => d.name)
-            : "name" in statement ? [(statement as TypeScript.NamedDeclaration).name] : [];
-          for (const node of names) {
-            if (!node || !ts.isIdentifier(node) || !node.text.toLowerCase().startsWith(prefix.toLowerCase()) || entries.some(e => e.name === node.text && e.source)) continue;
-            const from = fileName.split("/").slice(0, -1), to = name.replace(/\.[cm]?[jt]sx?$/, "").split("/");
-            while (from.length && from[0] === to[0]) { from.shift(); to.shift(); }
-            const relative = [...from.map(() => ".."), ...to].join("/");
-            const importPath = relative.startsWith(".") ? relative : "./" + relative;
-            entries.unshift({ name: node.text, kind: ts.ScriptElementKind.functionElement, source: importPath, insertText: undefined, data: undefined, importPath });
+        let cached = exportNames.get(name);
+        if (!cached || cached.content !== file.content) {
+          const tree = ts.createSourceFile(name, file.content, ts.ScriptTarget.Latest, true);
+          const names: string[] = [];
+          for (const statement of tree.statements) {
+            if (!ts.canHaveModifiers(statement) || !ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
+              || ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) continue;
+            const nodes = ts.isVariableStatement(statement) ? statement.declarationList.declarations.map(d => d.name)
+              : "name" in statement ? [(statement as TypeScript.NamedDeclaration).name] : [];
+            for (const node of nodes) if (node && ts.isIdentifier(node)) names.push(node.text);
           }
+          cached = { content: file.content, names };
+          exportNames.set(name, cached);
+        }
+        for (const symbol of cached.names) {
+          if (!symbol.toLowerCase().startsWith(prefix.toLowerCase()) || entries.some(e => e.name === symbol && e.source)) continue;
+          const from = fileName.split("/").slice(0, -1), to = name.replace(/\.[cm]?[jt]sx?$/, "").split("/");
+          while (from.length && from[0] === to[0]) { from.shift(); to.shift(); }
+          const relative = [...from.map(() => ".."), ...to].join("/");
+          const importPath = relative.startsWith(".") ? relative : "./" + relative;
+          entries.unshift({ name: symbol, kind: ts.ScriptElementKind.functionElement, source: importPath, insertText: undefined, data: undefined, importPath });
         }
       }
       return entries.slice(0, 200);

@@ -1,0 +1,11 @@
+.cp-loading-explorer {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.cp-loading-explorer > [role="status"] {
+  align-self: center;
+  justify-self: center;
+  padding: 16px;
+  color: var(--rn-text-secondary, #aeb4bf);
+}

@@ -165,6 +165,7 @@ export function ProviderPanel({ connection: c }: { connection: VibeConnections }
       </div>
       <p><a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key</a></p>
       <p>Your key is held in this tab’s memory and is not saved to browser storage. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}. Usage and billing depend on your provider.</p>
+      <p>Runium currently streams text for this adapter. Native tool calls and structured output are unavailable; model context limits are not verified.</p>
     </>}
     {c.connectionError && <p className="rn-ai-error" role="alert">{c.connectionError}</p>}
     {c.connectionNotice && <p className="rn-ai-notice" role="status"><Check size={14}/>{c.connectionNotice}</p>}

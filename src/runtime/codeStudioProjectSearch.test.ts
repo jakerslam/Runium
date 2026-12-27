@@ -46,3 +46,11 @@ it("searches file names without allowing content replacement", () => {
   expect(searchStudioProject(project, options).map(result => result.file.id)).toEqual(["a"]);
   expect(() => replaceStudioMatches(project, options, "changed")).toThrow("Filename search");
 });
+
+it("returns fresh results after editing a previously searched file", () => {
+  const options = { query: "foo", caseSensitive: false, regex: false };
+  expect(searchStudioProject(project, options)).toHaveLength(2);
+  const edited = { ...project, files: [{ ...project.files[0]!, content: "foo" }, project.files[1]!] };
+  expect(searchStudioProject(edited, options).map(result => result.to)).toEqual([3]);
+  expect(searchStudioProject(project, options)).toHaveLength(2);
+});

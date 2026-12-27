@@ -12,6 +12,8 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
   const [args, setArgs] = useState("{}");
   const [result, setResult] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const selectedConnection = connections.find(c => c.id === selected?.id);
+  const selectedTool = selectedConnection?.tools.find(t => t.name === selected?.name);
   const connect = async () => {
     setBusy(true); setMessage("");
     try { await connectMcpTools(projectId, url, token); setToken(""); setUrl(""); setMessage("Server connected."); }
@@ -42,15 +44,24 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
       <button type="button" disabled={busy} onClick={() => { if (selected?.id === c.id) { setSelected(null); setResult(""); } void disconnectMcpTools(c.id); }}>Disconnect</button>
       {c.tools.map(tool => <button type="button" key={tool.name} onClick={() => { setSelected({ id: c.id, name: tool.name }); setArgs("{}"); setResult(""); setConfirm(false); }}>{tool.name}</button>)}
     </article>)}
-    {selected && <div className="rn-mcp-tool-card">
+    {selected && selectedConnection && selectedTool && <div className="rn-mcp-tool-card">
       <strong>Run {selected.name}</strong>
-      <p>{connections.find(c => c.id === selected.id)?.tools.find(t => t.name === selected.name)?.description || "No description provided."}</p>
-      <details><summary>Input schema</summary><pre>{JSON.stringify(connections.find(c => c.id === selected.id)?.tools.find(t => t.name === selected.name)?.inputSchema, null, 2)}</pre></details>
+      <p>{selectedTool.description || "No description provided."}</p>
+      <details><summary>Input schema</summary><pre>{JSON.stringify(selectedTool.inputSchema, null, 2)}</pre></details>
       <label className="rn-ai-label">Arguments (JSON)<textarea value={args} onChange={e => { setArgs(e.target.value); setConfirm(false); }} /></label>
-      {confirm ? <><p>This sends the arguments to the external server and may change its data.</p><button type="button" disabled={busy} onClick={() => void run()}>Approve and run</button><button type="button" onClick={() => setConfirm(false)}>Cancel</button></>
+      {confirm ? <div role="group" aria-label="Review tool call">
+        <strong>Review external operation</strong>
+        <p>Server: {selectedConnection.name} · {selectedConnection.endpoint}</p>
+        <p>Tool: {selected.name} · Project: {projectId}</p>
+        <p>{selectedTool.annotations?.readOnlyHint === true
+          ? "Server reports this tool is read-only. This hint is not verified."
+          : "This tool may change data on the external server."}</p>
+        <pre>{args}</pre>
+        <button type="button" disabled={busy} onClick={() => void run()}>Approve and run</button><button type="button" onClick={() => setConfirm(false)}>Cancel</button>
+      </div>
         : <button type="button" disabled={busy} onClick={() => setConfirm(true)}>Review tool call</button>}
       {result && <><pre tabIndex={0}>{result}</pre><button type="button" onClick={() => {
-        queueToolResult(projectId, selected.name, result);
+        queueToolResult(projectId, `${selectedConnection.name} / ${selected.name}`, result);
         setMessage("Result added to the Vibe Code draft.");
       }}>Add result to Vibe draft</button></>}
     </div>}
