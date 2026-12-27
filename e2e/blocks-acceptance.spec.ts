@@ -17,6 +17,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
+  await settings.locator("summary").filter({ hasText: "File Blocks" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Block file"), "script.js");
   await chooseRuniumOption(page, settings.getByLabel("Babel plugins file Block choice"), "Pipeline Operator (|>)");
   await settings.getByRole("button", { name: "Add Babel plugins file Block" }).click();
@@ -53,6 +54,7 @@ test("file Blocks transform a multifile project in order and survive reload", as
   await expect(preview.locator("#badge")).toHaveText("blocks:42", { timeout: 15_000 });
   await expect(preview.locator(".card")).toHaveCSS("padding", "24px");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await settings.locator("summary").filter({ hasText: "File Blocks" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Block file"), "styles.css");
   await expect(cards.nth(0)).toContainText("PostCSS Simple Vars");
   await expect(cards.nth(1)).toContainText("PostCSS Calc");

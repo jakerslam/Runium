@@ -26,7 +26,7 @@ const agentPreference = "runium:ai-connection-agent:v1";
 function preferredAgent(): AgentChoice {
   try {
     const saved = localStorage.getItem(agentPreference);
-    if (saved === "Codex" || saved === "Claude Code" || saved === "Cursor" || saved === "Other MCP") return saved;
+    if (saved === "Codex" || saved === "Claude Code" || saved === "Cursor" || saved === "Antigravity" || saved === "Other MCP") return saved;
   } catch { /* Preferences are optional. */ }
   return "Codex";
 }
@@ -303,7 +303,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     else chooseKind("home");
   };
   return <dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => {
-      setOpen(false); pairAbort.current?.abort();
+      setOpen(false); chooseKind("home"); pairAbort.current?.abort();
       const previous = trigger.current;
       requestAnimationFrame(() => {
         if (previous?.isConnected) previous.focus();

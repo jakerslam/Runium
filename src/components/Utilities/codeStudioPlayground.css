@@ -43,13 +43,23 @@
 .cs-playground-results>div[hidden]{display:none}
 .cs-playground-results>div:not(.cs-playground-preview):not([hidden]){height:180px;min-height:80px;overflow:auto}
 .cs-console-toggle{width:100%;border-top:1px solid var(--rn-border,#ffffff20)!important;background:var(--rn-surface,#17191e)!important;color:var(--rn-text,#e5e5e5)!important}
-.cs-playground-settings{padding:12px;max-height:48vh;overflow:auto;background:var(--rn-surface,#17191e);color:var(--rn-text,#e5e5e5);border-bottom:1px solid var(--rn-border,#ffffff30);font-size:13px}
-.cs-playground-settings :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select){background:var(--rn-bg,#101114);color:var(--rn-text,#e5e5e5);border:1px solid var(--rn-border,#3a3f47);border-radius:4px}
+.cs-playground-settings{padding:16px 20px;max-height:min(60vh,560px);overflow:auto;background:var(--rn-surface);color:var(--rn-text);border-bottom:1px solid var(--rn-border);font-size:13px;scrollbar-width:thin}
+.cs-playground-settings :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select){box-sizing:border-box;min-width:0;max-width:100%;background:var(--rn-bg);color:var(--rn-text);border:1px solid var(--rn-border-strong);border-radius:6px}
 .cs-playground-settings header{justify-content:space-between}
-.cs-playground-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
-.cs-playground-fields label{display:flex;flex-direction:column;gap:3px}
+.cs-playground-settings header strong{font-size:17px;font-weight:650}
+.cs-playground-settings header p{margin:3px 0 0;color:var(--rn-text-muted)}
+.cs-playground-settings header button{border:0;background:transparent;color:var(--rn-text-muted)}
+.cs-settings-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--rn-border)}
+.cs-settings-section h3,.cs-settings-section summary{margin:0;font-size:13px;font-weight:650;color:var(--rn-text)}
+.cs-settings-section summary{cursor:pointer;list-style-position:inside}
+.cs-settings-section summary:focus-visible{outline:2px solid var(--rn-accent);outline-offset:3px}
+.cs-playground-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px 14px;margin-top:9px}
+.cs-playground-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--rn-text-secondary)}
+.cs-playground-fields label:has(input[type="checkbox"]){flex-direction:row;align-items:center;gap:7px}
+.cs-playground-fields textarea{width:100%;min-height:70px;resize:vertical;font-family:ui-monospace,monospace}
+.cs-playground-settings .runium-select-trigger{width:100%;justify-content:space-between;min-height:32px;border:1px solid var(--rn-border-strong);background:var(--rn-bg)}
 .cs-playground-fields .cs-wide{grid-column:1/-1}
-.cs-resource-row{display:flex;gap:5px;margin:5px 0;align-items:center}
+.cs-resource-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
 .cs-resource-row input:not([type=checkbox]){flex:1;min-width:0}
 .cs-playground-settings details button{margin:4px}
 @media(max-width:700px){.cs-layout-top .cs-playground-editors{flex-direction:column}.cs-layout-top .cs-playground-editor{min-height:80px}.cs-layout-left,.cs-layout-right{display:flex;flex-direction:column;overflow:auto}.cs-layout-left .cs-playground-editors,.cs-layout-right .cs-playground-editors,.cs-layout-left .cs-playground-results,.cs-layout-right .cs-playground-results{min-height:230px}.cs-playground-resizer{display:none}.cs-playground-layout{overflow:auto}}

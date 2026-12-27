@@ -180,7 +180,14 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("region", { name: "Project options" })).toHaveCount(0);
   await page.getByRole("button", { name: "Explorer actions" }).click();
-  await expect(page.getByRole("menu", { name: "Create or import files" })).toBeVisible();
+  const menu = page.getByRole("menu", { name: "Explorer actions" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: /New File|New Folder/i })).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: "Upload Files" })).toBeVisible();
+  await expect(menu.getByRole("menuitemcheckbox", { name: /Show hidden files/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Explorer actions" })).toBeFocused();
 });
 
 test("Project menu groups actions and reveals utilities through submenus", async ({ page }) => {
@@ -487,6 +494,7 @@ test("Babel and custom PostCSS plugins transform preview without mutating source
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
 
+  await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
   // Enable Babel Pipeline + Do Expressions preset, then add PostCSS Simple Vars + Nested + Calc
   await settings.getByRole("button", { name: "Preset: Pipeline + Do Expressions" }).click();
   await chooseRuniumOption(page, settings.getByLabel("Select PostCSS plugin"), "PostCSS Simple Vars");
@@ -620,6 +628,7 @@ test("custom JSX pragma (h) and interactive state render in preview", async ({ p
   if (await simple.getAttribute("aria-pressed") !== "true") await simple.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("region", { name: "Playground settings" });
+  await settings.locator("summary").filter({ hasText: "Plugin settings" }).click();
   await settings.getByRole("button", { name: "Preset: Classic JSX (h pragma)" }).click();
   await settings.getByRole("button", { name: "Close settings" }).click();
 

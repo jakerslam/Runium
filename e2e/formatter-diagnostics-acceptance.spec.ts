@@ -32,8 +32,7 @@ async function setEditorSource(page: import("@playwright/test").Page, fileName: 
 
 async function createFile(page: import("@playwright/test").Page, path: string) {
   await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
-  await page.getByRole("button", { name: "Explorer actions" }).click();
-  await page.getByRole("menuitem", { name: "New File" }).click();
+  await page.getByRole("button", { name: "New file", exact: true }).click();
   const input = page.locator(".cp-explorer-create-input");
   await input.fill(path);
   await input.press("Enter");

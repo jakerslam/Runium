@@ -264,7 +264,7 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.runium-home { animation: home-enter 0.33s ease-out; }
+.runium-home { animation: home-enter 0.25s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .runium-home { animation: none; }
 }

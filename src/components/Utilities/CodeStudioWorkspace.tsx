@@ -427,6 +427,7 @@ export function CodeStudioWorkspace() {
   const [creatingFile, setCreatingFile] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [addMenuPosition, setAddMenuPosition] = useState({ top: 0, left: 0 });
   const [newFileName, setNewFileName] = useState("");
   const [newFolderName, setNewFolderName] = useState("");
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
@@ -533,7 +534,7 @@ export function CodeStudioWorkspace() {
     const items = () => Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)') ?? []);
     items()[0]?.focus();
     const closeOutside = (event: PointerEvent) => {
-      if (event.target !== addMenuTriggerRef.current && !menu?.contains(event.target as Node)) setShowAddMenu(false);
+      if (!addMenuTriggerRef.current?.contains(event.target as Node) && !menu?.contains(event.target as Node)) setShowAddMenu(false);
     };
     const handleMenuKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -2307,17 +2308,23 @@ export function CodeStudioWorkspace() {
           <button type="button" className="cp-icon-btn" title="New folder" aria-label="New folder" onClick={() => { setCollapsedExplorerSections({}); setNewFolderName(""); setCreatingFolder(true); }}><FolderPlus size={16} /></button>
           <button type="button" className="cp-icon-btn" title="Refresh Explorer" aria-label="Refresh Explorer" onClick={revealExplorerFile}><RefreshCw size={15} /></button>
           <button type="button" className="cp-icon-btn" title="Collapse all folders" aria-label="Collapse all folders" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true])))}><ChevronsDownUp size={15} /></button>
-          <button ref={addMenuTriggerRef} type="button" onClick={() => setShowAddMenu((menu) => !menu)} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
+          <button ref={addMenuTriggerRef} type="button" onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const width = 180, height = 170, gap = 4;
+            setAddMenuPosition({
+              left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
+              top: rect.bottom + gap + height <= window.innerHeight ? rect.bottom + gap : Math.max(8, rect.top - height - gap),
+            });
+            setShowAddMenu(menu => !menu);
+          }} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
         </div>
-        {showAddMenu && <div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-explorer-add-menu" role="menu" aria-label="Create or import files">
-          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFile(true); setNewFileName(""); }}>New File</button>
-          <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); setCollapsedExplorerSections({}); setCreatingFolder(true); setNewFolderName(""); }}>New Folder</button>
+        {showAddMenu && createPortal(<div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-file-overflow-panel cp-explorer-add-menu" style={{ ...addMenuPosition, width: 180 }} role="menu" aria-label="Explorer actions">
           <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); void connectLocalFolder(); }}><Folder size={13} />Connect local folder</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); archiveUploadRef.current?.click(); }}><FolderDown size={13} />Import ZIP</button>
-        </div>}
+        </div>, document.body)}
       </div>
       {localDirectoryConnection?.projectId === activeProject.id && <section className="cp-explorer-toolbar" aria-label="Connected local folder">
         <span>Connected folder: <strong>{localDirectoryConnection.name}</strong></span>

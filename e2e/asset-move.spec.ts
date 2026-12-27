@@ -11,8 +11,7 @@ test("explorer rename preserves responsive local image references", async ({ pag
   await html.fill('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');
   await expect(html).toContainText('<img src="/image.svg" srcset="./image.svg 1x, /image.svg 2x">');
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "index.html", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Explorer actions" }).click();
-  await page.getByRole("menuitem", { name: "New File", exact: true }).click();
+  await page.getByRole("button", { name: "New file", exact: true }).click();
   await page.locator("input:focus").fill("image.svg");
   await page.locator("input:focus").press("Enter");
   await expect(page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "image.svg", exact: true })).toBeVisible();

@@ -183,9 +183,17 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       <button type="button" onClick={fullscreen} title="Fullscreen preview" aria-label="Fullscreen preview"><Maximize2 size={14} /></button>
     </header>
     {settings && !locked && <section className="cs-playground-settings" aria-label="Playground settings">
-      <header><strong>Playground settings</strong><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
+      <header><div><strong>Playground settings</strong><p>Configure your workspace and preview.</p></div><button type="button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={15} /></button></header>
+      <section className="cs-settings-section"><h3>Workspace</h3>
       <div className="cs-playground-fields">
         <label className="cs-wide"><input type="checkbox" checked={advancedOnSmallScreens ?? false} onChange={event => setAdvancedOnSmallScreens?.(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
+      </div></section>
+      <section className="cs-settings-section"><h3>Languages</h3><div className="cs-playground-fields">
+        <label>HTML <RuniumSelect aria-label="HTML preprocessor" value={config.html} onChange={e => change({ html: e.target.value as PlaygroundConfig["html"] })}><option value="html">HTML</option><option value="markdown">Markdown</option><option value="pug">Pug</option></RuniumSelect></label>
+        <label>CSS <RuniumSelect aria-label="CSS preprocessor" value={config.css} onChange={e => change({ css: e.target.value as PlaygroundConfig["css"] })}>{["css", "scss", "sass", "less", "stylus"].map(v => <option key={v}>{v}</option>)}</RuniumSelect></label>
+        <label>JavaScript <RuniumSelect aria-label="JavaScript preprocessor" value={config.javascript} onChange={e => change({ javascript: e.target.value as PlaygroundConfig["javascript"] })}>{["javascript", "typescript", "jsx", "tsx", "coffee"].map(v => <option key={v}>{v}</option>)}</RuniumSelect></label>
+      </div></section>
+      <details className="cs-settings-section"><summary>Templates and page settings</summary><div className="cs-playground-fields">
         <label className="cs-wide">Nunjucks template context<textarea aria-label="Nunjucks template context" value={contextJson} onChange={event => {
           const value = event.target.value;
           setContextJson(value);
@@ -211,22 +219,19 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
             setTailwindConfigError(error instanceof Error ? error.message : "Invalid JSON.");
           }
         }} aria-invalid={Boolean(tailwindConfigError)} />{tailwindConfigError && <span role="alert">Invalid Tailwind configuration: {tailwindConfigError}</span>}<span>{project.tailwindMode === "build" ? "Build mode reads tailwind.config.json and these settings, mapping JSON theme colors and screens to Tailwind v4 tokens. Node config and plugins are not run." : "Applied after the development CDN loads; this is runtime generation, not build-time CSS compilation."}</span></label>
-        <label>HTML <RuniumSelect aria-label="HTML preprocessor" value={config.html} onChange={e => change({ html: e.target.value as PlaygroundConfig["html"] })}><option value="html">HTML</option><option value="markdown">Markdown</option><option value="pug">Pug</option></RuniumSelect></label>
-        <label>CSS <RuniumSelect aria-label="CSS preprocessor" value={config.css} onChange={e => change({ css: e.target.value as PlaygroundConfig["css"] })}>{["css", "scss", "sass", "less", "stylus"].map(v => <option key={v}>{v}</option>)}</RuniumSelect></label>
-        <label>JavaScript <RuniumSelect aria-label="JavaScript preprocessor" value={config.javascript} onChange={e => change({ javascript: e.target.value as PlaygroundConfig["javascript"] })}>{["javascript", "typescript", "jsx", "tsx", "coffee"].map(v => <option key={v}>{v}</option>)}</RuniumSelect></label>
         {(["title", "language", "htmlClass", "bodyClass"] as const).map(key => <label key={key}>{({ title: "Page title", language: "Language", htmlClass: "HTML classes", bodyClass: "Body classes" })[key]}<input value={config[key]} onChange={e => change({ [key]: e.target.value })} /></label>)}
         <label className="cs-wide">Head content<textarea value={config.head} onChange={e => change({ head: e.target.value })} /></label>
         <label><input type="checkbox" checked={config.viewport} onChange={e => change({ viewport: e.target.checked })} /> Viewport metadata</label>
-      </div>
-      <LocalCompletionSettings />
-      {editorPreferences && <><h3>Editor</h3><div className="cs-playground-fields">
+      </div></details>
+      <details className="cs-settings-section"><summary>Local AI completion</summary><LocalCompletionSettings /></details>
+      {editorPreferences && <section className="cs-settings-section"><h3>Editor</h3><div className="cs-playground-fields">
         <label><input type="checkbox" checked={editorPreferences.wordWrap} onChange={e => editorPreferences.setWordWrap(e.target.checked)} /> Word wrap</label>
         <label>Font size <RuniumSelect value={editorPreferences.fontSize} onChange={e => editorPreferences.setFontSize(Number(e.target.value))}>{[12, 13, 14, 16].map(n => <option key={n} value={n}>{n}px</option>)}</RuniumSelect></label>
         <label>Indent using <RuniumSelect value={editorPreferences.indentStyle} onChange={e => editorPreferences.setIndentStyle(e.target.value as "spaces" | "tabs")}><option value="spaces">Spaces</option><option value="tabs">Tabs</option></RuniumSelect></label>
         <label>Indent width <RuniumSelect value={editorPreferences.indentSize} onChange={e => editorPreferences.setIndentSize(Number(e.target.value))}>{[2, 4, 8].map(n => <option key={n} value={n}>{n}</option>)}</RuniumSelect></label>
         <label>Theme <RuniumSelect aria-label="Editor theme" value={editorPreferences.editorTheme} onChange={e => editorPreferences.setEditorTheme(e.target.value as "dark" | "light")}><option value="dark">Dark</option><option value="light">Light</option></RuniumSelect></label>
-      </div></>}
-      <h3>CSS processing</h3>
+      </div></section>}
+      <details className="cs-settings-section"><summary>CSS processing</summary>
       <div className="cs-playground-fields">
         <label>Reset <RuniumSelect aria-label="CSS reset" value={config.cssProcessing?.reset ?? "none"} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, reset: e.target.value as "none" | "normalize" | "reset" } })}>
           <option value="none">No reset</option><option value="normalize">Normalize.css</option><option value="reset">Minimal reset</option>
@@ -237,11 +242,12 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <label><input type="checkbox" checked={config.cssProcessing?.prefixes ?? false} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, prefixes: e.target.checked } })} /> Browser prefixes</label>
         <label><input type="checkbox" checked={config.cssProcessing?.nesting ?? false} onChange={e => change({ cssProcessing: { ...config.cssProcessing!, nesting: e.target.checked } })} /> PostCSS nesting</label>
       </div>
-      <CodeStudioPluginSettings
+      </details>
+      <details className="cs-settings-section"><summary>Plugin settings</summary><CodeStudioPluginSettings
         plugins={config.plugins ?? DEFAULT_PLAYGROUND_PLUGINS}
         onChange={plugins => change({ plugins })}
-      />
-      <h3>File Blocks</h3>
+      /></details>
+      <details className="cs-settings-section"><summary>File Blocks</summary>
       <p>File Blocks run only for the selected file, after project-wide Babel plugins and before project-wide CSS processing.</p>
       {selectedBlockFile && <>
         <label>File <RuniumSelect aria-label="Block file" value={selectedBlockFile.name} onChange={event => setBlockFilePath(event.target.value)}>
@@ -255,11 +261,12 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
           onChange={plugins => change({ filePlugins: { ...config.filePlugins, [selectedBlockFile.name]: plugins } })}
         />
       </>}
-      <CodeStudioPackageSettings
+      </details>
+      <details className="cs-settings-section"><summary>Packages</summary><CodeStudioPackageSettings
         project={project}
         onUpdatePackages={packages => update(p => ({ ...p, packages }))}
-      />
-      <h3>External resources</h3>
+      /></details>
+      <details className="cs-settings-section"><summary>External resources</summary>
       <p>Scripts run only in the sandbox. External resources require network access.</p>
       {resources.map((resource, index) => <div className="cs-resource-row" key={resource.id}>
         <span className="cs-resource-state" role="status">{resource.enabled ? resourceStates[resource.id] ?? "Awaiting load result" : "Disabled"}</span>
@@ -277,8 +284,9 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         <input type="url" required placeholder="https://…" aria-label="New resource URL" value={resourceUrl} onChange={e => setResourceUrl(e.target.value)} /><button type="submit">Add</button>
       </form>
       {resourceError && <p role="alert">{resourceError}</p>}
-      <details><summary>Keyboard shortcuts</summary><p>Ctrl/Cmd+S saves · Ctrl/Cmd+Enter runs · Ctrl/Cmd+Shift+F formats · Ctrl/Cmd+F searches · Tab expands HTML and CSS abbreviations.</p></details>
-      <details><summary>Library presets</summary><input placeholder="Search libraries" aria-label="Search libraries" value={libraryQuery} onChange={e => setLibraryQuery(e.target.value)} />
+      </details>
+      <details className="cs-settings-section"><summary>Keyboard shortcuts</summary><p>Ctrl/Cmd+S saves · Ctrl/Cmd+Enter runs · Ctrl/Cmd+Shift+F formats · Ctrl/Cmd+F searches · Tab expands HTML and CSS abbreviations.</p></details>
+      <details className="cs-settings-section"><summary>Library presets</summary><input placeholder="Search libraries" aria-label="Search libraries" value={libraryQuery} onChange={e => setLibraryQuery(e.target.value)} />
         {PLAYGROUND_LIBRARIES.filter(lib => lib.name.toLowerCase().includes(libraryQuery.toLowerCase())).map(lib => <button type="button" key={lib.name} onClick={() => addResource(lib.url, lib.kind)}>+ {lib.name} · {lib.license}</button>)}
       </details>
     </section>}

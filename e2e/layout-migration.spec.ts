@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRuniumOption } from "./helpers/runiumSelect";
 
 async function openAdvancedWorkspace(page: import("@playwright/test").Page) {
   await page.goto("/workspace");
@@ -30,7 +31,7 @@ test("obsolete default layout migrates without clearing project data", async ({ 
   expect(await page.evaluate(() => localStorage.getItem("runium-migration-sentinel"))).toBe("preserved");
 });
 
-test("legacy custom layout remains selected until explicitly reset", async ({ page }) => {
+test("legacy custom layout remains selected until a preset is chosen", async ({ page }) => {
   await openAdvancedWorkspace(page);
   const key = await getActiveLayoutKey(page);
   await page.evaluate(key => {
@@ -41,6 +42,7 @@ test("legacy custom layout remains selected until explicitly reset", async ({ pa
   const selector = page.getByRole("combobox", { name: "Workspace layout" });
   await expect(selector).toHaveAttribute("data-value", "custom");
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(5);
-  await page.getByRole("button", { name: "Reset to current default layout" }).click();
+  await expect(page.getByRole("button", { name: "Reset to current default layout" })).toHaveCount(0);
+  await chooseRuniumOption(page, selector, "Default development");
   await expect(selector).toHaveAttribute("data-value", "default-development");
 });

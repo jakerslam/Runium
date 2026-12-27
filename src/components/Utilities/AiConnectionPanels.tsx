@@ -7,7 +7,7 @@ import { RuniumSelect } from "./RuniumSelect";
 import { type VibeConnections } from "./useVibeConnections";
 
 export type ConnectionKind = "local" | "model" | "agent" | "tools";
-export type AgentChoice = "Codex" | "Claude Code" | "Cursor" | "Other MCP";
+export type AgentChoice = "Codex" | "Claude Code" | "Cursor" | "Antigravity" | "Other MCP";
 export const permissionLabels: Record<ConnectionMode, string> = {
   read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
 };
@@ -20,9 +20,9 @@ export const permissionDescriptions: Record<ConnectionMode, string> = {
 
 export function AgentSelector({ value, onChange }: { value: AgentChoice; onChange(value: AgentChoice): void }) {
   return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
-    {(["Codex", "Claude Code", "Cursor", "Other MCP"] as const).map(name =>
+    {(["Codex", "Claude Code", "Cursor", "Antigravity", "Other MCP"] as const).map(name =>
       <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
-        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <AiBrandMark brand="cursor"/> : name === "Codex" ? <AiBrandMark brand="codex"/> :
+        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <AiBrandMark brand="cursor"/> : name === "Antigravity" ? <AiBrandMark brand="antigravity"/> : name === "Codex" ? <AiBrandMark brand="codex"/> :
           <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/>}
         <span>{name}</span>
       </button>)}
@@ -63,7 +63,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   ];
   const agentCommand = agent === "Codex" ? "codex mcp add runium -- runium-mcp stdio"
     : agent === "Claude Code" ? "claude mcp add --transport stdio runium -- runium-mcp stdio"
-    : agent === "Cursor" ? JSON.stringify({ mcpServers: { runium: { command: "runium-mcp", args: ["stdio"] } } }, null, 2)
+    : agent === "Cursor" || agent === "Antigravity" ? JSON.stringify({ mcpServers: { runium: { command: "runium-mcp", args: ["stdio"] } } }, null, 2)
     : JSON.stringify({ command: "runium-mcp", args: ["stdio"] }, null, 2);
   const copy = async (command: string) => {
     try { await navigator.clipboard.writeText(command); setCopied("Command copied."); }
@@ -88,7 +88,7 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
       </label>
       {commands.slice(0, 2).map(block)}
       <h4>2. Configure {agent}</h4>
-      <p>{agent === "Cursor" ? "Merge the server entry below into ~/.cursor/mcp.json or your project’s .cursor/mcp.json. Preserve existing entries, then enable the server in Cursor." : agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
+      <p>{agent === "Antigravity" ? "Merge the server entry below into ~/.gemini/config/mcp_config.json or your workspace’s .agents/mcp_config.json. Preserve existing entries, then enable the server in Antigravity." : agent === "Cursor" ? "Merge the server entry below into ~/.cursor/mcp.json or your project’s .cursor/mcp.json. Preserve existing entries, then enable the server in Cursor." : agent === "Other MCP" ? "Add a local stdio server named runium in your client’s configuration. Use these command and argument values." : "Run this command in your terminal to add the server to your client."}</p>
       {(agent === "Codex" || agent === "Claude Code") && <><p>For guided setup, preview detected clients, then approve changes in your terminal.</p>{block(["Preview setup", "runium-mcp setup"])}{block(["Approve setup", "runium-mcp setup --apply"])}</>}
       {block([agent === "Other MCP" ? "Stdio server settings" : "Configure " + agent, agentCommand])}
       <h4>3. Start and pair</h4>

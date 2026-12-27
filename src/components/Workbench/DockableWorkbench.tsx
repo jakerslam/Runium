@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from "dockview-react";
-import { PanelLeftClose, Plus, RotateCcw, Save, Search, X } from "lucide-react";
+import { PanelLeftClose, Plus, Save, Search, X } from "lucide-react";
 import { RuniumSelect } from "../Utilities/RuniumSelect";
 import { studioPrompt } from "../Utilities/RuniumDialog";
 import { enableWorkbenchSashKeyboard } from "./workbenchSashKeyboard";
@@ -404,7 +404,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     catalogTargetGroup.current = null;
   }, [activeSidebarType, activityItems, activityViewKey, defaultPresetId, definitions, ensureExplorerEdgeGroup, openDefinition, setPanel, sidebarDockedTypes, sidebarOpen]);
 
-  const applyPreset = useCallback((nextPresetId: string, reset = false, silent = false) => {
+  const applyPreset = useCallback((nextPresetId: string, silent = false) => {
     const api = apiRef.current;
     const preset = presetById.get(nextPresetId);
     if (!api || !preset) return;
@@ -412,7 +412,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     if (errors.length) { setLayoutMessage(errors.join(" ")); return; }
     const previousPreset = presetById.get(presetIdRef.current);
     applyingLayout.current = true;
-    if (reset) [...api.panels].forEach(panel => panel.api.close());
     const isDesktop = typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches;
     const activePlacements = isDesktop
       ? preset.placements.filter((placement) => !sidebarDockedTypes.has(placement.type))
@@ -529,7 +528,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
         }
       }
     } catch { setLayoutMessage("Saved workspace could not be restored; the default layout was loaded."); }
-    if (!restored) applyPreset(defaultPresetId, false, true);
+    if (!restored) applyPreset(defaultPresetId, true);
     onLayoutRestored?.();
   }, [applyPreset, defaultPresetId, ensureExplorerEdgeGroup, layoutStorageKey, layoutVersion, onLayoutRestored, presetById, savedLayouts, setPresetId, supportedTypes]);
 
@@ -817,7 +816,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
                 {!presetById.has(presetId) && !selectedSaved && <option value={CUSTOM_LAYOUT}>Custom layout</option>}
               </RuniumSelect>
             </label>
-            <button type="button" className="ly-workbench-toolbar-button" onClick={() => applyPreset(defaultPresetId, true)} aria-label="Reset to current default layout" title="Reset to current default layout"><RotateCcw size={14} /></button>
           </div>
           <div className="ly-workbench-toolbar-end">
             {toolbarActions}

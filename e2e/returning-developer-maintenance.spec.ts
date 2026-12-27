@@ -42,8 +42,7 @@ test("returning developer adds a feature, restructures source, changes dependenc
 
   const createFile = async (path: string, contents: string) => {
     await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
-    await page.getByRole("button", { name: "Explorer actions" }).click();
-    await page.getByRole("menuitem", { name: "New File", exact: true }).click();
+    await page.getByRole("button", { name: "New file", exact: true }).click();
     const input = page.getByPlaceholder("src/utils.js");
     await input.fill(path);
     await input.press("Enter");
