@@ -82,8 +82,9 @@ import { makePreviewFailureReport, type PreviewFailureReport } from "./previewFa
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
+import { loadVibeWorkspace } from "./codeStudioViewLoaders";
 const CodeStudioPlayground = lazy(() => import("./CodeStudioPlayground").then(m => ({ default: m.CodeStudioPlayground })));
-const CodeStudioVibeWorkspace = lazy(() => import("./CodeStudioVibeWorkspace").then(m => ({ default: m.CodeStudioVibeWorkspace })));
+const CodeStudioVibeWorkspace = lazy(() => loadVibeWorkspace().then(m => ({ default: m.CodeStudioVibeWorkspace })));
 const CodeStudioGitPanel = lazy(() => import("./CodeStudioGitPanel").then(m => ({ default: m.CodeStudioGitPanel })));
 const CodeStudioPythonPanel = lazy(() => import("./CodeStudioPythonPanel").then(m => ({ default: m.CodeStudioPythonPanel })));
 const DockableWorkbench = lazy(() => import("../Workbench/DockableWorkbench").then(m => ({ default: m.DockableWorkbench })));

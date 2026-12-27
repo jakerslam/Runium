@@ -1,0 +1,18 @@
+{
+  "url": "http://127.0.0.1:5298/",
+  "latencyMs": 150,
+  "downloadBytesPerSecond": 250000,
+  "uploadBytesPerSecond": 125000,
+  "samplesMs": {
+    "immediate": [
+      453,
+      441,
+      409
+    ],
+    "afterFocus": [
+      369,
+      329,
+      393
+    ]
+  }
+}
