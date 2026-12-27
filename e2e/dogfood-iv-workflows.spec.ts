@@ -31,9 +31,13 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await page.goto("/workspace");
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();
-    await page.getByText("Advanced settings", { exact: true }).click();
+    await page.getByRole("button", { name: /External coding agents/ }).click();
+    await page.getByRole("button", { name: "Codex" }).click();
+    await page.getByText("Connection settings", { exact: true }).click();
     await page.getByLabel("Loopback port").fill(port);
+    await page.getByText("Use a pairing code instead", { exact: true }).click();
     await page.getByLabel("Pairing code", { exact: true }).fill(code);
+    await page.getByRole("button", { name: "Review workspace access" }).click();
     await page.getByRole("combobox", { name: "Project permissions" }).click();
     await page.getByRole("option", { name: /Development/ }).click();
     await page.getByRole("button", { name: "Authorize workspace" }).click();
@@ -44,6 +48,7 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     expect(requestAccess.isError).toBe(true);
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();
+    await page.getByRole("button", { name: /Workspace paired/ }).click();
     await page.getByRole("combobox", { name: /Permission for dogfood-iv-hybrid/ }).click();
     await page.getByRole("option", { name: "Development session" }).click();
     await page.getByRole("button", { name: "Authorize agent" }).click();

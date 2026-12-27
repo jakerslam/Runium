@@ -39,11 +39,13 @@ test("MCP discovery requires approval before a tool call", async ({ page }) => {
     return route.fulfill({ headers, json: { jsonrpc: "2.0", id: data.id, result } });
   });
   await page.goto("/workspace?connect=tools");
-  const dialog = page.getByRole("dialog", { name: "AI Connections" });
+  const dialog = page.locator("dialog.rn-ai-connections");
   await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Custom MCP server/ }).click();
   await dialog.getByLabel("Server URL").fill("https://example.com/mcp");
   await dialog.getByLabel("Bearer token (optional)").fill("fixture-secret");
-  await dialog.getByRole("button", { name: "Connect server" }).click();
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await dialog.getByText("Available tools").click();
   await dialog.getByRole("button", { name: "lookup" }).click();
   expect(calls).toBe(0);
   await dialog.getByRole("button", { name: "Review tool call" }).click();
@@ -56,17 +58,18 @@ test("MCP discovery requires approval before a tool call", async ({ page }) => {
 
 test("provider directory opens contextual setup", async ({ page }) => {
   await page.goto("/#/home/integrations");
-  await page.getByRole("button", { name: "Choose provider" }).click();
-  await page.getByRole("link", { name: /Anthropic/ }).click();
-  const dialog = page.getByRole("dialog", { name: "AI Connections" });
+  await page.getByRole("link", { name: /Choose provider/ }).click();
+  await page.getByRole("button", { name: "Anthropic" }).click();
+  const dialog = page.locator("dialog.rn-ai-connections");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Anthropic API key")).toBeVisible();
+  await expect(dialog.getByLabel("API key", { exact: true })).toBeVisible();
 });
 
 test("Cursor setup provides a copyable project-safe configuration", async ({ page }) => {
   await page.goto("/workspace?connect=agent");
-  const dialog = page.getByRole("dialog", { name: "AI Connections" });
+  const dialog = page.locator("dialog.rn-ai-connections");
   await dialog.getByRole("button", { name: "Cursor" }).click();
+  await dialog.getByText("Configure Cursor").count();
   await dialog.getByText("Set up the companion").click();
   await expect(dialog.getByText(/Merge the server entry/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Copy Configure Cursor" })).toBeVisible();

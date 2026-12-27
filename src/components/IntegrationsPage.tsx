@@ -4,7 +4,6 @@ import { GithubMark } from "./Utilities/GithubMark";
 import { loadSupabaseConnections } from "../runtime/supabaseConnections";
 import { SupabaseConnectionDialog } from "./SupabaseConnectionDialog";
 import { GitHubAccountPanel } from "./GitHubConnectionPanel";
-import { ProviderDirectory } from "./ProviderDirectory";
 import { useGitHubConnection } from "../runtime/githubConnection";
 
 interface IntegrationsPageProps {
@@ -37,7 +36,6 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
   const [supabaseConnections, setSupabaseConnections] = useState(loadSupabaseConnections);
   const [supabaseOpen, setSupabaseOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
-  const [providersOpen, setProvidersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const github = useGitHubConnection();
   const items: IntegrationItem[] = [
@@ -82,7 +80,7 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
       status: "Configure per session in Vibe Code",
       statusTone: "optional",
       actionLabel: "Choose provider",
-      onAction: () => setProvidersOpen(value => !value),
+      href: import.meta.env.BASE_URL + "workspace?connect=model",
       icon: "ai",
     },
     {
@@ -122,7 +120,6 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
         Manage connections actually supported by Runium. No account is required for local projects.
       </p>
       <label className="rn-integration-search">Search integrations <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or category"/></label>
-      {providersOpen && <ProviderDirectory/>}
       {githubOpen && <div className="home-settings"><GitHubAccountPanel/>
         <button type="button" onClick={() => onNavigate("github")}>Import a repository</button>
         <button type="button" onClick={() => setGithubOpen(false)}>Close</button>

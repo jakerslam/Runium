@@ -19,10 +19,13 @@ test("discovery offers local approval and preserves individual permission contro
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections" }).click();
-  const dialog = page.getByRole("dialog", { name: "AI Connections" });
-  await expect(dialog.getByText("Runium Companion running")).toBeVisible();
+  const dialog = page.locator("dialog.rn-ai-connections");
+  await dialog.getByRole("button", { name: /External coding agents/ }).click();
+  await dialog.getByRole("button", { name: "Codex" }).click();
+  await expect(dialog.getByText("Companion available")).toBeVisible();
   await expect(dialog.getByLabel("Pairing code", { exact: true })).toBeHidden();
-  await dialog.getByRole("button", { name: "Connect workspace" }).click();
+  await dialog.getByRole("button", { name: "Review workspace access" }).click();
+  await dialog.getByRole("button", { name: "Authorize workspace" }).click();
   await expect(dialog.getByText("Workspace paired", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Authorize agent" })).toBeVisible();
   expect(request).toMatchObject({ instanceId: "a".repeat(32), mode: "read", key: expect.stringMatching(/^[a-f0-9]{64}$/) });

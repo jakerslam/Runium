@@ -19,13 +19,14 @@ test("Local AI pairs separately, streams selected context and recovers on discon
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
-  await page.getByRole("tab", { name: "Local AI", exact: true }).click();
-  await page.getByLabel("Local AI pairing code").fill("b".repeat(64));
+  await page.getByRole("button", { name: "Back to connections" }).click();
+  await page.getByRole("button", { name: /Local models/ }).click();
+  await page.getByRole("button", { name: "Enter pairing code" }).click();
+  await page.getByLabel("Pairing code", { exact: true }).fill("b".repeat(64));
   await page.getByRole("button", { name: "Connect to Ollama" }).click();
   await page.getByLabel("Installed local model").click();
   await page.getByRole("option", { name: /test:1b/ }).click();
   await page.getByRole("button", { name: "Use local model" }).click();
-  await page.getByLabel("Close AI Connections").click();
   await page.getByLabel("Message Runium").fill("Say hello");
   await page.getByLabel("Send message").click();
   await expect(page.locator(".rn-vibe-message.is-assistant")).toContainText("Hello locally.");
@@ -42,8 +43,8 @@ test("Local AI pairs separately, streams selected context and recovers on discon
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: /Local · test:1b/ }).click();
+  await page.getByText("Manage local connection", { exact: true }).click();
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();
-  await page.getByLabel("Close AI Connections").click();
   await page.getByLabel("Message Runium").fill("Another message");
   await expect(page.getByLabel("Send message")).toBeDisabled();
 });

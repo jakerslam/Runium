@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Cable, Check, CircleAlert, Plug, X } from "lucide-react";
-import { AgentSelector, MethodSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, CircleAlert, Folder, Plug, X } from "lucide-react";
+import { AgentSelector, ProviderPanel, SetupGuide, WorkspaceAccess, permissionLabels, type AgentChoice, type ConnectionKind } from "./AiConnectionPanels";
+import { ConnectionCategories, GeminiMark, ProviderPicker } from "./ConnectionPicker";
+import { VIBE_PROVIDER_CATALOG } from "../../runtime/vibeProviderContract";
 import { McpToolPanel } from "./McpToolPanel";
 import { isVibeProviderId } from "../../runtime/vibeProviderContract";
 import { LocalAiConnections } from "./LocalAiConnections";
@@ -14,20 +16,13 @@ import { RuniumMcpWorkspace, type McpWorkspaceHost } from "../../runtime/runiumM
 import { releaseCompanionSession } from "../../runtime/companionSessionRelease";
 import { parseCompanionDiscovery, newConnectionKey, validCompanionPort, type CompanionDiscovery } from "../../runtime/companionDiscovery";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { getTools, subscribeTools } from "../../runtime/runiumMcpTools";
 
 type Agent = { id: string; name: string; mode: ConnectionMode | null; createdAt: number; lastActivity: number };
 type Pending = Array<ReturnType<RuniumMcpWorkspace["pending"]>[number] & { agentId: string; agentName: string }>;
 type Connection = { base: string; token: string; agents: Map<string, RuniumMcpWorkspace>; alive: boolean; expires: number };
 type EventItem = { time: number; name: string; outcome: string };
-const methodPreference = "runium:ai-connection-method:v1";
 const agentPreference = "runium:ai-connection-agent:v1";
-function preferredMethod(): ConnectionKind {
-  try {
-    const saved = localStorage.getItem(methodPreference);
-    if (saved === "local" || saved === "model" || saved === "agent") return saved;
-  } catch { /* Preferences are optional. */ }
-  return "agent";
-}
 function preferredAgent(): AgentChoice {
   try {
     const saved = localStorage.getItem(agentPreference);
@@ -37,6 +32,7 @@ function preferredAgent(): AgentChoice {
 }
 
 export function RuniumAiConnections({ project, host, modelConnection, onAgentStatus }: { project: SandboxProject; host: McpWorkspaceHost; modelConnection: VibeConnections; onAgentStatus(value: string): void }) {
+  const connectedTools = useSyncExternalStore(subscribeTools, getTools).filter(item => item.projectId === project.id);
   const hostRef = useRef(host); hostRef.current = host;
   const connection = useRef<Connection | null>(null);
   const [open, setOpen] = useState(false);
@@ -44,15 +40,17 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     const url = new URL(window.location.href);
     const target = url.searchParams.get("connect");
     if (!target) return;
-    if (isVibeProviderId(target)) { modelConnection.setProvider(target); setKind("model"); setOpen(true); }
-    else if (target === "tools" || target === "agent") { setKind(target); setOpen(true); }
+    if (isVibeProviderId(target)) { modelConnection.setProvider(target); setProviderChosen(true); setKind("model"); setOpen(true); }
+    else if (target === "tools" || target === "agent" || target === "model" || target === "local") { setKind(target); setOpen(true); }
     else return;
     url.searchParams.delete("connect");
     window.history.replaceState(window.history.state, "", url);
     // Open the requested connection once on workspace entry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [kind, setKind] = useState<ConnectionKind>(preferredMethod);
+  const [kind, setKind] = useState<ConnectionKind | "home">("home");
+  const [providerChosen, setProviderChosen] = useState(false);
+  const [agentStage, setAgentStage] = useState<"choose" | "setup" | "access">("choose");
   const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
   const [agent, setAgent] = useState<AgentChoice>(preferredAgent);
   const [port, setPort] = useState("43127");
@@ -60,7 +58,6 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const [code, setCode] = useState("");
   const [discovery, setDiscovery] = useState<CompanionDiscovery | null>(null);
   const [discoveryState, setDiscoveryState] = useState<"idle" | "checking" | "found" | "unavailable">("idle");
-  const [manual, setManual] = useState(false);
   const discoveryAbort = useRef<AbortController | null>(null);
   const [mode, setMode] = useState<ConnectionMode>("read");
   const [status, setStatus] = useState("Disconnected");
@@ -96,7 +93,6 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const detect = async (candidate: string) => {
     discoveryAbort.current?.abort();
     setDiscovery(null);
-    if (!code) setManual(false);
     if (!validCompanionPort(candidate)) { setDiscoveryState("unavailable"); return; }
     const controller = new AbortController();
     discoveryAbort.current = controller;
@@ -107,28 +103,32 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       if (!controller.signal.aborted) {
         setDiscovery(found);
         setDiscoveryState(found ? "found" : "unavailable");
-        if (!found || !found.capabilities.includes("terminal-approval")) setManual(true);
       }
     } catch {
-      if (!controller.signal.aborted) { setDiscoveryState("unavailable"); setManual(true); }
+      if (!controller.signal.aborted) { setDiscoveryState("unavailable"); }
     }
   };
   useEffect(() => {
-    if (open && kind === "agent" && !connection.current) void detect(port);
+    if (open && kind === "agent" && agentStage === "setup" && !connection.current) void detect(port);
     return () => discoveryAbort.current?.abort();
     // A custom port is checked explicitly after editing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, kind, project.id]);
+  }, [open, kind, agentStage, project.id]);
   const disconnect = () => {
     const c = connection.current;
     if (c) { c.alive = false; for (const workspace of c.agents.values()) workspace.close(); c.agents.clear(); connection.current = null; void post(c.base, "/disconnect", {}, c.token).catch(() => {}); }
     setStatus("Disconnected"); setExpiresAt(0); setPending([]); setAgents([]); setGrants({});
   };
   useEffect(() => {
-    const show = (event: Event) => { trigger.current = document.activeElement as HTMLElement; setKind((event as CustomEvent<ConnectionKind>).detail ?? preferredMethod()); setError(""); setOpen(true); };
+    const show = (event: Event) => {
+      const target = (event as CustomEvent<ConnectionKind>).detail ?? "home";
+      trigger.current = document.activeElement as HTMLElement; setKind(target);
+      setProviderChosen(target === "model" && !!modelConnection.connectionIssue);
+      setAgentStage("choose"); setError(""); setOpen(true);
+    };
     window.addEventListener("runium-open-ai-connections", show);
     return () => window.removeEventListener("runium-open-ai-connections", show);
-  }, []);
+  }, [modelConnection.connectionIssue]);
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
     if (!open && dialog.current?.open) dialog.current.close();
@@ -289,27 +289,52 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       addEvent("Agent access", action === "grant" ? "Granted" : "Revoked");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update agent access."); }
   };
-  return <><dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => {
-      setOpen(false);
-      pairAbort.current?.abort();
+  const chooseKind = (next: ConnectionKind | "home") => {
+    setKind(next); setProviderChosen(false); setAgentStage("choose"); setError("");
+  };
+  const title = kind === "home" ? "Connect to Runium" : kind === "model"
+    ? providerChosen ? "Connect " + modelConnection.providerName : "Connect AI"
+    : kind === "local" ? "Local models" : kind === "agent" ? "Connect an agent" : "Connect tools";
+  const back = () => {
+    if (kind === "model" && providerChosen) setProviderChosen(false);
+    else if (kind === "agent" && agentConnected) chooseKind("home");
+    else if (kind === "agent" && agentStage === "access") setAgentStage("setup");
+    else if (kind === "agent" && agentStage === "setup") setAgentStage("choose");
+    else chooseKind("home");
+  };
+  return <dialog ref={dialog} className="rn-ai-connections" aria-labelledby="rn-ai-title" onCancel={() => setOpen(false)} onClose={() => {
+      setOpen(false); pairAbort.current?.abort();
       const previous = trigger.current;
       requestAnimationFrame(() => {
         if (previous?.isConnected) previous.focus();
         else document.querySelector<HTMLButtonElement>('button[aria-label="Project Options"]')?.focus();
       });
     }}>
-      <header className="rn-ai-header"><div className="rn-ai-title-icon"><Cable size={19}/></div>
-        <div><h2 id="rn-ai-title">AI Connections</h2><p>Choose how you connect to AI.</p></div>
-        <button type="button" className="rn-ai-close" aria-label="Close AI Connections" onClick={() => setOpen(false)}><X size={18}/></button>
-      </header>
-      <MethodSelector value={kind} onChange={value => {
-        setKind(value); setError("");
-        try { localStorage.setItem(methodPreference, value); } catch { /* Optional preference. */ }
-      }}/>
-      <div id="rn-ai-panel" role="tabpanel" aria-labelledby={"rn-ai-tab-" + kind} className="rn-ai-panel">
-        <div hidden={kind !== "local"}><LocalAiConnections {...modelConnection.local} footerTarget={kind === "local" ? footerTarget : null} onDone={() => setOpen(false)}/></div>
-        {kind === "tools" ? <McpToolPanel projectId={project.id}/> : kind === "model" ? <ProviderPanel connection={modelConnection}/> : kind === "agent" ? <>
-          {agentConnected ? <>
+    <header className="rn-ai-header">
+      {kind !== "home" && <button type="button" className="rn-ai-back" aria-label="Back to connections" onClick={back}><ArrowLeft size={18}/></button>}
+      <h2 id="rn-ai-title">{kind === "model" && providerChosen && modelConnection.provider === "google" && <GeminiMark />}{title}</h2>
+      <button type="button" className="rn-ai-close" aria-label="Close AI Connections" onClick={() => setOpen(false)}><X size={18}/></button>
+    </header>
+    <div className="rn-ai-panel">
+      {kind === "home" && <><p>Choose how you want to work.</p>
+        {(agentConnected || modelConnection.configuredModels.length > 0 || modelConnection.local.active || connectedTools.length > 0) && <section className="rn-connect-existing">
+          <h3>Existing connections</h3>
+          {modelConnection.configuredModels.length > 0 && <button type="button" className="rn-connect-row" onClick={() => chooseKind("model")}><span><strong>Hosted models</strong><small>Choose a connected model</small></span></button>}
+          {modelConnection.local.active && <button type="button" className="rn-connect-row" onClick={() => chooseKind("local")}><span><strong>{modelConnection.local.model}</strong><small>Local model</small></span></button>}
+          {agentConnected && <button type="button" className="rn-connect-row" onClick={() => chooseKind("agent")}><span><strong>Workspace paired</strong><small>{project.name} · Manage agent access</small></span></button>}
+          {connectedTools.map(tool => <button type="button" key={tool.id} className="rn-connect-row" onClick={() => chooseKind("tools")}><span><strong>{tool.name}</strong><small>{tool.tools.length} tools · Manage connection</small></span></button>)}
+        </section>}
+        <ConnectionCategories onSelect={chooseKind}/></>}
+      {kind === "model" && (providerChosen
+        ? <ProviderPanel connection={modelConnection} onDone={() => setOpen(false)}/>
+        : <ProviderPicker connection={modelConnection} onSelect={id => { modelConnection.setProvider(id); setProviderChosen(true); }}
+          onUse={(id, model) => { modelConnection.selectConfiguredModel(id, model); setOpen(false); }}/>)}
+      {kind === "local" && <>
+        <LocalAiConnections {...modelConnection.local} footerTarget={footerTarget} onDone={() => setOpen(false)}/>
+      </>}
+      {kind === "tools" && <McpToolPanel projectId={project.id}/>}
+      {kind === "agent" && (agentConnected ? <>
+
             <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>Workspace paired</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
             <section aria-label="Agent connections" className="rn-ai-agent-list">
@@ -339,49 +364,33 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
             </details>
             <button type="button" className="rn-ai-secondary" onClick={() => { disconnect(); addEvent("Connection", "Disconnected"); }}>Disconnect</button>
             {events.length > 0 && <details><summary>Recent activity</summary><ul>{events.map((e, i) => <li key={i}>{new Date(e.time).toLocaleTimeString()} · {e.name} · {e.outcome}</li>)}</ul></details>}
-          </> : <>
-            <p>Connect a coding agent to this project. Conversations stay in your external client.</p>
-            <AgentSelector value={agent} onChange={value => {
-              setAgent(value);
-              try { localStorage.setItem(agentPreference, value); } catch { /* Optional preference. */ }
-            }}/>
-            <div className="rn-ai-status" role="status"><span className={discoveryState === "found" ? "is-connected" : status === "Connecting" || discoveryState === "checking" ? "is-connecting" : ""}/><div>
-              <strong>{status === "Connecting" ? "Awaiting authorization" : discoveryState === "found" ? "Runium Companion running" : discoveryState === "checking" ? "Detecting companion" : "Companion not detected"}</strong>
-              <small>{discoveryState === "found" && discovery ? "Version " + discovery.version + " · Local candidate" : "Check that the companion is running and allow local network access if prompted."}</small></div></div>
-            {discovery && discovery.protocolVersion !== 2 && <p>Update the companion to use this protocol.</p>}
-            {!discovery && <button type="button" className="rn-ai-secondary" onClick={() => void detect(port)}>Detect companion</button>}
-            <SetupGuide agent={agent}/>
-            {discovery?.capabilities.includes("terminal-approval") && <small>Connect to receive an approval prompt in the terminal running the companion. Check the website and project before approving.</small>}
-            <details open={manual} onToggle={e => setManual(e.currentTarget.open)}>
-              <summary>Manual pairing</summary>
-              <label className="rn-ai-label">Pairing code
-                <input type="password" autoComplete="off" spellCheck={false} aria-invalid={!!code && !validCode} value={code} onChange={e => setCode(e.target.value)}
-                  placeholder="Paste the code from runium-mcp pair" aria-describedby="rn-ai-code-help"/>
-              </label>
-              <small id="rn-ai-code-help">{code && !validCode ? "Paste the complete 64 character code from runium-mcp pair." : "Codes expire after 10 minutes and can be used once."}</small>
-            </details>
-            <WorkspaceAccess projectName={project.name} mode={mode} onChange={setMode} locked={status === "Connecting"}/>
-            <small>This sets the maximum access you can grant to an individual agent.</small>
-            <details><summary>Advanced settings</summary><label className="rn-ai-label">Loopback port
-              <input value={port} onChange={e => { discoveryAbort.current?.abort(); setPort(e.target.value); setDiscovery(null); setDiscoveryState("idle"); setManual(true); }} inputMode="numeric"/>
-            <button type="button" className="rn-ai-secondary" onClick={() => void detect(port)}>Detect on this port</button>
-            </label><small>Change only if the companion uses a different port.</small></details>
-          </>}
-          {error && <p className="rn-ai-error" role="alert"><CircleAlert size={15}/>{error}</p>}
-        </> : null}
-      </div>
-      <footer className="rn-ai-footer">
-        <button type="button" className="rn-ai-cancel" onClick={() => setOpen(false)}>Cancel</button>
-        <div ref={setFooterTarget} className="rn-ai-footer-action">
-        {kind === "local" || kind === "tools" ? null :
-          kind === "model" ? <button type="button" className="rn-ai-primary" disabled={modelConnection.connectionBusy || (!modelConnection.connected && !modelConnection.apiKey.trim())}
-          onClick={() => { if (modelConnection.connected) { modelConnection.useApi(); setOpen(false); } else void modelConnection.loadProviderModels(); }}>
-          {modelConnection.connectionBusy ? "Connecting…" : modelConnection.connected ? <><Check size={16}/> Use provider</> : "Connect provider"}</button> :
-          agentConnected ? <button type="button" className="rn-ai-primary" onClick={() => setOpen(false)}>Done</button> :
-          <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && (!validPort || (!(discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval")) && !validCode))} onClick={() => status === "Connecting" ? pairAbort.current?.abort() : void pair(Boolean(discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval")) && !validCode)}>
-            {status === "Connecting" ? "Cancel connection" : <><Plug size={16}/> {discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval") && !validCode ? "Connect workspace" : "Authorize workspace"}</>}</button>}
-        </div>
-      </footer>
-    </dialog>
-  </>;
+      </> : agentStage === "choose" ? <>
+        <AgentSelector value={agent} onChange={value => { setAgent(value); setAgentStage("setup"); try { localStorage.setItem(agentPreference, value); } catch { /* optional */ } }}/>
+        <p className="rn-ai-project"><Folder size={16}/> <strong>{project.name}</strong> · Selected workspace</p>
+      </> : agentStage === "setup" ? <>
+        <div className="rn-ai-status" role="status"><span className={discoveryState === "found" ? "is-connected" : ""}/><div>
+          <strong>{discoveryState === "checking" ? "Checking companion…" : discoveryState === "found" ? "Companion available" : "Companion not detected"}</strong>
+          <small>{agent} · {project.name}</small></div></div>
+        {discoveryState !== "found" && <SetupGuide agent={agent}/>}
+        {discoveryState !== "found" && <button type="button" className="rn-ai-primary" onClick={() => void detect(port)}>Check companion</button>}
+        {discoveryState === "found" && <details><summary>Configure {agent}</summary><SetupGuide agent={agent}/></details>}
+        <details><summary>Use a pairing code instead</summary>
+          <label className="rn-ai-label">Pairing code<input type="password" autoComplete="off" value={code} onChange={e => setCode(e.target.value.trim())} placeholder="Paste one-time code"/></label>
+          <small>Generate a code with runium-mcp pair. Codes expire after 10 minutes.</small>
+        </details>
+        {(discoveryState === "found" || validCode) && <button type="button" className="rn-ai-primary" onClick={() => setAgentStage("access")}>Review workspace access</button>}
+        <details><summary>Connection settings</summary><label className="rn-ai-label">Loopback port
+          <input value={port} inputMode="numeric" onChange={e => { setPort(e.target.value); setDiscovery(null); setDiscoveryState("idle"); }}/></label>
+          <button type="button" className="rn-ai-secondary" onClick={() => void detect(port)}>Check port</button>
+        </details>
+      </> : <>
+        <WorkspaceAccess projectName={project.name} mode={mode} onChange={setMode} locked={status === "Connecting"}/>
+        <button type="button" className="rn-ai-primary" disabled={status !== "Connecting" && !validPort} onClick={() =>
+          status === "Connecting" ? pairAbort.current?.abort() : void pair(discovery?.protocolVersion === 2 && discovery.capabilities.includes("terminal-approval") && !validCode)}>
+          {status === "Connecting" ? "Cancel connection" : "Authorize workspace"}</button>
+      </> )}
+      {error && <p className="rn-ai-error" role="alert"><CircleAlert size={15}/>{error}</p>}
+    </div>
+    {kind === "local" && <footer className="rn-ai-footer"><div ref={setFooterTarget} className="rn-ai-footer-action"/></footer>}
+  </dialog>;
 }

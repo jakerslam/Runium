@@ -20,11 +20,14 @@ test("reload releases the workspace and permits fresh pairing without restarting
   const connect = async (code: string) => {
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections" }).click();
-    await page.getByText("Advanced settings", { exact: true }).click();
+    await page.getByRole("button", { name: /External coding agents/ }).click();
+    await page.getByRole("button", { name: "Codex" }).click();
+    await page.getByText("Connection settings", { exact: true }).click();
     await page.getByLabel("Loopback port").fill(String(port));
     const input = page.getByLabel("Pairing code", { exact: true });
-    if (!(await input.isVisible())) await page.getByText("Manual pairing", { exact: true }).click();
+    if (!(await input.isVisible())) await page.getByText("Use a pairing code instead", { exact: true }).click();
     await input.fill(code);
+    await page.getByRole("button", { name: "Review workspace access" }).click();
     const response = page.waitForResponse(r => r.url().endsWith("/pair") && r.request().method() === "POST");
     await page.getByRole("button", { name: "Authorize workspace" }).click();
     const token = (await (await response).json()).token as string;

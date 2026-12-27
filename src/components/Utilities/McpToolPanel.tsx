@@ -1,8 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
+import { ChevronRight, FileJson, Server } from "lucide-react";
+import { GithubMark } from "./GithubMark";
 import { callMcpTool, connectMcpTools, disconnectMcpTools, getTools, parseMcpConfiguration, queueToolResult, refreshMcpTools, subscribeTools } from "../../runtime/runiumMcpTools";
 
 export function McpToolPanel({ projectId }: { projectId: string }) {
   const connections = useSyncExternalStore(subscribeTools, getTools).filter(c => c.projectId === projectId);
+  const [stage, setStage] = useState<"picker" | "github" | "custom" | "import">("picker");
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
   const [config, setConfig] = useState("");
@@ -16,7 +19,7 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
   const selectedTool = selectedConnection?.tools.find(t => t.name === selected?.name);
   const connect = async () => {
     setBusy(true); setMessage("");
-    try { await connectMcpTools(projectId, url, token); setToken(""); setUrl(""); setMessage("Server connected."); }
+    try { await connectMcpTools(projectId, url, token); setToken(""); setUrl(""); setMessage("Server connected."); setStage("picker"); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Connection failed."); }
     finally { setBusy(false); }
   };
@@ -31,19 +34,48 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
     finally { setBusy(false); }
   };
   return <section className="rn-ai-panel-content">
-    <h3>External MCP tools</h3>
-    <p>Connect a trusted Streamable HTTP server to this project. Tool calls require your approval.</p>
-    {connections.map(c => <article className="rn-mcp-tool-card" key={c.id}>
-      <strong>{c.name}</strong><small>{c.endpoint} · {c.healthy ? "Last check succeeded" : "Unavailable"} · {c.tools.length} tools</small>
-      <button type="button" disabled={busy} onClick={async () => {
-        setBusy(true); setMessage("");
-        try { await refreshMcpTools(c.id); setMessage("Tool list refreshed."); }
-        catch (e) { setMessage(e instanceof Error ? e.message : "Refresh failed."); }
-        finally { setBusy(false); }
-      }}>Refresh tools</button>
-      <button type="button" disabled={busy} onClick={() => { if (selected?.id === c.id) { setSelected(null); setResult(""); } void disconnectMcpTools(c.id); }}>Disconnect</button>
-      {c.tools.map(tool => <button type="button" key={tool.name} onClick={() => { setSelected({ id: c.id, name: tool.name }); setArgs("{}"); setResult(""); setConfirm(false); }}>{tool.name}</button>)}
-    </article>)}
+    {stage === "picker" ? <>
+      {connections.length > 0 && <h3>Connected tools</h3>}
+      {connections.map(c => <article className="rn-mcp-tool-card" key={c.id}>
+        <strong>{c.name}</strong><small>{c.healthy ? "Connected" : "Needs attention"} · {c.tools.length} tools</small>
+        <div className="rn-ai-inline">
+          <button type="button" disabled={busy} onClick={async () => {
+            setBusy(true); setMessage("");
+            try { await refreshMcpTools(c.id); setMessage("Tool list refreshed."); }
+            catch (e) { setMessage(e instanceof Error ? e.message : "Refresh failed."); }
+            finally { setBusy(false); }
+          }}>Refresh tools</button>
+          <button type="button" disabled={busy} onClick={() => { if (selected?.id === c.id) { setSelected(null); setResult(""); } void disconnectMcpTools(c.id); }}>Disconnect</button>
+        </div>
+        <details><summary>Available tools</summary><div className="rn-ai-inline">
+          {c.tools.map(tool => <button type="button" key={tool.name} onClick={() => { setSelected({ id: c.id, name: tool.name }); setArgs("{}"); setResult(""); setConfirm(false); }}>{tool.name}</button>)}
+        </div></details>
+      </article>)}
+      <h3>Connect tools</h3>
+      {([["github", "GitHub", "Repository tools", GithubMark], ["custom", "Custom MCP server", "Connect using a server URL", Server],
+        ["import", "Import configuration", "Use an existing MCP configuration", FileJson]] as const).map(([id, name, description, Icon]) =>
+        <button className="rn-connect-row" type="button" key={id} onClick={() => {
+          setStage(id); setMessage(""); setUrl(id === "github" ? "https://api.githubcopilot.com/mcp/" : ""); setToken("");
+        }}><Icon size={20}/><span><strong>{name}</strong><small>{description}</small></span><ChevronRight size={16}/></button>)}
+    </> : <>
+      <button type="button" className="rn-ai-secondary" onClick={() => { setStage("picker"); setMessage(""); setToken(""); }}>← Tool integrations</button>
+      <h3>{stage === "github" ? "Connect GitHub" : stage === "custom" ? "Custom MCP server" : "Import configuration"}</h3>
+      {stage === "import" ? <>
+        <label className="rn-ai-label">HTTP server configuration<textarea aria-label="MCP configuration JSON" value={config} onChange={e => setConfig(e.target.value)} placeholder='{"mcpServers":{"example":{"url":"https://example.com/mcp"}}}'/></label>
+        <button type="button" className="rn-ai-primary" disabled={!config.trim()} onClick={() => {
+          try { setUrl(parseMcpConfiguration(config)); setConfig(""); setStage("custom"); setMessage("URL imported. Review before connecting."); }
+          catch (e) { setMessage(e instanceof Error ? e.message : "Invalid configuration."); }
+        }}>Review configuration</button>
+      </> : <>
+        {stage === "github" ? <p>Connect the GitHub Copilot MCP server using a GitHub token with the required repository access.</p> :
+          <label className="rn-ai-label">Server URL<input type="url" placeholder="https://example.com/mcp" value={url} onChange={e => setUrl(e.target.value)}/></label>}
+        <label className="rn-ai-label">{stage === "github" ? "GitHub token" : "Bearer token (optional)"}
+          <input type="password" autoComplete="new-password" value={token} onChange={e => setToken(e.target.value)}/></label>
+        <p>Credentials stay in this tab. The server must allow browser requests. Tool calls require approval.</p>
+        <details><summary>Connection details</summary><p>{url || "Enter a public HTTPS endpoint."} · Streamable HTTP. OAuth and local commands are not supported here.</p></details>
+        <button type="button" className="rn-ai-primary" disabled={busy || !url.trim() || (stage === "github" && !token.trim())} onClick={() => void connect()}>{busy ? "Connecting…" : "Connect"}</button>
+      </>}
+    </>}
     {selected && selectedConnection && selectedTool && <div className="rn-mcp-tool-card">
       <strong>Run {selected.name}</strong>
       <p>{selectedTool.description || "No description provided."}</p>
@@ -65,15 +97,6 @@ export function McpToolPanel({ projectId }: { projectId: string }) {
         setMessage("Result added to the Vibe Code draft.");
       }}>Add result to Vibe draft</button></>}
     </div>}
-    <button type="button" onClick={() => { setUrl("https://api.githubcopilot.com/mcp/"); setMessage("GitHub requires a suitable token. Review the endpoint before connecting."); }}>Use GitHub MCP template</button>
-    <label className="rn-ai-label">Server URL<input type="url" placeholder="https://example.com/mcp" value={url} onChange={e => setUrl(e.target.value)}/></label>
-    <label className="rn-ai-label">Bearer token (optional)<input type="password" autoComplete="new-password" value={token} onChange={e => setToken(e.target.value)}/></label>
-    <p>Credentials stay in this tab. The server must allow browser requests. OAuth and local commands are not supported here.</p>
-    <button type="button" disabled={busy || !url.trim()} onClick={() => void connect()}>{busy ? "Working…" : "Connect server"}</button>
-    <details><summary>Import HTTP configuration</summary>
-      <textarea aria-label="MCP configuration JSON" value={config} onChange={e => setConfig(e.target.value)} placeholder='{"mcpServers":{"example":{"url":"https://example.com/mcp"}}}'/>
-      <button type="button" onClick={() => { try { setUrl(parseMcpConfiguration(config)); setConfig(""); setMessage("URL imported. Review it before connecting."); } catch (e) { setMessage(e instanceof Error ? e.message : "Invalid configuration."); } }}>Review configuration</button>
-    </details>
     {message && <p role="status">{message}</p>}
   </section>;
 }

@@ -3,48 +3,45 @@ import { expect, test, type Page } from "@playwright/test";
 async function openConnections(page: Page) {
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
-  return page.getByRole("dialog", { name: "AI Connections" });
+  return page.locator("dialog.rn-ai-connections");
 }
 
-test("connection methods preserve drafts and guide each client", async ({ page }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+test("provider setup validates without inference and reuses the session", async ({ page }) => {
+  const actions: string[] = [];
+  let fail = true;
+  await page.route("**/api/vibe", route => {
+    actions.push(route.request().postDataJSON().action);
+    return route.fulfill(fail ? { status: 401, json: { error: "Invalid API key" } } :
+      { json: { models: [{ id: "fixture", name: "Fixture model" }] } });
+  });
   await page.goto("/workspace");
   const dialog = await openConnections(page);
-  const api = dialog.getByRole("tab", { name: "API Key" });
-  await api.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(dialog.getByRole("tab", { name: "External Agent" })).toBeFocused();
-  await expect(dialog.getByRole("button", { name: "Authorize workspace" })).toBeDisabled();
-  await expect(dialog.getByLabel("Loopback port")).toBeHidden();
-  await dialog.getByRole("button", { name: "Claude Code" }).click();
-  await dialog.getByText("Set up the companion").click();
-  await expect(dialog.getByText("claude mcp add --transport stdio runium -- runium-mcp stdio")).toBeVisible();
-  await dialog.getByRole("button", { name: "Copy Configure Claude Code" }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("claude mcp add");
-  await dialog.getByRole("button", { name: "Other MCP" }).click();
-  await expect(dialog.getByText(/"command": "runium-mcp"/)).toBeVisible();
-  await dialog.getByText("Advanced settings").click();
-  await expect(dialog.getByLabel("Loopback port")).toHaveValue("43127");
-  await dialog.getByRole("combobox", { name: "Project permissions" }).click();
-  await page.getByRole("option", { name: "Development session" }).click();
-  await dialog.getByText("View capabilities").click();
-  await expect(dialog.getByText("build_project", { exact: true })).toBeVisible();
-  await dialog.getByRole("textbox", { name: "Pairing code", exact: true }).fill("short");
-  await expect(dialog.getByText(/complete 64 character code/)).toBeVisible();
-  await api.click();
-  await dialog.getByRole("combobox", { name: "Provider" }).click();
-  await page.getByRole("option", { name: "Google Gemini" }).click();
-  await dialog.getByLabel("Google AI Studio API key").fill("local-draft-key");
-  await dialog.getByRole("tab", { name: "External Agent" }).click();
-  await expect(dialog.getByRole("textbox", { name: "Pairing code", exact: true })).toHaveValue("short");
-  await api.click();
-  await expect(dialog.getByLabel("Google AI Studio API key")).toHaveValue("local-draft-key");
-  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("heading", { name: "Connect to Runium" })).toBeVisible();
+  await dialog.getByRole("button", { name: /AI models/ }).click();
+  await dialog.getByRole("button", { name: "Google Gemini" }).click();
+  const key = dialog.getByLabel("API key", { exact: true });
+  await key.fill("fixture-secret");
+  await dialog.getByRole("button", { name: "Show API key" }).click();
+  await expect(key).toHaveAttribute("type", "text");
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Invalid API key");
+  await expect(key).toHaveValue("fixture-secret");
+  fail = false;
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog.getByRole("combobox", { name: "Select model" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Use model" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Project Options" })).toBeFocused();
+  expect(actions).toEqual(["models", "models"]);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("fixture-secret");
+  const reopened = await openConnections(page);
+  await reopened.getByRole("button", { name: /AI models/ }).click();
+  await expect(reopened.getByRole("heading", { name: "Connected providers" })).toBeVisible();
+  await reopened.getByRole("combobox", { name: "Select a connected model" }).click();
+  await page.getByRole("option", { name: /Fixture model/ }).click();
+  await expect(reopened).toBeHidden();
 });
 
-test("failed pairing explains recovery and preserves the code", async ({ page }) => {
+test("agent authorization remains explicit and pairing failures retain input", async ({ page }) => {
   await page.route("http://127.0.0.1:43127/**", route => route.fulfill({
     status: route.request().method() === "OPTIONS" ? 204 : 403,
     headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" },
@@ -52,49 +49,46 @@ test("failed pairing explains recovery and preserves the code", async ({ page })
   }));
   await page.goto("/workspace");
   const dialog = await openConnections(page);
-  await dialog.getByRole("tab", { name: "External Agent" }).click();
-  const code = dialog.getByRole("textbox", { name: "Pairing code", exact: true });
+  await dialog.getByRole("button", { name: /External coding agents/ }).click();
+  await dialog.getByRole("button", { name: "Claude Code" }).click();
+  await dialog.getByText("Use a pairing code instead").click();
+  const code = dialog.getByLabel("Pairing code", { exact: true });
   await code.fill("a".repeat(64));
+  await dialog.getByRole("button", { name: "Review workspace access" }).click();
+  await expect(dialog.getByRole("combobox", { name: "Project permissions" })).toContainText("Read only");
   await dialog.getByRole("button", { name: "Authorize workspace" }).click();
   await expect(dialog.getByRole("alert")).toContainText("fresh code");
+  await dialog.getByRole("button", { name: "Back to connections" }).click();
+  await dialog.getByText("Use a pairing code instead").click();
   await expect(code).toHaveValue("a".repeat(64));
 });
 
-test("connection dialog fits narrow and short viewports", async ({ page }) => {
-  await page.goto("/workspace");
-  for (const [width, height] of [[320, 568], [390, 844], [480, 640], [768, 600], [1024, 480], [1440, 900], [1920, 1080]]) {
-    await page.setViewportSize({ width: width!, height: height! });
-    const dialog = await openConnections(page);
-    await dialog.getByRole("tab", { name: "External Agent" }).click();
-    await dialog.getByText("Set up the companion").click();
-    const bounds = await dialog.boundingBox();
-    expect(bounds!.x).toBeGreaterThanOrEqual(0);
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width! + 1);
-    expect(bounds!.y).toBeGreaterThanOrEqual(0);
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(height! + 1);
-    await expect(dialog.getByRole("button", { name: "Authorize workspace" })).toBeInViewport();
-    await dialog.getByRole("button", { name: "Close AI Connections" }).click();
-  }
-});
-
-test("an in progress pairing can be cancelled", async ({ page }) => {
-  let release = () => {};
-  const pending = new Promise<void>(resolve => { release = resolve; });
-  await page.route("http://127.0.0.1:43127/**", async route => {
-    if (new URL(route.request().url()).pathname === "/discover" && route.request().method() !== "OPTIONS")
-      return route.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
-    if (route.request().method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
-      return;
-    }
-    await pending;
-    await route.abort().catch(() => {});
-  });
+test("MCP configuration is contextual and never connects on import", async ({ page }) => {
   await page.goto("/workspace");
   const dialog = await openConnections(page);
-  await dialog.getByLabel("Pairing code", { exact: true }).fill("a".repeat(64));
-  await dialog.getByRole("button", { name: "Authorize workspace" }).click();
-  await dialog.getByRole("button", { name: "Cancel connection" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("cancelled");
-  release();
+  await dialog.getByRole("button", { name: /MCP tools/ }).click();
+  await expect(dialog.getByLabel("Server URL")).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Import configuration/ }).click();
+  await dialog.getByLabel("MCP configuration JSON").fill('{"mcpServers":{"example":{"url":"https://example.com/mcp"}}}');
+  await dialog.getByRole("button", { name: "Review configuration" }).click();
+  await expect(dialog.getByLabel("Server URL")).toHaveValue("https://example.com/mcp");
+  await expect(dialog.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`guided connection fits narrow screens in ${theme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/workspace");
+    const dialog = await openConnections(page);
+    await dialog.getByRole("button", { name: /Local models/ }).click();
+    await dialog.getByRole("button", { name: "Enter pairing code" }).click();
+    await expect(dialog.getByLabel("Pairing code")).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(321);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(569);
+    await dialog.getByRole("button", { name: "Close AI Connections" }).click();
+    await expect(dialog).toBeHidden();
+  });
+}

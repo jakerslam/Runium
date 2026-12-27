@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Connection design candidates</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeaf2;color:#24212a;font:15px/1.45 system-ui,sans-serif;padding:32px}.frame{width:540px;margin:auto;background:#fff;border:1px solid #ddd8e2;border-radius:16px;padding:24px;box-shadow:0 14px 50px #25143b20}h1{font-size:23px;margin:0 0 5px;letter-spacing:-.04em}p{margin:0;color:#635e6b}button{font:inherit;color:inherit;background:white;border:1px solid #dedbe3;border-radius:9px;cursor:pointer}.row{display:flex;align-items:center;gap:12px;padding:13px 12px;width:100%;text-align:left;margin-top:8px}.row b{display:block}.row small{color:#635e6b}.row i{font-style:normal;color:#7352a8;font-size:20px;width:25px}.row em{margin-left:auto;font-style:normal;color:#716a7a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.tile{padding:18px;text-align:left}.tag{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#69528e;margin:14px 0 4px}.primary{background:#7046ad;color:white;padding:10px 16px;border:0}.divider{border-top:1px solid #e3dfe7;margin:16px 0}.split{display:grid;grid-template-columns:145px 1fr;gap:14px;margin-top:16px}.side{background:#f5f2f8;border-radius:9px;padding:12px}.side b{display:block;margin:8px 0}.detail{padding:10px}.status{color:#28724d;font-size:12px}input{width:100%;padding:10px;border:1px solid #ddd8e2;border-radius:8px}
+</style><main id="app"></main>
+<script>
+const names=[["✧","AI models","Connect a hosted provider"],["▣","Local models","Run models on your computer"],["⌘","External coding agents","Connect Codex, Claude Code or Cursor"],["▦","MCP tools","Connect external services"]];
+const rows=names.map(([i,n,d])=>'<button class="row"><i>'+i+'</i><span><b>'+n+'</b><small>'+d+'</small></span><em>›</em></button>').join('');
+const grid=names.map(([i,n])=>'<button class="tile"><i>'+i+'</i> &nbsp; <b>'+n+'</b></button>').join('');
+const candidates={
+ A:'<h1>Connect to Runium</h1><p>Choose a service to connect.</p><div class="grid">'+grid+'</div>',
+ B:'<h1>Connections</h1><p>Manage services for My Sandbox.</p><div class="split"><div class="side"><b>Models</b><b>Agents</b><b>Tools</b></div><div class="detail"><div class="status">● Connected</div><h1>OpenAI</h1><p>Project model access</p><div class="divider"></div><button class="primary">Manage connection</button></div></div>',
+ C:'<h1>Connect to Runium</h1><p>Choose how you want to work.</p>'+rows+'<div class="divider"></div><p>Existing connections are shown first when available.</p>',
+ 'C-setup':'<h1>‹ &nbsp; Connect Gemini</h1><div class="divider"></div><p>API key</p><input type="password" placeholder="Paste your API key"><p style="margin:8px 0">Get an API key ↗</p><p>Key stays in this tab. Provider charges may apply.</p><button class="primary" style="width:100%;margin-top:14px">Connect</button><p style="margin-top:12px">› Connection details and limitations</p>'
+};
+document.querySelector('#app').innerHTML='<section class="frame">'+candidates[location.hash.slice(1)||'A']+'</section>';
+</script></html>

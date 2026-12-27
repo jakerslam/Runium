@@ -1,9 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
-import { BookOpen, Check, Clipboard, Eye, EyeOff, Folder, HardDrive, KeyRound, Server, LockKeyhole, MousePointer2, Plug } from "lucide-react";
+import { useState } from "react";
+import { BookOpen, Clipboard, Eye, EyeOff, Folder, LockKeyhole, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
 import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
+import { AiBrandMark } from "./AiBrandMark";
 import { RuniumSelect } from "./RuniumSelect";
-import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
+import { type VibeConnections } from "./useVibeConnections";
 
 export type ConnectionKind = "local" | "model" | "agent" | "tools";
 export type AgentChoice = "Codex" | "Claude Code" | "Cursor" | "Other MCP";
@@ -17,30 +18,12 @@ export const permissionDescriptions: Record<ConnectionMode, string> = {
   development: "Edit and run supported browser builds and tests. Restoration still needs approval.",
 };
 
-export function MethodSelector({ value, onChange }: { value: ConnectionKind; onChange(value: ConnectionKind): void }) {
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, current: ConnectionKind) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const order: ConnectionKind[] = ["local", "model", "agent", "tools"];
-    const index = order.indexOf(current);
-    const next = event.key === "Home" ? "local" : event.key === "End" ? "tools" : order[(index + (event.key === "ArrowRight" ? 1 : 3)) % 4]!;
-    onChange(next);
-    document.getElementById("rn-ai-tab-" + next)?.focus();
-  }
-  return <div className="rn-ai-methods" role="tablist" aria-label="Connection method">
-    {([["local", "Local AI", HardDrive], ["model", "API Key", KeyRound], ["agent", "External Agent", Plug], ["tools", "MCP Tools", Server]] as const).map(([id, label, Icon]) =>
-      <button type="button" key={id} id={"rn-ai-tab-" + id} role="tab" aria-selected={value === id}
-        aria-controls="rn-ai-panel" tabIndex={value === id ? 0 : -1} onKeyDown={event => navigate(event, id)}
-        onClick={() => onChange(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}
-  </div>;
-}
-
 export function AgentSelector({ value, onChange }: { value: AgentChoice; onChange(value: AgentChoice): void }) {
   return <div className="rn-ai-agents" role="group" aria-label="Choose your agent">
     {(["Codex", "Claude Code", "Cursor", "Other MCP"] as const).map(name =>
       <button key={name} type="button" aria-pressed={value === name} onClick={() => onChange(name)}>
-        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <MousePointer2 size={21} aria-hidden="true"/> :
-          <span aria-hidden="true" className={"rn-ai-brand-mark " + (name === "Codex" ? "is-codex" : "is-claude")}/>}
+        {name === "Other MCP" ? <Plug size={21} aria-hidden="true"/> : name === "Cursor" ? <AiBrandMark brand="cursor"/> : name === "Codex" ? <AiBrandMark brand="codex"/> :
+          <span aria-hidden="true" className="rn-ai-brand-mark is-claude"/>}
         <span>{name}</span>
       </button>)}
   </div>;
@@ -121,53 +104,44 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   </details>;
 }
 
-export function ProviderPanel({ connection: c }: { connection: VibeConnections }) {
+export function ProviderPanel({ connection: c, onDone }: { connection: VibeConnections; onDone(): void }) {
   const [showKey, setShowKey] = useState(false);
   const help: Record<VibeProviderId, string> = {
-    openai: "https://platform.openai.com/api-keys",
-    google: "https://aistudio.google.com/apikey",
-    ollama: "https://ollama.com/settings/keys",
-    anthropic: "https://console.anthropic.com/settings/keys",
+    openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
+    ollama: "https://ollama.com/settings/keys", anthropic: "https://console.anthropic.com/settings/keys",
     openrouter: "https://openrouter.ai/settings/keys",
   };
-  const usage = sessionUsageTotals.get(c.provider);
   return <section className="rn-ai-panel-content">
-    <div className="rn-ai-status" role="status"><span className={c.connected ? "is-connected" : ""}/>
-      <div><strong>{c.connected ? c.providerName : "API provider"}</strong>
-        <small>{c.connected ? "Connected · Available in Vibe Code" : "Not connected · Select a provider and verify your key"}</small></div>
-    </div>
-    <label className="rn-ai-label">Provider
-      <RuniumSelect aria-label="Provider" value={c.provider} disabled={c.connectionBusy} onChange={event => c.setProvider(event.target.value as VibeProviderId)}>
-        {Object.values(VIBE_PROVIDER_CATALOG).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </RuniumSelect>
-    </label>
     {c.connected ? <>
       <label className="rn-ai-label">Model
-        <RuniumSelect aria-label="Model to test" value={c.model} disabled={c.connectionBusy} onChange={event => c.setModel(event.target.value)}>
+        <RuniumSelect aria-label="Select model" value={c.model} disabled={c.connectionBusy} onChange={event => c.setModel(event.target.value)}>
           {c.providerModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
         </RuniumSelect>
       </label>
-      {usage?.totalTokens !== undefined && <p>Session usage · {usage.totalTokens.toLocaleString()} tokens</p>}
-      <p>Using this provider shares the conversation with its service. Testing sends a short request and may incur charges.</p>
-      <div className="rn-ai-inline">
-        <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>{c.connectionBusy ? "Testing…" : c.modelVerified ? "Test again" : "Test model"}</button>
-        <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Change key</button>
+      <p role="status">Key verified. Model inference has {c.modelVerified ? "been tested" : "not been tested"}.</p>
+      <button type="button" className="rn-ai-primary" onClick={() => { c.useApi(); onDone(); }}>Use model</button>
+      <details><summary>Connection management</summary><div className="rn-ai-inline">
+        <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>Test model · may incur charges</button>
         <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Disconnect</button>
-      </div>
+      </div></details>
     </> : <>
-      <div className="rn-ai-label">
-        <label htmlFor="rn-ai-api-key">{VIBE_PROVIDER_CATALOG[c.provider].keyLabel}</label>
-        <div className="rn-ai-secret">
-          <input id="rn-ai-api-key" type={showKey ? "text" : "password"} autoComplete="new-password" spellCheck={false} value={c.apiKey} disabled={c.connectionBusy}
-            onChange={event => c.setProviderKey(event.target.value)} placeholder={VIBE_PROVIDER_CATALOG[c.provider].keyPlaceholder}/>
-          <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
-        </div>
+      <label className="rn-ai-label" htmlFor="rn-ai-api-key">API key</label>
+      <div className="rn-ai-secret">
+        <input id="rn-ai-api-key" type={showKey ? "text" : "password"} autoComplete="new-password" spellCheck={false}
+          value={c.apiKey} disabled={c.connectionBusy} onChange={event => c.setProviderKey(event.target.value)} placeholder="Paste your API key"/>
+        <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
       </div>
-      <p><a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key</a></p>
-      <p>Your key is held in this tab’s memory and is not saved to browser storage. Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}. Usage and billing depend on your provider.</p>
-      <p>Runium currently streams text for this adapter. Native tool calls and structured output are unavailable; model context limits are not verified.</p>
+      <a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key ↗</a>
+      <p>Key stays in this tab. Provider charges may apply.</p>
+      <button type="button" className="rn-ai-primary" disabled={c.connectionBusy || !c.apiKey.trim()} onClick={() => void c.loadProviderModels()}>
+        {c.connectionBusy ? "Connecting…" : "Connect"}
+      </button>
     </>}
+    <details><summary>Connection details and limitations</summary>
+      <p>Requests pass through Runium to {VIBE_PROVIDER_CATALOG[c.provider].endpointLabel}. This adapter supports text streaming. Native tool calls and structured output are unavailable.</p>
+      <p>Connecting verifies model discovery. Testing inference sends a request and may incur charges.</p>
+    </details>
     {c.connectionError && <p className="rn-ai-error" role="alert">{c.connectionError}</p>}
-    {c.connectionNotice && <p className="rn-ai-notice" role="status"><Check size={14}/>{c.connectionNotice}</p>}
+    {c.connectionNotice && <p role="status">{c.connectionNotice}</p>}
   </section>;
 }
