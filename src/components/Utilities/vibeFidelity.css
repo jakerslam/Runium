@@ -261,7 +261,7 @@
 .cp-ide[data-theme="light"] .cp-statusbar-vibe { border-top-color: #dedede; background: #fafafa; }
 .cp-ide:not([data-theme="light"]) .cp-statusbar-vibe { border-top-color: var(--rn-border); }
 
-.cp-ide[data-theme="light"] .rn-vibe .rn-vibe-chat { --vibe-accent: #8864ba; }
+.cp-ide[data-theme="light"] .rn-vibe .rn-vibe-chat { --vibe-accent: #7652aa; }
 .cp-ide[data-theme="light"] .rn-vibe .rn-vibe-sidebar-row.is-selected { background: #e6e6e6; }
 .rn-vibe .rn-vibe-message.is-user { border-color: transparent; }
 .cp-ide[data-theme="light"] .rn-vibe .rn-vibe-message.is-user { background: #eeeeee; border-color: transparent; }
@@ -298,3 +298,14 @@
   color: var(--vibe-text);
 }
 .rn-vibe .rn-vibe-sidebar-label { color: var(--vibe-muted); }
+
+@media (min-width: 761px) {
+  .rn-vibe[data-inspector-open="true"] .rn-vibe-workspace {
+    position: relative;
+    z-index: 5;
+    box-shadow: -6px 0 12px -5px rgb(0 0 0 / 32%);
+  }
+  .cp-ide[data-theme="light"] .rn-vibe[data-inspector-open="true"] .rn-vibe-workspace {
+    box-shadow: -6px 0 12px -5px rgb(0 0 0 / 16%);
+  }
+}

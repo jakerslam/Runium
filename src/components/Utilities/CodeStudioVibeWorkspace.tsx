@@ -24,6 +24,8 @@ import { readConversationDraft, readConversationProposals, saveConversationDraft
 import { readVibeTasks, saveVibeTasks, readVibeActivity as readStoredVibeActivity, saveVibeActivity, type ThreadConfiguration, type VibeTask } from "./vibeTasks";
 import { VibeTaskNavigation } from "./VibeTaskNavigation";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
+import { InspectorEmpty, isInspectorProposalStale, VibeExecutionInspector, VibeSourceInspector } from "./VibeInspectorPanels";
+import "./vibeInspector.css";
 import { VibeMessageActions } from "./VibeMessageActions";
 import { VibeTurnActivity } from "./VibeTurnActivity";
 import { VibeHistoricalProposal } from "./VibeHistoricalProposal";
@@ -840,7 +842,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const matchingHistory = threadHistory.filter(item => matchesVibeConversation(item, historySearch));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(280px, 34vw, 640px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(320px, 43vw, 760px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
       <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
       <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
@@ -1061,7 +1063,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
 
-    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(Math.min(640, Math.max(280, window.innerWidth * 0.34)))} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
+    {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(Math.min(760, Math.max(320, window.innerWidth * 0.43)))} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
       onPointerDown={event => { const bounds = event.currentTarget.parentElement?.getBoundingClientRect(); if (!bounds) return; resizeStart.current = { rootLeft: bounds.right }; event.currentTarget.setPointerCapture(event.pointerId); }}
       onPointerMove={event => { if (!resizeStart.current) return; setInspectorWidth(Math.max(180, Math.min(maxChatWidth(), resizeStart.current.rootLeft - event.clientX))); }}
       onPointerUp={() => { resizeStart.current = null; }}
@@ -1070,38 +1072,42 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const step = event.shiftKey ? 48 : 16;
-        setInspectorWidth(value => Math.max(180, Math.min(maxChatWidth(), (value ?? Math.min(640, Math.max(280, window.innerWidth * 0.34))) + (event.key === "ArrowLeft" ? step : -step))));
+        setInspectorWidth(value => Math.max(180, Math.min(maxChatWidth(), (value ?? Math.min(760, Math.max(320, window.innerWidth * 0.43))) + (event.key === "ArrowLeft" ? step : -step))));
       }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
       <div className="rn-vibe-header-context"><strong title={thread.title}>{thread.title}</strong>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}</div>
       <div aria-label="Development surface">
-        <button type="button" title={inspectorOpen && surface === "preview" ? "Hide Preview" : "Show Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={14} aria-hidden="true"/></button>
-        <button type="button" title={inspectorOpen && surface === "source" ? "Hide Source" : "Show Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={14} aria-hidden="true"/></button>
-        <button type="button" title={inspectorOpen && surface === "changes" ? "Hide Changes" : "Show Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={14} aria-hidden="true"/>{proposals.length ? <small>{proposals.length}</small> : null}</button>
-        <button type="button" title={inspectorOpen && surface === "terminal" ? "Hide Terminal" : "Show Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={14} aria-hidden="true"/></button>
-        <button type="button" title={inspectorOpen && surface === "progress" ? "Hide Progress" : "Show Progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={14} aria-hidden="true"/></button>
+        <button type="button" data-tooltip={inspectorOpen && surface === "preview" ? "Close Preview" : "Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={16} aria-hidden="true"/></button>
+        <button type="button" data-tooltip={inspectorOpen && surface === "source" ? "Close Source" : "Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={16} aria-hidden="true"/></button>
+        <button type="button" data-tooltip={inspectorOpen && surface === "changes" ? "Close Changes" : "Changes"} aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={inspectorOpen && surface === "changes"} onClick={() => setSurfaceView("changes")}><GitCompare size={16} aria-hidden="true"/>{proposals.length ? <small>{proposals.length}</small> : null}</button>
+        <button type="button" data-tooltip={inspectorOpen && surface === "terminal" ? "Close Terminal" : "Terminal"} aria-label="Terminal" aria-pressed={inspectorOpen && surface === "terminal"} onClick={() => setSurfaceView("terminal")}><Terminal size={16} aria-hidden="true"/></button>
+        <button type="button" data-tooltip={inspectorOpen && surface === "progress" ? "Close Execution progress" : "Execution progress"} aria-label="Progress" aria-pressed={inspectorOpen && surface === "progress"} onClick={() => setSurfaceView("progress")}><ListChecks size={16} aria-hidden="true"/></button>
       </div>
     </nav>
     <main className="rn-vibe-workspace" data-open={inspectorOpen} aria-label="Development workspace">
       {visitedSurfaces.has("preview") && <div className="rn-vibe-preview" style={!inspectorOpen || surface !== "preview" ? { display: "none" } : undefined}>{preview}</div>}
       {visitedSurfaces.has("terminal") && <div className="rn-vibe-preview" style={!inspectorOpen || surface !== "terminal" ? { display: "none" } : undefined}><CodeStudioTerminal project={project} onProjectChange={next => update(() => next)} /></div>}
-      {inspectorOpen && surface === "progress" && <section className="rn-vibe-changes" aria-label="Execution progress">
-        <header><div><strong>Execution progress</strong><small>{activity.length ? `${activity.length} recorded operation${activity.length === 1 ? "" : "s"}` : "No operations recorded in this session yet."}</small></div></header>
-        {activity.length > 0 ? activity.map(item => <div key={item.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--vibe-line)", fontSize: 12 }}><strong>{item.label}</strong> <small>({item.state})</small>{item.detail && <div style={{ opacity: 0.75, marginTop: 2 }}>{item.detail}</div>}</div>) : <p style={{ padding: 12, margin: 0, fontSize: 12, opacity: 0.75 }}>Run a message or terminal action to see real execution steps here.</p>}
-      </section>}
-      {inspectorOpen && surface === "source" && <div className="rn-vibe-source">{explorer ?? <nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}<section>{active ? renderEditor(active, "vibe-source-" + active.id, true) : <p>No source files in this project.</p>}</section></div>}
-      {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes">
-        <header><div><strong>Proposed changes</strong><small>{proposals.length} pending review · current project edits are protected from stale proposals</small></div><div><button type="button" onClick={acceptAll} disabled={!proposals.length}>Accept all</button><button type="button" onClick={rejectAll} disabled={!proposals.length}>Reject all</button></div></header>
+      {inspectorOpen && surface === "progress" && <VibeExecutionInspector events={activity}/>}
+      {visitedSurfaces.has("source") && <div className="rn-vibe-preview" style={!inspectorOpen || surface !== "source" ? { display: "none" } : undefined}>
+        <VibeSourceInspector explorer={explorer} filename={active?.name}
+          fallback={<nav aria-label="Project files">{project.files.map(file => <button key={file.id} type="button" aria-current={active?.id === file.id ? "page" : undefined} onClick={() => onSelectFile(file.id)}><FileCode2 size={13}/><span>{file.name}</span></button>)}</nav>}
+          editor={active ? renderEditor(active, "vibe-source-" + active.id, true) : <InspectorEmpty title="No source files">Project files will appear here.</InspectorEmpty>}/>
+      </div>}
+      {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes rn-inspector-panel" aria-label="Changes">
+        <header className="rn-inspector-header"><strong>Proposed changes</strong><span>{proposals.length} pending</span>
+          {proposals.length > 0 && <div><button type="button" onClick={acceptAll}>Accept all</button><button type="button" onClick={rejectAll}>Reject all</button></div>}
+        </header>
         {proposals.length ? proposals.map((proposal, index) => {
           const delta = proposalLineDelta(proposal);
           const diff = proposalDiffRows(proposal);
           const changeName = proposal.op === "rename" ? proposal.path + " → " + proposal.to : proposal.path;
           return <article key={proposal.path + ":" + index}>
             <header><button type="button" className="rn-vibe-file-link" onClick={() => openAffectedFile(proposal)}><FileCode2 size={14}/><strong>{changeName}</strong></button><small>{proposal.op} · <span className="rn-vibe-add-count">+{delta.added}</span> <span className="rn-vibe-remove-count">−{delta.removed}</span>{delta.approximate ? " approx." : ""}</small><button type="button" className="rn-vibe-reject" onClick={() => reject(proposal)}>Reject</button><button type="button" className="rn-vibe-accept" onClick={() => void accept(proposal)}><Check size={13}/>Accept</button></header>
-            <pre aria-label={"Diff for " + changeName}>{proposal.op === "package-add" ? <span className="is-added">+ Add dependency {proposal.packageName}</span> : proposal.op === "package-remove" ? <span className="is-removed">− Remove dependency {proposal.packageName}</span> : proposal.op === "rename" ? <span>→ Rename to {proposal.to}</span> : diff.rows.map((row, rowIndex) => row.kind === "skip" ? <span className="is-skip" key={"skip:" + rowIndex}>⋯ {row.skipped} unchanged line(s)</span> : <span className={"is-" + row.kind} key={row.kind + ":" + rowIndex}><small>{row.beforeLine ?? ""}</small><small>{row.afterLine ?? ""}</small><i>{row.kind === "added" ? "+" : row.kind === "removed" ? "−" : " "}</i><code>{row.text || " "}</code></span>)}</pre>
+            {isInspectorProposalStale(proposal, project) && <p className="rn-inspector-warning" role="status">This item changed after the proposal. Review the current workspace before applying.</p>}
+            <details className="rn-inspector-diff"><summary>View diff</summary><pre aria-label={"Diff for " + changeName}>{proposal.op === "package-add" ? <span className="is-added">+ Add dependency {proposal.packageName}</span> : proposal.op === "package-remove" ? <span className="is-removed">− Remove dependency {proposal.packageName}</span> : proposal.op === "rename" ? <span>→ Rename to {proposal.to}</span> : diff.rows.map((row, rowIndex) => row.kind === "skip" ? <span className="is-skip" key={"skip:" + rowIndex}>⋯ {row.skipped} unchanged line(s)</span> : <span className={"is-" + row.kind} key={row.kind + ":" + rowIndex}><small>{row.beforeLine ?? ""}</small><small>{row.afterLine ?? ""}</small><i>{row.kind === "added" ? "+" : row.kind === "removed" ? "−" : " "}</i><code>{row.text || " "}</code></span>)}</pre></details>
           </article>;
-        }) : <div className="rn-vibe-no-changes"><Check size={18}/><strong>No pending changes</strong><p>Ask for a code change. Review it here before applying.</p></div>}
+        }) : <InspectorEmpty title="No pending changes">Agent proposals will appear here for review.</InspectorEmpty>}
         <VibeWorkingChangesPanel project={project} onOpenFile={openReferencedFile}/>
       </section>}
     </main>
