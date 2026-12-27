@@ -20,7 +20,7 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | Native runtime | Supported experimental subset | [Security readiness](../native-runtime/security-readiness.md) and [verification](../native-runtime/verification.md). Trusted macOS replay passed; shutdown now revokes in-flight starts and drains processes. Isolated npm configuration is covered by a real offline install. Production gate stays closed. |
 | Self development | Supported subset | [Dogfood evidence](daily-driver-dogfood.md) and [UI checkpoints](evidence/daily-driver/). Full tracked source import, edit and reload were exercised. |
 | Agent tool comparison | Supported subset | [Local Codex/Ollama sample](../../benchmarks/daily-driver/results/codex-ollama-sample.json) covers references and diagnostic repair across four configurations. One trial per configuration does not establish model superiority. |
-| Production verification | Release dependent | Vercel production at https://runium.vercel.app/ reported commit `f1f469453975b876b28c932c9986a7b4951e511a` in About Runium. Project creation, search, full tracked-source import, edit and restore passed in an isolated browser after waiting for Saved locally. The intervening commit `96c3ef0d68a44b1e7a740f21e8e4ab618d08595e` was rate-limited. The later v0.14.0 release `fd649cbfe11548e731639f6b9657a4ca9fb0a37b` deployed successfully and About Runium confirmed its identity. |
+| Production verification | Verified at merge `d5ceb58` | Vercel reports [production](https://runium.vercel.app/) ready at `d5ceb586574aae9a29047244d30ee08df52624bb`. The public import, edit, preview, autosave, reload and ZIP export replay passed in 10 clicks. Full Git clone of Runium still exceeds the hosted gateway limit. Earlier full-source ZIP and search evidence remains applicable to the tested releases only. |
 | Independent onboarding | External | Use the existing beta guide with a fresh local project and optional model setup. No independent feedback was collected. |
 | Branch protection | External | Repository administration is needed to enable protection. Do not bypass required checks. |
 
@@ -45,6 +45,16 @@ The [lazy hydration interaction replay](lazy-project-hydration.md#interaction-me
 Run `node scripts/measure-daily-driver-sync.mjs` with Node 24. The [recorded measurements](../../benchmarks/daily-driver/sync-search.json) use synthetic source strings and in-process calculations. At 10,000 files the initial serialized delta was 11,904,486 bytes and a single-file change was 1,182 bytes. First literal search took 160.87 ms and the search after one edit took 10.11 ms. These are a single local sample, and exclude browser transport, rendering, IndexedDB and real repository workloads. The prior [storage matrix](../../benchmarks/finalization-storage/) remains the end-to-end baseline. Do not interpret the synthetic timings as UI latency.
 
 ## Validation and release
+
+PR [#240](https://github.com/jakerslam/Runium/pull/240) passed browser,
+unit, package, security and Vercel preview checks. The [main release
+workflow](https://github.com/jakerslam/Runium/actions/runs/52157502934)
+also passed. The initial preview was rate-limited; the later preview and
+production deployment completed. `node scripts/dogfood-github-public.mjs`
+now uses the current import and autosave controls. Its isolated production
+replay passed after merge in 5,271 ms, including 3,027 ms through import.
+These timings are one local sample. Oversized Git transfers still require
+the source ZIP or an authorized local Git workflow.
 
 The unit suite passed 541 tests with one skipped. The build, source-size ratchet, health checks and native tests passed. PR #201 CI passed the full browser suite. The local full browser run had one Tailwind timing failure, which passed three focused replays. The browser navigation/search regressions passed against both development and production builds. The full repository UI replay is opt-in through `RUNIUM_DAILY_DRIVER=1`. Its recorded checkpoints include 20 instrumented actions and 51.6 seconds through restore. See the linked dogfood report for the environment and limits.
 
