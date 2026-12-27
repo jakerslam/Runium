@@ -49,7 +49,9 @@ export async function openPlaygroundSettings(page: Page) {
   }
   const details = dialog.locator(".rn-project-playground-settings");
   if (!await details.evaluate(element => (element as HTMLDetailsElement).open)) {
-    await details.locator(":scope > summary").click();
+    const summary = details.locator(":scope > summary");
+    await summary.focus();
+    await summary.press("Enter");
   }
   return dialog.getByRole("region", { name: "Playground settings" });
 }

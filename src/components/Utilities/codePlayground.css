@@ -1316,3 +1316,6 @@
 .cp-problem-agent-action { position: absolute; top: 4px; right: 4px; opacity: 0; pointer-events: none; }
 .cp-problem-item:hover .cp-problem-agent-action,
 .cp-problem-item:focus-within .cp-problem-agent-action { opacity: 1; pointer-events: auto; }
+
+.rn-project-settings-content{scroll-padding-top:58px}
+.rn-project-settings-content > .cp-settings-panel{container-type:normal;flex:none}
