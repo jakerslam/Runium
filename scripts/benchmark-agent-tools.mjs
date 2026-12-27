@@ -22,6 +22,7 @@ if (selected.some(id => !cases.some(c => c.id === id))) throw Error("Unknown cas
 const trials = Number(process.env.RUNIUM_BENCH_TRIALS || 1);
 if (!Number.isInteger(trials) || trials < 1 || trials > 20) throw Error("Trials must be 1–20.");
 const home = await mkdtemp(path.join(tmpdir(), "runium-agent-bench-"));
+if (process.env.RUNIUM_BENCH_LOCAL_OLLAMA === "1") await mkdir(path.join(home, ".codex"));
 const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: process.env.RUNIUM_BENCH_PORT || "43131", RUNIUM_MCP_ORIGINS: origin };
 const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: "ignore" });
 const browser = await chromium.launch();
@@ -38,6 +39,7 @@ async function authorizeAgents(page, required = false) {
   if (!await close.isVisible()) {
     await open.click();
     await page.getByRole("button", { name: "AI Connections" }).click();
+    await page.getByRole("button", { name: /Workspace paired/ }).click();
   }
   if (required) await page.getByRole("button", { name: "Authorize agent", exact: true }).waitFor();
   const pending = page.locator("article").filter({ has: page.getByRole("button", { name: "Authorize agent", exact: true }) });
@@ -53,6 +55,7 @@ async function authorizeAgents(page, required = false) {
 async function runAgent(model, structured, cwd, prompt, page) {
   const args = ["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--json", "--model", model,
     "--sandbox", structured ? "read-only" : "workspace-write"];
+  if (process.env.RUNIUM_BENCH_LOCAL_OLLAMA === "1") args.push("--oss", "--local-provider", "ollama");
   if (structured) args.push("-c", 'mcp_servers.runium.command=' + JSON.stringify(process.execPath),
     "-c", "mcp_servers.runium.args=" + JSON.stringify([path.resolve("mcp/companion.mjs"), "stdio"]),
     "-c", 'mcp_servers.runium.default_tools_approval_mode="approve"',
@@ -62,7 +65,7 @@ async function runAgent(model, structured, cwd, prompt, page) {
     "Use basic file and terminal operations only. ") + prompt);
   const started = performance.now();
   const proc = spawn(process.env.RUNIUM_CODEX_BIN || "codex", args, {
-    cwd, env: { ...env, CODEX_HOME: process.env.CODEX_HOME || path.join(process.env.HOME, ".codex") },
+    cwd, env: { ...env, CODEX_HOME: process.env.RUNIUM_BENCH_LOCAL_OLLAMA === "1" ? path.join(home, ".codex") : process.env.CODEX_HOME || path.join(process.env.HOME, ".codex") },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let pending = "", stderr = "", message = "", usage = null, calls = 0, forbidden = 0, failures = 0, timedOut = false;
@@ -126,14 +129,19 @@ try {
       let client;
       const cwd = await mkdtemp(path.join(home, "trial-"));
       try {
+        const pairing = execFileSync(process.execPath, ["mcp/companion.mjs", "pair"], { env, encoding: "utf8" });
+        const trialCode = pairing.match(/Pairing code: ([a-f0-9]{64})/)?.[1];
+        if (!trialCode) throw Error("Could not obtain a fresh pairing code.");
         await page.goto(origin + "/workspace");
         await page.getByRole("button", { name: "Project Options" }).click();
         await page.getByRole("button", { name: "AI Connections" }).click();
-        await page.getByRole("tab", { name: "External Agent" }).click();
-        await page.getByText("Manual pairing", { exact: true }).click();
-        await page.getByText("Advanced settings", { exact: true }).click();
+        await page.getByRole("button", { name: /External coding agents/ }).click();
+        await page.getByRole("button", { name: "Codex", exact: true }).click();
+        await page.getByText("Connection settings", { exact: true }).click();
         await page.getByLabel("Loopback port").fill(env.RUNIUM_MCP_PORT);
-        await page.getByRole("textbox", { name: "Pairing code", exact: true }).fill(code);
+        await page.getByText("Use a pairing code instead", { exact: true }).click();
+        await page.getByLabel("Pairing code", { exact: true }).fill(trialCode);
+        await page.getByRole("button", { name: "Review workspace access" }).click();
         await page.getByLabel("Project permissions").click();
         await page.getByRole("option", { name: "Development session" }).click();
         await page.getByRole("button", { name: "Authorize workspace" }).click();
@@ -143,7 +151,9 @@ try {
         await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.resolve("mcp/companion.mjs"), "stdio"], env }));
         // The companion registers the client on its first tool call. Grant its
         // project-scoped permission in the visible Runium dialog.
-        await invoke(client, "get_workspace_info").catch(() => {});
+        await invoke(client, "get_workspace_info").catch(error => {
+          if (!String(error).includes("Approve this agent")) throw error;
+        });
         await authorizeAgents(page, true);
         const info = await invoke(client, "get_workspace_info");
         const proposal = await invoke(client, "propose_file_changes", { revision: info.revision, changes: Object.entries(files).map(([path, content]) => ({ path, content })) });
@@ -158,7 +168,7 @@ try {
         if (process.env.RUNIUM_BENCH_SETUP_ONLY === "1") {
           records.push({ trial, task: id, configuration, setup: "passed", modelCalls: 0 });
           await mkdir("benchmarks/daily-driver/results", { recursive: true });
-          await writeFile("benchmarks/daily-driver/results/setup-smoke.json", JSON.stringify({ scope: "UI pairing and fixture setup only. No model calls.", records }, null, 2));
+          await writeFile(process.env.RUNIUM_BENCH_RESULT_FILE || "benchmarks/daily-driver/results/setup-smoke.json", JSON.stringify({ scope: "UI pairing and fixture setup only. No model calls.", records }, null, 2));
           continue;
         }
         const result = await runAgent(model, structured, cwd, task.prompt, page);
@@ -184,11 +194,17 @@ try {
         records.push({ trial, task: id, configuration, model, setupError: String(error) });
       } finally {
         await client?.close().catch(() => {});
+        try {
+          await page.getByRole("button", { name: "Project Options" }).click();
+          await page.getByRole("button", { name: "AI Connections" }).click();
+          await page.getByRole("button", { name: /Workspace paired/ }).click();
+          await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+        } catch { /* The trial may have failed before pairing. */ }
         await context.close();
         await rm(cwd, { recursive: true, force: true });
       }
       await mkdir("benchmarks/daily-driver/results", { recursive: true });
-      await writeFile(process.env.RUNIUM_BENCH_SETUP_ONLY === "1" ? "benchmarks/daily-driver/results/setup-smoke.json" : "benchmarks/daily-driver/results/agent-tools.json", JSON.stringify({
+      await writeFile(process.env.RUNIUM_BENCH_RESULT_FILE || (process.env.RUNIUM_BENCH_SETUP_ONLY === "1" ? "benchmarks/daily-driver/results/setup-smoke.json" : "benchmarks/daily-driver/results/agent-tools.json"), JSON.stringify({
         scope: "Codex CLI, basic shell versus Runium MCP. Usage as reported by CLI. Cost unavailable without provider billing. Path-presence checks require review.",
         origin, trials, records,
       }, null, 2));
@@ -199,3 +215,4 @@ try {
   companion.kill();
   await rm(home, { recursive: true, force: true });
 }
+if (records.some(record => record.setupError)) process.exitCode = 1;

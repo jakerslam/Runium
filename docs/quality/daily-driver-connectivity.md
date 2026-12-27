@@ -18,7 +18,7 @@ Incoming HTTP supports connection, discovery and manually approved invocation. R
 
 OAuth is not supported by the incoming UI. The [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization) describes protected resource discovery and resource-bound authorization. Implementing it requires validated issuer and redirect discovery, PKCE, resource and scope binding, expiration and revocation handling; do not add a generic proxy. Browser CORS and provider registration remain deployment constraints.
 
-Outgoing MCP uses the local companion and explicit project grants. Existing fixture security tests cover companion permission boundaries; client configuration generation does not verify a real external client. Live Codex, Claude Code, Cursor and other client setup requires installed clients and authorized configuration. Do not modify their settings without authorization.
+Outgoing MCP uses the local companion and explicit project grants. Existing fixture security tests cover companion permission boundaries. An isolated Codex CLI profile connected to the companion and used its tools with local Ollama models in the [recorded comparison](../../benchmarks/daily-driver/results/codex-ollama-sample.json). No existing client configuration was changed. Claude Code, Cursor and other clients still require their own authorized verification.
 
 ## Provider verification
 
