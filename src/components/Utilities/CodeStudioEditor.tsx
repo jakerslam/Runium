@@ -34,6 +34,7 @@ type Props = {
   indentStyle?: "spaces" | "tabs";
   editorTheme: "dark" | "light";
   selection?: { from: number; to: number; id: number };
+  focusRequest?: number;
   formatRequest: number;
   formatSelection?: boolean;
   formatOnPaste?: boolean;
@@ -148,7 +149,7 @@ function formatEditorDocument(
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, focusRequest, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -404,6 +405,10 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
       finally { syncingValue.current = false; }
     }
   }, [value]);
+
+  useEffect(() => {
+    if (focusRequest !== undefined) viewRef.current?.focus();
+  }, [focusRequest]);
 
   useEffect(() => {
     const view = viewRef.current;

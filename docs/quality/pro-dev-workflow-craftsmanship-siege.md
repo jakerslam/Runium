@@ -104,3 +104,9 @@ The [full release workflow](https://github.com/jakerslam/Runium/actions/runs/520
 ## Campaign conclusion
 
 The supported workflow refinements and TypeScript diagnostic fix are merged and verified on the public Pages deployment. Further IDE parity work is deferred. Owner acceptance remains with the owner.
+
+### Keyboard handoff follow-up
+
+A keyboard-only replay exposed that Quick Open left focus outside the editor. Navigation now transfers focus to the selected editor while preserving its cursor. The regression test checks focus on each open.
+
+The [keyboard diagnostic replay](evidence/pro-dev-siege/keyboard-diagnostics.json) ran against the local development server with two TypeScript files. Six real type errors appeared in both inline diagnostics and Problems, with a median of 888.6 ms and a worst observed 937.1 ms. The replay removed each sample, saved and reloaded with zero pointer actions after entering Pro Dev. These timings include browser automation and development-server overhead. Reproduce with `node scripts/dogfood-pro-keyboard.mjs URL OUTPUT`.
