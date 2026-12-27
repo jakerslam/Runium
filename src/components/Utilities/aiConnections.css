@@ -184,7 +184,6 @@
 .rn-ai-mark-variants img { width: 100%; height: 100%; object-fit: contain; }
 .rn-ai-mark-light { display: none; }
 .rn-ai-mark-dark { display: block; }
-.rn-ai-image-mark.is-ollama { filter: invert(1); }
+.rn-ai-image-mark.is-ollama { background: currentColor; mask-size: contain; mask-position: center; mask-repeat: no-repeat; -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; }
 .cp-ide[data-theme="light"] .rn-ai-mark-light { display: block; }
 .cp-ide[data-theme="light"] .rn-ai-mark-dark { display: none; }
-.cp-ide[data-theme="light"] .rn-ai-image-mark.is-ollama { filter: none; }
