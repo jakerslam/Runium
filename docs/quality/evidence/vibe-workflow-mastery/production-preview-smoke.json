@@ -1,0 +1,12 @@
+{
+  "url": "http://127.0.0.1:5198",
+  "environment": "compiled Vite production preview",
+  "steps": [
+    "Opened Vibe Code and entered a draft",
+    "Source handoff retained context and draft",
+    "Reload preserved draft and attachment"
+  ],
+  "http": 200,
+  "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.15.0-dev\nCommit\n9c3a04aec9062dcd06071838f11bdff42333a2ae (local changes)\nEnvironment\nproduction\nBuilt\n2026-12-27T08:08:53.257Z",
+  "outcome": "passed"
+}
