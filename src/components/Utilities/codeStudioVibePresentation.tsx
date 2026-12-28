@@ -61,7 +61,7 @@ export function normalizeThread(value: unknown): VibeThread | null {
   return {
     id: typeof thread.id === "string" ? thread.id : crypto.randomUUID(),
     title: typeof thread.title === "string" && thread.title.trim() ? thread.title : "New conversation",
-    updatedAt: typeof thread.updatedAt === "number" ? thread.updatedAt : Date.now(),
+    updatedAt: typeof thread.updatedAt === "number" && Number.isFinite(thread.updatedAt) ? thread.updatedAt : 0,
     messages: messages.map(message => ({
       ...message,
       contextEvidence: Array.isArray(message.contextEvidence) ? message.contextEvidence.filter(ref => ref &&

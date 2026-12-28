@@ -57,7 +57,7 @@
 .rn-vibe-unread-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--rn-accent, #8989ef); }
 .rn-vibe-empty-connect {
   display: inline-flex;
-  justify-self: start;
+  justify-self: center;
   align-items: center;
   gap: 7px;
   padding: 8px 13px;
