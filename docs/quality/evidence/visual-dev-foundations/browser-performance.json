@@ -1,0 +1,15 @@
+{
+  "browser": "161.0.8219.4",
+  "node": "v24.22.1",
+  "platform": "darwin",
+  "viewport": "1280x900",
+  "fixture": "Website starter",
+  "samplesPerMeasure": 1,
+  "times": {
+    "selectIncludingAutomationMs": 89.39,
+    "planIncludingAutomationMs": 37.91,
+    "persistAndReconcileIncludingAutomationMs": 83.35,
+    "undoAndReconcileIncludingAutomationMs": 74.53
+  },
+  "note": "Wall clock includes Playwright actions and waiting; not a pointer latency benchmark."
+}

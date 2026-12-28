@@ -2,4 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { applyThemePreferences, loadThemePreferences } from "./runtime/themePreferences";
 applyThemePreferences(loadThemePreferences());
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.DEV && location.pathname.replace(/\/$/, "").endsWith("/__visual-dev")) {
+  void import("./dev/VisualDevHarness").then(({ default: Harness }) => root.render(<Harness />));
+} else {
+  root.render(<App />);
+}
