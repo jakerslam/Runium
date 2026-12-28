@@ -4,6 +4,16 @@ import { loadLibraryProject, loadProjectFileContent } from "./codePlaygroundStor
 import { markProjectRevision, projectRevision } from "./projectFileStorage";
 import { trimEditorBodies } from "./projectContentCache";
 
+/** Read one unopened body without materializing the rest of the workspace. */
+export async function readFileForAgent(project: SandboxProject, baseline: SandboxProject | null | undefined, fileId: string): Promise<string> {
+  const file = project.files.find(item => item.id === fileId);
+  if (!file) throw new Error("Project file not found.");
+  if (!file.unloaded) return file.content;
+  const revision = baseline && projectRevision(baseline);
+  if (revision == null) throw new Error("Project revision is unavailable.");
+  return loadProjectFileContent(project.id, fileId, revision);
+}
+
 /** Materialize an isolated tool snapshot without retaining its bodies in the editor. */
 export async function readProjectForAgent(project: SandboxProject, baseline: SandboxProject | null | undefined): Promise<SandboxProject> {
   if (!project.files.some(file => file.unloaded)) return project;

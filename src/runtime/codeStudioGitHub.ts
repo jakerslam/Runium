@@ -1,7 +1,7 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType, isStudioTextFile } from "./codeStudioFileContent";
 
-export type GitHubSnapshot = { repository: string; branch: string; sha: string; tree: string; paths: string[] };
+export type GitHubSnapshot = { repository: string; branch: string; sha: string; tree: string; paths: string[]; scoped?: true };
 export function githubRepository(input: string) {
   const match = input.trim().replace(/\.git\/?$/, "").match(/^(?:https:\/\/github\.com\/)?([a-z0-9_-]+)\/([a-z0-9_.-]+)\/?$/i);
   if (!match || match[2] === "." || match[2] === "..") throw new Error("Enter a GitHub owner/repository or HTTPS GitHub URL.");
@@ -86,14 +86,24 @@ export function githubClient(token = "", signal?: AbortSignal) {
       const branches = await request<{ name: string }[]>(root(repo) + "/branches?per_page=100");
       return { defaultBranch: info.default_branch, branches: branches.map(b => b.name) };
     },
-    download: async (repo: string, branch: string, base: SandboxProject) => {
+    download: async (repo: string, branch: string, base: SandboxProject, prefixes?: string[]) => {
       const repository = githubRepository(repo);
+      if (prefixes && (!prefixes.length || prefixes.length > 20 || prefixes.some(p => !validPath(p) || p !== p.trim())))
+        throw new Error("Enter up to 20 valid repository paths.");
       const commit = await request<{ sha: string; commit: { tree: { sha: string } } }>(root(repo) + "/commits/" + encodeURIComponent(branch));
       const tree = await request<{ truncated: boolean; tree: { path: string; type: string; sha: string; size?: number; mode: string }[] }>(
         root(repo) + "/git/trees/" + commit.commit.tree.sha + "?recursive=1");
-      const blobs = tree.tree.filter(x => x.type === "blob");
+      const contextNames = new Set(["AGENTS.md", "package.json", "pnpm-workspace.yaml", "tsconfig.json", "tsconfig.base.json", "pnpm-lock.yaml"]);
+      const ancestors = new Set([""]);
+      for (const prefix of prefixes ?? []) {
+        const parts = prefix.split("/");
+        for (let i = 1; i < parts.length; i++) ancestors.add(parts.slice(0, i).join("/"));
+      }
+      const included = (path: string) => !prefixes || prefixes.some(p => path === p || path.startsWith(p + "/")) ||
+        (contextNames.has(path.split("/").at(-1) ?? "") && ancestors.has(path.split("/").slice(0, -1).join("/")));
+      const blobs = tree.tree.filter(x => x.type === "blob" && included(x.path));
       if (tree.truncated || blobs.length > 500 || blobs.reduce((n, x) => n + (x.size ?? 0), 0) > 10 * 1024 * 1024 ||
-        blobs.some(x => !validPath(x.path) || x.mode !== "100644" && x.mode !== "100755") || tree.tree.some(x => x.type === "commit"))
+        blobs.some(x => !validPath(x.path) || x.mode !== "100644" && x.mode !== "100755") || tree.tree.some(x => x.type === "commit" && included(x.path)))
         throw new Error("Repository exceeds limits or contains unsupported links/submodules.");
       const files: SandboxProject["files"] = [];
       // Sequential requests avoid bursts against GitHub's secondary rate limit.
@@ -106,10 +116,12 @@ export function githubClient(token = "", signal?: AbortSignal) {
           lang: /\.html?$/i.test(blob.path) ? "html" : /\.css$/i.test(blob.path) ? "css" : "js" });
       }
       if (!files.length) throw new Error("Repository has no supported files.");
-      const snapshot: GitHubSnapshot = { repository, branch, sha: commit.sha, tree: commit.commit.tree.sha, paths: blobs.map(b => b.path) };
-      return { snapshot, project: { ...base, files, entryFile: undefined, previewDocument: undefined } };
+      const snapshot: GitHubSnapshot = { repository, branch, sha: commit.sha, tree: commit.commit.tree.sha, paths: blobs.map(b => b.path), ...(prefixes ? { scoped: true as const } : {}) };
+      return { snapshot, project: { ...base, files, entryFile: undefined, previewDocument: undefined,
+        ...(prefixes ? { sourceScope: { repository, branch, sha: commit.sha, prefixes } } : {}) } };
     },
     push: async (snapshot: GitHubSnapshot, project: SandboxProject, message: string) => {
+      if (snapshot.scoped || project.sourceScope) throw new Error("Scoped snapshots require reviewed upstream integration.");
       if (!token || !message.trim()) throw new Error("A GitHub token and commit message are required.");
       const prefix = root(snapshot.repository);
       const ref = await request<{ object: { sha: string } }>(prefix + "/git/ref/heads/" + pathPart(snapshot.branch));

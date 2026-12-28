@@ -20,6 +20,57 @@ function fixture() {
 }
 
 describe("local MCP workspace", () => {
+  it("requires approval and unchanged Git state for local mutations", async () => {
+    const f = fixture(), path = f.current().files[0]!.name;
+    let rows: [string, number, number, number][] = [[path, 1, 2, 1]];
+    const mutations: string[] = [];
+    f.host.git = async operation => {
+      if (operation === "gitStatus") return { branch: "main", rows, gitRevision: 1 };
+      mutations.push(operation);
+      return { paths: [path] };
+    };
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    const stage = await workspace.invoke("propose_git_change", { operation: "stage", paths: [path] }) as { proposalId: string };
+    await expect(workspace.invoke("apply_git_change", { proposalId: stage.proposalId })).rejects.toThrow("approval");
+    workspace.approve(stage.proposalId);
+    await workspace.invoke("apply_git_change", { proposalId: stage.proposalId });
+    expect(mutations).toEqual(["gitStage"]);
+    rows = [[path, 1, 2, 2]];
+    const commit = await workspace.invoke("propose_git_change", { operation: "commit", paths: [path], message: "Fix source", name: "Developer", email: "dev@example.com" }) as { proposalId: string };
+    workspace.approve(commit.proposalId);
+    rows = [[path, 1, 2, 1]];
+    await expect(workspace.invoke("apply_git_change", { proposalId: commit.proposalId })).rejects.toThrow("status changed");
+    await expect(workspace.invoke("propose_git_change", { operation: "commit", paths: [path], message: "Fix", name: "Developer", email: "dev@example.com" })).rejects.toThrow("staged");
+    expect(mutations).toEqual(["gitStage"]);
+    await expect(new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid).invoke("propose_git_change", { operation: "stage", paths: [path] })).rejects.toThrow("Permission");
+  });
+
+  it("reads bounded ranges from one lazy file without hydrating the project", async () => {
+    const f = fixture();
+    const file = f.current().files[0]!;
+    const content = "one\ntwo\nthree\nfour";
+    file.content = "";
+    file.unloaded = true;
+    f.host.ensureProject = vi.fn(async () => { throw new Error("Unexpected full hydration"); });
+    f.host.readFile = vi.fn(async id => { expect(id).toBe(file.id); return content; });
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    await expect(workspace.invoke("read_file", { path: file.name, startLine: 2, endLine: 3 }))
+      .resolves.toMatchObject({ content: "two\nthree", startLine: 2, endLine: 3, totalLines: 4, truncated: false, contentId: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    expect(f.host.ensureProject).not.toHaveBeenCalled();
+    expect(file.unloaded).toBe(true);
+    await expect(workspace.invoke("read_file", { path: file.name, startLine: 4, endLine: 2 })).rejects.toThrow("Select");
+    await expect(workspace.invoke("read_file", { path: file.name, startLine: 1, endLine: 201 })).rejects.toThrow("Select");
+    f.host.readFile = async () => { f.revoke(); return content; };
+    await expect(workspace.invoke("read_file", { path: file.name, startLine: 1 })).rejects.toThrow("unavailable");
+  });
+
+  it("does not expose protected contents through ranged reads", async () => {
+    const f = fixture(), file = f.current().files[0]!;
+    file.content = "sk-" + "a".repeat(30);
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    await expect(workspace.invoke("read_file", { path: file.name, startLine: 1 })).rejects.toThrow("Safe source");
+  });
+
   it("reads a detached snapshot without hydrating the editor and preserves lazy files on edits", async () => {
     const f = fixture();
     const full = structuredClone(f.current());

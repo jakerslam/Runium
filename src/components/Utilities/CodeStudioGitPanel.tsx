@@ -98,6 +98,12 @@ export function CodeStudioGitPanel({ project, getProject, onPersistProject, onCh
     });
   };
   return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
+    {project.sourceScope && <section className="cp-git-origin" aria-label="Source snapshot">
+      <strong>Scoped source snapshot</strong>
+      <small>{project.sourceScope.repository} · {project.sourceScope.branch} · {project.sourceScope.sha}</small>
+      <small>Paths: {project.sourceScope.prefixes.join(", ")}</small>
+      <small>This snapshot has no upstream Git history. Review exported changes against the source revision before applying them upstream.</small>
+    </section>}
     <header><strong>Source Control</strong><button className="cp-icon-button" type="button" title="Refresh working tree" aria-label="Refresh working tree" disabled={busy} onClick={() => void action(async () => {
       const current = repo ?? await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
       await refresh(current); setRepo(current);
