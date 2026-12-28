@@ -10,7 +10,7 @@ test("Home lifecycle connects templates, imports, organization, tasks, preferenc
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(/#\/studio\//);
   await page.getByRole("link", { name: "Runium", exact: true }).click();
-  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Import", exact: true }).click();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: /Individual files/ }).click();
   await (await chooser).setFiles({ name: "imported.html", mimeType: "text/html", buffer: Buffer.from("<h1>Imported site</h1>") });

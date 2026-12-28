@@ -1,0 +1,55 @@
+# Home Workspace Craftsmanship
+
+## Scope and identity
+
+The baseline was main at `97a3c3149290f194dad1d95e0331eaf6bdd96dfb`. Rendered Vercel and Pages both reported that commit in Settings → Application. Vercel reported 0.18.0 with local changes; Pages reported 0.18.0-build.229. The local candidate was 0.18.0-dev. See [identity evidence](evidence/home-workspace-craftsmanship/build-identities.json). The owner-accessible local candidate was inspected at port 5632; production captures represent the baseline until deployment is verified.
+
+## Autopsy and reconciliation
+
+The previous [Home craftsmanship finish](home-craftsmanship-finish.md) established the existing navigation, project lifecycle and settings structure. The current main already includes those capabilities. The remaining friction was repeated header decoration, administrative controls competing with content, duplicate continuation cards, an overview-first development screen, uneven integration rows and an unnecessarily large feedback form. Preserve the existing local-first storage and authorization paths. Shared tokens remain owned by Cross-View Craftsmanship; agent, MCP and Visual Dev infrastructure are outside this change.
+
+## Focused comparison
+
+The paired rendered captures compare the baseline against the candidate. Neutral selection won over decorative emphasis: pointer selection retains a clear fill and keyboard focus remains visible. Title-only headers made page hierarchy easier to scan. Grouped Library filters reduce toolbar clutter but cost one click for advanced filters; active filters remain visible and removable. Tasks now opens Development directly; Overview remains one tab away. Template cards retain useful metadata and use actual source or an explicit source fallback. Integration rows place descriptions beside names. Feedback exposes optional details progressively while keeping privacy and consent visible. No navigation or dashboard was added.
+
+## Changes and evidence
+
+Overview avoids repeating continuation projects in Favorites. Library groups filters, supports removing active filters, and retains existing organization actions. Import retains its existing hierarchy. Templates show static authored HTML where possible, with the bundled Bootstrap 5.3.3 stylesheet for its matching source; unsupported or compiled sources show a labeled fallback. Preview exposes starter files without creating a project. Integrations groups workspace tools separately and keeps connection actions. Settings retains its information architecture. Trash has a specific empty state. Feedback preserves failed drafts, optional attachments and explicit diagnostics consent.
+
+[Rendered evidence](evidence/home-workspace-craftsmanship/) includes paired light and dark captures at desktop, laptop, tablet and phone sizes, empty and populated states, and dialog/menu captures. The capture script is `scripts/capture-home-workspace-craft.mjs`. The [source inventory](evidence/home-workspace-craftsmanship/template-sources.json) checks project and preview document generation for all 27 presets. This does not establish that every external runtime dependency is available offline.
+
+## Independent review
+
+An independent reviewer inspected rendered candidate layouts at 390, 900 and 1440 pixels in both themes. The first pass found a clipped mobile filter popover, an oversized Development content column, duplicate Overview projects and uneven integration rows. The second pass confirmed the fixes. Native select text can still truncate on narrow phones; the full option is available when opened. The reviewer confirmed Overview deduplication by code inspection.
+
+## Verification
+
+- Automated accessibility: axe WCAG 2/2.1 A and AA tags, 32 page/theme/viewport combinations, zero reported violations. [Results](evidence/home-workspace-craftsmanship/accessibility.json). Automated checks do not replace assistive technology review.
+- Lifecycle, navigation, import, organization, backup, coordination and accessibility regression coverage exercised in Playwright. Feedback tests cover failed submission, consent, attachments, focus restoration and cross-view access. External GitHub and feedback requests in those tests are mocked.
+- GitHub smoke exposed a preexisting Git initialization failure in the transactional filesystem view. Latest main fixes this by removing obsolete flush calls, keeping the enclosing transaction as the persistence boundary. The integrated fix supersedes our temporary barrier. See the [integrity register](durability-incidents.md). The production preview passed the immediate reload and archive regression.
+- TypeScript and `pnpm build` passed locally. The build emitted existing large chunk and dependency annotation warnings.
+- [Library benchmark](evidence/home-workspace-craftsmanship/library-benchmark.json): three local browser runs per size and phase. Navigation and search include browser automation overhead. The final run was taken after the local build: median navigation before/after was 884/869 ms (0 projects), 879/874 (1), 881/876 (10), 882/879 (50), and 877/884 (300). Search at 300 projects was 16/16 ms. The earlier [concurrent run](evidence/home-workspace-craftsmanship/library-benchmark-concurrent.json) was substantially noisier during builds and scans. Library rendering is capped at 60 cards for the 300-project fixture. These measurements are directional, not production latency guarantees.
+
+## Production verification
+
+The identity audit used actual rendered Settings and Library pages on Vercel, Pages and the local candidate. Pointer-selected Library navigation had zero border width, no outline and no shadow in all three; keyboard focus is preserved. Deployment identity must be checked again after merge before claiming the new build is live.
+
+## Remaining limits
+
+Static thumbnails do not execute scripts or fetch arbitrary external styles. Compiled frameworks use source previews. Manual screen reader testing and exhaustive external dependency execution remain outside the automated checks. Feedback delivery was tested against a mock rather than sending real reports. Further visual changes should be driven by observed daily use.
+
+## Subjective scorecard
+
+Scores are judgments from paired captures, not automated measurements. Vectors follow restraint, consistency, spacing, typography, interaction, accessibility, responsiveness; weights are 20/20/15/15/15/10/5 percent. The 9.3 target is not yet met.
+
+| Surface | Before vector | After vector | Weighted before → after | Observation |
+|---|---|---|---:|---|
+| Overview | 7/8/8/8/7/9/8 | 9/9/9/9/9/9/9 | 7.75 → 9.00 | Continuation takes precedence; favorites no longer repeat it. |
+| Library | 7/8/7/8/7/9/8 | 9/9/9/9/9/9/9 | 7.60 → 9.00 | Grouped filters and removable chips; one extra click for advanced controls. |
+| Development | 7/8/7/7/7/8/7 | 9/9/9/9/9/9/8 | 7.30 → 8.95 | Tasks lead; mobile controls wrap. Native select labels may truncate. |
+| Import | 8/8/8/8/8/9/8 | 9/9/9/9/8/9/9 | 8.10 → 8.85 | Lighter heading preserves existing import choices. |
+| Templates | 7/8/8/8/7/8/8 | 9/9/9/9/9/9/8 | 7.65 → 8.95 | Static source previews and explicit fallbacks; compiled previews remain limited. |
+| Integrations | 7/8/7/8/8/9/7 | 9/9/9/9/9/9/9 | 7.70 → 9.00 | Descriptions sit with names; narrow layouts stack. |
+| Settings | 8/9/8/9/9/9/9 | 9/9/9/9/9/9/9 | 8.65 → 9.00 | Retains mature sections and search with a lighter heading. |
+| Trash | 8/8/8/8/8/9/8 | 9/9/9/9/9/9/9 | 8.10 → 9.00 | Specific empty state; restore and permanent removal remain contextual. |
+| Feedback | 7/8/7/8/7/8/8 | 9/9/9/9/9/9/9 | 7.50 → 9.00 | Progressive disclosure keeps consent and failure recovery available. |

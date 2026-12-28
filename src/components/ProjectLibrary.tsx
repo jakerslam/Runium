@@ -27,6 +27,7 @@ import { SettingsPage, SETTINGS_TABS, type SettingsTab } from "./SettingsPage";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "../runtime/themePreferences";
 import { exportProfileBundle, loadLocalProfile, profileInitials, saveLocalProfile, type LocalProfile } from "../runtime/localProfile";
 import "./projectLibrary.css";
+import "./homeCraftsmanship.css";
 
 const pages = ["overview", "library", "development", "import", "templates", "integrations", "trash", "settings"] as const;
 type Page = typeof pages[number] | "github";
@@ -384,6 +385,11 @@ export function ProjectLibrary() {
   useEffect(() => { setVisibleLimit(60); setSelected([]); }, [query, technology, git, collection, tab, sort, page]);
   function clearFilters() { setQuery(""); setTechnology(""); setGit(""); setCollection(""); setTab("all"); }
   const recent = useMemo(() => selectLibraryProjects(projects, state, { query: "", tab: "all", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6), [projects, state]);
+  const overviewFavorites = useMemo(() => {
+    const continued = new Set(recent.slice(0, 4).map(project => project.id));
+    return selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" })
+      .filter(project => !continued.has(project.id)).slice(0, 6);
+  }, [projects, state, recent]);
   const technologies = useMemo(() => [...new Set(projects.map(projectTechnology))].sort(), [projects]);
   const presets = ["blank", "vanilla", "reactTypescript", "typescript", "python", "website", ...Object.keys(PRESETS).filter(k => !["blank", "vanilla", "reactTypescript", "typescript", "python", "website"].includes(k))].filter(k => PRESETS[k]);
   function bulk(kind: "archive" | "trash" | "restore") {
@@ -519,19 +525,32 @@ export function ProjectLibrary() {
           </nav>}
           <div className="home-toolbar">
             <label className="home-search"><Search size={17} /><input aria-label="Search projects" placeholder="Search projects" type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
-            <select aria-label="Filter technology" value={technology} onChange={e => setTechnology(e.target.value)}><option value="">All technologies</option>{technologies.map(t => <option key={t}>{t}</option>)}</select>
-            <select aria-label="Filter Git status" value={git} onChange={e => setGit(e.target.value)}><option value="">Git status</option><option value="connected">Connected</option><option value="local">Local only</option></select>
-            <select aria-label="Filter folder" value={collection} onChange={e => setCollection(e.target.value)}><option value="">All folders</option>{state.collections.map(c => <option key={c}>{c}</option>)}</select>
+            <details className="home-filter-disclosure" onKeyDown={event => {
+              if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
+            }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
+              <summary><SlidersHorizontal size={15} aria-hidden="true" /> Filters{[technology, git, collection].filter(Boolean).length > 0 ? " (" + [technology, git, collection].filter(Boolean).length + ")" : ""}</summary>
+              <div className="home-filter-panel">
+                <label>Technology<select aria-label="Filter technology" value={technology} onChange={e => setTechnology(e.target.value)}><option value="">All technologies</option>{technologies.map(t => <option key={t}>{t}</option>)}</select></label>
+                <label>Git status<select aria-label="Filter Git status" value={git} onChange={e => setGit(e.target.value)}><option value="">Any Git status</option><option value="connected">Connected</option><option value="local">Local only</option></select></label>
+                <label>Folder<select aria-label="Filter folder" value={collection} onChange={e => setCollection(e.target.value)}><option value="">All folders</option>{state.collections.map(c => <option key={c}>{c}</option>)}</select></label>
+                <button type="button" onClick={() => { setTechnology(""); setGit(""); setCollection(""); }}>Clear filters</button>
+              </div>
+            </details>
             <select aria-label="Sort projects" value={sort} onChange={e => { setSort(e.target.value); setPref("sort", e.target.value); }}><option value="opened">Recently opened</option><option value="modified">Recently modified</option><option value="created">Recently created</option><option value="name">Name</option></select>
             <div className="home-view-toggle"><button aria-label="Grid view" aria-pressed={layout === "grid"} onClick={() => { setLayout("grid"); setPref("layout", "grid"); }}><Grid2X2 size={17} /></button><button aria-label="List view" aria-pressed={layout === "list"} onClick={() => { setLayout("list"); setPref("layout", "list"); }}><List size={18} /></button></div>
           </div>
+          {!!(technology || git || collection) && <div className="home-applied-filters" aria-label="Applied filters">
+            {technology && <button onClick={() => setTechnology("")}>Technology: {technology} <X size={13}/></button>}
+            {git && <button onClick={() => setGit("")}>Git: {git === "local" ? "Local only" : "Connected"} <X size={13}/></button>}
+            {collection && <button onClick={() => setCollection("")}>Folder: {collection} <X size={13}/></button>}
+          </div>}
           <div className="home-folder-tools"><button onClick={() => navigate("github")}><GithubMark size={16} /> Import from GitHub</button><button onClick={() => void createCollection()}><FolderPlus size={16} /> New folder</button>{collection && <><button onClick={() => void manageCollection(true)}>Rename folder</button><button onClick={() => void manageCollection(false)}>Delete folder</button></>}</div></>}
           {!!selected.length && <div className="home-folder-tools" role="group" aria-label="Bulk project actions">
             <span>{selected.length} selected</span>
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
             {(page === "trash" || tab === "archived") && <button onClick={() => bulk("restore")}>Restore selected</button>}<button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
-          {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
+          {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty">{page === "trash" ? <Trash2 size={24} aria-hidden="true" /> : <Folder size={24} aria-hidden="true" />}<h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
         {page === "overview" && loaded && !projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <HomeWelcome
           onCreate={() => newProject()} onImport={() => navigate("import")}
@@ -551,9 +570,9 @@ export function ProjectLibrary() {
           {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p>
             <button type="button" className="home-new" onClick={() => newProject()}>Create your first project</button>
           </div>}
-          {projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
+          {overviewFavorites.length > 0 && <>
             <div className="home-section-heading"><h2>Favorites</h2></div>
-            {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
+            {grid(overviewFavorites)}
           </>}
         </>}
         {page === "templates" && <><HomePageHeader page="templates" />
@@ -574,16 +593,16 @@ export function ProjectLibrary() {
             return <article key={key} className="home-starter-card">
               <HomeTemplateArtwork preset={preset} icon={<Icon size={20} aria-hidden="true" />} />
               <h3>{preset.label}</h3>
-              <p>{desc}</p><small>Built-in starter</small>
+              <p>{desc}</p>
               <div className="home-starter-actions"><button type="button" onClick={() => newProject(key)}>Create project</button>
               <button type="button" aria-expanded={previewTemplate === key} onClick={() => setPreviewTemplate(previewTemplate === key ? null : key)}>{previewTemplate === key ? "Hide preview" : "Preview"}</button></div>
-              {previewTemplate === key && <details open><summary>Starter files</summary>
+              {previewTemplate === key && <><HomeTemplateArtwork preset={preset} icon={<Icon size={16}/>} expanded/><details open><summary>Starter files</summary>
                 {(preset.files ?? [
                   { id: "html", name: "index.html", content: preset.html },
                   { id: "css", name: "styles.css", content: preset.css },
                   { id: "js", name: "script.js", content: preset.js },
                 ]).map(file => <details key={file.id}><summary>{file.name}</summary><pre>{file.content || "Empty file"}</pre></details>)}
-              </details>}
+              </details></>}
               </article>;
           })}</div></section>)}
           <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-muted">Save a project as a template from its Library actions.</p>}<div className="home-template-grid">

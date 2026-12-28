@@ -67,7 +67,9 @@ test("folders, archive, duplication and source export preserve project contents"
   await page.getByRole("button", { name: "Move to folder" }).click();
   await page.getByRole("textbox").last().fill("Tools");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator(".home-filter-disclosure summary").click();
   await page.getByLabel("Filter folder").selectOption("Tools");
+  await page.locator(".home-filter-disclosure summary").click();
   await expect(page.getByRole("button", { name: "Open Portfolio" })).toHaveCount(0);
   await page.getByRole("button", { name: "Actions for Python tool" }).click();
   await page.getByRole("button", { name: "Archive", exact: true }).click();
@@ -77,7 +79,9 @@ test("folders, archive, duplication and source export preserve project contents"
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("button", { name: "Actions for Python tool" }).click();
   await page.getByRole("button", { name: "Duplicate" }).click();
+  await page.locator(".home-filter-disclosure summary").click();
   await page.getByLabel("Filter folder").selectOption("");
+  await page.locator(".home-filter-disclosure summary").click();
   await expect(page.getByRole("button", { name: "Open Python tool (Copy)" })).toBeVisible();
   await page.getByRole("button", { name: "Actions for Python tool (Copy)" }).click();
   const download = page.waitForEvent("download");
