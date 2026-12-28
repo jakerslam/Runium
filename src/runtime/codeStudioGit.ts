@@ -124,7 +124,16 @@ export async function openStudioGit(project: SandboxProject) {
       }
     }
   };
-  return {
+  // LightningFS 4.6.2 writes file bodies immediately but debounces its
+  // filesystem metadata (including Git refs) for 500ms. A success result
+  // must await the public flush API's IndexedDB transaction, not the timer.
+  const durable = <Args extends unknown[], Result>(operation: (...args: Args) => Promise<Result>) =>
+    async (...args: Args): Promise<Result> => {
+      const result = await operation(...args);
+      await p.flush();
+      return result;
+    };
+  const repository = {
     isRepository: () => exists(dir + "/.git/HEAD"),
     remoteBranch: async () => {
       const branch = await git.currentBranch({ fs, dir, fullname: false });
@@ -149,6 +158,9 @@ export async function openStudioGit(project: SandboxProject) {
           await p.rmdir(path);
         };
         if (await exists(dir)) for (const name of await p.readdir(dir)) await remove(dir + "/" + name);
+        try { await p.flush(); } catch (cleanupError) {
+          throw new AggregateError([error, cleanupError], "Clone failed and cleanup could not be persisted.");
+        }
         throw error;
       }
     },
@@ -223,6 +235,9 @@ export async function openStudioGit(project: SandboxProject) {
           await p.rmdir(path);
         };
         if (await exists(dir)) for (const name of await p.readdir(dir)) await remove(dir + "/" + name);
+        try { await p.flush(); } catch (cleanupError) {
+          throw new AggregateError([error, cleanupError], "Clone failed and cleanup could not be persisted.");
+        }
         throw error;
       }
     },
@@ -293,6 +308,9 @@ export async function openStudioGit(project: SandboxProject) {
         await git.checkout({ fs, dir, force: true });
       } catch (error) {
         if (await exists(dir + "/.git")) await removeTree(dir + "/.git");
+        try { await p.flush(); } catch (cleanupError) {
+          throw new AggregateError([error, cleanupError], "Import failed and cleanup could not be persisted.");
+        }
         throw error;
       }
     },
@@ -433,6 +451,7 @@ export async function openStudioGit(project: SandboxProject) {
     currentBranch: () => git.currentBranch({ fs, dir, fullname: false }),
     readWorkingTree: async (base: SandboxProject): Promise<SandboxProject> => {
       const paths = await git.listFiles({ fs, dir });
+      let rehydrated = false;
       const files = await Promise.all(paths.map(async name => {
         const path = dir + "/" + safePath(name);
         let bytes: Uint8Array | string;
@@ -447,6 +466,7 @@ export async function openStudioGit(project: SandboxProject) {
           const { blob } = await git.readBlob({ fs, dir, oid: head, filepath: name });
           await mkdir(path.slice(0, path.lastIndexOf("/")));
           await p.writeFile(path, blob);
+          rehydrated = true;
           bytes = blob;
         }
         const old = base.files.find(file => file.name === name);
@@ -459,9 +479,35 @@ export async function openStudioGit(project: SandboxProject) {
         const lang = /\.html?$/i.test(name) ? "html" as const : /\.css$/i.test(name) ? "css" as const : "js" as const;
         return { id: old?.id ?? crypto.randomUUID(), name, lang, content };
       }));
+      if (rehydrated) await p.flush();
       if (!files.length) throw new Error("The branch has no tracked project files.");
       return { ...base, files, entryFile: files.some(file => file.name === base.entryFile) ? base.entryFile : undefined,
         folders: [...new Set(files.flatMap(file => file.name.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))))] };
     },
+  };
+  // Only mutating repository operations need this boundary. Keep read-only
+  // inspection fast, and never turn a failed persistence into success.
+  return {
+    ...repository,
+    sync: durable(repository.sync),
+    cloneGitHub: durable(repository.cloneGitHub),
+    fetchGitHub: durable(repository.fetchGitHub),
+    pullGitHub: durable(repository.pullGitHub),
+    connectEmptyGitHub: durable(repository.connectEmptyGitHub),
+    pushGitHub: durable(repository.pushGitHub),
+    clonePublic: durable(repository.clonePublic),
+    fetchPublic: durable(repository.fetchPublic),
+    pullPublic: durable(repository.pullPublic),
+    importRepository: durable(repository.importRepository),
+    applyHunks: durable(repository.applyHunks),
+    stage: durable(repository.stage),
+    unstage: durable(repository.unstage),
+    commit: durable(repository.commit),
+    branch: durable(repository.branch),
+    deleteBranch: durable(repository.deleteBranch),
+    checkout: durable(repository.checkout),
+    mergeFastForward: durable(repository.mergeFastForward),
+    mergeBranch: durable(repository.mergeBranch),
+    resolveMerge: durable(repository.resolveMerge),
   };
 }
