@@ -26,3 +26,11 @@ No P0 security failure was observed. These trials do not establish that all proj
 | P2 | External agent setup requires a checkout and repeated pairing after refresh | Private local package, copyable commands and doctor verification reduce installation steps. | Refresh, restart and project switching require explicit pairing. Sessions expire after one hour. |
 
 The existing TypeScript service supports project-wide navigation and references. Package status and resolution remain in the Packages panel and build diagnostics. Preview inspection remains bounded to semantic summaries. No unrestricted browser interaction or host shell was added. The tested sessions showed no P0 permission failure, which does not establish complete security coverage.
+
+## Dec 28 targeted editing
+
+| Priority | Task and evidence | Resolution | Remaining constraint |
+| --- | --- | --- | --- |
+| P1 | Actual Lycium Pearson correlation correction required transmitting the complete `DataUtilityModel.ts` to change one expression. Exact pinned source (`fc45be2c4c58591267efaa9b5ae876d99d132473`): previous proposal JSON 10,599 bytes; exact replacement proposal JSON 299 bytes (97.18% less). | `propose_text_replacements` reuses unique literal matching from Vibe Code, then submits the resulting full-file proposal through the existing revision/approval/credential checks. | A paired workspace and existing safe-file size limits still apply. Full monorepo execution, upstream integration and remote publication remain separate boundaries. |
+
+The two new regression tests fail on the prior tool registry and pass with the new operation. They cover stale revisions, review/read permissions, precise preservation of unchanged text, multiple edits, ambiguity, missing fragments, protected paths, credential-like output and atomic rejection. The existing full-file API remains available. No scope, host or remote-push privileges change.

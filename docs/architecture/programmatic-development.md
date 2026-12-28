@@ -49,3 +49,7 @@ machine running the client and is not reachable from a remote agent by default.
 Use an authorized local client or an independently authorized checkout. Native
 execution remains experimental and disabled in production pending security
 review. No headless project store or hosted execution is enabled.
+
+### Targeted edits over MCP
+
+Use `propose_text_replacements` for an existing safe file when only a small fragment changes. Supply the current workspace `revision` and one to twenty `{ path, oldText, newText }` objects. Every literal fragment must occur exactly once at the point it is replaced, and all replacements are validated before a proposal is created. Apply using the existing `apply_file_changes` approval flow. This avoids transmitting the full file or rebuilding unchanged text. Existing protected-file, credential, content size and revision checks still apply.

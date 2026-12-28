@@ -4,6 +4,7 @@ import { GitHubCoordinationProvider, LocalCoordinationProvider } from "./coordin
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
+import { replaceUniqueText } from "./codeStudioTextReplacement";
 import { studioProjectRevisionId, studioProjectRevisionPayload, studioSha256Hex } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests, studioTestConventions } from "./codeStudioTestDiscovery";
@@ -195,7 +196,7 @@ export class RuniumMcpWorkspace {
         endLine: Math.min(end, lines.length), totalLines: lines.length, truncated: excerpt.length > 20000 };
     }
     const partial = visible.files.some(file => file.unloaded);
-    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint", "propose_git_change", "apply_git_change"].includes(name)
+    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_text_replacements", "propose_file_changes", "apply_file_changes", "restore_checkpoint", "propose_git_change", "apply_git_change"].includes(name)
       ? studioProjectRevisionPayload(visible) : undefined;
     let project = visible;
     if (partial) {
@@ -308,6 +309,21 @@ export class RuniumMcpWorkspace {
         const id = crypto.randomUUID();
         this.proposals.set(id, { revision: args.revision, changes, approved: false, operation });
         return { proposalId: id, approvalRequired: true, operation, changes: changes.map(c => c.path) };
+      }
+      case "propose_text_replacements": {
+        if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Read the latest workspace.");
+        const pending = new Map<string, string>();
+        for (const replacement of args.replacements as { path: string; oldText: string; newText: string }[]) {
+          const path = safePath(replacement.path);
+          const file = files.find(f => f.name === path);
+          if (!file) throw new Error("Safe source file not found.");
+          if (replacement.oldText === replacement.newText) throw new Error("Replacement must change the text.");
+          const content = replaceUniqueText(pending.get(path) ?? file.content, replacement.oldText, replacement.newText);
+          if (!safeContextFile({ ...file, content }) || containsCredential(content)) throw new Error("Protected file or content.");
+          pending.set(path, content);
+        }
+        const changes = [...pending].map(([path, content]) => ({ path, content }));
+        return this.invokeTool("propose_file_changes", { revision: args.revision, changes }, requestId);
       }
       case "propose_file_changes": {
         if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Read the latest workspace.");
