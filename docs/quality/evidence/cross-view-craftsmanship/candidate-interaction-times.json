@@ -1,0 +1,34 @@
+[
+  {
+    "interaction": "Simple Dev switch",
+    "elapsedMs": 1142
+  },
+  {
+    "interaction": "Pro Dev switch",
+    "elapsedMs": 106
+  },
+  {
+    "interaction": "Vibe Code switch",
+    "elapsedMs": 444
+  },
+  {
+    "interaction": "conversation menu open",
+    "elapsedMs": 167
+  },
+  {
+    "interaction": "preview inspector open",
+    "elapsedMs": 161
+  },
+  {
+    "interaction": "Explorer menu open",
+    "elapsedMs": 93
+  },
+  {
+    "interaction": "file open",
+    "elapsedMs": 104
+  },
+  {
+    "interaction": "resize via keyboard",
+    "elapsedMs": 10
+  }
+]
