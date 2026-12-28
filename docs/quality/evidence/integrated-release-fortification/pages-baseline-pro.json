@@ -1,0 +1,24 @@
+{
+  "base": "https://jakerslam.github.io/Runium/",
+  "expectedCommit": "cf55181",
+  "results": [
+    {
+      "theme": "light",
+      "identity": "Runium\n\nRunium 0.18.0-build.236\nCommit cf55181c33e92eb578d7edb6b9010fd14db02187\nEnvironment production\nBuilt 2026-12-28T03:41:25.520Z\n\nOK",
+      "quickOpen": true,
+      "search": true,
+      "preview": true,
+      "editReload": true,
+      "errors": []
+    },
+    {
+      "theme": "dark",
+      "identity": "Runium\n\nRunium 0.18.0-build.236\nCommit cf55181c33e92eb578d7edb6b9010fd14db02187\nEnvironment production\nBuilt 2026-12-28T03:41:25.520Z\n\nOK",
+      "quickOpen": true,
+      "search": true,
+      "preview": true,
+      "editReload": true,
+      "errors": []
+    }
+  ]
+}

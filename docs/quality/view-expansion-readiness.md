@@ -29,6 +29,16 @@ acceptance remain outstanding. No fourth view is implemented.
 | Daily dogfood | Ready within documented supported scope | Full tracked-source import and bounded guide edit through Runium; Git commit and push use external tooling. |
 | Future integration | Ready within documented supported scope | [View integration map](../architecture/view-integration.md). |
 
+## Integrated release review
+
+The [integrated fortification report](integrated-release-fortification.md) records
+corrections to shared resize hit targets and updated Explorer and Vibe workflow
+coverage. Independent review exercised pointer resizing, source import and export,
+and two MCP clients. Visual Dev foundation tests remain development only;
+architecture readiness does not authorize public activation. Hosted Pro Dev
+smoke passed on both Pages and Vercel at their respective recorded identities.
+Live external agent access and a clean Vercel release identity remain open.
+
 ## Database Studio preparation
 
 [Lycium's database runtime](https://github.com/protheuslabs/Lycium/blob/main/docs/architecture/database-runtime.md)

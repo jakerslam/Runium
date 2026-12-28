@@ -7,7 +7,7 @@ test("conversation navigation, drafts and sidebar layout survive view changes", 
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const sidebar = page.getByRole("complementary", { name: "Conversation sidebar" });
   const draft = page.getByRole("textbox", { name: "Message Runium" });
-  await expect(page.getByText("Connect an AI to get started")).toBeVisible();
+  await expect(page.getByText("What are we building?")).toBeVisible();
   await draft.fill("First task draft");
   await sidebar.locator(".rn-vibe-new-conversation").click();
   await expect(draft).toHaveValue("");

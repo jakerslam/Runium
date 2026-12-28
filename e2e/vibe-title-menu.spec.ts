@@ -3,9 +3,10 @@ import { expect, test } from "@playwright/test";
 test("disconnected welcome opens AI settings", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Connect an AI to get started" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /What (are we building|do you want to build)/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Connect AI", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Explain this project" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
+  await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   await expect(page.getByRole("button", { name: "Close AI Connections" })).toBeVisible();
 });
 

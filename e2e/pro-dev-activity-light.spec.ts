@@ -18,7 +18,7 @@ for (const theme of ["light", "dark"] as const) {
     if (theme === "light") {
       const selectedBackground = await bar.evaluate(element => {
         const probe = document.createElement("span");
-        probe.style.backgroundColor = "var(--rn-surface-selected)";
+        probe.style.backgroundColor = "color-mix(in srgb, var(--rn-text) 10%, var(--rn-sidebar))";
         element.appendChild(probe);
         const background = getComputedStyle(probe).backgroundColor;
         probe.remove();

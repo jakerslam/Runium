@@ -48,22 +48,22 @@ test("source, selection and scroll survive all three development views", async (
   await expect(editor).toContainText("retained");
 });
 
-test("repeated view transitions retain one preview and record session resource use", async ({ page, context }, testInfo) => {
+test("repeated view transitions retain one preview and record session resource use", async ({ page, context, browserName }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await expect(page.locator('iframe[title="Runium Preview"]')).toHaveCount(1);
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Performance.enable");
-  const samples: { round: number; heap: number; nodes: number; listeners: number; frames: number; elapsedMs: number }[] = [];
+  const cdp = browserName === "chromium" ? await context.newCDPSession(page) : undefined;
+  await cdp?.send("Performance.enable");
+  const samples: { round: number; heap: number | null; nodes: number | null; listeners: number | null; frames: number; elapsedMs: number }[] = [];
   const start = Date.now();
   for (let round = 0; round < 12; round++) {
     for (const name of ["Simple Dev", "Pro Dev", "Vibe Code"]) {
       await page.getByRole("button", { name, exact: true }).click();
       await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
     }
-    await cdp.send("HeapProfiler.collectGarbage");
-    const { metrics } = await cdp.send("Performance.getMetrics");
-    const metric = (name: string) => metrics.find((item: { name: string; value: number }) => item.name === name)?.value ?? 0;
+    await cdp?.send("HeapProfiler.collectGarbage");
+    const metrics = cdp ? (await cdp.send("Performance.getMetrics")).metrics : undefined;
+    const metric = (name: string) => metrics?.find((item: { name: string; value: number }) => item.name === name)?.value ?? null;
     const frames = await page.locator('iframe[title="Runium Preview"]').count();
     expect(frames).toBe(1);
     samples.push({ round, heap: metric("JSHeapUsedSize"), nodes: metric("Nodes"),
@@ -72,7 +72,7 @@ test("repeated view transitions retain one preview and record session resource u
   await testInfo.attach("workspace-session-resources", {
     body: JSON.stringify(samples, null, 2), contentType: "application/json",
   });
-  await cdp.detach();
+  await cdp?.detach();
 });
 
 test("acknowledged Git commits and branches survive immediate reload", async ({ page }, testInfo) => {
