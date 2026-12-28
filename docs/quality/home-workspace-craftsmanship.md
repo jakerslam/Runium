@@ -32,7 +32,9 @@ An independent reviewer inspected rendered candidate layouts at 390, 900 and 144
 
 ## Production verification
 
-The identity audit used actual rendered Settings and Library pages on Vercel, Pages and the local candidate. Pointer-selected Library navigation had zero border width, no outline and no shadow in all three; keyboard focus is preserved. Deployment identity must be checked again after merge before claiming the new build is live.
+After merge, GitHub Pages served 0.18.0-build.233 at `d1928c262f5b5d0b46008116710c3c7c595c287f`. All eight Home pages rendered at 1440 and 390 pixels in light and dark (32 captures, zero navigation errors). The Library selected state had zero border width, no outline and no shadow. See [render audit](evidence/home-workspace-craftsmanship/production-pages-render-audit.json), [build identities](evidence/home-workspace-craftsmanship/production-build-identities.json), and the `production-pages-*.jpg` captures.
+
+Vercel production still served 0.18.0 at `97a3c3149290f194dad1d95e0331eaf6bdd96dfb` with local changes. Its deployment reported a rate limit and a 24 hour retry window. The new production rendering could not be verified there. The PR preview deployment succeeded, but is not evidence of a production deployment. The earlier identity audit covers the local candidate and baseline; keyboard focus remains preserved.
 
 ## Remaining limits
 
