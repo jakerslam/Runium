@@ -26,8 +26,8 @@ An independent reviewer inspected rendered candidate layouts at 390, 900 and 144
 
 - Automated accessibility: axe WCAG 2/2.1 A and AA tags, 32 page/theme/viewport combinations, zero reported violations. [Results](evidence/home-workspace-craftsmanship/accessibility.json). Automated checks do not replace assistive technology review.
 - Lifecycle, navigation, import, organization, backup, coordination and accessibility regression coverage exercised in Playwright. Feedback tests cover failed submission, consent, attachments, focus restoration and cross-view access. External GitHub and feedback requests in those tests are mocked.
-- TypeScript and production build validation are recorded separately in the release process.
-- [Library benchmark](evidence/home-workspace-craftsmanship/library-benchmark.json): three local browser runs per size and phase. Navigation and search include browser automation overhead; development servers and concurrent build/scan activity can affect timings. Library rendering is capped at 60 cards for the 300-project fixture. These measurements are directional, not production latency guarantees.
+- TypeScript and `pnpm build` passed locally. The build emitted existing large chunk and dependency annotation warnings.
+- [Library benchmark](evidence/home-workspace-craftsmanship/library-benchmark.json): three local browser runs per size and phase. Navigation and search include browser automation overhead. The final run was taken after the local build: median navigation before/after was 884/869 ms (0 projects), 879/874 (1), 881/876 (10), 882/879 (50), and 877/884 (300). Search at 300 projects was 16/16 ms. The earlier [concurrent run](evidence/home-workspace-craftsmanship/library-benchmark-concurrent.json) was substantially noisier during builds and scans. Library rendering is capped at 60 cards for the 300-project fixture. These measurements are directional, not production latency guarantees.
 
 ## Production verification
 
