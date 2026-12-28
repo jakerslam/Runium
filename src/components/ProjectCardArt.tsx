@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Code2, Package, Server, Terminal, Cpu } from "lucide-react";
+import { Atom, BookOpen, Braces, Code2, Globe, Package, Server, Terminal, Cpu } from "lucide-react";
 import { loadProjectThumbnail, isThumbnailImage } from "./Utilities/codePlaygroundStorage";
 import { ProjectCardPreview } from "./ProjectCardPreview";
 import type { SandboxProject } from "./Utilities/codePlaygroundHelpers";
@@ -36,7 +36,7 @@ export function ProjectCardArt({ project, technology, designated }: {
   }, [project.id]);
   const image = [designated, cached].find(value => isThumbnailImage(value) && value !== failed);
   const kind = thumbnailKind(project, technology);
-  const Icon = kind === "python" ? Cpu : kind === "docs" ? BookOpen : kind === "server" ? Server : kind === "cli" ? Terminal : kind === "package" ? Package : Code2;
+  const Icon = technology.includes("React") ? Atom : technology.includes("TypeScript") ? Braces : technology.includes("HTML") ? Globe : kind === "python" ? Cpu : kind === "docs" ? BookOpen : kind === "server" ? Server : kind === "cli" ? Terminal : kind === "package" ? Package : Code2;
   const fallback = image ? <img src={image} alt="" loading="lazy" decoding="async" onError={() => setFailed(image)} /> : <Icon size={34} strokeWidth={1.6} aria-hidden="true" />;
   const live = loaded && !image && automatic && project.files.some(file => /\.(html?|jsx|tsx|vue|svelte)$/i.test(file.name));
   return <span ref={element} className={`home-card-art thumb-${kind}`}>

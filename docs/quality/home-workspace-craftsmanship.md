@@ -55,3 +55,31 @@ Scores are judgments from paired captures, not automated measurements. Vectors f
 | Settings | 8/9/8/9/9/9/9 | 9/9/9/9/9/9/9 | 8.65 → 9.00 | Retains mature sections and search with a lighter heading. |
 | Trash | 8/8/8/8/8/9/8 | 9/9/9/9/9/9/9 | 8.10 → 9.00 | Specific empty state; restore and permanent removal remain contextual. |
 | Feedback | 7/8/7/8/7/8/8 | 9/9/9/9/9/9/9 | 7.50 → 9.00 | Progressive disclosure keeps consent and failure recovery available. |
+
+## Home visual refinement
+
+Baseline: integrated main `cf55181`. The existing navigation, live thumbnails,
+search, project actions and settings search were retained. The brief described
+the owner's Replit references; no screenshot files accompanied this attachment.
+
+The rendered comparison used identical populated fixtures at 1440, 1024 and
+390 pixels in both themes. [Before and after captures](evidence/home-visual-refinement/)
+cover Overview, Library, Development, Import, Templates, Integrations, Settings
+and Trash. Reproduce with `node scripts/capture-home-visual-refinement.mjs after`
+against the development server on port 53724.
+
+Selected: a 24px medium page title, 18px medium section headings, 14px card
+titles, quieter metadata and navigation, flat settings rows, neutral artwork
+surfaces and compact two-column import actions on wider screens. Mobile keeps
+one import column. Live previews and saved images retain priority; fallback
+icons distinguish evidenced technologies. Existing integration rows and
+project management controls remain available.
+
+The comparison favors restrained typography and flat settings over additional
+containers. Independent visual review and a feedback dialog capture remain
+outstanding. No account features or new pages were added.
+
+Verification: production build passed; six Home lifecycle and navigation
+browser checks passed. At baseline GitHub Pages deployed `cf55181`; Vercel
+reported a build rate limit. The capture fixture uses styled local projects.
+Independent visual review remains outstanding.
