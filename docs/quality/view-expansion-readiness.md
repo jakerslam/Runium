@@ -47,3 +47,11 @@ concurrent writers and SQL execution authorization before adopting any code.
 Remote database connections and privileged agent SQL would need separate
 security design. Lycium's UI and storage should not become mandatory dependencies.
 No Database Studio implementation or public registration is authorized here.
+
+## Visual Dev preparation
+
+[Visual Dev foundations](visual-dev-foundations.md) establishes a hidden
+HTML/CSS slice. Architecture preparation is in place; deterministic editing is
+limited to explicit static source targets. Complete interface, React/JSX,
+framework adapter and public launch readiness remain unapproved. The view is
+not registered in navigation.

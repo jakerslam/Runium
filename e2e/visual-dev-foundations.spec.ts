@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+
+test("hidden visual adapter round trips through shared project storage", async ({ page, context }) => {
+  test.skip(process.env.RUNIUM_PREVIEW === "1", "Harness is excluded from production builds.");
+  await page.goto("/__visual-dev");
+  await page.getByRole("button", { name: "Create disposable website fixture" }).click();
+  const preview = page.frameLocator('iframe[title="Visual Dev preview"]');
+  await expect(preview.getByRole("heading", { name: "My Website" })).toBeVisible({ timeout: 60000 });
+  await page.getByRole("button", { name: "Enable design mode" }).click();
+  await preview.getByRole("heading").click();
+  await expect(page.getByText(/h1 · index.html:/)).toBeVisible();
+  await page.getByLabel("New value").fill("Edited website");
+  await page.getByRole("button", { name: "Plan edit" }).click();
+  await page.getByRole("button", { name: "Apply and save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved to the shared project.");
+  await expect(preview.getByRole("heading", { name: "Edited website" })).toBeVisible();
+  await page.reload();
+  await expect(preview.getByRole("heading", { name: "Edited website" })).toBeVisible({ timeout: 60000 });
+  await page.getByRole("button", { name: "Enable design mode" }).click();
+  await preview.getByRole("heading").click();
+  await page.locator("select").selectOption("css");
+  await page.getByLabel("New value").fill("32px");
+  await page.getByLabel("Apply to all matching headings").check();
+  await page.getByRole("button", { name: "Plan edit" }).click();
+  await page.getByRole("button", { name: "Apply and save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved to the shared project.");
+  await expect(preview.getByRole("heading")).toHaveCSS("font-size", "32px");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status")).toHaveText("undo saved.");
+  await expect(preview.getByRole("heading")).not.toHaveCSS("font-size", "32px");
+  await page.getByText("Manual HTML source").click();
+  const source = page.getByLabel("HTML source");
+  await source.fill((await source.inputValue()).replace("Edited website", "Code edit"));
+  await page.getByRole("button", { name: "Save source" }).click();
+  await expect(preview.getByRole("heading", { name: "Code edit" })).toBeVisible();
+  await preview.locator("body").evaluate(body => {
+    const dynamic = document.createElement("button"); dynamic.textContent = "Dynamic item"; body.append(dynamic);
+  });
+  await preview.getByRole("button", { name: "Dynamic item" }).click();
+  await expect(page.getByText("Read only: no authored mapping.")).toBeVisible();
+  const studio = await context.newPage();
+  await studio.goto(await page.getByRole("link", { name: "Open in Pro Dev" }).getAttribute("href") ?? "/");
+  await expect(studio).toHaveURL(/#\/studio\//);
+  await studio.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  await expect(studio.locator(".cm-editor").first()).toBeVisible();
+  await studio.close();
+});
