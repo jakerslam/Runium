@@ -13,6 +13,8 @@ import { readStudioArchive, readStudioUploads } from "./Utilities/codeStudioProj
 import { createWorkspaceBackup, readWorkspaceBackupWithLibrary } from "../runtime/workspaceBackup";
 import { createTemplateFromProject, instantiateProjectFromTemplate, loadCustomTemplates, deleteCustomTemplate, duplicateCustomTemplate, updateCustomTemplate, updateCustomTemplateProject, importCustomTemplates, serializeCustomTemplates } from "../runtime/codeStudioTemplates";
 import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
+import { AccountSignInDialog } from "./AccountIdentity";
+import { useRuniumAccount, signOutOfRunium } from "../runtime/runiumAccount";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
 import { ActionMenu } from "./Utilities/ActionMenu";
@@ -113,6 +115,8 @@ export function ProjectLibrary() {
     return SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile";
   });
   const [focusSetting, setFocusSetting] = useState<{ id: string; request: number }>();
+  const account = useRuniumAccount();
+  const [accountDialog, setAccountDialog] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profile, setProfile] = useState<LocalProfile>(loadLocalProfile);
   function updateProfile(next: LocalProfile) {
@@ -486,17 +490,18 @@ export function ProjectLibrary() {
         </div>
         <div className="home-sidebar-footer">
           {profileMenuOpen && (
-            <div className="home-profile-menu" role="menu" aria-label="Local profile menu">
+            <div className="home-profile-menu" role="menu" aria-label="Profile menu">
               <div className="home-profile-menu-head">
                 <span className="home-avatar" aria-hidden="true">
-                  {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
+                  {account.account ? profileInitials(account.account.displayName) : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
                 </span>
                 <div>
-                  <strong>{profile.displayName}</strong>
-                  <small>Local profile</small>
+                  <strong>{account.account?.displayName ?? profile.displayName}</strong>
+                  <small>{account.account ? "Runium account" : "Local profile"}</small>
                 </div>
               </div>
-              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("profile"); }}><User size={15} /><span>Edit profile</span></button>
+              {account.account ? <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); void signOutOfRunium(); }}><User size={15} /><span>Sign out</span></button> : <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setAccountDialog(true); }}><User size={15} /><span>Sign in to Runium</span></button>}
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("profile"); }}><User size={15} /><span>{account.account ? "Account settings" : "Edit profile"}</span></button>
               <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("preferences"); }}><Settings size={15} /><span>Settings</span></button>
               <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("connections"); }}><Plug size={15} /><span>Connections</span></button>
               <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("preferences"); }}><SunMoon size={15} /><span>Appearance</span></button>
@@ -504,17 +509,19 @@ export function ProjectLibrary() {
             </div>
           )}
           <FeedbackDialog iconOnly={collapsed} />
-          <button type="button" className="home-profile-trigger" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} title={`${profile.displayName} (Local profile)`}>
+          <button type="button" className="home-profile-trigger" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} title={account.account ? `${account.account.displayName} (Runium account)` : `${profile.displayName} (Local profile)`}>
             <span className="home-avatar is-sm" aria-hidden="true">
-              {profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
+              {account.account ? profileInitials(account.account.displayName) : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
             </span>
-            <span className="home-profile-name">{profile.displayName}</span>
+            <span className="home-profile-name">{account.account?.displayName ?? profile.displayName}</span>
             <ChevronsUpDown size={14} aria-hidden="true" />
           </button>
         </div>
       </aside>
+      {accountDialog && <AccountSignInDialog onClose={() => setAccountDialog(false)} />}
       <div className="home-content">
         {error && <div role="alert" className="home-message is-error"><span>{error}</span><button type="button" aria-label="Dismiss error" onClick={() => setError("")}><X size={16}/></button></div>}{notice && <p role="status" className="home-notice">{notice}</p>}
+        {(account.status === "error" || account.status === "expired" || account.status === "unverified") && <div className="home-message" role="status"><span>{account.message}</span><button type="button" onClick={() => setAccountDialog(true)}>Account options</button></div>}
         {!loaded && <RuniumSpinner label="Loading projects…" />}
         {(page === "library" || page === "trash") && <>
           <HomePageHeader page={page} />
@@ -682,6 +689,7 @@ export function ProjectLibrary() {
           focusSetting={focusSetting}
           profile={profile}
           onUpdateProfile={updateProfile}
+          onSignInAccount={() => setAccountDialog(true)}
           themePrefs={themePrefs}
           onUpdateTheme={updateTheme}
           storage={storage}

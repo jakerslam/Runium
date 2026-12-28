@@ -1,0 +1,29 @@
+.account-dialog {
+  width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid var(--rn-border, #7776);
+  border-radius: 16px;
+  background: var(--rn-surface, #24262b);
+  color: var(--rn-text, inherit);
+  box-shadow: 0 16px 60px #0004;
+}
+.account-dialog::backdrop { background: #0007; }
+.account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-dialog h2 { margin: 0; font-size: 21px; }
+.account-dialog p, .account-hint { font-size: 13px; line-height: 1.5; opacity: .8; }
+.account-dialog button, .account-settings button {
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--rn-border, #8886);
+  background: transparent;
+  border-radius: 9px;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+.account-dialog button:disabled { opacity: .5; cursor: not-allowed; }
+.account-provider-buttons { display: grid; gap: 8px; margin: 18px 0 8px; }
+.account-dialog .account-close { border: 0; padding: 5px; display: grid; place-items: center; }
+.account-dialog .account-local-button { width: 100%; margin-top: 8px; border-color: transparent; }
+.account-settings { margin-bottom: 18px; }
+.account-settings button { margin: 0 8px 6px 0; }
