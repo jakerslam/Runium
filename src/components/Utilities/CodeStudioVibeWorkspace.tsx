@@ -297,6 +297,23 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     else if (threadSaveTimer.current === null) threadSaveTimer.current = window.setTimeout(flushThread, 500);
   }, [loadedProjectId, project.id, thread, threadHistory, runningThreadId, flushThread]);
   useEffect(() => () => flushThread(), [flushThread]);
+  const shareConversation = async (sharedWithAgents: string[]) => {
+    const next = { ...thread, collaboration: {
+      ...(thread.collaboration ?? withCollaboration(thread).collaboration!), sharedWithAgents,
+    } };
+    // Flush any pending streaming save before changing access. The repository
+    // writes localStorage before resolving, so revocation takes effect first.
+    flushThread();
+    try {
+      const markRunning = (item: VibeThread) => ({ ...item, interrupted: runningThreadId === item.id || item.interrupted });
+      await localConversationRepository.save(project.id, {
+        active: markRunning(next), archived: threadHistory.map(markRunning),
+      });
+      setThread(next);
+    } catch {
+      setError("Conversation access could not be saved. Existing access remains unchanged.");
+    }
+  };
   useEffect(() => {
     if (loadedProjectId !== project.id) return;
     saveVibeTasks(project.id, taskData);
@@ -1150,7 +1167,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
       <div className="rn-vibe-header-context"><VibeConversationTitleMenu title={thread.title} flags={conversationFlags[thread.id] ?? {}} busy={busy} tasks={taskData.tasks.filter(task => !task.archived)} onAction={action => void conversationAction(action)} onMove={moveConversation} onOpen={next => { if (!inspectorOpen || surface !== next || mobileView === "chat") setSurfaceView(next); }}/>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}
         <AgentCollaborationControl projectId={project.id} label="Agent access" sharedAgentIds={thread.collaboration?.sharedWithAgents ?? []}
-          onShareChange={sharedWithAgents => setThread(current => ({ ...current, collaboration: { ...(current.collaboration ?? withCollaboration(current).collaboration!), sharedWithAgents } }))}/>
+          onShareChange={sharedWithAgents => void shareConversation(sharedWithAgents)}/>
       </div>
       <div aria-label="Development surface">
         <button type="button" data-tooltip={inspectorOpen && surface === "preview" ? "Close Preview" : "Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={16} aria-hidden="true"/></button>
