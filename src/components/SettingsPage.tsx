@@ -305,6 +305,7 @@ export function SettingsPage({
         {tab === "application" && (
           <section data-setting-id="about" tabIndex={-1} className="home-settings" aria-label="About Runium">
             <h2>About Runium</h2>
+            <p className="home-brand-attribution">By Protheus Labs</p>
             <p>Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.</p>
             <dl className="home-muted">
               <dt>Version</dt><dd>{buildIdentity.version}</dd>

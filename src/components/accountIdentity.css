@@ -27,3 +27,4 @@
 .account-dialog .account-local-button { width: 100%; margin-top: 8px; border-color: transparent; }
 .account-settings { margin-bottom: 18px; }
 .account-settings button { margin: 0 8px 6px 0; }
+.account-dialog .account-attribution { margin:2px 0 12px; color:var(--rn-text-muted); font-size:13px; font-weight:400 }

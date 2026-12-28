@@ -21,6 +21,7 @@ export function AccountSignInDialog({ onClose }: { onClose: () => void }) {
       <h2 id="account-dialog-title">Welcome to Runium</h2>
       <button type="button" className="account-close" aria-label="Close sign-in" onClick={onClose}><X size={18} /></button>
     </div>
+    <p className="account-attribution">By Protheus Labs</p>
     <p>Sign in optionally to establish your Runium account. Your projects stay on this device.</p>
     <div className="account-provider-buttons">
       <button type="button" disabled={!runiumAccountConfigured || account.status === "signing-in"} onClick={() => void signInToRunium("google")}>Continue with Google</button>
