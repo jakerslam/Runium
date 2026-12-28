@@ -51,6 +51,18 @@ against a local production preview to repeat the experiment.
 
 ### Local external-client comparison
 
+The [extended local benchmark](../../benchmarks/daily-driver/results/codex-ollama-extended.json)
+attempted subsystem, multi-file, rename, validation, recovery and impact tasks
+with both model sizes and both tool configurations. It contains 24 attempts,
+including two setup failures. A separate multi-file rerun is recorded in the
+same file. Several editing tasks timed out or failed their behavior checks.
+The source-path checks for read-only tasks require manual review. These results
+do not establish a tool advantage. Browser test support does not cover arbitrary
+Node test execution, and hosted API cost was not measured. Reproduce with
+`RUNIUM_BENCH_LOCAL_OLLAMA=1`, the model and URL variables below, and
+`RUNIUM_BENCH_CASES=subsystem,multi-file,rename,validation,recovery,impact`.
+Use `RUNIUM_BENCH_RESULT_FILE` to preserve prior results.
+
 Claude Code 2.1.173 also connected with local Ollama and retrieved workspace identity and file listings after an explicit read-only grant. The [replay output](../../benchmarks/daily-driver/results/claude-code-local.json) includes the initial approval errors and successful retries. This verifies the local read-only path, with an isolated client configuration.
 
 The [Claude review replay](../../benchmarks/daily-driver/results/claude-code-review.json) used local `gemma4:12b` to propose a file, inspect and approve it in Runium, apply it and verify its listing. Antigravity 1.6.1 initialized ACP in an isolated profile but required authentication before session creation. Cursor was not installed.

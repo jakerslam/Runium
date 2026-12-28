@@ -149,6 +149,7 @@ const SNAPSHOT_RETENTION_KEY = "runium.project-history-retention.v1";
 const DEFAULT_SNAPSHOT_RETENTION = 10;
 export const SNAPSHOT_RETENTION_OPTIONS = [10, 25, 50] as const;
 const lastAutomaticSnapshot = new Map<string, number>();
+const automaticSnapshotsInFlight = new Set<string>();
 let pendingProjectWrite: Promise<void> = Promise.resolve();
 let transitionVersion = 0;
 let pendingWriteCount = 0;
@@ -348,12 +349,17 @@ async function writeSandboxProjects(projects: SandboxProject[], baseline?: Sandb
     });
   } finally { database.close(); }
   for (const project of changed) {
-    if (Date.now() - (lastAutomaticSnapshot.get(project.id) ?? 0) < 120_000) continue;
-    try {
-      const full = project.files.some(file => file.unloaded) ? await loadLibraryProject(project.id) : project;
-      await saveProjectSnapshot(full, false);
-    }
-    catch (error) { console.warn("Automatic project history could not be saved.", error); }
+    if (automaticSnapshotsInFlight.has(project.id) || Date.now() - (lastAutomaticSnapshot.get(project.id) ?? 0) < 120_000) continue;
+    // The project transaction is already committed. History must not delay the
+    // saved state or block later edits while a snapshot is being written.
+    automaticSnapshotsInFlight.add(project.id);
+    void (async () => {
+      try {
+        const full = project.files.some(file => file.unloaded) ? await loadLibraryProject(project.id) : project;
+        await saveProjectSnapshot(full, false);
+      } catch (error) { console.warn("Automatic project history could not be saved.", error); }
+      finally { automaticSnapshotsInFlight.delete(project.id); }
+    })();
   }
   return committed;
 }
