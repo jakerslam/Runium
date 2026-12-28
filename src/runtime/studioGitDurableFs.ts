@@ -46,10 +46,6 @@ export class StudioGitDurableFs {
   readonly changes = new Set<string>();
   private readonly entries: Map<string, Entry>;
   readonly promises = {
-    // Changes remain private until withDurableStudioGit commits the entire
-    // view. The caller's flush is a barrier within this in-memory view only;
-    // the outer operation awaits the IndexedDB transaction before returning.
-    flush: async () => {},
     stat: async (path: string) => this.stat(path, true),
     lstat: async (path: string) => this.stat(path, false),
     readdir: async (path: string) => {

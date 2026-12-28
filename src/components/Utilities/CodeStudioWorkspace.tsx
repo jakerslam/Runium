@@ -2309,11 +2309,9 @@ export function CodeStudioWorkspace() {
           <button ref={addMenuTriggerRef} type="button" onClick={event => { setAddMenuPosition(explorerMenuPosition(event.currentTarget.getBoundingClientRect())); setShowAddMenu(menu => !menu); }} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
         </div>
         {showAddMenu && createPortal(<div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-file-overflow-panel cp-explorer-add-menu" style={{ ...addMenuPosition, width: 180 }} role="menu" aria-label="Explorer actions">
-          {instanceId === "vibe-explorer" && <>
-            <button type="button" role="menuitem" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); setShowAddMenu(false); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
-            <button type="button" role="menuitem" onClick={() => { setCollapsedFolders({}); setShowAddMenu(false); }}>Expand all folders</button>
-            <button type="button" role="menuitem" onClick={() => { setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true]))); setShowAddMenu(false); }}>Collapse all folders</button>
-          </>}
+          <button type="button" role="menuitem" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); setShowAddMenu(false); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
+          <button type="button" role="menuitem" onClick={() => { setCollapsedFolders({}); setShowAddMenu(false); }}>Expand all folders</button>
+          <button type="button" role="menuitem" onClick={() => { setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true]))); setShowAddMenu(false); }}>Collapse all folders</button>
           <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
@@ -2392,12 +2390,11 @@ export function CodeStudioWorkspace() {
       {instanceId === "vibe-explorer" ? <details className="rn-vibe-explorer-assets">
         <summary>Assets</summary><CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => { rememberFileOperation(activeProject); updateProject(updater); }} />
       </details> : <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => { rememberFileOperation(activeProject); updateProject(updater); }} />}
-      <div className="cp-explorer-toolbar">
-        <button type="button" className="cp-btn" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
-        {selectionMode && <><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button></>}
+      {selectionMode && <div className="cp-explorer-toolbar">
+        <button type="button" className="cp-btn" onClick={() => { setSelectionMode(false); setSelectedPaths([]); }}>Finish selection</button>
+        <button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button>
+      </div>}
       </div>
-      </div>
-      <div className="cp-explorer-bottom"><span>{files.length} files · {explorerFolders.length} folders</span><div><button type="button" onClick={() => setCollapsedFolders({})} title="Expand all folders">Expand all</button><button type="button" onClick={() => setCollapsedFolders(Object.fromEntries(explorerFolders.map((folder) => [folder, true])))} title="Collapse all folders">Collapse all</button></div></div>
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup

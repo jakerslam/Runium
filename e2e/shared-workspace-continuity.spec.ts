@@ -121,7 +121,7 @@ test("acknowledged Git commits and branches survive immediate reload", async ({ 
     if (!(await git.getByLabel("Author").isVisible())) await git.getByText("Commit identity").click();
     await git.getByLabel("Author").fill("Runium durability test");
     await git.getByLabel("Email").fill("durability@example.invalid");
-    const acknowledgement = await reloadOnAcknowledgement("^Committed [a-f0-9]{40} · saved locally\\.", "✓ Commit");
+    const acknowledgement = await reloadOnAcknowledgement("^Committed [a-f0-9]{40} · saved locally\\.$", "✓ Commit");
     const oid = acknowledgement.match(/[a-f0-9]{40}/)?.[0];
     expect(oid).toBeTruthy();
     await openGit();
