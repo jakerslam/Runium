@@ -436,3 +436,36 @@
 .home-card-list .home-menu-wrap { top:50%; bottom:auto; transform:translateY(-50%) }
 .home-card-list .home-favorite-toggle { display:grid; top:50%; transform:translateY(-50%) }
 @media(prefers-reduced-motion:reduce) { .home-import-section .home-import-row { transition:none } }
+
+/* Home: quiet typography and flat surfaces keep project content in focus. */
+.home-content { padding: clamp(20px, 3vw, 42px) clamp(20px, 3.2vw, 48px); font-size:14px; }
+.home-page-heading { margin-bottom:22px; padding-bottom:18px; gap:12px; }
+.home-page-heading h1,.home-content .home-page-heading h1 {
+  font-size:24px; font-weight:500; letter-spacing:-.025em; line-height:1.25;
+}
+.home-content h2,.home-import-section h2,.home-integration-group > h2 {
+  font-size:18px; font-weight:500; letter-spacing:-.015em;
+}
+.home-sidebar button[aria-current] { font-weight:500; }
+.home-sidebar nav button { font-size:14px; font-weight:400; gap:10px; padding:8px 11px; }
+.home-sidebar nav button svg { width:18px; height:18px; flex:none; }
+.home-nav-heading { font-weight:500; letter-spacing:.025em; }
+.home-card-info { gap:4px; padding:12px 40px 13px 14px; }
+.home-card-info strong { font-size:14px; font-weight:500; }
+.home-card-info span,.home-card-info small { font-size:12px; font-weight:400; }
+.home-card .home-card-art { background:var(--home-art); }
+.home-card-art > svg { width:32px; height:32px; stroke-width:1.65; }
+.home-settings { background:transparent; border:0; border-radius:0; padding:0; }
+.home-settings h2 { font-size:18px; font-weight:500; }
+.home-settings-rows { gap:0; }
+.home-setting-row { border-bottom:1px solid var(--home-line); padding:14px 0; }
+.home-setting-row:last-child { border-bottom:0; }
+.home-import-section .home-import-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.home-import-section .home-import-row { min-height:68px; padding:12px 14px; }
+.home-import-text strong { font-weight:500; }
+.home-integrations .home-integration-card { min-height:64px; }
+@media(max-width:760px) {
+  .home-content { padding:18px 14px; }
+  .home-import-section .home-import-grid { grid-template-columns:1fr; }
+  .home-page-heading { margin-bottom:18px; padding-bottom:14px; }
+}
