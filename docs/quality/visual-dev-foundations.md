@@ -13,14 +13,16 @@ Baseline: main at `97a3c31` (Git durability merge). Existing preview inspection
 returned runtime details without source ownership; compiler maps addressed
 script locations, not arbitrary DOM nodes. Existing project persistence,
 revision hashing, file identity and conditional undo provide the foundation.
-Open PRs #253 (agent collaboration) and #254 (cross-view craftsmanship) were
+PRs #253 (agent collaboration) and #254 (cross-view craftsmanship) were
 checked for overlap. Their file lists did not include the new adapter or
-`src/main.tsx`. No agent or MCP mutation interface was duplicated.
+`src/main.tsx`. #254 merged during the campaign; this branch was rebased onto
+`df0c6eb`. No agent or MCP mutation interface was duplicated.
 
 The browser audit found a Git regression in this baseline: the caller still
 called LightningFS `flush()` on the copy-on-write filesystem. Source Control
 initialization failed before commit acknowledgement. The obsolete calls were
-removed; the existing outer transaction remains the durability boundary.
+removed independently in main by commit `9a81b3b`; the existing outer
+transaction remains the durability boundary. This branch uses that fix.
 The [incident register](durability-incidents.md) records the finding.
 
 ## Implemented slice
@@ -53,6 +55,10 @@ not expose this route.
 - Initial development-server runs encountered Vite dependency reloads and
   exposed the baseline Git flush defect. The final run used the corrected
   worktree and an explicitly started server.
+- Six additional production-preview smoke checks passed. CI also exposed a
+  stale immediate-reload assertion expecting a commit status without its
+  saved-locally suffix. The assertion now waits for the full acknowledgement;
+  its production-preview rerun passed.
 
 ## Measurements
 
