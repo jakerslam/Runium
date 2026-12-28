@@ -17,7 +17,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
     await input.press("Enter");
   };
 
-  // Workflow 1: Populate a realistic nested repo layout and verify hierarchy + footer count (EXP-03)
+  // Workflow 1: Populate a realistic nested repo layout and verify hierarchy and folder count.
   await createFile("src/components/Utilities/Button.tsx");
   await createFile("src/runtime/store.ts");
   await createFile("docs/guide.md");
@@ -28,12 +28,15 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   const guideFile = tree.getByRole("button", { name: "guide.md", exact: true });
   await expect(guideFile).toBeVisible();
 
-  // Footer must count all implicit/explicit directories (src, src/components, src/components/Utilities, src/runtime, docs = 5)
-  const footer = page.locator(".cp-explorer-bottom");
-  await expect(footer).toContainText(/5 folders/);
+  // The Explorer heading counts implicit and explicit directories.
+  const summary = page.getByLabel("Explorer summary");
+  await expect(summary).toHaveText("5 folders");
 
   // EXP-01 regression: ArrowRight on an expanded folder with a file child must focus the file button
-  await docsFolder.focus();
+  await docsFolder.click();
+  await expect(docsFolder).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ArrowRight");
+  await expect(docsFolder).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("ArrowRight");
   await expect(guideFile).toBeFocused();
 
@@ -49,7 +52,8 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
   // Workflow 3: Collapse/expand, reload page, and confirm nested files & folder count persist
   await page.getByRole("button", { name: "Collapse all folders" }).click();
   await expect(panelFile).toHaveCount(0);
-  await page.getByRole("button", { name: "Expand all", exact: true }).click();
+  await page.getByRole("button", { name: "Explorer actions" }).click();
+  await page.getByRole("menu", { name: "Explorer actions" }).getByRole("menuitem", { name: "Expand all folders" }).click();
   await expect(panelFile).toBeVisible();
 
   await page.keyboard.press("ControlOrMeta+s");
@@ -61,7 +65,7 @@ test("Explorer fortification: keyboard focus into files, footer count, nested wo
 
   await expect(tree.getByRole("button", { name: "panel.ts", exact: true })).toBeVisible();
   await expect(tree.getByRole("button", { name: "guide.md", exact: true })).toBeVisible();
-  await expect(page.locator(".cp-explorer-bottom")).toContainText(/5 folders/);
+  await expect(page.getByLabel("Explorer summary")).toHaveText("5 folders");
 
   await page.screenshot({ path: "docs/quality/evidence/explorer-fortification/explorer-after-workflow-1440.png" });
 });
@@ -106,5 +110,5 @@ test("Explorer fortification: folder rename collision protection (EXP-02) and va
   const betaBtn = tree.getByRole("button", { name: "beta", exact: true });
   await fileEntry.dragTo(betaBtn);
   await expect(tree.getByRole("button", { name: "two.ts", exact: true })).toBeVisible();
-  await expect(page.locator(".cp-explorer-bottom")).toContainText(/2 folders/);
+  await expect(page.getByLabel("Explorer summary")).toHaveText("2 folders");
 });

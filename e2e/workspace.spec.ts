@@ -184,6 +184,8 @@ test("Project Options dismisses outside the popover before Explorer actions", as
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: /New File|New Folder/i })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: "Upload Files" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Select paths" })).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitemcheckbox", { name: /Show hidden files/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);

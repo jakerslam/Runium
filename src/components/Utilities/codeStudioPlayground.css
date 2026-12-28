@@ -32,12 +32,12 @@
 .cs-playground-editor-body .cm-editor{height:100%}
 .cs-simple-file-picker{width:100%;min-width:0;flex:0 0 auto;background:var(--rn-surface,#252830);color:var(--rn-text,#d5d8de);border:0;border-bottom:1px solid var(--rn-border,#363a43);padding:4px 8px;font-family:inherit;font-size:12px}
 .cs-simple-file-picker:focus-visible{outline:2px solid #6299ec;outline-offset:-2px}
-.cs-playground-resizer{position:relative;background:var(--rn-border,#2a313c);touch-action:none;cursor:col-resize;transition:background .12s ease;z-index:2}
-.cs-playground-resizer::after{content:"";position:absolute;inset:0 -4px;cursor:col-resize}
-.cs-playground-resizer:hover,.cs-playground-resizer:focus-visible{background:var(--rn-accent,#3b82f6)}
+.cs-playground-resizer{position:relative;background:transparent;touch-action:none;cursor:col-resize;z-index:20;min-width:9px;margin:0 -4px}
+.cs-playground-resizer::after{content:"";position:absolute;pointer-events:none;top:0;bottom:0;left:4px;width:1px;background:var(--rn-border,#2a313c)}
+.cs-playground-resizer:hover::after,.cs-playground-resizer:focus-visible::after{background:var(--rn-accent,#3b82f6)}
+.cs-layout-top .cs-playground-resizer,.cs-layout-stacked .cs-playground-resizer{cursor:row-resize;min-height:9px;min-width:0;margin:-4px 0}
+.cs-layout-top .cs-playground-resizer::after,.cs-layout-stacked .cs-playground-resizer::after{top:4px;bottom:auto;left:0;right:0;width:auto;height:1px}
 .cs-playground-resizer:focus-visible,.cs-editor-divider:focus-visible{outline:2px solid var(--rn-accent);outline-offset:-1px}
-.cs-layout-top .cs-playground-resizer{cursor:row-resize}
-.cs-layout-top .cs-playground-resizer::after{inset:-4px 0;cursor:row-resize}
 .cs-playground-results,.cs-playground-preview{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .cs-playground-preview{flex:1}
 .cs-playground-preview .cp-dock-panel{height:100%;min-height:0}
