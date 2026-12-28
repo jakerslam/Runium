@@ -42,6 +42,8 @@ export type ExecutionEvent = {
   time: number;
 };
 export type ConversationMetadata = {
+  /** Explicit owner opt-in. Absent means the conversation is private. */
+  sharedWithAgents?: string[];
   mode: "agent" | "human" | "hybrid";
   members: ConversationMember[];
   task?: DevelopmentReference;
