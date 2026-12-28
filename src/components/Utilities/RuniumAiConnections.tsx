@@ -239,6 +239,11 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           for (const agent of currentAgents) if (agent.mode && !c.agents.has(agent.id)) {
             c.agents.set(agent.id, createWorkspace(agent));
           }
+          for (const [id, workspace] of c.agents) {
+            // Credentials are supplied by the paired companion, never by a
+            // model tool argument. Invalid credentials leave collaboration off.
+            void workspace.syncCollaboration(response.collaborationCredentials?.[id]).catch(() => {});
+          }
           setAgents(currentAgents);
           const refreshPending = () => setPending(currentAgents.flatMap(agent =>
             (c.agents.get(agent.id)?.pending() ?? []).map(proposal => ({ ...proposal, agentId: agent.id, agentName: agent.name }))));
@@ -339,6 +344,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
 
             <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>Workspace paired</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
+            {discovery && !discovery.capabilities.includes("agent-collaboration") && <p>Update Runium Companion to use persistent agent collaboration.</p>}
             <section aria-label="Agent connections" className="rn-ai-agent-list">
               <h3>Agent connections</h3>
               {agents.length === 0 && <p>Start a tool in your external client to request access.</p>}

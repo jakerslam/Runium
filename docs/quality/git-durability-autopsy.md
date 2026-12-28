@@ -1,5 +1,9 @@
 # Git durability autopsy
 
+## Integration correction
+
+The merged Git wrapper still called LightningFS's flush method on the new private filesystem view. The workspace smoke test reproduced a failure during initialization. The obsolete calls were removed. The outer durable transaction remains the success boundary. The immediate reload test also accepts the current saved locally acknowledgement.
+
 ## Incident and reproduction
 
 Dot reported that immediately refreshing after an acknowledged local commit could lose two commits while source survived. Waiting roughly four seconds appeared to help. Hosted inference and authenticated GitHub operations were outside that review.

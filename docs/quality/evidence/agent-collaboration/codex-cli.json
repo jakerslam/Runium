@@ -1,0 +1,21 @@
+{
+  "client": "Codex CLI",
+  "version": "0.167.0",
+  "model": "gemma4:12b",
+  "provider": "Ollama",
+  "transport": "local MCP stdio companion and Chromium browser",
+  "target": "local production build",
+  "fixture": "disposable project and explicitly shared human prompt",
+  "initialIdentityCall": "awaited owner authorization on retry",
+  "successfulTools": [
+    "get_collaboration_identity",
+    "search_project_prompts",
+    "retrieve_agent_instructions",
+    "acknowledge_agent_instruction",
+    "list_files",
+    "report_agent_activity",
+    "publish_agent_response"
+  ],
+  "result": "passed",
+  "elapsed": "3.3 minutes"
+}
