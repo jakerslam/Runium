@@ -46,6 +46,7 @@ export function VibeSourceInspector({ explorer, editor, fallback, filename }: {
   explorer: ReactNode; editor: ReactNode; fallback: ReactNode; filename?: string;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
   const [width, setWidth] = useState(() => {
     try {
       const saved = Number(localStorage.getItem("runium:vibe:explorer-width"));
@@ -56,15 +57,21 @@ export function VibeSourceInspector({ explorer, editor, fallback, filename }: {
     try { localStorage.setItem("runium:vibe:explorer-width", String(width)); } catch { /* Storage may be unavailable. */ }
   }, [width]);
   const root = useRef<HTMLDivElement>(null);
-  return <div className="rn-vibe-source rn-inspector-source" ref={root} data-explorer-collapsed={collapsed} style={{ "--inspector-explorer-width": width + "px" } as React.CSSProperties}>
-    <div className="rn-inspector-explorer" hidden={collapsed}>{explorer ?? fallback}</div>
+  return <div className="rn-vibe-source rn-inspector-source" ref={root} data-explorer-collapsed={collapsed} data-mobile-explorer={mobileExplorerOpen} style={{ "--inspector-explorer-width": width + "px" } as React.CSSProperties}>
+    <div className="rn-inspector-explorer" hidden={collapsed && !mobileExplorerOpen} onClick={event => {
+      if ((event.target as Element).closest('[data-file-name-id], nav button')) setMobileExplorerOpen(false);
+    }}>
+      <div className="rn-inspector-mobile-explorer-heading"><strong>Explorer</strong><button type="button" onClick={() => setMobileExplorerOpen(false)}>Close</button></div>
+      {explorer ?? fallback}
+    </div>
     {!collapsed && <div className="rn-inspector-explorer-resize" role="separator" aria-label="Resize Explorer" aria-orientation="vertical" aria-valuemin={120} aria-valuemax={260} aria-valuenow={width} tabIndex={0}
       onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); }}
       onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId) && root.current) setWidth(Math.max(120, Math.min(260, event.clientX - root.current.getBoundingClientRect().left))); }}
       onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setWidth(w => Math.max(120, Math.min(260, w + (event.key === "ArrowRight" ? 10 : -10)))); } }}/>}
     <section className="rn-inspector-editor">
       <header className="rn-inspector-header">
-        <button type="button" aria-label={collapsed ? "Open Explorer" : "Collapse Explorer"} title={collapsed ? "Open Explorer" : "Collapse Explorer"} onClick={() => setCollapsed(v => !v)}>{collapsed ? <PanelLeftOpen size={16}/> : <PanelLeftClose size={16}/>}</button>
+        <button type="button" className="rn-inspector-desktop-toggle" aria-label={collapsed ? "Open Explorer" : "Collapse Explorer"} title={collapsed ? "Open Explorer" : "Collapse Explorer"} onClick={() => setCollapsed(v => !v)}>{collapsed ? <PanelLeftOpen size={16}/> : <PanelLeftClose size={16}/>}</button>
+        <button type="button" className="rn-inspector-mobile-toggle" aria-label="Open Explorer" onClick={() => setMobileExplorerOpen(true)}><PanelLeftOpen size={16}/></button>
         <FileCode2 size={14} aria-hidden="true"/><strong title={filename}>{filename ?? "Source"}</strong>
       </header>
       <div className="rn-inspector-editor-body">{editor}</div>

@@ -41,6 +41,7 @@ import { humanParticipant, memberOf, startLocalAgentSession, VIBE_AGENT, type Ex
 import { localConversationRepository, withCollaboration, associateConversationTask } from "../../runtime/vibeConversationRepository";
 import "./codeStudioVibeWorkspace.css";
 import "./vibeFidelity.css";
+import "./vibeMobile.css";
 
 const MemoVibeMarkdown = React.memo(VibeMarkdown);
 
