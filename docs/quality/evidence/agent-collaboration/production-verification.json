@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-28T03:45:22.231461+00:00",
+  "verifiedAt": "2026-12-28T03:47:33.638187+00:00",
   "pages": {
     "url": "https://jakerslam.github.io/Runium/",
     "version": "0.18.0-build.236",
@@ -9,7 +9,10 @@
       "Opened project agents",
       "Associated disposable agent with instruction retrieval permission",
       "Saved instruction",
-      "Reloaded and verified instruction persisted"
+      "Reloaded and verified instruction persisted",
+      "Paired a disposable local companion with loopback network permission",
+      "Real MCP SDK stdio client retrieved and acknowledged the instruction and published a response",
+      "Owner interface displayed the response"
     ]
   },
   "vercel": {
@@ -19,5 +22,5 @@
     "localChangesReported": true,
     "status": "Older production build; collaboration controls unavailable. GitHub deployment status reported rate limiting."
   },
-  "scope": "Disposable browser profiles. No external client was connected to the hosted workspace."
+  "scope": "Disposable browser profile and local companion. Browser local-network permission was explicitly granted."
 }
