@@ -1,0 +1,146 @@
+[
+  {
+    "theme": "light",
+    "width": 1920,
+    "view": "Simple Dev",
+    "captureMs": 3327
+  },
+  {
+    "theme": "light",
+    "width": 1920,
+    "view": "Pro Dev",
+    "captureMs": 955
+  },
+  {
+    "theme": "light",
+    "width": 1920,
+    "view": "Vibe Code",
+    "captureMs": 693
+  },
+  {
+    "theme": "light",
+    "width": 1440,
+    "view": "Simple Dev",
+    "captureMs": 1502
+  },
+  {
+    "theme": "light",
+    "width": 1440,
+    "view": "Pro Dev",
+    "captureMs": 724
+  },
+  {
+    "theme": "light",
+    "width": 1440,
+    "view": "Vibe Code",
+    "captureMs": 868
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Simple Dev",
+    "captureMs": 1439
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Pro Dev",
+    "captureMs": 768
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Vibe Code",
+    "captureMs": 554
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Simple Dev",
+    "captureMs": 1451
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Pro Dev",
+    "captureMs": 658
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Vibe Code",
+    "captureMs": 576
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Simple Dev",
+    "captureMs": 1597
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Pro Dev",
+    "captureMs": 722
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Vibe Code",
+    "captureMs": 719
+  },
+  {
+    "theme": "dark",
+    "width": 1440,
+    "view": "Simple Dev",
+    "captureMs": 1485
+  },
+  {
+    "theme": "dark",
+    "width": 1440,
+    "view": "Pro Dev",
+    "captureMs": 868
+  },
+  {
+    "theme": "dark",
+    "width": 1440,
+    "view": "Vibe Code",
+    "captureMs": 652
+  },
+  {
+    "theme": "dark",
+    "width": 1280,
+    "view": "Simple Dev",
+    "captureMs": 1595
+  },
+  {
+    "theme": "dark",
+    "width": 1280,
+    "view": "Pro Dev",
+    "captureMs": 625
+  },
+  {
+    "theme": "dark",
+    "width": 1280,
+    "view": "Vibe Code",
+    "captureMs": 580
+  },
+  {
+    "theme": "dark",
+    "width": 768,
+    "view": "Simple Dev",
+    "captureMs": 1796
+  },
+  {
+    "theme": "dark",
+    "width": 768,
+    "view": "Pro Dev",
+    "captureMs": 598
+  },
+  {
+    "theme": "dark",
+    "width": 768,
+    "view": "Vibe Code",
+    "captureMs": 538
+  }
+]
