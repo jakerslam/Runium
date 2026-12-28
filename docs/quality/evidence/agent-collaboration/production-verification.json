@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-12-28T03:45:22.231461+00:00",
+  "pages": {
+    "url": "https://jakerslam.github.io/Runium/",
+    "version": "0.18.0-build.236",
+    "commit": "cf55181c33e92eb578d7edb6b9010fd14db02187",
+    "environment": "production",
+    "checks": [
+      "Opened project agents",
+      "Associated disposable agent with instruction retrieval permission",
+      "Saved instruction",
+      "Reloaded and verified instruction persisted"
+    ]
+  },
+  "vercel": {
+    "url": "https://runium.vercel.app/",
+    "version": "0.18.0",
+    "commit": "97a3c3149290f194dad1d95e0331eaf6bdd96dfb",
+    "localChangesReported": true,
+    "status": "Older production build; collaboration controls unavailable. GitHub deployment status reported rate limiting."
+  },
+  "scope": "Disposable browser profiles. No external client was connected to the hosted workspace."
+}

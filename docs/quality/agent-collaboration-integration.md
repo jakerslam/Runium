@@ -35,4 +35,6 @@ Run `npm run typecheck`, `npm test` and `npm run build`. Run the two browser spe
 
 ## Release status
 
-Local integration verification is recorded above. Production deployment and an independent owner retest remain to be recorded after merge.
+PR [#253](https://github.com/jakerslam/Runium/pull/253) was merged. GitHub Pages served production build 0.18.0-build.236 at `cf55181c33e92eb578d7edb6b9010fd14db02187`. A fresh browser associated an agent, saved an instruction and restored it after reload. See the [production verification record](evidence/agent-collaboration/production-verification.json).
+
+Vercel production still served `97a3c3149290f194dad1d95e0331eaf6bdd96dfb` with local changes reported. Its production deployment status reported a rate limit, so the new collaboration controls could not be verified there. The hosted check did not connect an external client. Dot and Dash live harness verification remains outstanding.
