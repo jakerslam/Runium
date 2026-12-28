@@ -9,6 +9,11 @@ const counts = process.env.BENCH_COUNTS ? process.env.BENCH_COUNTS.split(",").ma
 const output = process.env.BENCH_OUTPUT || "docs/project-lifecycle/benchmark.json";
 const browser = await chromium.launch();
 const results = [];
+async function showFilters(page) {
+  if (!await page.getByLabel("Filter technology").isVisible()) {
+    await page.locator("details").filter({ has: page.getByLabel("Filter technology") }).locator(":scope > summary").click();
+  }
+}
 async function timed(run) { const start = performance.now(); await run(); return Math.round(performance.now() - start); }
 function summary(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -48,9 +53,11 @@ try {
       timings.search.push(await timed(async () => { await search.fill("Project 000"); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve))); }));
       await search.fill("");
       timings.sort.push(await timed(() => page.getByLabel("Sort projects").selectOption("name")));
+      await showFilters(page);
       timings.filter.push(await timed(() => page.getByLabel("Filter technology").selectOption({ index: count ? 1 : 0 })));
       await page.getByLabel("Filter technology").selectOption("");
       timings.layout.push(await timed(() => page.getByRole("button", { name: "List view" }).click()));
+      await showFilters(page);
       timings.folder.push(await timed(() => page.getByLabel("Filter folder").selectOption(count ? "Work" : "")));
       await page.getByLabel("Filter folder").selectOption("");
       await page.getByRole("button", { name: "Grid view" }).click();
