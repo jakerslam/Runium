@@ -1,5 +1,5 @@
-.cp-ide { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-hover: var(--rn-surface-hover); --studio-advanced-selection: #26384f; }
-.cp-ide[data-theme="light"] { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-hover: var(--rn-surface-hover); --studio-advanced-selection: #e0eafb; }
+.cp-ide { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-selection: color-mix(in srgb, var(--rn-text) 10%, var(--rn-surface)); --studio-hover: var(--rn-surface-hover); --studio-advanced-selection: #26384f; }
+.cp-ide[data-theme="light"] { --studio-bar-bg: var(--rn-surface); --studio-line: var(--rn-border); --studio-text: var(--rn-text); --studio-muted: var(--rn-text-muted); --studio-selection: color-mix(in srgb, var(--rn-text) 10%, var(--rn-surface)); --studio-hover: var(--rn-surface-hover); --studio-advanced-selection: #e0eafb; }
 .cp-ide .cp-toolbar.rn-project-header {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center; gap: 8px; min-height: 46px; height: 46px; box-sizing: border-box;
@@ -9,10 +9,10 @@
 .rn-studio-brand { color: var(--studio-text); text-decoration: none; font-size: 15px; font-weight: 750; letter-spacing: -.045em; flex: none; }
 .rn-studio-brand:hover { color: var(--rn-accent); }
 .cp-ide .rn-project-identity > button { min-width: 0; max-width: 200px; background: transparent; border: 0; color: var(--studio-text); padding: 0 6px; }
-.rn-project-control { display: flex; align-items: center; min-width: 0; max-width: 220px; }
-.rn-project-control .runium-select { min-width: 0; flex: 0 1 auto; }
+.rn-project-control { display: flex; align-items: center; min-width: 0; max-width: min(380px, 100%); }
+.rn-project-control .runium-select { min-width: 0; flex: 1 1 auto; }
 .cp-ide .rn-project-control > button { flex: none; }
-.cp-ide .rn-project-control .runium-select-trigger { min-height: 30px; min-width: 0; max-width: 175px; border: 0; padding: 0 5px; background: transparent; color: var(--studio-text); font-weight: 600; }
+.cp-ide .rn-project-control .runium-select-trigger { min-height: 30px; min-width: 0; max-width: 100%; border: 0; padding: 0 5px; background: transparent; color: var(--studio-text); font-weight: 600; }
 .rn-project-control .runium-select-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-ide .rn-project-control > button { min-height: 30px; padding: 0 4px; border: 0; background: transparent; color: var(--studio-muted); }
 .cp-ide .rn-project-control :is(button, .runium-select-trigger):hover { background: var(--studio-hover); }
@@ -24,9 +24,10 @@
 .cp-ide .rn-mode-switch button { border: 0; border-radius: 5px; min-height: 30px; padding: 0 8px; color: var(--studio-muted); background: transparent; font-size: 12px; }
 .cp-ide .rn-mode-switch button:hover { background: var(--studio-bar-bg); }
 .cp-ide .rn-mode-switch button[aria-pressed="true"] { color: var(--studio-text); }
-.cp-ide .rn-mode-switch button[data-view="simple"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-simple) 18%, var(--studio-bar-bg)); }
-.cp-ide .rn-mode-switch button[data-view="advanced"][aria-pressed="true"] { background: var(--studio-advanced-selection); }
-.cp-ide .rn-mode-switch button[data-view="vibe"][aria-pressed="true"] { background: color-mix(in srgb, var(--rn-mode-vibe) 18%, var(--studio-bar-bg)); }
+.cp-ide .rn-mode-switch button[aria-pressed="true"] { background: var(--studio-selection); }
+.rn-mode-switch button[data-view="simple"] svg { color: var(--rn-mode-simple); }
+.rn-mode-switch button[data-view="advanced"] svg { color: var(--rn-mode-advanced); }
+.rn-mode-switch button[data-view="vibe"] svg { color: var(--rn-mode-vibe); }
 .rn-view-menu-wrap { position: relative; display: flex; border-left: 1px solid var(--studio-line); margin-left: 2px; padding-left: 2px; }
 .cp-ide .rn-mode-switch .rn-view-menu-trigger { width: 28px; min-width: 28px; padding: 0; justify-content: center; }
 .rn-view-menu { right: 0; left: auto; min-width: 155px; }
@@ -77,8 +78,6 @@
 @media (min-width: 701px) and (max-width: 1150px) {
   .cp-ide .rn-mode-switch button { width: 32px; justify-content: center; padding: 0; }
   .cp-ide .rn-mode-switch button span { display: none; }
-  .cp-ide .rn-mode-switch button[aria-pressed="true"] { width: 112px; gap: 5px; }
-  .cp-ide .rn-mode-switch button[aria-pressed="true"] span { display: inline; }
 }
 @media (max-width: 1000px) {
   .cp-ide .rn-desktop-utility { display: none; }
@@ -142,18 +141,6 @@
   .cp-ide .rn-project-control .runium-select { flex: 1 1 auto; }
 }
 
-/* Match hover surfaces to the selected view button. The root rules also
-   carry the color into menus rendered outside the workspace. */
-:root:has(.cp-ide[data-workspace-mode="simple"]) { --rn-studio-hover: color-mix(in srgb, #62cbbd 18%, var(--rn-surface)); }
-:root:has(.cp-ide[data-workspace-mode="advanced"]) { --rn-studio-hover: color-mix(in srgb, #75a8f8 18%, var(--rn-surface)); }
-:root:has(.cp-ide[data-workspace-mode="vibe"]) { --rn-studio-hover: color-mix(in srgb, #b49aff 18%, var(--rn-surface)); }
-:root:has(.cp-ide[data-theme="light"][data-workspace-mode="simple"]) { --rn-studio-hover: color-mix(in srgb, #087f72 18%, var(--rn-surface)); }
-:root:has(.cp-ide[data-theme="light"][data-workspace-mode="advanced"]) { --rn-studio-hover: color-mix(in srgb, #2f64b8 18%, var(--rn-surface)); }
-:root:has(.cp-ide[data-theme="light"][data-workspace-mode="vibe"]) { --rn-studio-hover: color-mix(in srgb, #734ac2 18%, var(--rn-surface)); }
-
-.cp-ide .rn-mode-switch button[data-view="simple"]:hover { background: color-mix(in srgb, var(--rn-mode-simple) 18%, var(--studio-bar-bg)); }
-.cp-ide .rn-mode-switch button[data-view="advanced"]:hover { background: color-mix(in srgb, var(--rn-mode-advanced) 18%, var(--studio-bar-bg)); }
-.cp-ide .rn-mode-switch button[data-view="vibe"]:hover { background: color-mix(in srgb, var(--rn-mode-vibe) 18%, var(--studio-bar-bg)); }
 .cp-ide :is(.rn-toolbar-icon, .rn-feedback-tool .runium-feedback-trigger, .rn-project-control button,
   .ly-workbench-toolbar-button, .ly-workbench-group-tool,
   .cp-icon-btn, .cp-icon-button, .cs-panel-icon-button, .cs-panel-overflow-trigger):hover,

@@ -11,7 +11,7 @@
   --rn-surface: #1e1e1e;
   --rn-surface-elevated: #242424;
   --rn-surface-hover: rgba(255, 255, 255, 0.055);
-  --rn-surface-selected: rgba(167, 139, 250, 0.14);
+  --rn-surface-selected: rgba(255, 255, 255, 0.10);
 
   /* Editor & terminal surfaces (follow app theme by default) */
   --rn-editor-bg: #141414;
@@ -74,7 +74,7 @@
   --rn-surface: #ffffff;
   --rn-surface-elevated: #f3f3f3;
   --rn-surface-hover: rgba(0, 0, 0, 0.045);
-  --rn-surface-selected: rgba(121, 82, 204, 0.1);
+  --rn-surface-selected: rgba(0, 0, 0, 0.09);
 
   --rn-editor-bg: #ffffff;
   --rn-editor-gutter: #fafafa;

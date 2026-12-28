@@ -183,7 +183,7 @@ export function CodeStudioProjectControls(props: Props) {
             }
           }} />
           <a className="rn-studio-brand" href="#/home/overview" title="Runium Home">Runium</a>
-          <div className="rn-project-control">
+          <div className="rn-project-control" title={activeProject.name}>
           <RuniumSelect value={activeProject.id} onChange={e => { setActiveProjectId(e.target.value); const project = projects.find(item => item.id === e.target.value); if (project?.files[0]) setActiveFileId(project.files[0].id); }} aria-label="Select project">
             {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </RuniumSelect>

@@ -38,6 +38,10 @@ Open the Vite URL printed in the terminal. The development and build scripts pre
 
 AI Connections supports API key providers, a separately paired local Ollama bridge, and external agents through the local MCP companion. Agent access is scoped to the project and the permissions granted in the browser. See [local MCP setup](docs/architecture/local-mcp.md) and [local AI setup](docs/native-local-ai/README.md).
 
+The connection menu includes setup guidance for Codex, Claude Code, Cursor, Antigravity and other MCP clients. Start the local companion from the repository with `node mcp/companion.mjs serve`, then run `node mcp/companion.mjs pair` in another terminal to obtain a pairing code.
+
+Experimental [Code Mode](docs/architecture/code-mode-integration.md) can compose read-only project tools after explicit opt-in. It cannot approve changes or run native commands. Ordinary tools remain available by default.
+
 Browser compilation supports multiple languages and processors, including TypeScript, React, Vue, Svelte, Sass and Tailwind. Compatible packages can resolve through browser ESM services. Browser execution does not provide a general Node.js process or arbitrary package installation. Python support uses a browser runtime with package limitations.
 
 The [experimental native runtime](docs/native-runtime/architecture.md) is a separately authorized local companion. Hosted activation is disabled. Native commands run with the local user's OS permissions and require explicit approval.

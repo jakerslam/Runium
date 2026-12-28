@@ -279,8 +279,9 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     </header>
     <div className="cs-simple-canvas">
     {fileViewOpen && !locked && <>
+      <button type="button" className="cs-simple-fileview-backdrop" aria-label="Close file browser" onClick={() => { setFileViewOpen(false); setBrowseTarget(null); }}/>
       <div className="cs-simple-fileview" style={{ width: fileViewWidth }}>
-        <div className="cs-simple-target">{browseTarget ? "Replace panel" : "FileView"} <button type="button" aria-label={browseTarget ? "Cancel panel replacement" : "Close FileView"} title={browseTarget ? "Cancel panel replacement" : "Close FileView"} onClick={() => { if (browseTarget) setBrowseTarget(null); else setFileViewOpen(false); }}><X size={14} aria-hidden="true" /></button></div>
+        <div className="cs-simple-target">{browseTarget ? "Replace panel" : "Files"} <button type="button" aria-label={browseTarget ? "Cancel panel replacement" : "Close FileView"} title={browseTarget ? "Cancel panel replacement" : "Close FileView"} onClick={() => { if (browseTarget) setBrowseTarget(null); else setFileViewOpen(false); }}><X size={14} aria-hidden="true" /></button></div>
         {renderFileView?.({ ...explorerActions, open: id => focusFile(id, browseTarget ?? undefined) })}
       </div>
       <div className="cs-simple-fileview-resize" role="separator" aria-label="Resize FileView" aria-orientation="vertical" tabIndex={0}

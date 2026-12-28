@@ -47,3 +47,15 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await page.setViewportSize({ width: 390, height: 540 });
   await expect(page.getByLabel("Message Runium")).toBeVisible();
 });
+
+test("compact composer expands with multiline drafts and shrinks when cleared", async ({ page }) => {
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
+  const input = page.getByRole("textbox", { name: "Message Runium" });
+  await expect(input).toBeVisible();
+  const collapsed = (await input.boundingBox())!.height;
+  await input.fill("First line\nSecond line\nThird line\nFourth line");
+  await expect.poll(async () => (await input.boundingBox())!.height).toBeGreaterThan(collapsed);
+  await input.fill("");
+  await expect.poll(async () => (await input.boundingBox())!.height).toBeLessThanOrEqual(collapsed + 1);
+});
