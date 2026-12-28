@@ -1,3 +1,4 @@
+import { HomePageHeader } from "./HomePageHeader";
 import { useState } from "react";
 import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Server } from "lucide-react";
 import { GithubMark } from "./Utilities/GithubMark";
@@ -113,19 +114,20 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
     },
   ];
 
+  const matching = items.filter(item => (item.name + " " + item.category + " " + item.purpose).toLowerCase().includes(search.toLowerCase().trim()));
+  const categories = [...new Set(matching.map(item => item.category))];
   return (
     <section aria-label="Integrations" className="home-integrations">
-      <h1>Integrations</h1>
-      <p className="home-subtitle">
-        Manage connections actually supported by Runium. No account is required for local projects.
-      </p>
+      <HomePageHeader page="integrations" />
       <label className="rn-integration-search">Search integrations <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or category"/></label>
       {githubOpen && <div className="home-settings"><GitHubAccountPanel/>
         <button type="button" onClick={() => onNavigate("github")}>Import a repository</button>
         <button type="button" onClick={() => setGithubOpen(false)}>Close</button>
       </div>}
-      <div className="home-integration-grid">
-        {items.filter(item => (item.name + " " + item.category).toLowerCase().includes(search.toLowerCase().trim())).map(item => (
+      {!matching.length && <div className="home-empty"><h2>No matching integrations</h2><p>Try a provider name or category.</p><button type="button" onClick={() => setSearch("")}>Clear search</button></div>}
+      {categories.map(category => <section className="home-integration-group" key={category} aria-label={category}>
+        <h2>{category}</h2><div className="home-integration-grid">
+        {matching.filter(item => item.category === category).map(item => (
           <article key={item.id} className="home-integration-card">
             <div className="home-integration-head">
               <span className="home-integration-icon">{renderIcon(item.icon)}</span>
@@ -147,7 +149,7 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
             </div>
           </article>
         ))}
-      </div>
+      </div></section>)}
       <p className="home-integration-note">
         <Blocks size={14} aria-hidden="true" /> Only genuinely implemented integrations are listed. Credentials are never written to project files or task metadata.
       </p>
