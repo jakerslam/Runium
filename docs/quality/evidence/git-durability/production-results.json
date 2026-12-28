@@ -1,0 +1,1536 @@
+{
+  "config": {
+    "argv": [
+      "/Users/jay/.nvm/versions/node/v24.22.1/bin/node",
+      "/private/tmp/runium-git-durability.Kwm3oS/node_modules/@playwright/test/cli.js",
+      "test",
+      "e2e/git-durability.spec.ts",
+      "--reporter=json"
+    ],
+    "configFile": "/private/tmp/runium-git-durability.Kwm3oS/playwright.config.ts",
+    "rootDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/private/tmp/runium-git-durability.Kwm3oS/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/private/tmp/runium-git-durability.Kwm3oS/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "snapshotDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://127.0.0.1:5299",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 2,
+    "webServer": {
+      "command": "pnpm preview --host 0.0.0.0 --port 5299 --strictPort",
+      "env": {
+        "VITE_LOCAL_COMPLETION_EXPERIMENT": "true"
+      },
+      "url": "http://127.0.0.1:5299",
+      "reuseExistingServer": true,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "git-durability.spec.ts",
+      "file": "git-durability.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "acknowledged commits survive immediate reload and native export 1",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2967,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:02.386Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMzJlMzFhMDgtYjZjNy00OTU3LTg3NTctYzZmODdmMTRlYjY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMzJlMzFhMDgtYjZjNy00OTU3LTg3NTctYzZmODdmMTRlYjY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjMyZTMxYTA4LWI2YzctNDk1Ny04NzU3LWM2Zjg3ZjE0ZWI2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4zOTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjMyZTMxYTA4LWI2YzctNDk1Ny04NzU3LWM2Zjg3ZjE0ZWI2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiIzMmUzMWEwOC1iNmM3LTQ5NTctODc1Ny1jNmY4N2YxNGViNjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIzMmUzMWEwOC1iNmM3LTQ5NTctODc1Ny1jNmY4N2YxNGViNjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mi41fSx7InByb2plY3RJZCI6IjMyZTMxYTA4LWI2YzctNDk1Ny04NzU3LWM2Zjg3ZjE0ZWI2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjMuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjMyZTMxYTA4LWI2YzctNDk1Ny04NzU3LWM2Zjg3ZjE0ZWI2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjM5OTk5OTk3NjE1ODE0Mn1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-ab842e4ae8affe41345d",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 2",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2722,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:05.568Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMWI2OTdmNTgtNDdiZi00Nzk4LTk0N2QtYTQzM2ExZWRlNzZhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMWI2OTdmNTgtNDdiZi00Nzk4LTk0N2QtYTQzM2ExZWRlNzZhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjExLjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiIxYjY5N2Y1OC00N2JmLTQ3OTgtOTQ3ZC1hNDMzYTFlZGU3NmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjE4LjgwMDAwMDAxMTkyMDkzLCJjb21wdXRhdGlvbk1zIjoxOC44MDAwMDAwMTE5MjA5M30seyJwcm9qZWN0SWQiOiIxYjY5N2Y1OC00N2JmLTQ3OTgtOTQ3ZC1hNDMzYTFlZGU3NmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6MTkuNX0seyJwcm9qZWN0SWQiOiIxYjY5N2Y1OC00N2JmLTQ3OTgtOTQ3ZC1hNDMzYTFlZGU3NmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxYjY5N2Y1OC00N2JmLTQ3OTgtOTQ3ZC1hNDMzYTFlZGU3NmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMWI2OTdmNTgtNDdiZi00Nzk4LTk0N2QtYTQzM2ExZWRlNzZhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjM5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6Mi4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMWI2OTdmNTgtNDdiZi00Nzk4LTk0N2QtYTQzM2ExZWRlNzZhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjN9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-f03daecf65c8fe6b8d0f",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 3",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2752,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:08.292Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZGM0YjZkYjAtNzFmMS00MjAyLWFiMzAtMjcyNGQzNjgwNTA1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGM0YjZkYjAtNzFmMS00MjAyLWFiMzAtMjcyNGQzNjgwNTA1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjMuNzk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6ImRjNGI2ZGIwLTcxZjEtNDIwMi1hYjMwLTI3MjRkMzY4MDUwNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Ni41OTk5OTk5NjQyMzcyMTMsImNvbXB1dGF0aW9uTXMiOjYuNTk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6ImRjNGI2ZGIwLTcxZjEtNDIwMi1hYjMwLTI3MjRkMzY4MDUwNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo3LjM5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiJkYzRiNmRiMC03MWYxLTQyMDItYWIzMC0yNzI0ZDM2ODA1MDUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJkYzRiNmRiMC03MWYxLTQyMDItYWIzMC0yNzI0ZDM2ODA1MDUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZGM0YjZkYjAtNzFmMS00MjAyLWFiMzAtMjcyNGQzNjgwNTA1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjM5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6Mi4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiZGM0YjZkYjAtNzFmMS00MjAyLWFiMzAtMjcyNGQzNjgwNTA1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-eea895e40cb422f9e1c2",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 4",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2755,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:11.046Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiYzU5ZmM4NDMtZDg2NC00NjcwLThmMDUtYjk1NDlkMzlhNzU1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYzU5ZmM4NDMtZDg2NC00NjcwLThmMDUtYjk1NDlkMzlhNzU1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEwLjA5OTk5OTk2NDIzNzIxM30seyJwcm9qZWN0SWQiOiJjNTlmYzg0My1kODY0LTQ2NzAtOGYwNS1iOTU0OWQzOWE3NTUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjE3LjM5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6MTcuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImM1OWZjODQzLWQ4NjQtNDY3MC04ZjA1LWI5NTQ5ZDM5YTc1NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxOC4xOTk5OTk5ODgwNzkwN30seyJwcm9qZWN0SWQiOiJjNTlmYzg0My1kODY0LTQ2NzAtOGYwNS1iOTU0OWQzOWE3NTUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJjNTlmYzg0My1kODY0LTQ2NzAtOGYwNS1iOTU0OWQzOWE3NTUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiYzU5ZmM4NDMtZDg2NC00NjcwLThmMDUtYjk1NDlkMzlhNzU1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjUsImNvbXB1dGF0aW9uTXMiOjIuNX0seyJwcm9qZWN0SWQiOiJjNTlmYzg0My1kODY0LTQ2NzAtOGYwNS1iOTU0OWQzOWE3NTUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4yMDAwMDAwNDc2ODM3MTZ9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-1d242692abb0ab467387",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 5",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2788,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:13.802Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiOGFlYWYwMTItN2I4My00YjE5LWI0NTEtMmM3YzRiNTQ1YzJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOGFlYWYwMTItN2I4My00YjE5LWI0NTEtMmM3YzRiNTQ1YzJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEzLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiI4YWVhZjAxMi03YjgzLTRiMTktYjQ1MS0yYzdjNGI1NDVjMmUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjE5LCJjb21wdXRhdGlvbk1zIjoxOX0seyJwcm9qZWN0SWQiOiI4YWVhZjAxMi03YjgzLTRiMTktYjQ1MS0yYzdjNGI1NDVjMmUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6MjEuMjAwMDAwMDQ3NjgzNzE2fSx7InByb2plY3RJZCI6IjhhZWFmMDEyLTdiODMtNGIxOS1iNDUxLTJjN2M0YjU0NWMyZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjhhZWFmMDEyLTdiODMtNGIxOS1iNDUxLTJjN2M0YjU0NWMyZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjIwMDAwMDA0NzY4MzcxNTh9LHsicHJvamVjdElkIjoiOGFlYWYwMTItN2I4My00YjE5LWI0NTEtMmM3YzRiNTQ1YzJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjQwMDAwMDAzNTc2Mjc4NywiY29tcHV0YXRpb25NcyI6Mi40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiOGFlYWYwMTItN2I4My00YjE5LWI0NTEtMmM3YzRiNTQ1YzJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-c32bfa2c840d0be875f2",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 6",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2666,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:16.593Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMjBmMDViM2ItNWI1Yi00YjU2LTk2N2UtOGIyNjRkN2U3ZDdmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMjBmMDViM2ItNWI1Yi00YjU2LTk2N2UtOGIyNjRkN2U3ZDdmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjIwZjA1YjNiLTViNWItNGI1Ni05NjdlLThiMjY0ZDdlN2Q3ZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTQuNSwiY29tcHV0YXRpb25NcyI6MTQuNX0seyJwcm9qZWN0SWQiOiIyMGYwNWIzYi01YjViLTRiNTYtOTY3ZS04YjI2NGQ3ZTdkN2YiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6MTcuMTk5OTk5OTg4MDc5MDd9LHsicHJvamVjdElkIjoiMjBmMDViM2ItNWI1Yi00YjU2LTk2N2UtOGIyNjRkN2U3ZDdmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMjBmMDViM2ItNWI1Yi00YjU2LTk2N2UtOGIyNjRkN2U3ZDdmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjIwZjA1YjNiLTViNWItNGI1Ni05NjdlLThiMjY0ZDdlN2Q3ZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi40MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjIuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjIwZjA1YjNiLTViNWItNGI1Ni05NjdlLThiMjY0ZDdlN2Q3ZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjEwMDAwMDAyMzg0MTg1OH1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-66a4858858df9e4ef5a1",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 7",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2720,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:19.261Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiOTlkZDVhMzAtZGU2MS00YTkwLWE2YWItMzQ2ZDM5YmE3MTUxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTlkZDVhMzAtZGU2MS00YTkwLWE2YWItMzQ2ZDM5YmE3MTUxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjkuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6Ijk5ZGQ1YTMwLWRlNjEtNGE5MC1hNmFiLTM0NmQzOWJhNzE1MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTUsImNvbXB1dGF0aW9uTXMiOjE1fSx7InByb2plY3RJZCI6Ijk5ZGQ1YTMwLWRlNjEtNGE5MC1hNmFiLTM0NmQzOWJhNzE1MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxNy42OTk5OTk5ODgwNzkwN30seyJwcm9qZWN0SWQiOiI5OWRkNWEzMC1kZTYxLTRhOTAtYTZhYi0zNDZkMzliYTcxNTEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI5OWRkNWEzMC1kZTYxLTRhOTAtYTZhYi0zNDZkMzliYTcxNTEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiOTlkZDVhMzAtZGU2MS00YTkwLWE2YWItMzQ2ZDM5YmE3MTUxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjUsImNvbXB1dGF0aW9uTXMiOjIuNX0seyJwcm9qZWN0SWQiOiI5OWRkNWEzMC1kZTYxLTRhOTAtYTZhYi0zNDZkMzliYTcxNTEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6M31d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-fed48c55352c040901bd",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 8",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2787,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:21.983Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiYTQ3YTkwYzEtNGVhMC00OWJiLWE1NmItOTRiYzdhNTQ5NjMxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTQ3YTkwYzEtNGVhMC00OWJiLWE1NmItOTRiYzdhNTQ5NjMxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImE0N2E5MGMxLTRlYTAtNDliYi1hNTZiLTk0YmM3YTU0OTYzMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTEuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoxMS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiYTQ3YTkwYzEtNGVhMC00OWJiLWE1NmItOTRiYzdhNTQ5NjMxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjEzfSx7InByb2plY3RJZCI6ImE0N2E5MGMxLTRlYTAtNDliYi1hNTZiLTk0YmM3YTU0OTYzMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImE0N2E5MGMxLTRlYTAtNDliYi1hNTZiLTk0YmM3YTU0OTYzMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJhNDdhOTBjMS00ZWEwLTQ5YmItYTU2Yi05NGJjN2E1NDk2MzEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMjk5OTk5OTUyMzE2Mjg0LCJjb21wdXRhdGlvbk1zIjoyLjI5OTk5OTk1MjMxNjI4NH0seyJwcm9qZWN0SWQiOiJhNDdhOTBjMS00ZWEwLTQ5YmItYTU2Yi05NGJjN2E1NDk2MzEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4wOTk5OTk5NjQyMzcyMTN9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-a223498aa4634bc25a5b",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 9",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3019,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:24.771Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMDc3MDE3NjktYTVmYi00ZTZmLTk5NzUtMjc5ZjE4YWZiZDQ0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMDc3MDE3NjktYTVmYi00ZTZmLTk5NzUtMjc5ZjE4YWZiZDQ0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjA3NzAxNzY5LWE1ZmItNGU2Zi05OTc1LTI3OWYxOGFmYmQ0NCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4zOTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjA3NzAxNzY5LWE1ZmItNGU2Zi05OTc1LTI3OWYxOGFmYmQ0NCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiIwNzcwMTc2OS1hNWZiLTRlNmYtOTk3NS0yNzlmMThhZmJkNDQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIwNzcwMTc2OS1hNWZiLTRlNmYtOTk3NS0yNzlmMThhZmJkNDQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMDc3MDE3NjktYTVmYi00ZTZmLTk5NzUtMjc5ZjE4YWZiZDQ0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjM5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6Mi4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMDc3MDE3NjktYTVmYi00ZTZmLTk5NzUtMjc5ZjE4YWZiZDQ0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-e1a182ff67bc19859179",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 10",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2744,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:27.792Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMTNlYzdiYmMtM2MxZS00ZjEzLWI3NjEtZjJhZjQxYTc1ZjUzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTNlYzdiYmMtM2MxZS00ZjEzLWI3NjEtZjJhZjQxYTc1ZjUzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjYuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjEzZWM3YmJjLTNjMWUtNGYxMy1iNzYxLWYyYWY0MWE3NWY1MyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MjAuNSwiY29tcHV0YXRpb25NcyI6MjAuNX0seyJwcm9qZWN0SWQiOiIxM2VjN2JiYy0zYzFlLTRmMTMtYjc2MS1mMmFmNDFhNzVmNTMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6MjEuMzAwMDAwMDExOTIwOTN9LHsicHJvamVjdElkIjoiMTNlYzdiYmMtM2MxZS00ZjEzLWI3NjEtZjJhZjQxYTc1ZjUzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTNlYzdiYmMtM2MxZS00ZjEzLWI3NjEtZjJhZjQxYTc1ZjUzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjEzZWM3YmJjLTNjMWUtNGYxMy1iNzYxLWYyYWY0MWE3NWY1MyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi40MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjIuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjEzZWM3YmJjLTNjMWUtNGYxMy1iNzYxLWYyYWY0MWE3NWY1MyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozfV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-b147021564e255f49ec5",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 11",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2881,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:30.538Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZGQ0ZGRhMDctMjYzYy00NTQ3LTk1ZDQtMGY0ZGUwYzQzZjIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGQ0ZGRhMDctMjYzYy00NTQ3LTk1ZDQtMGY0ZGUwYzQzZjIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImRkNGRkYTA3LTI2M2MtNDU0Ny05NWQ0LTBmNGRlMGM0M2YyMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTEuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoxMS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiZGQ0ZGRhMDctMjYzYy00NTQ3LTk1ZDQtMGY0ZGUwYzQzZjIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjEyLjkwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJkZDRkZGEwNy0yNjNjLTQ1NDctOTVkNC0wZjRkZTBjNDNmMjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJkZDRkZGEwNy0yNjNjLTQ1NDctOTVkNC0wZjRkZTBjNDNmMjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mn0seyJwcm9qZWN0SWQiOiJkZDRkZGEwNy0yNjNjLTQ1NDctOTVkNC0wZjRkZTBjNDNmMjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNjAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjozLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJkZDRkZGEwNy0yNjNjLTQ1NDctOTVkNC0wZjRkZTBjNDNmMjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC42MDAwMDAwMjM4NDE4NTh9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-42e830957c9081b82b37",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 12",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3985,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:33.421Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjUuNX0seyJwcm9qZWN0SWQiOiJkNmFhNzFlYy1lNDQxLTRhYzUtOTU1Ni0wNGRjNjczYzg1ZGQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjcuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjo3Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiJkNmFhNzFlYy1lNDQxLTRhYzUtOTU1Ni0wNGRjNjczYzg1ZGQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OC41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjJ9LHsicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjMwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6My4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZDZhYTcxZWMtZTQ0MS00YWM1LTk1NTYtMDRkYzY3M2M4NWRkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMTAwMDAwMDIzODQxODU4fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-59bde5dd65a5f770ba5c",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 13",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3316,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:37.408Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiNjliN2JmMzEtNzkyMi00MjY0LWI2YzAtOWNkOTExMDk1OWZmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNjliN2JmMzEtNzkyMi00MjY0LWI2YzAtOWNkOTExMDk1OWZmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjY5YjdiZjMxLTc5MjItNDI2NC1iNmMwLTljZDkxMTA5NTlmZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4xOTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjQuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjY5YjdiZjMxLTc5MjItNDI2NC1iNmMwLTljZDkxMTA5NTlmZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiI2OWI3YmYzMS03OTIyLTQyNjQtYjZjMC05Y2Q5MTEwOTU5ZmYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI2OWI3YmYzMS03OTIyLTQyNjQtYjZjMC05Y2Q5MTEwOTU5ZmYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mi4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiNjliN2JmMzEtNzkyMi00MjY0LWI2YzAtOWNkOTExMDk1OWZmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjYwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6My42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiNjliN2JmMzEtNzkyMi00MjY0LWI2YzAtOWNkOTExMDk1OWZmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuNDAwMDAwMDM1NzYyNzg3fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-528e50990e47f88a3cac",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 14",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:40.726Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMGFiNTM3MGQtNDEyMS00YWExLTk4ZDgtMjYwMWRkOGE4YTU5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMGFiNTM3MGQtNDEyMS00YWExLTk4ZDgtMjYwMWRkOGE4YTU5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiIwYWI1MzcwZC00MTIxLTRhYTEtOThkOC0yNjAxZGQ4YThhNTkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIwYWI1MzcwZC00MTIxLTRhYTEtOThkOC0yNjAxZGQ4YThhNTkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiMGFiNTM3MGQtNDEyMS00YWExLTk4ZDgtMjYwMWRkOGE4YTU5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMGFiNTM3MGQtNDEyMS00YWExLTk4ZDgtMjYwMWRkOGE4YTU5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjk5OTk5OTUyMzE2Mjg0Mn0seyJwcm9qZWN0SWQiOiIwYWI1MzcwZC00MTIxLTRhYTEtOThkOC0yNjAxZGQ4YThhNTkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuNTk5OTk5OTY0MjM3MjEzLCJjb21wdXRhdGlvbk1zIjoyLjU5OTk5OTk2NDIzNzIxM30seyJwcm9qZWN0SWQiOiIwYWI1MzcwZC00MTIxLTRhYTEtOThkOC0yNjAxZGQ4YThhNTkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4yOTk5OTk5NTIzMTYyODR9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-3ca00f7771dad2f0d4da",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 15",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3004,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:44.083Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiNTg3YzVmY2YtMzU3MC00Njc4LTkwYjMtMWZlNjZmYWU3YTIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTg3YzVmY2YtMzU3MC00Njc4LTkwYjMtMWZlNjZmYWU3YTIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjU4N2M1ZmNmLTM1NzAtNDY3OC05MGIzLTFmZTY2ZmFlN2EyMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU4N2M1ZmNmLTM1NzAtNDY3OC05MGIzLTFmZTY2ZmFlN2EyMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiI1ODdjNWZjZi0zNTcwLTQ2NzgtOTBiMy0xZmU2NmZhZTdhMjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI1ODdjNWZjZi0zNTcwLTQ2NzgtOTBiMy0xZmU2NmZhZTdhMjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS43MDAwMDAwNDc2ODM3MTU4fSx7InByb2plY3RJZCI6IjU4N2M1ZmNmLTM1NzAtNDY3OC05MGIzLTFmZTY2ZmFlN2EyMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU4N2M1ZmNmLTM1NzAtNDY3OC05MGIzLTFmZTY2ZmFlN2EyMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-33dd26cf9b4d66326430",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 16",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3019,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:47.088Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiNTY0NDY4ZjYtNTUwMC00MmY1LWI4YTgtMDk2ZWIxYmFkMzkyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTY0NDY4ZjYtNTUwMC00MmY1LWI4YTgtMDk2ZWIxYmFkMzkyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjU2NDQ2OGY2LTU1MDAtNDJmNS1iOGE4LTA5NmViMWJhZDM5MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU2NDQ2OGY2LTU1MDAtNDJmNS1iOGE4LTA5NmViMWJhZDM5MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiI1NjQ0NjhmNi01NTAwLTQyZjUtYjhhOC0wOTZlYjFiYWQzOTIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI1NjQ0NjhmNi01NTAwLTQyZjUtYjhhOC0wOTZlYjFiYWQzOTIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mi44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiNTY0NDY4ZjYtNTUwMC00MmY1LWI4YTgtMDk2ZWIxYmFkMzkyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo0LjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6NC4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiNTY0NDY4ZjYtNTUwMC00MmY1LWI4YTgtMDk2ZWIxYmFkMzkyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuODAwMDAwMDExOTIwOTI5fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-47048aecafded75acf5e",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 17",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3146,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:50.108Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZmM2YjAxMGQtY2Y1ZC00OWRkLWI3OTctMmZmMTRlNjkwYjY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmM2YjAxMGQtY2Y1ZC00OWRkLWI3OTctMmZmMTRlNjkwYjY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImZjNmIwMTBkLWNmNWQtNDlkZC1iNzk3LTJmZjE0ZTY5MGI2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4zMDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjQuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImZjNmIwMTBkLWNmNWQtNDlkZC1iNzk3LTJmZjE0ZTY5MGI2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo3fSx7InByb2plY3RJZCI6ImZjNmIwMTBkLWNmNWQtNDlkZC1iNzk3LTJmZjE0ZTY5MGI2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImZjNmIwMTBkLWNmNWQtNDlkZC1iNzk3LTJmZjE0ZTY5MGI2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoyLjkwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJmYzZiMDEwZC1jZjVkLTQ5ZGQtYjc5Ny0yZmYxNGU2OTBiNjYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjQuMzAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjo0LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJmYzZiMDEwZC1jZjVkLTQ5ZGQtYjc5Ny0yZmYxNGU2OTBiNjYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NS4xMDAwMDAwMjM4NDE4NTh9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-23ce12f8ae2bc65661f5",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 18",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3049,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:53.256Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMDQ2ZDc1MzktMGY4My00MDMyLWE0YmEtNGU1Y2VmODRkZjJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMDQ2ZDc1MzktMGY4My00MDMyLWE0YmEtNGU1Y2VmODRkZjJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjMuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjA0NmQ3NTM5LTBmODMtNDAzMi1hNGJhLTRlNWNlZjg0ZGYyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjUuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjA0NmQ3NTM5LTBmODMtNDAzMi1hNGJhLTRlNWNlZjg0ZGYyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiIwNDZkNzUzOS0wZjgzLTQwMzItYTRiYS00ZTVjZWY4NGRmMmYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIwNDZkNzUzOS0wZjgzLTQwMzItYTRiYS00ZTVjZWY4NGRmMmYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mi41fSx7InByb2plY3RJZCI6IjA0NmQ3NTM5LTBmODMtNDAzMi1hNGJhLTRlNWNlZjg0ZGYyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My44OTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjA0NmQ3NTM5LTBmODMtNDAzMi1hNGJhLTRlNWNlZjg0ZGYyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjU5OTk5OTk2NDIzNzIxM31d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-2b9f3c6de746b682b950",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 19",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3239,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:56.310Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiYjkzYWMxNzYtZDZjMS00YWRjLThkZmItNTYxODk5Y2VlZDkwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYjkzYWMxNzYtZDZjMS00YWRjLThkZmItNTYxODk5Y2VlZDkwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImI5M2FjMTc2LWQ2YzEtNGFkYy04ZGZiLTU2MTg5OWNlZWQ5MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC40MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjQuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6ImI5M2FjMTc2LWQ2YzEtNGFkYy04ZGZiLTU2MTg5OWNlZWQ5MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo1LjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJiOTNhYzE3Ni1kNmMxLTRhZGMtOGRmYi01NjE4OTljZWVkOTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJiOTNhYzE3Ni1kNmMxLTRhZGMtOGRmYi01NjE4OTljZWVkOTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS41fSx7InByb2plY3RJZCI6ImI5M2FjMTc2LWQ2YzEtNGFkYy04ZGZiLTU2MTg5OWNlZWQ5MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjIuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImI5M2FjMTc2LWQ2YzEtNGFkYy04ZGZiLTU2MTg5OWNlZWQ5MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjYwMDAwMDAyMzg0MTg1OH1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-81837e1bdfa300604406",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 20",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2849,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:13:59.551Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZmY2NDc5OWItMGVmNy00NTM2LTgyMDAtMjA5NDkxNGZkYWE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmY2NDc5OWItMGVmNy00NTM2LTgyMDAtMjA5NDkxNGZkYWE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjE1LjIwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiJmZjY0Nzk5Yi0wZWY3LTQ1MzYtODIwMC0yMDk0OTE0ZmRhYTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjI1LjYwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6MjUuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImZmNjQ3OTliLTBlZjctNDUzNi04MjAwLTIwOTQ5MTRmZGFhNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozMi45MDAwMDAwMzU3NjI3OX0seyJwcm9qZWN0SWQiOiJmZjY0Nzk5Yi0wZWY3LTQ1MzYtODIwMC0yMDk0OTE0ZmRhYTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJmZjY0Nzk5Yi0wZWY3LTQ1MzYtODIwMC0yMDk0OTE0ZmRhYTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS43OTk5OTk5NTIzMTYyODQyfSx7InByb2plY3RJZCI6ImZmNjQ3OTliLTBlZjctNDUzNi04MjAwLTIwOTQ5MTRmZGFhNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4xOTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjMuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImZmNjQ3OTliLTBlZjctNDUzNi04MjAwLTIwOTQ5MTRmZGFhNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjg5OTk5OTk3NjE1ODE0Mn1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-1f586771b656ce6bb0ab",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 21",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3016,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:02.402Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZWQyMzI1ZjQtOTM2YS00NjZjLWEzYTgtNjY5MGJlMGI1ZDBkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZWQyMzI1ZjQtOTM2YS00NjZjLWEzYTgtNjY5MGJlMGI1ZDBkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImVkMjMyNWY0LTkzNmEtNDY2Yy1hM2E4LTY2OTBiZTBiNWQwZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjMuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImVkMjMyNWY0LTkzNmEtNDY2Yy1hM2E4LTY2OTBiZTBiNWQwZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjV9LHsicHJvamVjdElkIjoiZWQyMzI1ZjQtOTM2YS00NjZjLWEzYTgtNjY5MGJlMGI1ZDBkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZWQyMzI1ZjQtOTM2YS00NjZjLWEzYTgtNjY5MGJlMGI1ZDBkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImVkMjMyNWY0LTkzNmEtNDY2Yy1hM2E4LTY2OTBiZTBiNWQwZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjQuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImVkMjMyNWY0LTkzNmEtNDY2Yy1hM2E4LTY2OTBiZTBiNWQwZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjgwMDAwMDAxMTkyMDkyOX1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-c3110d30b2c416f969a3",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 22",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3061,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:05.419Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiODg4NjM2MWQtNGE3Ny00ZjM4LWE4ZjAtMjhiNjYzZTdkMTJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODg4NjM2MWQtNGE3Ny00ZjM4LWE4ZjAtMjhiNjYzZTdkMTJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiI4ODg2MzYxZC00YTc3LTRmMzgtYThmMC0yOGI2NjNlN2QxMmUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiI4ODg2MzYxZC00YTc3LTRmMzgtYThmMC0yOGI2NjNlN2QxMmUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiODg4NjM2MWQtNGE3Ny00ZjM4LWE4ZjAtMjhiNjYzZTdkMTJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODg4NjM2MWQtNGE3Ny00ZjM4LWE4ZjAtMjhiNjYzZTdkMTJlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6Ijg4ODYzNjFkLTRhNzctNGYzOC1hOGYwLTI4YjY2M2U3ZDEyZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MywiY29tcHV0YXRpb25NcyI6M30seyJwcm9qZWN0SWQiOiI4ODg2MzYxZC00YTc3LTRmMzgtYThmMC0yOGI2NjNlN2QxMmUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My44MDAwMDAwMTE5MjA5Mjl9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-2ce64956a63c4c72c9a1",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 23",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3051,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:08.482Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMzdlN2UzNjYtYTVjNy00MDBiLThhMWMtZjhlNGU4YzE4NDU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMzdlN2UzNjYtYTVjNy00MDBiLThhMWMtZjhlNGU4YzE4NDU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNzAwMDAwMDQ3NjgzNzE1OH0seyJwcm9qZWN0SWQiOiIzN2U3ZTM2Ni1hNWM3LTQwMGItOGExYy1mOGU0ZThjMTg0NTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuOTAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjozLjkwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiIzN2U3ZTM2Ni1hNWM3LTQwMGItOGExYy1mOGU0ZThjMTg0NTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMzdlN2UzNjYtYTVjNy00MDBiLThhMWMtZjhlNGU4YzE4NDU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMzdlN2UzNjYtYTVjNy00MDBiLThhMWMtZjhlNGU4YzE4NDU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjM3ZTdlMzY2LWE1YzctNDAwYi04YTFjLWY4ZTRlOGMxODQ1NyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjM3ZTdlMzY2LWE1YzctNDAwYi04YTFjLWY4ZTRlOGMxODQ1NyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-e3fecabe5189da91b6ad",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 24",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2856,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:11.535Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiNDBjMWQyMjAtZTQzMS00OTk3LWIxOTMtNzg2MTE5N2Q5OTMzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNDBjMWQyMjAtZTQzMS00OTk3LWIxOTMtNzg2MTE5N2Q5OTMzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjE0LjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiI0MGMxZDIyMC1lNDMxLTQ5OTctYjE5My03ODYxMTk3ZDk5MzMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIyLjkwMDAwMDAzNTc2Mjc4NywiY29tcHV0YXRpb25NcyI6MjIuOTAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjQwYzFkMjIwLWU0MzEtNDk5Ny1iMTkzLTc4NjExOTdkOTkzMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoyNS42OTk5OTk5ODgwNzkwN30seyJwcm9qZWN0SWQiOiI0MGMxZDIyMC1lNDMxLTQ5OTctYjE5My03ODYxMTk3ZDk5MzMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI0MGMxZDIyMC1lNDMxLTQ5OTctYjE5My03ODYxMTk3ZDk5MzMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiNDBjMWQyMjAtZTQzMS00OTk3LWIxOTMtNzg2MTE5N2Q5OTMzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6My4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiNDBjMWQyMjAtZTQzMS00OTk3LWIxOTMtNzg2MTE5N2Q5OTMzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjR9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-6a893b8919073e1d3bc5",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 25",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2952,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:14.393Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiYmI4NjNmNzgtNWRmYS00ZDFjLWIwZDYtNGJhZjg3ODljNTllIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYmI4NjNmNzgtNWRmYS00ZDFjLWIwZDYtNGJhZjg3ODljNTllIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImJiODYzZjc4LTVkZmEtNGQxYy1iMGQ2LTRiYWY4Nzg5YzU5ZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4zOTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImJiODYzZjc4LTVkZmEtNGQxYy1iMGQ2LTRiYWY4Nzg5YzU5ZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2fSx7InByb2plY3RJZCI6ImJiODYzZjc4LTVkZmEtNGQxYy1iMGQ2LTRiYWY4Nzg5YzU5ZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImJiODYzZjc4LTVkZmEtNGQxYy1iMGQ2LTRiYWY4Nzg5YzU5ZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoyLjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJiYjg2M2Y3OC01ZGZhLTRkMWMtYjBkNi00YmFmODc4OWM1OWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNjAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjozLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJiYjg2M2Y3OC01ZGZhLTRkMWMtYjBkNi00YmFmODc4OWM1OWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC4zMDAwMDAwMTE5MjA5Mjl9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-0e35701fdbd97b6964fd",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 26",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2953,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:17.347Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiY2M3NjRjZjctY2U2Ni00ODU5LWI1N2QtMjRkZDc4YjJmZjgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiY2M3NjRjZjctY2U2Ni00ODU5LWI1N2QtMjRkZDc4YjJmZjgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjk5OTk5OTUyMzE2Mjg0Mn0seyJwcm9qZWN0SWQiOiJjYzc2NGNmNy1jZTY2LTQ4NTktYjU3ZC0yNGRkNzhiMmZmODEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNTk5OTk5OTY0MjM3MjEzLCJjb21wdXRhdGlvbk1zIjozLjU5OTk5OTk2NDIzNzIxM30seyJwcm9qZWN0SWQiOiJjYzc2NGNmNy1jZTY2LTQ4NTktYjU3ZC0yNGRkNzhiMmZmODEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiY2M3NjRjZjctY2U2Ni00ODU5LWI1N2QtMjRkZDc4YjJmZjgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiY2M3NjRjZjctY2U2Ni00ODU5LWI1N2QtMjRkZDc4YjJmZjgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuNX0seyJwcm9qZWN0SWQiOiJjYzc2NGNmNy1jZTY2LTQ4NTktYjU3ZC0yNGRkNzhiMmZmODEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNTk5OTk5OTY0MjM3MjEzLCJjb21wdXRhdGlvbk1zIjozLjU5OTk5OTk2NDIzNzIxM30seyJwcm9qZWN0SWQiOiJjYzc2NGNmNy1jZTY2LTQ4NTktYjU3ZC0yNGRkNzhiMmZmODEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC4zOTk5OTk5NzYxNTgxNDJ9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-989068aa53c0722a6d31",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 27",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2820,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:20.301Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiZmU0YTQwOWItODAwNy00ZWI5LTlmNGUtY2ZhNzc2NjQzYmY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmU0YTQwOWItODAwNy00ZWI5LTlmNGUtY2ZhNzc2NjQzYmY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEwLjcwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiJmZTRhNDA5Yi04MDA3LTRlYjktOWY0ZS1jZmE3NzY2NDNiZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIzLjgwMDAwMDAxMTkyMDkzLCJjb21wdXRhdGlvbk1zIjoyMy44MDAwMDAwMTE5MjA5M30seyJwcm9qZWN0SWQiOiJmZTRhNDA5Yi04MDA3LTRlYjktOWY0ZS1jZmE3NzY2NDNiZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6MzEuMzAwMDAwMDExOTIwOTN9LHsicHJvamVjdElkIjoiZmU0YTQwOWItODAwNy00ZWI5LTlmNGUtY2ZhNzc2NjQzYmY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmU0YTQwOWItODAwNy00ZWI5LTlmNGUtY2ZhNzc2NjQzYmY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNX0seyJwcm9qZWN0SWQiOiJmZTRhNDA5Yi04MDA3LTRlYjktOWY0ZS1jZmE3NzY2NDNiZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjoyLjg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiJmZTRhNDA5Yi04MDA3LTRlYjktOWY0ZS1jZmE3NzY2NDNiZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My42OTk5OTk5ODgwNzkwNzF9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-a52e23668ff7a1c19130",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 28",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2831,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:23.123Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMThmOTk0YmUtYWExZS00YTkxLThhMzgtOTZhYTE0MzRjOGY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMThmOTk0YmUtYWExZS00YTkxLThhMzgtOTZhYTE0MzRjOGY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjUuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjE4Zjk5NGJlLWFhMWUtNGE5MS04YTM4LTk2YWExNDM0YzhmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Ny44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjcuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjE4Zjk5NGJlLWFhMWUtNGE5MS04YTM4LTk2YWExNDM0YzhmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxMS40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiMThmOTk0YmUtYWExZS00YTkxLThhMzgtOTZhYTE0MzRjOGY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMThmOTk0YmUtYWExZS00YTkxLThhMzgtOTZhYTE0MzRjOGY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjE4Zjk5NGJlLWFhMWUtNGE5MS04YTM4LTk2YWExNDM0YzhmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4yMDAwMDAwNDc2ODM3MTYsImNvbXB1dGF0aW9uTXMiOjMuMjAwMDAwMDQ3NjgzNzE2fSx7InByb2plY3RJZCI6IjE4Zjk5NGJlLWFhMWUtNGE5MS04YTM4LTk2YWExNDM0YzhmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjkwMDAwMDAzNTc2Mjc4N31d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-c63eb862544c01b44380",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 29",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3084,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:25.955Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiYTU1NTQ2Y2YtZWFlMS00YzQ1LWExYmMtZGQ2N2U5ZmFmZTgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTU1NTQ2Y2YtZWFlMS00YzQ1LWExYmMtZGQ2N2U5ZmFmZTgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImE1NTU0NmNmLWVhZTEtNGM0NS1hMWJjLWRkNjdlOWZhZmU4MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiYTU1NTQ2Y2YtZWFlMS00YzQ1LWExYmMtZGQ2N2U5ZmFmZTgxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6ImE1NTU0NmNmLWVhZTEtNGM0NS1hMWJjLWRkNjdlOWZhZmU4MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImE1NTU0NmNmLWVhZTEtNGM0NS1hMWJjLWRkNjdlOWZhZmU4MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJhNTU1NDZjZi1lYWUxLTRjNDUtYTFiYy1kZDY3ZTlmYWZlODEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuNSwiY29tcHV0YXRpb25NcyI6Mi41fSx7InByb2plY3RJZCI6ImE1NTU0NmNmLWVhZTEtNGM0NS1hMWJjLWRkNjdlOWZhZmU4MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjEwMDAwMDAyMzg0MTg1OH1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-f281461ffc58c116f7dd",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged commits survive immediate reload and native export 30",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2972,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:29.041Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "commit-phases",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiNTc1OTU4ZWYtNjU4My00OWM5LWE2ZGItNDJiMDdjNTAzYzA2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTc1OTU4ZWYtNjU4My00OWM5LWE2ZGItNDJiMDdjNTAzYzA2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU3NTk1OGVmLTY1ODMtNDljOS1hNmRiLTQyYjA3YzUwM2MwNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My44OTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjU3NTk1OGVmLTY1ODMtNDljOS1hNmRiLTQyYjA3YzUwM2MwNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI1NzU5NThlZi02NTgzLTQ5YzktYTZkYi00MmIwN2M1MDNjMDYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI1NzU5NThlZi02NTgzLTQ5YzktYTZkYi00MmIwN2M1MDNjMDYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6Mi41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiNTc1OTU4ZWYtNjU4My00OWM5LWE2ZGItNDJiMDdjNTAzYzA2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjgwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6My44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiNTc1OTU4ZWYtNjU4My00OWM5LWE2ZGItNDJiMDdjNTAzYzA2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuNTk5OTk5OTY0MjM3MjEzfV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-2a12c809301b1da252f3",
+          "file": "git-durability.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "acknowledged history survives closing a tab and reopening in the same profile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2594,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:32.015Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-cd773e292d135e7db637",
+          "file": "git-durability.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "failed Git transaction never acknowledges a commit or damages the previous one",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2702,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:34.611Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-929e5877b105ab319190",
+          "file": "git-durability.spec.ts",
+          "line": 119,
+          "column": 1
+        },
+        {
+          "title": "branch refs and distinct history survive reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2777,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:14:37.315Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-369b2198c101d82f32b2",
+          "file": "git-durability.spec.ts",
+          "line": 146,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-28T00:13:02.103Z",
+    "duration": 98029.161,
+    "expected": 33,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
