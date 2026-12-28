@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://runium.vercel.app/",
+    "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.18.0\nCommit\n3e80c633d6170ec20822a78cf117d353269ae27b (local changes)\nEnvironment\nproduction\nBuilt\n2026-12-28T00:53:31.611Z",
+    "browser": "161.0.8219.4",
+    "immediateReload": true,
+    "log": [
+      "Budget update",
+      "Baseline"
+    ],
+    "head": "8fd902b7bf1e5354fc18cafff8fc0d3163bb5285",
+    "branch": "main",
+    "sourceVerified": true,
+    "cleanStatus": true,
+    "fsck": true
+  },
+  {
+    "url": "https://jakerslam.github.io/Runium/",
+    "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.18.0-build.225\nCommit\n3e80c633d6170ec20822a78cf117d353269ae27b\nEnvironment\nproduction\nBuilt\n2026-12-28T00:53:43.162Z",
+    "browser": "161.0.8219.4",
+    "immediateReload": true,
+    "log": [
+      "Budget update",
+      "Baseline"
+    ],
+    "head": "c3ba7c8529da3b73ed2902af09ab6c01df5ee25b",
+    "branch": "main",
+    "sourceVerified": true,
+    "cleanStatus": true,
+    "fsck": true
+  }
+]
