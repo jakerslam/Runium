@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strToU8, zipSync } from "fflate";
@@ -12,7 +12,9 @@ async function openGit(page: Page) {
   const pro = page.getByRole("button", { name: "Pro Dev", exact: true });
   if (await pro.isVisible() && await pro.getAttribute("aria-pressed") !== "true") await pro.click();
   const panel = page.getByRole("region", { name: "Local Git" });
-  if (!await panel.isVisible()) await page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true }).click();
+  const gitView = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true });
+  await expect(gitView).toBeVisible();
+  if (await gitView.getAttribute("aria-pressed") !== "true") await gitView.click();
   await expect(panel).toBeVisible();
   return panel;
 }
@@ -245,6 +247,83 @@ test("incomplete legacy Git storage is preserved instead of reinitialized", asyn
   const panel = await openGit(page);
   await panel.getByRole("button", { name: "Initialize local repository" }).click();
   await expect(panel.getByRole("status")).toContainText("Legacy Git data exists");
+});
+
+test("existing LightningFS history is migrated without deleting its original storage", async ({ page }) => {
+  const directory = mkdtempSync(join(tmpdir(), "runium-legacy-git-"));
+  try {
+    const git = (...args: string[]) => execFileSync("git", ["-C", directory, ...args], { encoding: "utf8" });
+    git("init", "-b", "main");
+    git("config", "user.name", "Fixture"); git("config", "user.email", "fixture@example.invalid");
+    writeFileSync(join(directory, "index.html"), "<h1>Budget</h1>");
+    git("add", "."); git("commit", "-m", "Baseline");
+    writeFileSync(join(directory, "index.html"), "<h1>Budget updated</h1>");
+    git("add", "."); git("commit", "-m", "Budget update");
+    const entries: { path: string; data?: number[] }[] = [];
+    const walk = (path: string) => {
+      const full = join(directory, path);
+      if (statSync(full).isDirectory()) {
+        entries.push({ path: "/" + path });
+        for (const name of readdirSync(full)) walk(path ? path + "/" + name : name);
+      } else entries.push({ path: "/" + path, data: [...readFileSync(full)] });
+    };
+    for (const name of readdirSync(directory)) walk(name);
+    await page.goto("/workspace");
+    await expect(page.locator(".cm-content").first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("lycium.code-studio.active-project.v1"))).toBeTruthy();
+    await page.evaluate(async entries => {
+      // Test fixture for LightningFS 4.6.2's legacy superblock format only.
+      const name = "lycium-git-" + localStorage.getItem("lycium.code-studio.active-project.v1");
+      const root = new Map<unknown, unknown>();
+      const makeDir = (ino: number) => new Map<unknown, unknown>([[0, { mode: 0o777, type: "dir", size: 0, ino, mtimeMs: Date.now() }]]);
+      const top = makeDir(0), project = makeDir(1);
+      root.set("/", top); top.set("project", project);
+      const files: { ino: number; data: Uint8Array }[] = [];
+      let ino = 1;
+      for (const entry of entries) {
+        const parts = entry.path.split("/").filter(Boolean);
+        let parent = project;
+        for (const part of parts.slice(0, -1)) parent = parent.get(part) as Map<unknown, unknown>;
+        const id = ++ino;
+        if (!entry.data) parent.set(parts.at(-1), makeDir(id));
+        else {
+          const data = new Uint8Array(entry.data);
+          parent.set(parts.at(-1), new Map([[0, { mode: 0o666, type: "file", size: data.length, ino: id, mtimeMs: Date.now() }]]));
+          files.push({ ino: id, data });
+        }
+      }
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(name + "_files");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result, tx = db.transaction(name + "_files", "readwrite"), store = tx.objectStore(name + "_files");
+          store.put(root, "!root");
+          for (const file of files) store.put(file.data, file.ino);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onabort = () => reject(tx.error);
+        };
+      });
+    }, entries);
+    const panel = await openGit(page);
+    await panel.getByRole("button", { name: "Show history" }).click();
+    await expect(panel).toContainText("Budget update");
+    await expect(panel).toContainText("Baseline");
+    await exportAndVerify(page, ["Budget update", "Baseline"]);
+    expect(await page.evaluate(async () => {
+      const name = "lycium-git-" + localStorage.getItem("lycium.code-studio.active-project.v1");
+      return new Promise<boolean>((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result, tx = db.transaction(name + "_files", "readonly");
+          const root = tx.objectStore(name + "_files").get("!root");
+          tx.oncomplete = () => { db.close(); resolve(root.result instanceof Map); };
+          tx.onabort = () => reject(tx.error);
+        };
+      });
+    })).toBe(true);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 for (const target of ["objects", "refs", "index"] as const) {

@@ -57,7 +57,7 @@
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 60000,
         "use": {
-          "baseURL": "http://127.0.0.1:5299",
+          "baseURL": "http://127.0.0.1:5300",
           "browserName": "chromium"
         },
         "dependencies": [],
@@ -83,11 +83,11 @@
     "version": "1.66.1",
     "workers": 2,
     "webServer": {
-      "command": "pnpm preview --host 0.0.0.0 --port 5299 --strictPort",
+      "command": "pnpm preview --host 0.0.0.0 --port 5300 --strictPort",
       "env": {
         "VITE_LOCAL_COMPLETION_EXPERIMENT": "true"
       },
-      "url": "http://127.0.0.1:5299",
+      "url": "http://127.0.0.1:5300",
       "reuseExistingServer": true,
       "timeout": 60000
     }
@@ -115,7 +115,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3491,
+                  "duration": 3036,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -124,13 +124,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:33.177Z",
+                  "startTime": "2026-12-28T00:50:44.205Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiNzgyYmVkNzItN2MxOS00YmUxLThjNzQtZTVkNTQyMmU1ODM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNzgyYmVkNzItN2MxOS00YmUxLThjNzQtZTVkNTQyMmU1ODM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6Ijc4MmJlZDcyLTdjMTktNGJlMS04Yzc0LWU1ZDU0MjJlNTgzOSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjQuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijc4MmJlZDcyLTdjMTktNGJlMS04Yzc0LWU1ZDU0MjJlNTgzOSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiI3ODJiZWQ3Mi03YzE5LTRiZTEtOGM3NC1lNWQ1NDIyZTU4MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI3ODJiZWQ3Mi03YzE5LTRiZTEtOGM3NC1lNWQ1NDIyZTU4MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiNzgyYmVkNzItN2MxOS00YmUxLThjNzQtZTVkNTQyMmU1ODM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjU5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6Mi41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiNzgyYmVkNzItN2MxOS00YmUxLThjNzQtZTVkNTQyMmU1ODM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMzAwMDAwMDExOTIwOTI5fV0="
+                      "body": "W3sicHJvamVjdElkIjoiNTkzODk4YjgtOTBhMS00MTE2LWI4NTMtNDA3ZjM4MGJmYjFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTkzODk4YjgtOTBhMS00MTE2LWI4NTMtNDA3ZjM4MGJmYjFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjU5Mzg5OGI4LTkwYTEtNDExNi1iODUzLTQwN2YzODBiZmIxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU5Mzg5OGI4LTkwYTEtNDExNi1iODUzLTQwN2YzODBiZmIxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiI1OTM4OThiOC05MGExLTQxMTYtYjg1My00MDdmMzgwYmZiMWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI1OTM4OThiOC05MGExLTQxMTYtYjg1My00MDdmMzgwYmZiMWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6My4wOTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiNTkzODk4YjgtOTBhMS00MTE2LWI4NTMtNDA3ZjM4MGJmYjFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo0LjMwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6NC4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiNTkzODk4YjgtOTBhMS00MTE2LWI4NTMtNDA3ZjM4MGJmYjFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuODk5OTk5OTc2MTU4MTQyfV0="
                     }
                   ]
                 }
@@ -140,7 +140,7 @@
           ],
           "id": "f552b070112f1ff8228b-ab842e4ae8affe41345d",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -159,7 +159,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3538,
+                  "duration": 2719,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -168,13 +168,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:36.905Z",
+                  "startTime": "2026-12-28T00:50:47.327Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMjc0YzBkYjQtN2U3Yi00ZmNiLTg2ZTUtYTg5YjFjNzg5ODc4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMjc0YzBkYjQtN2U3Yi00ZmNiLTg2ZTUtYTg5YjFjNzg5ODc4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjcuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjI3NGMwZGI0LTdlN2ItNGZjYi04NmU1LWE4OWIxYzc4OTg3OCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6OS44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjkuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjI3NGMwZGI0LTdlN2ItNGZjYi04NmU1LWE4OWIxYzc4OTg3OCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxMC42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiMjc0YzBkYjQtN2U3Yi00ZmNiLTg2ZTUtYTg5YjFjNzg5ODc4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMjc0YzBkYjQtN2U3Yi00ZmNiLTg2ZTUtYTg5YjFjNzg5ODc4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjI3NGMwZGI0LTdlN2ItNGZjYi04NmU1LWE4OWIxYzc4OTg3OCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiMjc0YzBkYjQtN2U3Yi00ZmNiLTg2ZTUtYTg5YjFjNzg5ODc4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMzAwMDAwMDExOTIwOTI5fV0="
+                      "body": "W3sicHJvamVjdElkIjoiY2ZlM2Y5OTItYzAwNi00MTE3LWFkZTAtYWNjNmI5ODAzZGIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiY2ZlM2Y5OTItYzAwNi00MTE3LWFkZTAtYWNjNmI5ODAzZGIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjkuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImNmZTNmOTkyLWMwMDYtNDExNy1hZGUwLWFjYzZiOTgwM2RiMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTUuNDAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjoxNS40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiY2ZlM2Y5OTItYzAwNi00MTE3LWFkZTAtYWNjNmI5ODAzZGIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE3LjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJjZmUzZjk5Mi1jMDA2LTQxMTctYWRlMC1hY2M2Yjk4MDNkYjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJjZmUzZjk5Mi1jMDA2LTQxMTctYWRlMC1hY2M2Yjk4MDNkYjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiY2ZlM2Y5OTItYzAwNi00MTE3LWFkZTAtYWNjNmI5ODAzZGIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjg5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6Mi44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiY2ZlM2Y5OTItYzAwNi00MTE3LWFkZTAtYWNjNmI5ODAzZGIyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNTk5OTk5OTY0MjM3MjEzfV0="
                     }
                   ]
                 }
@@ -184,7 +184,7 @@
           ],
           "id": "f552b070112f1ff8228b-f03daecf65c8fe6b8d0f",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -203,7 +203,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3059,
+                  "duration": 2798,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -212,13 +212,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:40.446Z",
+                  "startTime": "2026-12-28T00:50:50.047Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiODcwMmRjNDktYWIyNS00M2Y3LTgwMGQtNWE1NTkzN2YyNGE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODcwMmRjNDktYWIyNS00M2Y3LTgwMGQtNWE1NTkzN2YyNGE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6Ijg3MDJkYzQ5LWFiMjUtNDNmNy04MDBkLTVhNTU5MzdmMjRhNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41OTk5OTk5NjQyMzcyMTMsImNvbXB1dGF0aW9uTXMiOjMuNTk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6Ijg3MDJkYzQ5LWFiMjUtNDNmNy04MDBkLTVhNTU5MzdmMjRhNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjI5OTk5OTk1MjMxNjI4NH0seyJwcm9qZWN0SWQiOiI4NzAyZGM0OS1hYjI1LTQzZjctODAwZC01YTU1OTM3ZjI0YTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI4NzAyZGM0OS1hYjI1LTQzZjctODAwZC01YTU1OTM3ZjI0YTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiODcwMmRjNDktYWIyNS00M2Y3LTgwMGQtNWE1NTkzN2YyNGE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjMwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6My4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiODcwMmRjNDktYWIyNS00M2Y3LTgwMGQtNWE1NTkzN2YyNGE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjR9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiYmY0NzNjN2ItZDc0My00MzIyLTllNWYtY2Q5YTI5MmZjNjA3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYmY0NzNjN2ItZDc0My00MzIyLTllNWYtY2Q5YTI5MmZjNjA3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjExLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJiZjQ3M2M3Yi1kNzQzLTQzMjItOWU1Zi1jZDlhMjkyZmM2MDciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjE3LjcwMDAwMDA0NzY4MzcxNiwiY29tcHV0YXRpb25NcyI6MTcuNzAwMDAwMDQ3NjgzNzE2fSx7InByb2plY3RJZCI6ImJmNDczYzdiLWQ3NDMtNDMyMi05ZTVmLWNkOWEyOTJmYzYwNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxOC43MDAwMDAwNDc2ODM3MTZ9LHsicHJvamVjdElkIjoiYmY0NzNjN2ItZDc0My00MzIyLTllNWYtY2Q5YTI5MmZjNjA3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYmY0NzNjN2ItZDc0My00MzIyLTllNWYtY2Q5YTI5MmZjNjA3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImJmNDczYzdiLWQ3NDMtNDMyMi05ZTVmLWNkOWEyOTJmYzYwNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjIuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImJmNDczYzdiLWQ3NDMtNDMyMi05ZTVmLWNkOWEyOTJmYzYwNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjMwMDAwMDAxMTkyMDkyOX1d"
                     }
                   ]
                 }
@@ -228,7 +228,7 @@
           ],
           "id": "f552b070112f1ff8228b-eea895e40cb422f9e1c2",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -247,7 +247,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3042,
+                  "duration": 2653,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -256,13 +256,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:43.518Z",
+                  "startTime": "2026-12-28T00:50:52.847Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMWU3ODdmZmItZjgxYi00MWJhLWEyMjItM2JjM2ZjMmE2MzcyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMWU3ODdmZmItZjgxYi00MWJhLWEyMjItM2JjM2ZjMmE2MzcyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjFlNzg3ZmZiLWY4MWItNDFiYS1hMjIyLTNiYzNmYzJhNjM3MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjQuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjFlNzg3ZmZiLWY4MWItNDFiYS1hMjIyLTNiYzNmYzJhNjM3MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIxZTc4N2ZmYi1mODFiLTQxYmEtYTIyMi0zYmMzZmMyYTYzNzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxZTc4N2ZmYi1mODFiLTQxYmEtYTIyMi0zYmMzZmMyYTYzNzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMWU3ODdmZmItZjgxYi00MWJhLWEyMjItM2JjM2ZjMmE2MzcyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6My4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMWU3ODdmZmItZjgxYi00MWJhLWEyMjItM2JjM2ZjMmE2MzcyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMDk5OTk5OTY0MjM3MjEzfV0="
+                      "body": "W3sicHJvamVjdElkIjoiYWE0YTMzMzAtMDNjNS00MmYzLWE5NmItNGQ4Mzg4NDU2NzI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYWE0YTMzMzAtMDNjNS00MmYzLWE5NmItNGQ4Mzg4NDU2NzI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjkuMjk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6ImFhNGEzMzMwLTAzYzUtNDJmMy1hOTZiLTRkODM4ODQ1NjcyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTYuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjoxNi44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiYWE0YTMzMzAtMDNjNS00MmYzLWE5NmItNGQ4Mzg4NDU2NzI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE3LjU5OTk5OTk2NDIzNzIxM30seyJwcm9qZWN0SWQiOiJhYTRhMzMzMC0wM2M1LTQyZjMtYTk2Yi00ZDgzODg0NTY3MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJhYTRhMzMzMC0wM2M1LTQyZjMtYTk2Yi00ZDgzODg0NTY3MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MX0seyJwcm9qZWN0SWQiOiJhYTRhMzMzMC0wM2M1LTQyZjMtYTk2Yi00ZDgzODg0NTY3MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjEuOTAwMDAwMDM1NzYyNzg2OSwiY29tcHV0YXRpb25NcyI6MS45MDAwMDAwMzU3NjI3ODY5fSx7InByb2plY3RJZCI6ImFhNGEzMzMwLTAzYzUtNDJmMy1hOTZiLTRkODM4ODQ1NjcyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoyLjQwMDAwMDAzNTc2Mjc4N31d"
                     }
                   ]
                 }
@@ -272,7 +272,7 @@
           ],
           "id": "f552b070112f1ff8228b-1d242692abb0ab467387",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -291,7 +291,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3248,
+                  "duration": 2659,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -300,13 +300,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:46.562Z",
+                  "startTime": "2026-12-28T00:50:55.502Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZjM2ZmE5MjktNjllNi00NWEyLWIwZDEtZmY4NmQ1YzVkYzc0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjM2ZmE5MjktNjllNi00NWEyLWIwZDEtZmY4NmQ1YzVkYzc0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNzk5OTk5OTUyMzE2Mjg0Mn0seyJwcm9qZWN0SWQiOiJmMzZmYTkyOS02OWU2LTQ1YTItYjBkMS1mZjg2ZDVjNWRjNzQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjQuNjk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjo0LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJmMzZmYTkyOS02OWU2LTQ1YTItYjBkMS1mZjg2ZDVjNWRjNzQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NS41fSx7InByb2plY3RJZCI6ImYzNmZhOTI5LTY5ZTYtNDVhMi1iMGQxLWZmODZkNWM1ZGM3NCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImYzNmZhOTI5LTY5ZTYtNDVhMi1iMGQxLWZmODZkNWM1ZGM3NCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJmMzZmYTkyOS02OWU2LTQ1YTItYjBkMS1mZjg2ZDVjNWRjNzQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuNjAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoyLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJmMzZmYTkyOS02OWU2LTQ1YTItYjBkMS1mZjg2ZDVjNWRjNzQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4zOTk5OTk5NzYxNTgxNDJ9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiZTIzYzQ0ODEtMzUyZi00MDE5LTgzMWYtNmViNjg2MDcyMzY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZTIzYzQ0ODEtMzUyZi00MDE5LTgzMWYtNmViNjg2MDcyMzY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiZTIzYzQ0ODEtMzUyZi00MDE5LTgzMWYtNmViNjg2MDcyMzY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjgwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6Mi44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZTIzYzQ0ODEtMzUyZi00MDE5LTgzMWYtNmViNjg2MDcyMzY2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImUyM2M0NDgxLTM1MmYtNDAxOS04MzFmLTZlYjY4NjA3MjM2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImUyM2M0NDgxLTM1MmYtNDAxOS04MzFmLTZlYjY4NjA3MjM2NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJlMjNjNDQ4MS0zNTJmLTQwMTktODMxZi02ZWI2ODYwNzIzNjYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMTk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjoyLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJlMjNjNDQ4MS0zNTJmLTQwMTktODMxZi02ZWI2ODYwNzIzNjYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi43OTk5OTk5NTIzMTYyODR9XQ=="
                     }
                   ]
                 }
@@ -316,7 +316,7 @@
           ],
           "id": "f552b070112f1ff8228b-c32bfa2c840d0be875f2",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -335,7 +335,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3162,
+                  "duration": 2715,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -344,13 +344,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:49.812Z",
+                  "startTime": "2026-12-28T00:50:58.162Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMGY0ZGUyZDItNTcxOC00MGFlLThiMTMtZTZkNGE1MzliOGFjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMGY0ZGUyZDItNTcxOC00MGFlLThiMTMtZTZkNGE1MzliOGFjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjBmNGRlMmQyLTU3MTgtNDBhZS04YjEzLWU2ZDRhNTM5YjhhYyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiMGY0ZGUyZDItNTcxOC00MGFlLThiMTMtZTZkNGE1MzliOGFjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjBmNGRlMmQyLTU3MTgtNDBhZS04YjEzLWU2ZDRhNTM5YjhhYyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjBmNGRlMmQyLTU3MTgtNDBhZS04YjEzLWU2ZDRhNTM5YjhhYyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjI5OTk5OTk1MjMxNjI4NDJ9LHsicHJvamVjdElkIjoiMGY0ZGUyZDItNTcxOC00MGFlLThiMTMtZTZkNGE1MzliOGFjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjU5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6Mi41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiMGY0ZGUyZDItNTcxOC00MGFlLThiMTMtZTZkNGE1MzliOGFjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMjk5OTk5OTUyMzE2Mjg0fV0="
+                      "body": "W3sicHJvamVjdElkIjoiOGY5YmU1ZWItNjQ5My00N2EzLTkwM2QtMWRlZjkwOTI2YmEzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOGY5YmU1ZWItNjQ5My00N2EzLTkwM2QtMWRlZjkwOTI2YmEzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjkuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjhmOWJlNWViLTY0OTMtNDdhMy05MDNkLTFkZWY5MDkyNmJhMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTYuOTAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjoxNi45MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiOGY5YmU1ZWItNjQ5My00N2EzLTkwM2QtMWRlZjkwOTI2YmEzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE3LjcwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiI4ZjliZTVlYi02NDkzLTQ3YTMtOTAzZC0xZGVmOTA5MjZiYTMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI4ZjliZTVlYi02NDkzLTQ3YTMtOTAzZC0xZGVmOTA5MjZiYTMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiOGY5YmU1ZWItNjQ5My00N2EzLTkwM2QtMWRlZjkwOTI2YmEzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6Mi4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiOGY5YmU1ZWItNjQ5My00N2EzLTkwM2QtMWRlZjkwOTI2YmEzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuODAwMDAwMDExOTIwOTI5fV0="
                     }
                   ]
                 }
@@ -360,7 +360,7 @@
           ],
           "id": "f552b070112f1ff8228b-66a4858858df9e4ef5a1",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -379,7 +379,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3169,
+                  "duration": 2899,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -388,13 +388,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:52.976Z",
+                  "startTime": "2026-12-28T00:51:00.880Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZGQ1YjQxZjEtZjdlZC00OTJhLWIyZjQtNDkwMWVlNThmNzM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGQ1YjQxZjEtZjdlZC00OTJhLWIyZjQtNDkwMWVlNThmNzM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiJkZDViNDFmMS1mN2VkLTQ5MmEtYjJmNC00OTAxZWU1OGY3MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJkZDViNDFmMS1mN2VkLTQ5MmEtYjJmNC00OTAxZWU1OGY3MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiZGQ1YjQxZjEtZjdlZC00OTJhLWIyZjQtNDkwMWVlNThmNzM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGQ1YjQxZjEtZjdlZC00OTJhLWIyZjQtNDkwMWVlNThmNzM5Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNX0seyJwcm9qZWN0SWQiOiJkZDViNDFmMS1mN2VkLTQ5MmEtYjJmNC00OTAxZWU1OGY3MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuNjk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjoyLjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJkZDViNDFmMS1mN2VkLTQ5MmEtYjJmNC00OTAxZWU1OGY3MzkiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My41fV0="
+                      "body": "W3sicHJvamVjdElkIjoiMTQ1NDc0ZDgtZGMxMS00OTE3LWJlMDEtOTUwYWNiMzcxN2Y1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTQ1NDc0ZDgtZGMxMS00OTE3LWJlMDEtOTUwYWNiMzcxN2Y1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMDk5OTk5OTY0MjM3MjEzMX0seyJwcm9qZWN0SWQiOiIxNDU0NzRkOC1kYzExLTQ5MTctYmUwMS05NTBhY2IzNzE3ZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjoyLjg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIxNDU0NzRkOC1kYzExLTQ5MTctYmUwMS05NTBhY2IzNzE3ZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My41fSx7InByb2plY3RJZCI6IjE0NTQ3NGQ4LWRjMTEtNDkxNy1iZTAxLTk1MGFjYjM3MTdmNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjE0NTQ3NGQ4LWRjMTEtNDkxNy1iZTAxLTk1MGFjYjM3MTdmNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoyLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIxNDU0NzRkOC1kYzExLTQ5MTctYmUwMS05NTBhY2IzNzE3ZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjozLjg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIxNDU0NzRkOC1kYzExLTQ5MTctYmUwMS05NTBhY2IzNzE3ZjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC42OTk5OTk5ODgwNzkwNzF9XQ=="
                     }
                   ]
                 }
@@ -404,7 +404,7 @@
           ],
           "id": "f552b070112f1ff8228b-fed48c55352c040901bd",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -423,7 +423,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3012,
+                  "duration": 2716,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -432,13 +432,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:56.146Z",
+                  "startTime": "2026-12-28T00:51:03.781Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMTNlMjRlMmItZDFhZi00MGNiLTg2NTEtOWEwMDU1YTU2ZDUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTNlMjRlMmItZDFhZi00MGNiLTg2NTEtOWEwMDU1YTU2ZDUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjJ9LHsicHJvamVjdElkIjoiMTNlMjRlMmItZDFhZi00MGNiLTg2NTEtOWEwMDU1YTU2ZDUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo1Ljg5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6NS44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMTNlMjRlMmItZDFhZi00MGNiLTg2NTEtOWEwMDU1YTU2ZDUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjYuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjEzZTI0ZTJiLWQxYWYtNDBjYi04NjUxLTlhMDA1NWE1NmQ1MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjEzZTI0ZTJiLWQxYWYtNDBjYi04NjUxLTlhMDA1NWE1NmQ1MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIxM2UyNGUyYi1kMWFmLTQwY2ItODY1MS05YTAwNTVhNTZkNTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuMzAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIxM2UyNGUyYi1kMWFmLTQwY2ItODY1MS05YTAwNTVhNTZkNTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC4xMDAwMDAwMjM4NDE4NTh9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiYmRjYjY3YTEtNTE1Ny00NGRjLTlhMjAtZWM1YzFjMjc1ZjIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYmRjYjY3YTEtNTE1Ny00NGRjLTlhMjAtZWM1YzFjMjc1ZjIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImJkY2I2N2ExLTUxNTctNDRkYy05YTIwLWVjNWMxYzI3NWYyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjIuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImJkY2I2N2ExLTUxNTctNDRkYy05YTIwLWVjNWMxYzI3NWYyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJiZGNiNjdhMS01MTU3LTQ0ZGMtOWEyMC1lYzVjMWMyNzVmMjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJiZGNiNjdhMS01MTU3LTQ0ZGMtOWEyMC1lYzVjMWMyNzVmMjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiYmRjYjY3YTEtNTE1Ny00NGRjLTlhMjAtZWM1YzFjMjc1ZjIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6Mi4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiYmRjYjY3YTEtNTE1Ny00NGRjLTlhMjAtZWM1YzFjMjc1ZjIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuNjAwMDAwMDIzODQxODU4fV0="
                     }
                   ]
                 }
@@ -448,7 +448,7 @@
           ],
           "id": "f552b070112f1ff8228b-a223498aa4634bc25a5b",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -467,7 +467,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3028,
+                  "duration": 3097,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -476,13 +476,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:26:59.160Z",
+                  "startTime": "2026-12-28T00:51:06.499Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZTZjMTRmODEtNjgzMC00ZWUwLWFjZjEtN2U5Zjc1M2RiY2M3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZTZjMTRmODEtNjgzMC00ZWUwLWFjZjEtN2U5Zjc1M2RiY2M3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjMuMDk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6ImU2YzE0ZjgxLTY4MzAtNGVlMC1hY2YxLTdlOWY3NTNkYmNjNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS4yOTk5OTk5NTIzMTYyODQsImNvbXB1dGF0aW9uTXMiOjUuMjk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6ImU2YzE0ZjgxLTY4MzAtNGVlMC1hY2YxLTdlOWY3NTNkYmNjNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo1Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiJlNmMxNGY4MS02ODMwLTRlZTAtYWNmMS03ZTlmNzUzZGJjYzciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MC4wOTk5OTk5NjQyMzcyMTMxM30seyJwcm9qZWN0SWQiOiJlNmMxNGY4MS02ODMwLTRlZTAtYWNmMS03ZTlmNzUzZGJjYzciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6My4wOTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiZTZjMTRmODEtNjgzMC00ZWUwLWFjZjEtN2U5Zjc1M2RiY2M3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo0LjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6NC4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiZTZjMTRmODEtNjgzMC00ZWUwLWFjZjEtN2U5Zjc1M2RiY2M3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuODk5OTk5OTc2MTU4MTQyfV0="
+                      "body": "W3sicHJvamVjdElkIjoiZjMyNTdmODgtMTQ0Ny00YTJmLTg4ZjktODAzM2ZjMzUyNzU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjMyNTdmODgtMTQ0Ny00YTJmLTg4ZjktODAzM2ZjMzUyNzU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImYzMjU3Zjg4LTE0NDctNGEyZi04OGY5LTgwMzNmYzM1Mjc1NyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiZjMyNTdmODgtMTQ0Ny00YTJmLTg4ZjktODAzM2ZjMzUyNzU3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMjk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6ImYzMjU3Zjg4LTE0NDctNGEyZi04OGY5LTgwMzNmYzM1Mjc1NyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImYzMjU3Zjg4LTE0NDctNGEyZi04OGY5LTgwMzNmYzM1Mjc1NyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJmMzI1N2Y4OC0xNDQ3LTRhMmYtODhmOS04MDMzZmMzNTI3NTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoyLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJmMzI1N2Y4OC0xNDQ3LTRhMmYtODhmOS04MDMzZmMzNTI3NTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi42MDAwMDAwMjM4NDE4NTh9XQ=="
                     }
                   ]
                 }
@@ -492,7 +492,7 @@
           ],
           "id": "f552b070112f1ff8228b-e1a182ff67bc19859179",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -511,7 +511,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2886,
+                  "duration": 2815,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -520,13 +520,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:02.191Z",
+                  "startTime": "2026-12-28T00:51:09.598Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZjg3YmFjYjQtMDQ4NS00MWM1LTk5MWItMGJiOWJiZjkyN2Y2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjg3YmFjYjQtMDQ4NS00MWM1LTk5MWItMGJiOWJiZjkyN2Y2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImY4N2JhY2I0LTA0ODUtNDFjNS05OTFiLTBiYjliYmY5MjdmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NCwiY29tcHV0YXRpb25NcyI6NH0seyJwcm9qZWN0SWQiOiJmODdiYWNiNC0wNDg1LTQxYzUtOTkxYi0wYmI5YmJmOTI3ZjYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiZjg3YmFjYjQtMDQ4NS00MWM1LTk5MWItMGJiOWJiZjkyN2Y2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjg3YmFjYjQtMDQ4NS00MWM1LTk5MWItMGJiOWJiZjkyN2Y2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6ImY4N2JhY2I0LTA0ODUtNDFjNS05OTFiLTBiYjliYmY5MjdmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjMuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImY4N2JhY2I0LTA0ODUtNDFjNS05OTFiLTBiYjliYmY5MjdmNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjYwMDAwMDAyMzg0MTg1OH1d"
+                      "body": "W3sicHJvamVjdElkIjoiZjA2YzA1NjUtZGVjYy00YWM0LTgzMWYtMTNiOWVmNDIwYzE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjAuMTAwMDAwMDIzODQxODU3OTF9LHsicHJvamVjdElkIjoiZjA2YzA1NjUtZGVjYy00YWM0LTgzMWYtMTNiOWVmNDIwYzE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjAwMDAwMDQ3NjgzNzE1OH0seyJwcm9qZWN0SWQiOiJmMDZjMDU2NS1kZWNjLTRhYzQtODMxZi0xM2I5ZWY0MjBjMTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjozLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJmMDZjMDU2NS1kZWNjLTRhYzQtODMxZi0xM2I5ZWY0MjBjMTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My43MDAwMDAwNDc2ODM3MTZ9LHsicHJvamVjdElkIjoiZjA2YzA1NjUtZGVjYy00YWM0LTgzMWYtMTNiOWVmNDIwYzE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjA2YzA1NjUtZGVjYy00YWM0LTgzMWYtMTNiOWVmNDIwYzE3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiJmMDZjMDU2NS1kZWNjLTRhYzQtODMxZi0xM2I5ZWY0MjBjMTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMzAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjoyLjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJmMDZjMDU2NS1kZWNjLTRhYzQtODMxZi0xM2I5ZWY0MjBjMTciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi45MDAwMDAwMzU3NjI3ODd9XQ=="
                     }
                   ]
                 }
@@ -536,7 +536,7 @@
           ],
           "id": "f552b070112f1ff8228b-b147021564e255f49ec5",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -555,7 +555,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2838,
+                  "duration": 2641,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -564,13 +564,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:05.079Z",
+                  "startTime": "2026-12-28T00:51:12.415Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZjViOGNlNWUtMjFiNS00MDE1LTgyNjctMjhhOTg2MTgxMjJkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjViOGNlNWUtMjFiNS00MDE1LTgyNjctMjhhOTg2MTgxMjJkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImY1YjhjZTVlLTIxYjUtNDAxNS04MjY3LTI4YTk4NjE4MTIyZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My44OTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjMuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImY1YjhjZTVlLTIxYjUtNDAxNS04MjY3LTI4YTk4NjE4MTIyZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjV9LHsicHJvamVjdElkIjoiZjViOGNlNWUtMjFiNS00MDE1LTgyNjctMjhhOTg2MTgxMjJkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjViOGNlNWUtMjFiNS00MDE1LTgyNjctMjhhOTg2MTgxMjJkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImY1YjhjZTVlLTIxYjUtNDAxNS04MjY3LTI4YTk4NjE4MTIyZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC4xOTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjQuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImY1YjhjZTVlLTIxYjUtNDAxNS04MjY3LTI4YTk4NjE4MTIyZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0Ljg5OTk5OTk3NjE1ODE0Mn1d"
+                      "body": "W3sicHJvamVjdElkIjoiYTQwNTdmMDItODc2My00ZDU5LTkyMDgtNGIyZWQ5ZDdmZTU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTQwNTdmMDItODc2My00ZDU5LTkyMDgtNGIyZWQ5ZDdmZTU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImE0MDU3ZjAyLTg3NjMtNGQ1OS05MjA4LTRiMmVkOWQ3ZmU1NCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTQuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoxNC4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiYTQwNTdmMDItODc2My00ZDU5LTkyMDgtNGIyZWQ5ZDdmZTU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE0Ljg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiJhNDA1N2YwMi04NzYzLTRkNTktOTIwOC00YjJlZDlkN2ZlNTQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJhNDA1N2YwMi04NzYzLTRkNTktOTIwOC00YjJlZDlkN2ZlNTQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiYTQwNTdmMDItODc2My00ZDU5LTkyMDgtNGIyZWQ5ZDdmZTU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjUsImNvbXB1dGF0aW9uTXMiOjIuNX0seyJwcm9qZWN0SWQiOiJhNDA1N2YwMi04NzYzLTRkNTktOTIwOC00YjJlZDlkN2ZlNTQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4wOTk5OTk5NjQyMzcyMTN9XQ=="
                     }
                   ]
                 }
@@ -580,7 +580,7 @@
           ],
           "id": "f552b070112f1ff8228b-42e830957c9081b82b37",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -599,7 +599,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3057,
+                  "duration": 2662,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -608,13 +608,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:07.918Z",
+                  "startTime": "2026-12-28T00:51:15.058Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZGE1Y2YxM2YtY2EwYS00MzU0LTlhNmMtMGFlM2RkYTE4MWY0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGE1Y2YxM2YtY2EwYS00MzU0LTlhNmMtMGFlM2RkYTE4MWY0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImRhNWNmMTNmLWNhMGEtNDM1NC05YTZjLTBhZTNkZGExODFmNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImRhNWNmMTNmLWNhMGEtNDM1NC05YTZjLTBhZTNkZGExODFmNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJkYTVjZjEzZi1jYTBhLTQzNTQtOWE2Yy0wYWUzZGRhMTgxZjQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJkYTVjZjEzZi1jYTBhLTQzNTQtOWE2Yy0wYWUzZGRhMTgxZjQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiZGE1Y2YxM2YtY2EwYS00MzU0LTlhNmMtMGFlM2RkYTE4MWY0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6My4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiZGE1Y2YxM2YtY2EwYS00MzU0LTlhNmMtMGFlM2RkYTE4MWY0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuODk5OTk5OTc2MTU4MTQyfV0="
+                      "body": "W3sicHJvamVjdElkIjoiOWMzYzc3MGItMzc0MS00YWFkLWIxYzktMjkzYjg5MzBjOWYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOWMzYzc3MGItMzc0MS00YWFkLWIxYzktMjkzYjg5MzBjOWYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjljM2M3NzBiLTM3NDEtNGFhZC1iMWM5LTI5M2I4OTMwYzlmMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjIuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjljM2M3NzBiLTM3NDEtNGFhZC1iMWM5LTI5M2I4OTMwYzlmMiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiI5YzNjNzcwYi0zNzQxLTRhYWQtYjFjOS0yOTNiODkzMGM5ZjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI5YzNjNzcwYi0zNzQxLTRhYWQtYjFjOS0yOTNiODkzMGM5ZjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiOWMzYzc3MGItMzc0MS00YWFkLWIxYzktMjkzYjg5MzBjOWYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjY5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6Mi42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiOWMzYzc3MGItMzc0MS00YWFkLWIxYzktMjkzYjg5MzBjOWYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMjk5OTk5OTUyMzE2Mjg0fV0="
                     }
                   ]
                 }
@@ -624,7 +624,7 @@
           ],
           "id": "f552b070112f1ff8228b-59bde5dd65a5f770ba5c",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -643,7 +643,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3137,
+                  "duration": 2762,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -652,13 +652,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:10.977Z",
+                  "startTime": "2026-12-28T00:51:17.722Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiNzJhN2MyNWItYTcyMS00ODI0LWE5MmMtODg1YjQwMTEyMDQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNzJhN2MyNWItYTcyMS00ODI0LWE5MmMtODg1YjQwMTEyMDQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjcyYTdjMjViLWE3MjEtNDgyNC1hOTJjLTg4NWI0MDExMjA0MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjMuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjcyYTdjMjViLWE3MjEtNDgyNC1hOTJjLTg4NWI0MDExMjA0MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjM5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiI3MmE3YzI1Yi1hNzIxLTQ4MjQtYTkyYy04ODViNDAxMTIwNDEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI3MmE3YzI1Yi1hNzIxLTQ4MjQtYTkyYy04ODViNDAxMTIwNDEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiNzJhN2MyNWItYTcyMS00ODI0LWE5MmMtODg1YjQwMTEyMDQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjY5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6Mi42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiNzJhN2MyNWItYTcyMS00ODI0LWE5MmMtODg1YjQwMTEyMDQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNX1d"
+                      "body": "W3sicHJvamVjdElkIjoiOGI0YzhkYTctNzIwMi00MWEyLThhMTctMjBjMWU5NTI0MTJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOGI0YzhkYTctNzIwMi00MWEyLThhMTctMjBjMWU5NTI0MTJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiOGI0YzhkYTctNzIwMi00MWEyLThhMTctMjBjMWU5NTI0MTJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjkwMDAwMDAzNTc2Mjc4NywiY29tcHV0YXRpb25NcyI6Mi45MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiOGI0YzhkYTctNzIwMi00MWEyLThhMTctMjBjMWU5NTI0MTJmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjhiNGM4ZGE3LTcyMDItNDFhMi04YTE3LTIwYzFlOTUyNDEyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjhiNGM4ZGE3LTcyMDItNDFhMi04YTE3LTIwYzFlOTUyNDEyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxfSx7InByb2plY3RJZCI6IjhiNGM4ZGE3LTcyMDItNDFhMi04YTE3LTIwYzFlOTUyNDEyZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MywiY29tcHV0YXRpb25NcyI6M30seyJwcm9qZWN0SWQiOiI4YjRjOGRhNy03MjAyLTQxYTItOGExNy0yMGMxZTk1MjQxMmYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTh9XQ=="
                     }
                   ]
                 }
@@ -668,7 +668,7 @@
           ],
           "id": "f552b070112f1ff8228b-528e50990e47f88a3cac",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -687,7 +687,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3065,
+                  "duration": 2663,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -696,13 +696,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:14.115Z",
+                  "startTime": "2026-12-28T00:51:20.486Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiODRjNzA2YWUtZDkyZi00YzU0LWIzNjktNWE0YmYyNjQ0ZDY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODRjNzA2YWUtZDkyZi00YzU0LWIzNjktNWE0YmYyNjQ0ZDY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijg0YzcwNmFlLWQ5MmYtNGM1NC1iMzY5LTVhNGJmMjY0NGQ2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My45MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjMuOTAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6Ijg0YzcwNmFlLWQ5MmYtNGM1NC1iMzY5LTVhNGJmMjY0NGQ2NSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI4NGM3MDZhZS1kOTJmLTRjNTQtYjM2OS01YTRiZjI2NDRkNjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI4NGM3MDZhZS1kOTJmLTRjNTQtYjM2OS01YTRiZjI2NDRkNjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiODRjNzA2YWUtZDkyZi00YzU0LWIzNjktNWE0YmYyNjQ0ZDY1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjUsImNvbXB1dGF0aW9uTXMiOjIuNX0seyJwcm9qZWN0SWQiOiI4NGM3MDZhZS1kOTJmLTRjNTQtYjM2OS01YTRiZjI2NDRkNjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My4yOTk5OTk5NTIzMTYyODR9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiZDA4OWMwMjAtN2VjYS00YmQ0LTliMGYtYWUxZDY3ZjgwMmYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDA4OWMwMjAtN2VjYS00YmQ0LTliMGYtYWUxZDY3ZjgwMmYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiZDA4OWMwMjAtN2VjYS00YmQ0LTliMGYtYWUxZDY3ZjgwMmYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjgwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6Mi44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZDA4OWMwMjAtN2VjYS00YmQ0LTliMGYtYWUxZDY3ZjgwMmYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImQwODljMDIwLTdlY2EtNGJkNC05YjBmLWFlMWQ2N2Y4MDJmMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImQwODljMDIwLTdlY2EtNGJkNC05YjBmLWFlMWQ2N2Y4MDJmMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxfSx7InByb2plY3RJZCI6ImQwODljMDIwLTdlY2EtNGJkNC05YjBmLWFlMWQ2N2Y4MDJmMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MiwiY29tcHV0YXRpb25NcyI6Mn0seyJwcm9qZWN0SWQiOiJkMDg5YzAyMC03ZWNhLTRiZDQtOWIwZi1hZTFkNjdmODAyZjAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi41OTk5OTk5NjQyMzcyMTN9XQ=="
                     }
                   ]
                 }
@@ -712,7 +712,7 @@
           ],
           "id": "f552b070112f1ff8228b-3ca00f7771dad2f0d4da",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -731,7 +731,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3068,
+                  "duration": 2640,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -740,13 +740,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:17.182Z",
+                  "startTime": "2026-12-28T00:51:23.151Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiODE3YzQyNjQtZDk2OS00NDc3LThkYmEtYjA5ZTU0OTdhZmNiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODE3YzQyNjQtZDk2OS00NDc3LThkYmEtYjA5ZTU0OTdhZmNiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjk5OTk5OTUyMzE2Mjg0Mn0seyJwcm9qZWN0SWQiOiI4MTdjNDI2NC1kOTY5LTQ0NzctOGRiYS1iMDllNTQ5N2FmY2IiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNSwiY29tcHV0YXRpb25NcyI6My41fSx7InByb2plY3RJZCI6IjgxN2M0MjY0LWQ5NjktNDQ3Ny04ZGJhLWIwOWU1NDk3YWZjYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI4MTdjNDI2NC1kOTY5LTQ0NzctOGRiYS1iMDllNTQ5N2FmY2IiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI4MTdjNDI2NC1kOTY5LTQ0NzctOGRiYS1iMDllNTQ5N2FmY2IiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS40MDAwMDAwMzU3NjI3ODY5fSx7InByb2plY3RJZCI6IjgxN2M0MjY0LWQ5NjktNDQ3Ny04ZGJhLWIwOWU1NDk3YWZjYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjIuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjgxN2M0MjY0LWQ5NjktNDQ3Ny04ZGJhLWIwOWU1NDk3YWZjYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjMwMDAwMDAxMTkyMDkyOX1d"
+                      "body": "W3sicHJvamVjdElkIjoiMzJhMzJjY2UtMGRjMy00YWM1LTg0NDYtOTkyNTNkNDExNjE4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMzJhMzJjY2UtMGRjMy00YWM1LTg0NDYtOTkyNTNkNDExNjE4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjcuNzk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6IjMyYTMyY2NlLTBkYzMtNGFjNS04NDQ2LTk5MjUzZDQxMTYxOCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTIuNzk5OTk5OTUyMzE2Mjg0LCJjb21wdXRhdGlvbk1zIjoxMi43OTk5OTk5NTIzMTYyODR9LHsicHJvamVjdElkIjoiMzJhMzJjY2UtMGRjMy00YWM1LTg0NDYtOTkyNTNkNDExNjE4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjEzLjg5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIzMmEzMmNjZS0wZGMzLTRhYzUtODQ0Ni05OTI1M2Q0MTE2MTgiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIzMmEzMmNjZS0wZGMzLTRhYzUtODQ0Ni05OTI1M2Q0MTE2MTgiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMzJhMzJjY2UtMGRjMy00YWM1LTg0NDYtOTkyNTNkNDExNjE4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjMwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6Mi4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMzJhMzJjY2UtMGRjMy00YWM1LTg0NDYtOTkyNTNkNDExNjE4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuODAwMDAwMDExOTIwOTI5fV0="
                     }
                   ]
                 }
@@ -756,7 +756,7 @@
           ],
           "id": "f552b070112f1ff8228b-33dd26cf9b4d66326430",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -775,7 +775,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3075,
+                  "duration": 2787,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -784,13 +784,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:20.252Z",
+                  "startTime": "2026-12-28T00:51:25.792Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZDE3NTIxODYtMWQyYS00MjQ1LWFlNzgtOGFmOTBkMjQ5MDFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDE3NTIxODYtMWQyYS00MjQ1LWFlNzgtOGFmOTBkMjQ5MDFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiJkMTc1MjE4Ni0xZDJhLTQyNDUtYWU3OC04YWY5MGQyNDkwMWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNjAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjozLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJkMTc1MjE4Ni0xZDJhLTQyNDUtYWU3OC04YWY5MGQyNDkwMWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZDE3NTIxODYtMWQyYS00MjQ1LWFlNzgtOGFmOTBkMjQ5MDFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDE3NTIxODYtMWQyYS00MjQ1LWFlNzgtOGFmOTBkMjQ5MDFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImQxNzUyMTg2LTFkMmEtNDI0NS1hZTc4LThhZjkwZDI0OTAxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi41LCJjb21wdXRhdGlvbk1zIjoyLjV9LHsicHJvamVjdElkIjoiZDE3NTIxODYtMWQyYS00MjQ1LWFlNzgtOGFmOTBkMjQ5MDFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMzk5OTk5OTc2MTU4MTQyfV0="
+                      "body": "W3sicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEwfSx7InByb2plY3RJZCI6ImE5ZmY0M2Y4LTNlN2UtNDc0MC1hYWM5LThkMWUwNDYxZWVkMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTUsImNvbXB1dGF0aW9uTXMiOjE1fSx7InByb2plY3RJZCI6ImE5ZmY0M2Y4LTNlN2UtNDc0MC1hYWM5LThkMWUwNDYxZWVkMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxNi44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoxLjg5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6MS44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiYTlmZjQzZjgtM2U3ZS00NzQwLWFhYzktOGQxZTA0NjFlZWQwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuNTk5OTk5OTY0MjM3MjEzfV0="
                     }
                   ]
                 }
@@ -800,7 +800,7 @@
           ],
           "id": "f552b070112f1ff8228b-47048aecafded75acf5e",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -819,7 +819,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2980,
+                  "duration": 2649,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -828,13 +828,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:23.328Z",
+                  "startTime": "2026-12-28T00:51:28.580Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMTFlOWRjMjctOTE1My00YzZlLTk4YjUtZTc1NjlhNjJkM2NkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTFlOWRjMjctOTE1My00YzZlLTk4YjUtZTc1NjlhNjJkM2NkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjExZTlkYzI3LTkxNTMtNGM2ZS05OGI1LWU3NTY5YTYyZDNjZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41OTk5OTk5NjQyMzcyMTMsImNvbXB1dGF0aW9uTXMiOjMuNTk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6IjExZTlkYzI3LTkxNTMtNGM2ZS05OGI1LWU3NTY5YTYyZDNjZCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIxMWU5ZGMyNy05MTUzLTRjNmUtOThiNS1lNzU2OWE2MmQzY2QiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxMWU5ZGMyNy05MTUzLTRjNmUtOThiNS1lNzU2OWE2MmQzY2QiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMTFlOWRjMjctOTE1My00YzZlLTk4YjUtZTc1NjlhNjJkM2NkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6My4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMTFlOWRjMjctOTE1My00YzZlLTk4YjUtZTc1NjlhNjJkM2NkIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMTAwMDAwMDIzODQxODU4fV0="
+                      "body": "W3sicHJvamVjdElkIjoiNzJjNWM0ZWItMDgzNC00YjhjLTg5YzItMmEwODUxMTRjZmQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNzJjNWM0ZWItMDgzNC00YjhjLTg5YzItMmEwODUxMTRjZmQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjcyYzVjNGViLTA4MzQtNGI4Yy04OWMyLTJhMDg1MTE0Y2ZkMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTMuNDAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjoxMy40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiNzJjNWM0ZWItMDgzNC00YjhjLTg5YzItMmEwODUxMTRjZmQxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE0fSx7InByb2plY3RJZCI6IjcyYzVjNGViLTA4MzQtNGI4Yy04OWMyLTJhMDg1MTE0Y2ZkMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjcyYzVjNGViLTA4MzQtNGI4Yy04OWMyLTJhMDg1MTE0Y2ZkMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxfSx7InByb2plY3RJZCI6IjcyYzVjNGViLTA4MzQtNGI4Yy04OWMyLTJhMDg1MTE0Y2ZkMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi4yOTk5OTk5NTIzMTYyODQsImNvbXB1dGF0aW9uTXMiOjIuMjk5OTk5OTUyMzE2Mjg0fSx7InByb2plY3RJZCI6IjcyYzVjNGViLTA4MzQtNGI4Yy04OWMyLTJhMDg1MTE0Y2ZkMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozfV0="
                     }
                   ]
                 }
@@ -844,7 +844,7 @@
           ],
           "id": "f552b070112f1ff8228b-23ce12f8ae2bc65661f5",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -863,7 +863,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3021,
+                  "duration": 2633,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -872,13 +872,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:26.310Z",
+                  "startTime": "2026-12-28T00:51:31.231Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiNTgyOWVhZWQtYzMwNi00MzU1LWE3NWUtNjI0YjQxNDcxZWQ3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTgyOWVhZWQtYzMwNi00MzU1LWE3NWUtNjI0YjQxNDcxZWQ3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjU4MjllYWVkLWMzMDYtNDM1NS1hNzVlLTYyNGI0MTQ3MWVkNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjMuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjU4MjllYWVkLWMzMDYtNDM1NS1hNzVlLTYyNGI0MTQ3MWVkNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjV9LHsicHJvamVjdElkIjoiNTgyOWVhZWQtYzMwNi00MzU1LWE3NWUtNjI0YjQxNDcxZWQ3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTgyOWVhZWQtYzMwNi00MzU1LWE3NWUtNjI0YjQxNDcxZWQ3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjMuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjU4MjllYWVkLWMzMDYtNDM1NS1hNzVlLTYyNGI0MTQ3MWVkNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS4zOTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjUuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjU4MjllYWVkLWMzMDYtNDM1NS1hNzVlLTYyNGI0MTQ3MWVkNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjE5OTk5OTk4ODA3OTA3MX1d"
+                      "body": "W3sicHJvamVjdElkIjoiNTQ1ODRmYmMtM2Q0MS00ZjQzLTkwZTQtNmI1YjFmMTI2ZDU2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNTQ1ODRmYmMtM2Q0MS00ZjQzLTkwZTQtNmI1YjFmMTI2ZDU2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiNTQ1ODRmYmMtM2Q0MS00ZjQzLTkwZTQtNmI1YjFmMTI2ZDU2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjozLjA5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6My4wOTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiNTQ1ODRmYmMtM2Q0MS00ZjQzLTkwZTQtNmI1YjFmMTI2ZDU2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjU0NTg0ZmJjLTNkNDEtNGY0My05MGU0LTZiNWIxZjEyNmQ1NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjU0NTg0ZmJjLTNkNDEtNGY0My05MGU0LTZiNWIxZjEyNmQ1NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxfSx7InByb2plY3RJZCI6IjU0NTg0ZmJjLTNkNDEtNGY0My05MGU0LTZiNWIxZjEyNmQ1NiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MiwiY29tcHV0YXRpb25NcyI6Mn0seyJwcm9qZWN0SWQiOiI1NDU4NGZiYy0zZDQxLTRmNDMtOTBlNC02YjViMWYxMjZkNTYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi41fV0="
                     }
                   ]
                 }
@@ -888,7 +888,7 @@
           ],
           "id": "f552b070112f1ff8228b-2b9f3c6de746b682b950",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -907,7 +907,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3017,
+                  "duration": 2602,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -916,13 +916,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:29.332Z",
+                  "startTime": "2026-12-28T00:51:33.866Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiYzNmZTYxYzQtODY3NC00MzUzLTliMmQtZjE4OWNjMzlkNjFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYzNmZTYxYzQtODY3NC00MzUzLTliMmQtZjE4OWNjMzlkNjFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImMzZmU2MWM0LTg2NzQtNDM1My05YjJkLWYxODljYzM5ZDYxYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiYzNmZTYxYzQtODY3NC00MzUzLTliMmQtZjE4OWNjMzlkNjFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImMzZmU2MWM0LTg2NzQtNDM1My05YjJkLWYxODljYzM5ZDYxYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImMzZmU2MWM0LTg2NzQtNDM1My05YjJkLWYxODljYzM5ZDYxYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoyLjcwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiJjM2ZlNjFjNC04Njc0LTQzNTMtOWIyZC1mMTg5Y2MzOWQ2MWEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuOTAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjozLjkwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJjM2ZlNjFjNC04Njc0LTQzNTMtOWIyZC1mMTg5Y2MzOWQ2MWEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC43MDAwMDAwNDc2ODM3MTZ9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiZjg4NmY5MWQtNDIxMy00N2ZiLWFhZjgtODQ0NTQxYTIxMDYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjg4NmY5MWQtNDIxMy00N2ZiLWFhZjgtODQ0NTQxYTIxMDYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguNX0seyJwcm9qZWN0SWQiOiJmODg2ZjkxZC00MjEzLTQ3ZmItYWFmOC04NDQ1NDFhMjEwNjAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjE1LjUsImNvbXB1dGF0aW9uTXMiOjE1LjV9LHsicHJvamVjdElkIjoiZjg4NmY5MWQtNDIxMy00N2ZiLWFhZjgtODQ0NTQxYTIxMDYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE3LjI5OTk5OTk1MjMxNjI4NH0seyJwcm9qZWN0SWQiOiJmODg2ZjkxZC00MjEzLTQ3ZmItYWFmOC04NDQ1NDFhMjEwNjAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJmODg2ZjkxZC00MjEzLTQ3ZmItYWFmOC04NDQ1NDFhMjEwNjAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiZjg4NmY5MWQtNDIxMy00N2ZiLWFhZjgtODQ0NTQxYTIxMDYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjMwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6Mi4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZjg4NmY5MWQtNDIxMy00N2ZiLWFhZjgtODQ0NTQxYTIxMDYwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4fV0="
                     }
                   ]
                 }
@@ -932,7 +932,7 @@
           ],
           "id": "f552b070112f1ff8228b-81837e1bdfa300604406",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -951,7 +951,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3003,
+                  "duration": 2618,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -960,13 +960,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:32.351Z",
+                  "startTime": "2026-12-28T00:51:36.471Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiNjRiYjE1MGItYTYxMC00MGRkLWIxOGUtNDYyNzFjZjY5OTM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNjRiYjE1MGItYTYxMC00MGRkLWIxOGUtNDYyNzFjZjY5OTM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNTk5OTk5OTY0MjM3MjEzMX0seyJwcm9qZWN0SWQiOiI2NGJiMTUwYi1hNjEwLTQwZGQtYjE4ZS00NjI3MWNmNjk5MzYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjcuNjk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjo3LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI2NGJiMTUwYi1hNjEwLTQwZGQtYjE4ZS00NjI3MWNmNjk5MzYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OC41fSx7InByb2plY3RJZCI6IjY0YmIxNTBiLWE2MTAtNDBkZC1iMThlLTQ2MjcxY2Y2OTkzNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjY0YmIxNTBiLWE2MTAtNDBkZC1iMThlLTQ2MjcxY2Y2OTkzNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI2NGJiMTUwYi1hNjEwLTQwZGQtYjE4ZS00NjI3MWNmNjk5MzYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuNSwiY29tcHV0YXRpb25NcyI6Mi41fSx7InByb2plY3RJZCI6IjY0YmIxNTBiLWE2MTAtNDBkZC1iMThlLTQ2MjcxY2Y2OTkzNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjE5OTk5OTk4ODA3OTA3MX1d"
+                      "body": "W3sicHJvamVjdElkIjoiOTFhZDMyZjItNTk4NS00NGJlLWJkYzQtYjI3ZjQ0ZmFmMzM3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTFhZDMyZjItNTk4NS00NGJlLWJkYzQtYjI3ZjQ0ZmFmMzM3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiOTFhZDMyZjItNTk4NS00NGJlLWJkYzQtYjI3ZjQ0ZmFmMzM3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjgwMDAwMDAxMTkyMDkyOSwiY29tcHV0YXRpb25NcyI6Mi44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiOTFhZDMyZjItNTk4NS00NGJlLWJkYzQtYjI3ZjQ0ZmFmMzM3Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNDAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjkxYWQzMmYyLTU5ODUtNDRiZS1iZGM0LWIyN2Y0NGZhZjMzNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjkxYWQzMmYyLTU5ODUtNDRiZS1iZGM0LWIyN2Y0NGZhZjMzNyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI5MWFkMzJmMi01OTg1LTQ0YmUtYmRjNC1iMjdmNDRmYWYzMzciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMTk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjoyLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI5MWFkMzJmMi01OTg1LTQ0YmUtYmRjNC1iMjdmNDRmYWYzMzciLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5Mjl9XQ=="
                     }
                   ]
                 }
@@ -976,7 +976,7 @@
           ],
           "id": "f552b070112f1ff8228b-1f586771b656ce6bb0ab",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -995,7 +995,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3057,
+                  "duration": 2602,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1004,13 +1004,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:35.356Z",
+                  "startTime": "2026-12-28T00:51:39.090Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiODMyMjNjZmQtNmY4OS00YTlmLTllYTItYmVhMmJiNmFlOTYzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODMyMjNjZmQtNmY4OS00YTlmLTllYTItYmVhMmJiNmFlOTYzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNDAwMDAwMDM1NzYyNzg2OX0seyJwcm9qZWN0SWQiOiI4MzIyM2NmZC02Zjg5LTRhOWYtOWVhMi1iZWEyYmI2YWU5NjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNzAwMDAwMDQ3NjgzNzE2LCJjb21wdXRhdGlvbk1zIjozLjcwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiI4MzIyM2NmZC02Zjg5LTRhOWYtOWVhMi1iZWEyYmI2YWU5NjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiODMyMjNjZmQtNmY4OS00YTlmLTllYTItYmVhMmJiNmFlOTYzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiODMyMjNjZmQtNmY4OS00YTlmLTllYTItYmVhMmJiNmFlOTYzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjgzMjIzY2ZkLTZmODktNGE5Zi05ZWEyLWJlYTJiYjZhZTk2MyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi4zOTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjIuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjgzMjIzY2ZkLTZmODktNGE5Zi05ZWEyLWJlYTJiYjZhZTk2MyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjA5OTk5OTk2NDIzNzIxM31d"
+                      "body": "W3sicHJvamVjdElkIjoiNjFiNjVkY2YtYWM0Yy00YWFiLTg2NDYtZGZjNGQ5M2NmODY4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNjFiNjVkY2YtYWM0Yy00YWFiLTg2NDYtZGZjNGQ5M2NmODY4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjcuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjYxYjY1ZGNmLWFjNGMtNGFhYi04NjQ2LWRmYzRkOTNjZjg2OCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTQuNjk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjoxNC42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiNjFiNjVkY2YtYWM0Yy00YWFiLTg2NDYtZGZjNGQ5M2NmODY4Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE1LjQwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiI2MWI2NWRjZi1hYzRjLTRhYWItODY0Ni1kZmM0ZDkzY2Y4NjgiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI2MWI2NWRjZi1hYzRjLTRhYWItODY0Ni1kZmM0ZDkzY2Y4NjgiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4wOTk5OTk5NjQyMzcyMTMxfSx7InByb2plY3RJZCI6IjYxYjY1ZGNmLWFjNGMtNGFhYi04NjQ2LWRmYzRkOTNjZjg2OCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MiwiY29tcHV0YXRpb25NcyI6Mn0seyJwcm9qZWN0SWQiOiI2MWI2NWRjZi1hYzRjLTRhYWItODY0Ni1kZmM0ZDkzY2Y4NjgiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi41fV0="
                     }
                   ]
                 }
@@ -1020,7 +1020,7 @@
           ],
           "id": "f552b070112f1ff8228b-c3110d30b2c416f969a3",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1039,7 +1039,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3095,
+                  "duration": 2638,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1048,13 +1048,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:38.414Z",
+                  "startTime": "2026-12-28T00:51:41.698Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiYmJkYjVhODYtNjQ0ZC00NmQ3LTg3Y2YtNmZiYjNkMzg2NTE0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYmJkYjVhODYtNjQ0ZC00NmQ3LTg3Y2YtNmZiYjNkMzg2NTE0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImJiZGI1YTg2LTY0NGQtNDZkNy04N2NmLTZmYmIzZDM4NjUxNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My41LCJjb21wdXRhdGlvbk1zIjozLjV9LHsicHJvamVjdElkIjoiYmJkYjVhODYtNjQ0ZC00NmQ3LTg3Y2YtNmZiYjNkMzg2NTE0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjQuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImJiZGI1YTg2LTY0NGQtNDZkNy04N2NmLTZmYmIzZDM4NjUxNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImJiZGI1YTg2LTY0NGQtNDZkNy04N2NmLTZmYmIzZDM4NjUxNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjV9LHsicHJvamVjdElkIjoiYmJkYjVhODYtNjQ0ZC00NmQ3LTg3Y2YtNmZiYjNkMzg2NTE0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjU5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6Mi41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiYmJkYjVhODYtNjQ0ZC00NmQ3LTg3Y2YtNmZiYjNkMzg2NTE0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMjk5OTk5OTUyMzE2Mjg0fV0="
+                      "body": "W3sicHJvamVjdElkIjoiZmFiYTAwYjktM2I1Zi00MzQxLTkyNGMtMWI5YjNiN2EzZTBmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmFiYTAwYjktM2I1Zi00MzQxLTkyNGMtMWI5YjNiN2EzZTBmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjAwMDAwMDQ3NjgzNzE1OH0seyJwcm9qZWN0SWQiOiJmYWJhMDBiOS0zYjVmLTQzNDEtOTI0Yy0xYjliM2I3YTNlMGYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuOTAwMDAwMDM1NzYyNzg3LCJjb21wdXRhdGlvbk1zIjoyLjkwMDAwMDAzNTc2Mjc4N30seyJwcm9qZWN0SWQiOiJmYWJhMDBiOS0zYjVmLTQzNDEtOTI0Yy0xYjliM2I3YTNlMGYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My40MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiZmFiYTAwYjktM2I1Zi00MzQxLTkyNGMtMWI5YjNiN2EzZTBmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZmFiYTAwYjktM2I1Zi00MzQxLTkyNGMtMWI5YjNiN2EzZTBmIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImZhYmEwMGI5LTNiNWYtNDM0MS05MjRjLTFiOWIzYjdhM2UwZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjIuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImZhYmEwMGI5LTNiNWYtNDM0MS05MjRjLTFiOWIzYjdhM2UwZiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoyLjcwMDAwMDA0NzY4MzcxNn1d"
                     }
                   ]
                 }
@@ -1064,7 +1064,7 @@
           ],
           "id": "f552b070112f1ff8228b-2ce64956a63c4c72c9a1",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1083,7 +1083,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2958,
+                  "duration": 2638,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1092,13 +1092,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:41.510Z",
+                  "startTime": "2026-12-28T00:51:44.344Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZjJmZGE0YTMtMGZjZS00MTVlLWJiMTUtMzM5YjMyYzE1ZDcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZjJmZGE0YTMtMGZjZS00MTVlLWJiMTUtMzM5YjMyYzE1ZDcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjAwMDAwMDQ3NjgzNzE1OH0seyJwcm9qZWN0SWQiOiJmMmZkYTRhMy0wZmNlLTQxNWUtYmIxNS0zMzliMzJjMTVkNzAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNSwiY29tcHV0YXRpb25NcyI6My41fSx7InByb2plY3RJZCI6ImYyZmRhNGEzLTBmY2UtNDE1ZS1iYjE1LTMzOWIzMmMxNWQ3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJmMmZkYTRhMy0wZmNlLTQxNWUtYmIxNS0zMzliMzJjMTVkNzAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiJmMmZkYTRhMy0wZmNlLTQxNWUtYmIxNS0zMzliMzJjMTVkNzAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6NC41fSx7InByb2plY3RJZCI6ImYyZmRhNGEzLTBmY2UtNDE1ZS1iYjE1LTMzOWIzMmMxNWQ3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjUuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImYyZmRhNGEzLTBmY2UtNDE1ZS1iYjE1LTMzOWIzMmMxNWQ3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjQwMDAwMDAzNTc2Mjc4N31d"
+                      "body": "W3sicHJvamVjdElkIjoiM2VhMzRiMzUtOTQ2ZC00OGJmLTg3ZjItMmVmNjQ4YjQxZDcxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiM2VhMzRiMzUtOTQ2ZC00OGJmLTg3ZjItMmVmNjQ4YjQxZDcxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjNlYTM0YjM1LTk0NmQtNDhiZi04N2YyLTJlZjY0OGI0MWQ3MSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTQuNTk5OTk5OTY0MjM3MjEzLCJjb21wdXRhdGlvbk1zIjoxNC41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiM2VhMzRiMzUtOTQ2ZC00OGJmLTg3ZjItMmVmNjQ4YjQxZDcxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE1LjMwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIzZWEzNGIzNS05NDZkLTQ4YmYtODdmMi0yZWY2NDhiNDFkNzEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIzZWEzNGIzNS05NDZkLTQ4YmYtODdmMi0yZWY2NDhiNDFkNzEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiM2VhMzRiMzUtOTQ2ZC00OGJmLTg3ZjItMmVmNjQ4YjQxZDcxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6Mi4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiM2VhMzRiMzUtOTQ2ZC00OGJmLTg3ZjItMmVmNjQ4YjQxZDcxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuNzAwMDAwMDQ3NjgzNzE2fV0="
                     }
                   ]
                 }
@@ -1108,7 +1108,7 @@
           ],
           "id": "f552b070112f1ff8228b-e3fecabe5189da91b6ad",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1127,7 +1127,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2862,
+                  "duration": 2640,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1136,13 +1136,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:44.471Z",
+                  "startTime": "2026-12-28T00:51:46.989Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiYTRkMjU5MDMtY2Y1ZS00ZTgyLThhODMtYTM3MDVkMGNhMTcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTRkMjU5MDMtY2Y1ZS00ZTgyLThhODMtYTM3MDVkMGNhMTcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImE0ZDI1OTAzLWNmNWUtNGU4Mi04YTgzLWEzNzA1ZDBjYTE3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTEsImNvbXB1dGF0aW9uTXMiOjExfSx7InByb2plY3RJZCI6ImE0ZDI1OTAzLWNmNWUtNGU4Mi04YTgzLWEzNzA1ZDBjYTE3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjoxMS44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiYTRkMjU5MDMtY2Y1ZS00ZTgyLThhODMtYTM3MDVkMGNhMTcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYTRkMjU5MDMtY2Y1ZS00ZTgyLThhODMtYTM3MDVkMGNhMTcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImE0ZDI1OTAzLWNmNWUtNGU4Mi04YTgzLWEzNzA1ZDBjYTE3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi44OTk5OTk5NzYxNTgxNDIsImNvbXB1dGF0aW9uTXMiOjIuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6ImE0ZDI1OTAzLWNmNWUtNGU4Mi04YTgzLWEzNzA1ZDBjYTE3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjYwMDAwMDAyMzg0MTg1OH1d"
+                      "body": "W3sicHJvamVjdElkIjoiZGIxOTAxMmEtMzUzMi00MjJkLWFkMjUtMTI4YWQ3ZDdlNjcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGIxOTAxMmEtMzUzMi00MjJkLWFkMjUtMTI4YWQ3ZDdlNjcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMjAwMDAwMDQ3NjgzNzE1OH0seyJwcm9qZWN0SWQiOiJkYjE5MDEyYS0zNTMyLTQyMmQtYWQyNS0xMjhhZDdkN2U2NzAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjozLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJkYjE5MDEyYS0zNTMyLTQyMmQtYWQyNS0xMjhhZDdkN2U2NzAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6My43MDAwMDAwNDc2ODM3MTZ9LHsicHJvamVjdElkIjoiZGIxOTAxMmEtMzUzMi00MjJkLWFkMjUtMTI4YWQ3ZDdlNjcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZGIxOTAxMmEtMzUzMi00MjJkLWFkMjUtMTI4YWQ3ZDdlNjcwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImRiMTkwMTJhLTM1MzItNDIyZC1hZDI1LTEyOGFkN2Q3ZTY3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi4wOTk5OTk5NjQyMzcyMTMsImNvbXB1dGF0aW9uTXMiOjIuMDk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6ImRiMTkwMTJhLTM1MzItNDIyZC1hZDI1LTEyOGFkN2Q3ZTY3MCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozfV0="
                     }
                   ]
                 }
@@ -1152,7 +1152,7 @@
           ],
           "id": "f552b070112f1ff8228b-6a893b8919073e1d3bc5",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1171,7 +1171,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3024,
+                  "duration": 2797,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1180,13 +1180,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:47.334Z",
+                  "startTime": "2026-12-28T00:51:49.636Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZWYxZjllYzItNjM1Ni00Y2JiLTg0OGYtODY4MjA1YmI3NzM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZWYxZjllYzItNjM1Ni00Y2JiLTg0OGYtODY4MjA1YmI3NzM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNTk5OTk5OTY0MjM3MjEzMX0seyJwcm9qZWN0SWQiOiJlZjFmOWVjMi02MzU2LTRjYmItODQ4Zi04NjgyMDViYjc3MzYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJlZjFmOWVjMi02MzU2LTRjYmItODQ4Zi04NjgyMDViYjc3MzYiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Ni42OTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiZWYxZjllYzItNjM1Ni00Y2JiLTg0OGYtODY4MjA1YmI3NzM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZWYxZjllYzItNjM1Ni00Y2JiLTg0OGYtODY4MjA1YmI3NzM2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImVmMWY5ZWMyLTYzNTYtNGNiYi04NDhmLTg2ODIwNWJiNzczNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My45MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjMuOTAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6ImVmMWY5ZWMyLTYzNTYtNGNiYi04NDhmLTg2ODIwNWJiNzczNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjYwMDAwMDAyMzg0MTg1OH1d"
+                      "body": "W3sicHJvamVjdElkIjoiNDlhMTQ5YTctNTdlOC00NWU5LTg1MTktYzRiZWFlMTIxZDYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNDlhMTQ5YTctNTdlOC00NWU5LTg1MTktYzRiZWFlMTIxZDYyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjQ5YTE0OWE3LTU3ZTgtNDVlOS04NTE5LWM0YmVhZTEyMWQ2MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My4xMDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjQ5YTE0OWE3LTU3ZTgtNDVlOS04NTE5LWM0YmVhZTEyMWQ2MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiI0OWExNDlhNy01N2U4LTQ1ZTktODUxOS1jNGJlYWUxMjFkNjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI0OWExNDlhNy01N2U4LTQ1ZTktODUxOS1jNGJlYWUxMjFkNjIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS43MDAwMDAwNDc2ODM3MTU4fSx7InByb2plY3RJZCI6IjQ5YTE0OWE3LTU3ZTgtNDVlOS04NTE5LWM0YmVhZTEyMWQ2MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi45MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjIuOTAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjQ5YTE0OWE3LTU3ZTgtNDVlOS04NTE5LWM0YmVhZTEyMWQ2MiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjYwMDAwMDAyMzg0MTg1OH1d"
                     }
                   ]
                 }
@@ -1196,7 +1196,7 @@
           ],
           "id": "f552b070112f1ff8228b-0e35701fdbd97b6964fd",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1215,7 +1215,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3113,
+                  "duration": 2632,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1224,13 +1224,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:50.359Z",
+                  "startTime": "2026-12-28T00:51:52.438Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiOTU5ODdiNjMtNzJkMC00OGFlLWE3ZWEtYmUyNzU3MzczZWU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTU5ODdiNjMtNzJkMC00OGFlLWE3ZWEtYmUyNzU3MzczZWU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6Ijk1OTg3YjYzLTcyZDAtNDhhZS1hN2VhLWJlMjc1NzM3M2VlNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6My42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijk1OTg3YjYzLTcyZDAtNDhhZS1hN2VhLWJlMjc1NzM3M2VlNCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo0LjM5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiI5NTk4N2I2My03MmQwLTQ4YWUtYTdlYS1iZTI3NTczNzNlZTQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI5NTk4N2I2My03MmQwLTQ4YWUtYTdlYS1iZTI3NTczNzNlZTQiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiOTU5ODdiNjMtNzJkMC00OGFlLWE3ZWEtYmUyNzU3MzczZWU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjU5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6Mi41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiOTU5ODdiNjMtNzJkMC00OGFlLWE3ZWEtYmUyNzU3MzczZWU0Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuMTk5OTk5OTg4MDc5MDcxfV0="
+                      "body": "W3sicHJvamVjdElkIjoiMWIyYjVlZGEtMmRmOS00MTQxLTk5OTktNjQwNGQ5MzFjZmUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMWIyYjVlZGEtMmRmOS00MTQxLTk5OTktNjQwNGQ5MzFjZmUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjkuMjAwMDAwMDQ3NjgzNzE2fSx7InByb2plY3RJZCI6IjFiMmI1ZWRhLTJkZjktNDE0MS05OTk5LTY0MDRkOTMxY2ZlMCIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTUuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjoxNS44MDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiMWIyYjVlZGEtMmRmOS00MTQxLTk5OTktNjQwNGQ5MzFjZmUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE3LjIwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiIxYjJiNWVkYS0yZGY5LTQxNDEtOTk5OS02NDA0ZDkzMWNmZTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxYjJiNWVkYS0yZGY5LTQxNDEtOTk5OS02NDA0ZDkzMWNmZTAiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMWIyYjVlZGEtMmRmOS00MTQxLTk5OTktNjQwNGQ5MzFjZmUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjE5OTk5OTk4ODA3OTA3MSwiY29tcHV0YXRpb25NcyI6Mi4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMWIyYjVlZGEtMmRmOS00MTQxLTk5OTktNjQwNGQ5MzFjZmUwIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuODAwMDAwMDExOTIwOTI5fV0="
                     }
                   ]
                 }
@@ -1240,7 +1240,7 @@
           ],
           "id": "f552b070112f1ff8228b-989068aa53c0722a6d31",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1259,7 +1259,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3194,
+                  "duration": 2613,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1268,13 +1268,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:53.476Z",
+                  "startTime": "2026-12-28T00:51:55.075Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiMWIyNWJiMGItMDMzZS00YTVjLTk5NTgtYTY4OTE3ZGU4MGIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMWIyNWJiMGItMDMzZS00YTVjLTk5NTgtYTY4OTE3ZGU4MGIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuMDk5OTk5OTY0MjM3MjEzfSx7InByb2plY3RJZCI6IjFiMjViYjBiLTAzM2UtNGE1Yy05OTU4LWE2ODkxN2RlODBiMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NywiY29tcHV0YXRpb25NcyI6N30seyJwcm9qZWN0SWQiOiIxYjI1YmIwYi0wMzNlLTRhNWMtOTk1OC1hNjg5MTdkZTgwYjMiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OC4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiMWIyNWJiMGItMDMzZS00YTVjLTk5NTgtYTY4OTE3ZGU4MGIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMWIyNWJiMGItMDMzZS00YTVjLTk5NTgtYTY4OTE3ZGU4MGIzIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMzk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjFiMjViYjBiLTAzM2UtNGE1Yy05OTU4LWE2ODkxN2RlODBiMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjIuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjFiMjViYjBiLTAzM2UtNGE1Yy05OTU4LWE2ODkxN2RlODBiMyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjV9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiYzcyZDk4MzQtM2FhZi00ZDMxLWI4MjEtMjZlOWRjOGM1MGFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYzcyZDk4MzQtM2FhZi00ZDMxLWI4MjEtMjZlOWRjOGM1MGFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiYzcyZDk4MzQtM2FhZi00ZDMxLWI4MjEtMjZlOWRjOGM1MGFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjkwMDAwMDAzNTc2Mjc4NywiY29tcHV0YXRpb25NcyI6Mi45MDAwMDAwMzU3NjI3ODd9LHsicHJvamVjdElkIjoiYzcyZDk4MzQtM2FhZi00ZDMxLWI4MjEtMjZlOWRjOGM1MGFhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6ImM3MmQ5ODM0LTNhYWYtNGQzMS1iODIxLTI2ZTlkYzhjNTBhYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImM3MmQ5ODM0LTNhYWYtNGQzMS1iODIxLTI2ZTlkYzhjNTBhYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJjNzJkOTgzNC0zYWFmLTRkMzEtYjgyMS0yNmU5ZGM4YzUwYWEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjIuMTAwMDAwMDIzODQxODU4LCJjb21wdXRhdGlvbk1zIjoyLjEwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiJjNzJkOTgzNC0zYWFmLTRkMzEtYjgyMS0yNmU5ZGM4YzUwYWEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi44MDAwMDAwMTE5MjA5Mjl9XQ=="
                     }
                   ]
                 }
@@ -1284,7 +1284,7 @@
           ],
           "id": "f552b070112f1ff8228b-a52e23668ff7a1c19130",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1303,7 +1303,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2920,
+                  "duration": 2605,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1312,13 +1312,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:56.672Z",
+                  "startTime": "2026-12-28T00:51:57.692Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiNmQ0NjliNzYtODA5MS00ZGFhLTgwMjItMmFmYTEwOWQ3MTRjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNmQ0NjliNzYtODA5MS00ZGFhLTgwMjItMmFmYTEwOWQ3MTRjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuODk5OTk5OTc2MTU4MTQyfSx7InByb2plY3RJZCI6IjZkNDY5Yjc2LTgwOTEtNGRhYS04MDIyLTJhZmExMDlkNzE0YyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Ny4zMDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjcuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjZkNDY5Yjc2LTgwOTEtNGRhYS04MDIyLTJhZmExMDlkNzE0YyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo4LjV9LHsicHJvamVjdElkIjoiNmQ0NjliNzYtODA5MS00ZGFhLTgwMjItMmFmYTEwOWQ3MTRjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNmQ0NjliNzYtODA5MS00ZGFhLTgwMjItMmFmYTEwOWQ3MTRjIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjZkNDY5Yjc2LTgwOTEtNGRhYS04MDIyLTJhZmExMDlkNzE0YyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Mi42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjIuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjZkNDY5Yjc2LTgwOTEtNGRhYS04MDIyLTJhZmExMDlkNzE0YyIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjozLjE5OTk5OTk4ODA3OTA3MX1d"
+                      "body": "W3sicHJvamVjdElkIjoiN2QyZTgxNTctMjEwNS00YjU1LWIyODQtMTM2YzQ5YWFmYmJhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiN2QyZTgxNTctMjEwNS00YjU1LWIyODQtMTM2YzQ5YWFmYmJhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjMuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6IjdkMmU4MTU3LTIxMDUtNGI1NS1iMjg0LTEzNmM0OWFhZmJiYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS45MDAwMDAwMzU3NjI3ODcsImNvbXB1dGF0aW9uTXMiOjUuOTAwMDAwMDM1NzYyNzg3fSx7InByb2plY3RJZCI6IjdkMmU4MTU3LTIxMDUtNGI1NS1iMjg0LTEzNmM0OWFhZmJiYSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI3ZDJlODE1Ny0yMTA1LTRiNTUtYjI4NC0xMzZjNDlhYWZiYmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI3ZDJlODE1Ny0yMTA1LTRiNTUtYjI4NC0xMzZjNDlhYWZiYmEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MS4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiN2QyZTgxNTctMjEwNS00YjU1LWIyODQtMTM2YzQ5YWFmYmJhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjIwMDAwMDA0NzY4MzcxNiwiY29tcHV0YXRpb25NcyI6Mi4yMDAwMDAwNDc2ODM3MTZ9LHsicHJvamVjdElkIjoiN2QyZTgxNTctMjEwNS00YjU1LWIyODQtMTM2YzQ5YWFmYmJhIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjN9XQ=="
                     }
                   ]
                 }
@@ -1328,7 +1328,7 @@
           ],
           "id": "f552b070112f1ff8228b-c63eb862544c01b44380",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1347,7 +1347,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3233,
+                  "duration": 2620,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1356,13 +1356,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:27:59.593Z",
+                  "startTime": "2026-12-28T00:52:00.301Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZDNmMjU5ODEtOTBmOC00MzI1LTk4ZjEtZWE1NGZlM2MzOTFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZDNmMjU5ODEtOTBmOC00MzI1LTk4ZjEtZWE1NGZlM2MzOTFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6ImQzZjI1OTgxLTkwZjgtNDMyNS05OGYxLWVhNTRmZTNjMzkxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NC41LCJjb21wdXRhdGlvbk1zIjo0LjV9LHsicHJvamVjdElkIjoiZDNmMjU5ODEtOTBmOC00MzI1LTk4ZjEtZWE1NGZlM2MzOTFlIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjUuMjAwMDAwMDQ3NjgzNzE2fSx7InByb2plY3RJZCI6ImQzZjI1OTgxLTkwZjgtNDMyNS05OGYxLWVhNTRmZTNjMzkxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6ImQzZjI1OTgxLTkwZjgtNDMyNS05OGYxLWVhNTRmZTNjMzkxZSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiJkM2YyNTk4MS05MGY4LTQzMjUtOThmMS1lYTU0ZmUzYzM5MWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuMTk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjozLjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJkM2YyNTk4MS05MGY4LTQzMjUtOThmMS1lYTU0ZmUzYzM5MWUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NH1d"
+                      "body": "W3sicHJvamVjdElkIjoiNzY1ZDBiYjctMGE4ZC00MDk5LWEzOTAtZWY1N2U0NjNlOWJiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiNzY1ZDBiYjctMGE4ZC00MDk5LWEzOTAtZWY1N2U0NjNlOWJiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijc2NWQwYmI3LTBhOGQtNDA5OS1hMzkwLWVmNTdlNDYzZTliYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTMuMzk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjoxMy4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiNzY1ZDBiYjctMGE4ZC00MDk5LWEzOTAtZWY1N2U0NjNlOWJiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE0fSx7InByb2plY3RJZCI6Ijc2NWQwYmI3LTBhOGQtNDA5OS1hMzkwLWVmNTdlNDYzZTliYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6Ijc2NWQwYmI3LTBhOGQtNDA5OS1hMzkwLWVmNTdlNDYzZTliYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxfSx7InByb2plY3RJZCI6Ijc2NWQwYmI3LTBhOGQtNDA5OS1hMzkwLWVmNTdlNDYzZTliYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MiwiY29tcHV0YXRpb25NcyI6Mn0seyJwcm9qZWN0SWQiOiI3NjVkMGJiNy0wYThkLTQwOTktYTM5MC1lZjU3ZTQ2M2U5YmIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Mi42MDAwMDAwMjM4NDE4NTh9XQ=="
                     }
                   ]
                 }
@@ -1372,7 +1372,7 @@
           ],
           "id": "f552b070112f1ff8228b-f281461ffc58c116f7dd",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1391,7 +1391,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3021,
+                  "duration": 2598,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1400,13 +1400,13 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:02.828Z",
+                  "startTime": "2026-12-28T00:52:02.924Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "commit-phases",
                       "contentType": "application/json",
-                      "body": "W3sicHJvamVjdElkIjoiZTlhOGI3ZWMtZjcwYy00MzcxLWFmYjItMjFhNzYzNTVmOWMyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZTlhOGI3ZWMtZjcwYy00MzcxLWFmYjItMjFhNzYzNTVmOWMyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjEuNX0seyJwcm9qZWN0SWQiOiJlOWE4YjdlYy1mNzBjLTQzNzEtYWZiMi0yMWE3NjM1NWY5YzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjQuMTk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjo0LjE5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiJlOWE4YjdlYy1mNzBjLTQzNzEtYWZiMi0yMWE3NjM1NWY5YzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Ny4zMDAwMDAwMTE5MjA5Mjl9LHsicHJvamVjdElkIjoiZTlhOGI3ZWMtZjcwYy00MzcxLWFmYjItMjFhNzYzNTVmOWMyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiZTlhOGI3ZWMtZjcwYy00MzcxLWFmYjItMjFhNzYzNTVmOWMyIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjIuNX0seyJwcm9qZWN0SWQiOiJlOWE4YjdlYy1mNzBjLTQzNzEtYWZiMi0yMWE3NjM1NWY5YzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuNzAwMDAwMDQ3NjgzNzE2LCJjb21wdXRhdGlvbk1zIjozLjcwMDAwMDA0NzY4MzcxNn0seyJwcm9qZWN0SWQiOiJlOWE4YjdlYy1mNzBjLTQzNzEtYWZiMi0yMWE3NjM1NWY5YzIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC40MDAwMDAwMzU3NjI3ODd9XQ=="
+                      "body": "W3sicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjguMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6ImMyODNkM2Y3LWI4YWUtNGE5Ni05MmVhLWI3NWQ3N2UyYTJhNiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTQuODk5OTk5OTc2MTU4MTQyLCJjb21wdXRhdGlvbk1zIjoxNC44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE1LjV9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjF9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6Mi4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiYzI4M2QzZjctYjhhZS00YTk2LTkyZWEtYjc1ZDc3ZTJhMmE2Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjIuNjAwMDAwMDIzODQxODU4fV0="
                     }
                   ]
                 }
@@ -1416,7 +1416,7 @@
           ],
           "id": "f552b070112f1ff8228b-2a12c809301b1da252f3",
           "file": "git-durability.spec.ts",
-          "line": 59,
+          "line": 61,
           "column": 3
         },
         {
@@ -1435,12 +1435,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2659,
+                  "duration": 2550,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:05.851Z",
+                  "startTime": "2026-12-28T00:52:05.525Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1450,7 +1450,7 @@
           ],
           "id": "f552b070112f1ff8228b-cd773e292d135e7db637",
           "file": "git-durability.spec.ts",
-          "line": 108,
+          "line": 110,
           "column": 1
         },
         {
@@ -1469,12 +1469,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2715,
+                  "duration": 2481,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:08.512Z",
+                  "startTime": "2026-12-28T00:52:08.078Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1484,7 +1484,7 @@
           ],
           "id": "f552b070112f1ff8228b-929e5877b105ab319190",
           "file": "git-durability.spec.ts",
-          "line": 120,
+          "line": 122,
           "column": 1
         },
         {
@@ -1503,12 +1503,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2765,
+                  "duration": 2840,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:11.228Z",
+                  "startTime": "2026-12-28T00:52:10.564Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1518,7 +1518,7 @@
           ],
           "id": "f552b070112f1ff8228b-369b2198c101d82f32b2",
           "file": "git-durability.spec.ts",
-          "line": 147,
+          "line": 149,
           "column": 1
         },
         {
@@ -1537,12 +1537,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2950,
+                  "duration": 2788,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:13.995Z",
+                  "startTime": "2026-12-28T00:52:13.406Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1552,7 +1552,7 @@
           ],
           "id": "f552b070112f1ff8228b-db3e396cf62218bf7af0",
           "file": "git-durability.spec.ts",
-          "line": 163,
+          "line": 165,
           "column": 1
         },
         {
@@ -1571,7 +1571,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5124,
+                  "duration": 4531,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1580,7 +1580,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:16.947Z",
+                  "startTime": "2026-12-28T00:52:16.198Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1590,7 +1590,7 @@
           ],
           "id": "f552b070112f1ff8228b-f1d0f1b5ffc7e196dfdd",
           "file": "git-durability.spec.ts",
-          "line": 185,
+          "line": 187,
           "column": 3
         },
         {
@@ -1609,7 +1609,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 12635,
+                  "duration": 12140,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1618,7 +1618,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:22.074Z",
+                  "startTime": "2026-12-28T00:52:20.733Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1628,7 +1628,7 @@
           ],
           "id": "f552b070112f1ff8228b-376d9c776f03c8263e88",
           "file": "git-durability.spec.ts",
-          "line": 185,
+          "line": 187,
           "column": 3
         },
         {
@@ -1647,12 +1647,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3099,
+                  "duration": 3233,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:34.713Z",
+                  "startTime": "2026-12-28T00:52:32.877Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1662,7 +1662,79 @@
           ],
           "id": "f552b070112f1ff8228b-ffac4e01bacc91c947b0",
           "file": "git-durability.spec.ts",
-          "line": 202,
+          "line": 204,
+          "column": 1
+        },
+        {
+          "title": "incomplete legacy Git storage is preserved instead of reinitialized",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2282,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:52:36.111Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-f1a244550eb9ce244f7b",
+          "file": "git-durability.spec.ts",
+          "line": 225,
+          "column": 1
+        },
+        {
+          "title": "existing LightningFS history is migrated without deleting its original storage",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1780,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:52:38.394Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-2c07d671567abbadf28f",
+          "file": "git-durability.spec.ts",
+          "line": 252,
           "column": 1
         },
         {
@@ -1681,12 +1753,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2610,
+                  "duration": 2739,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:37.815Z",
+                  "startTime": "2026-12-28T00:52:40.175Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1696,7 +1768,7 @@
           ],
           "id": "f552b070112f1ff8228b-9c1fda750abdd4492382",
           "file": "git-durability.spec.ts",
-          "line": 224,
+          "line": 330,
           "column": 3
         },
         {
@@ -1715,12 +1787,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2699,
+                  "duration": 2753,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:40.427Z",
+                  "startTime": "2026-12-28T00:52:42.916Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1730,7 +1802,7 @@
           ],
           "id": "f552b070112f1ff8228b-b99afbc0ec79f7218cea",
           "file": "git-durability.spec.ts",
-          "line": 224,
+          "line": 330,
           "column": 3
         },
         {
@@ -1749,12 +1821,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2731,
+                  "duration": 2753,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:43.128Z",
+                  "startTime": "2026-12-28T00:52:45.672Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1764,7 +1836,7 @@
           ],
           "id": "f552b070112f1ff8228b-cdce29afc280b182daeb",
           "file": "git-durability.spec.ts",
-          "line": 224,
+          "line": 330,
           "column": 3
         },
         {
@@ -1783,12 +1855,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3380,
+                  "duration": 3388,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:45.861Z",
+                  "startTime": "2026-12-28T00:52:48.427Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1798,7 +1870,7 @@
           ],
           "id": "f552b070112f1ff8228b-10643e45a42a8ab1117f",
           "file": "git-durability.spec.ts",
-          "line": 259,
+          "line": 365,
           "column": 1
         },
         {
@@ -1817,7 +1889,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5069,
+                  "duration": 4617,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -1826,7 +1898,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:49.243Z",
+                  "startTime": "2026-12-28T00:52:51.818Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1836,7 +1908,7 @@
           ],
           "id": "f552b070112f1ff8228b-d0c55bfe5a6150226b18",
           "file": "git-durability.spec.ts",
-          "line": 291,
+          "line": 397,
           "column": 1
         },
         {
@@ -1852,7 +1924,7 @@
                   "description": "Opt-in local storage benchmark",
                   "location": {
                     "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                    "line": 347,
+                    "line": 453,
                     "column": 10
                   }
                 }
@@ -1865,19 +1937,19 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "skipped",
-                  "duration": 52,
+                  "duration": 37,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:54.314Z",
+                  "startTime": "2026-12-28T00:52:56.437Z",
                   "annotations": [
                     {
                       "type": "skip",
                       "description": "Opt-in local storage benchmark",
                       "location": {
                         "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                        "line": 347,
+                        "line": 453,
                         "column": 10
                       }
                     }
@@ -1890,7 +1962,7 @@
           ],
           "id": "f552b070112f1ff8228b-9288b880cb0e161ddcee",
           "file": "git-durability.spec.ts",
-          "line": 346,
+          "line": 452,
           "column": 3
         },
         {
@@ -1906,7 +1978,7 @@
                   "description": "Opt-in local storage benchmark",
                   "location": {
                     "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                    "line": 347,
+                    "line": 453,
                     "column": 10
                   }
                 }
@@ -1919,19 +1991,19 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "skipped",
-                  "duration": 45,
+                  "duration": 33,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:54.368Z",
+                  "startTime": "2026-12-28T00:52:56.475Z",
                   "annotations": [
                     {
                       "type": "skip",
                       "description": "Opt-in local storage benchmark",
                       "location": {
                         "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                        "line": 347,
+                        "line": 453,
                         "column": 10
                       }
                     }
@@ -1944,7 +2016,7 @@
           ],
           "id": "f552b070112f1ff8228b-274991a60838ca6ffab3",
           "file": "git-durability.spec.ts",
-          "line": 346,
+          "line": 452,
           "column": 3
         },
         {
@@ -1960,7 +2032,7 @@
                   "description": "Opt-in local storage benchmark",
                   "location": {
                     "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                    "line": 347,
+                    "line": 453,
                     "column": 10
                   }
                 }
@@ -1973,19 +2045,19 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "skipped",
-                  "duration": 47,
+                  "duration": 38,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-28T00:28:54.415Z",
+                  "startTime": "2026-12-28T00:52:56.509Z",
                   "annotations": [
                     {
                       "type": "skip",
                       "description": "Opt-in local storage benchmark",
                       "location": {
                         "file": "/private/tmp/runium-git-durability.Kwm3oS/e2e/git-durability.spec.ts",
-                        "line": 347,
+                        "line": 453,
                         "column": 10
                       }
                     }
@@ -1998,7 +2070,7 @@
           ],
           "id": "f552b070112f1ff8228b-978cd5f68f479130aa0d",
           "file": "git-durability.spec.ts",
-          "line": 346,
+          "line": 452,
           "column": 3
         }
       ]
@@ -2006,9 +2078,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-28T00:26:32.846Z",
-    "duration": 141652.15600000002,
-    "expected": 42,
+    "startTime": "2026-12-28T00:50:43.890Z",
+    "duration": 132648.564,
+    "expected": 44,
     "skipped": 3,
     "unexpected": 0,
     "flaky": 0
