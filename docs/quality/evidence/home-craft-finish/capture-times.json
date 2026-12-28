@@ -1,0 +1,450 @@
+[
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "overview",
+    "captureMs": 1182
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "library",
+    "captureMs": 295
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "development",
+    "captureMs": 357
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "import",
+    "captureMs": 272
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "templates",
+    "captureMs": 303
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "integrations",
+    "captureMs": 275
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "trash",
+    "captureMs": 277
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "desktop",
+    "page": "settings",
+    "captureMs": 274
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "overview",
+    "captureMs": 699
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "library",
+    "captureMs": 289
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "development",
+    "captureMs": 310
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "import",
+    "captureMs": 271
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "templates",
+    "captureMs": 300
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "integrations",
+    "captureMs": 274
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "trash",
+    "captureMs": 267
+  },
+  {
+    "revision": "before",
+    "theme": "light",
+    "size": "phone",
+    "page": "settings",
+    "captureMs": 275
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "overview",
+    "captureMs": 720
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "library",
+    "captureMs": 309
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "development",
+    "captureMs": 317
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "import",
+    "captureMs": 272
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "templates",
+    "captureMs": 302
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "integrations",
+    "captureMs": 286
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "trash",
+    "captureMs": 269
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "settings",
+    "captureMs": 272
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "overview",
+    "captureMs": 686
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "library",
+    "captureMs": 287
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "development",
+    "captureMs": 307
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "import",
+    "captureMs": 273
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "templates",
+    "captureMs": 300
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "integrations",
+    "captureMs": 274
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "trash",
+    "captureMs": 267
+  },
+  {
+    "revision": "before",
+    "theme": "dark",
+    "size": "phone",
+    "page": "settings",
+    "captureMs": 273
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "overview",
+    "captureMs": 1168
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "library",
+    "captureMs": 291
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "development",
+    "captureMs": 311
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "import",
+    "captureMs": 307
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "templates",
+    "captureMs": 346
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "integrations",
+    "captureMs": 280
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "trash",
+    "captureMs": 269
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "desktop",
+    "page": "settings",
+    "captureMs": 274
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "overview",
+    "captureMs": 737
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "library",
+    "captureMs": 293
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "development",
+    "captureMs": 319
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "import",
+    "captureMs": 301
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "templates",
+    "captureMs": 357
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "integrations",
+    "captureMs": 282
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "trash",
+    "captureMs": 269
+  },
+  {
+    "revision": "after",
+    "theme": "light",
+    "size": "phone",
+    "page": "settings",
+    "captureMs": 273
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "overview",
+    "captureMs": 1143
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "library",
+    "captureMs": 289
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "development",
+    "captureMs": 311
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "import",
+    "captureMs": 299
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "templates",
+    "captureMs": 343
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "integrations",
+    "captureMs": 282
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "trash",
+    "captureMs": 267
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "desktop",
+    "page": "settings",
+    "captureMs": 273
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "overview",
+    "captureMs": 1141
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "library",
+    "captureMs": 288
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "development",
+    "captureMs": 319
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "import",
+    "captureMs": 299
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "templates",
+    "captureMs": 349
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "integrations",
+    "captureMs": 280
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "trash",
+    "captureMs": 267
+  },
+  {
+    "revision": "after",
+    "theme": "dark",
+    "size": "phone",
+    "page": "settings",
+    "captureMs": 274
+  }
+]

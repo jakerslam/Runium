@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check } from "lucide-react";
 import "./runiumDialog.css";
@@ -53,11 +53,12 @@ export function RuniumDialogHost() {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (dialog && !previousFocusRef.current) previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (dialog?.kind === "prompt") {
       setDraft(dialog.defaultValue);
-      requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
+      inputRef.current?.focus();
+      inputRef.current?.select();
     } else if (dialog?.kind === "choice") {
       setApplyToRemaining(false);
       requestAnimationFrame(() => primaryRef.current?.focus());

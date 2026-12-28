@@ -99,3 +99,11 @@ audit returned zero. The largest emitted toolchains are deferred. The baseline
 includes duplicate WASM artifacts at different paths; their presence does not
 mean both are downloaded on startup. No dependency was removed solely on the
 basis of missing imports.
+
+## Acknowledged-operation durability
+
+Never acknowledge successful completion of a persistent operation before the required persistence boundary has been reached. Await transaction completion, surface failures, and test ordinary reload and reopening. Loss or corruption of acknowledged user data is a release-blocking P0. Serious recoverable persistence or workflow failures are P1. Presentation defects have lower priority.
+
+The browser guarantees differ by subsystem. Git uses a revision-checked IndexedDB transaction for its repository entries and association. Project source and metadata use the project save queue and its IndexedDB transaction. Conversation storage uses synchronous localStorage and can fail on quota. Development tasks and other subsystems must be assessed against their own storage contracts. Browser storage can be evicted or cleared, and transaction completion does not guarantee survival of power loss. Keep export and recovery paths available.
+
+Record independent observations, confirmed causes, fixes, regression evidence and retest status in [the durability incident register](../quality/durability-incidents.md).

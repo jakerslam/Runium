@@ -1,7 +1,10 @@
 import { HomeWelcome, HomeDashboardHeader } from "./HomeWelcome";
+import { searchHomeSettings } from "./homeSettingsIndex";
+import { HomePageHeader } from "./HomePageHeader";
+import { HomeTemplateArtwork } from "./HomeTemplateArtwork";
 import { ProjectCardArt } from "./ProjectCardArt";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, Blocks, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Download, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, Info, List, Menu, MoreHorizontal, Plug, Plus, Search, Settings, SlidersHorizontal, Star, SunMoon, Terminal, Trash2, User, X } from "lucide-react";
+import { Archive, ArrowDownToLine, Atom, Blocks, Braces, FileCode2, LayoutTemplate, Palette, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Download, FileArchive, FilePlus, Files, Folder, FolderPlus, GitBranch, Grid2X2, Home, Info, List, Menu, MoreHorizontal, Plug, Plus, Search, Settings, SlidersHorizontal, Star, SunMoon, Terminal, Trash2, User, X } from "lucide-react";
 import { loadLibraryProjects, loadLibraryProject, loadSandboxProjects, saveSandboxProjects, deleteProjectSnapshots, loadProjectThumbnail, updateProjectThumbnail } from "./Utilities/codePlaygroundStorage";
 import { makeProject, PRESETS, type SandboxProject } from "./Utilities/codePlaygroundHelpers";
 import { downloadArchive } from "./Utilities/codeStudioDownloads";
@@ -86,6 +89,7 @@ export function ProjectLibrary() {
   const gitAccount = useGitHubConnection();
   const gitToken = gitAccount?.token ?? "";
   const [gitBranch, setGitBranch] = useState("");
+  const [branchLoading, setBranchLoading] = useState(false);
   const [gitBranches, setGitBranches] = useState<string[]>([]);
   const [gitFullHistory, setGitFullHistory] = useState(false);
   const [gitController, setGitController] = useState<AbortController | null>(null);
@@ -97,9 +101,16 @@ export function ProjectLibrary() {
   const [importController, setImportController] = useState<AbortController | null>(null);
   const [templates, setTemplates] = useState(loadCustomTemplates);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
+  const [updateTemplateId, setUpdateTemplateId] = useState<string | null>(null);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [settingsSearch, setSettingsSearch] = useState("");
   const [storage, setStorage] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(() => {
+    const tab = location.hash.split("/")[3];
+    return SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile";
+  });
+  const [focusSetting, setFocusSetting] = useState<{ id: string; request: number }>();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profile, setProfile] = useState<LocalProfile>(loadLocalProfile);
   function updateProfile(next: LocalProfile) {
@@ -117,7 +128,24 @@ export function ProjectLibrary() {
   const importKind = useRef<"zip" | "folder" | "files" | "backup" | "templates">("zip");
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const change = () => { setPage(pageFromHash()); setMobileNav(false); setSelected([]); };
+    const previous = document.title;
+    document.title = labels[page] + " · Runium";
+    return () => { document.title = previous; };
+  }, [page]);
+  useEffect(() => {
+    if (!mobileNav && !profileMenuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileNav(false); setProfileMenuOpen(false); }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileNav, profileMenuOpen]);
+  useEffect(() => {
+    const change = () => {
+      setPage(pageFromHash()); setMobileNav(false); setSelected([]);
+      const tab = location.hash.split("/")[3];
+      if (pageFromHash() === "settings") setSettingsTab(SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile");
+    };
     window.addEventListener("hashchange", change);
     void loadLibraryProjects().then(setProjects).catch(() => setError("Could not open local project storage.")).finally(() => setLoaded(true));
     return () => window.removeEventListener("hashchange", change);
@@ -139,6 +167,13 @@ export function ProjectLibrary() {
       void navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
     }
   }, [page]);
+  function selectSettingsTab(tab: SettingsTab, settingId?: string) {
+    setSettingsTab(tab);
+    setFocusSetting(settingId ? { id: settingId, request: Date.now() } : undefined);
+    setSettingsSearch("");
+    const hash = "/home/settings/" + tab;
+    if (location.hash !== "#" + hash) location.hash = hash;
+  }
   function navigate(p: Page) { location.hash = "/home/" + p; setSelected([]); setPage(p); setMobileNav(false); setError(""); setNotice(""); }
   function updateState(next: LibraryState) {
     try {
@@ -243,8 +278,8 @@ export function ProjectLibrary() {
     }
     else if (action === "archive") patch(p.id, { archived: !m.archived });
     else if (action === "trash") {
-      if (await studioConfirm("Move " + p.name + " to Trash? You can restore it later.", "Move to Trash")) patch(p.id, { deleted: true });
-    } else if (action === "restore") patch(p.id, { deleted: false, archived: false });
+      if (await studioConfirm("Move " + p.name + " to Trash? You can restore it later.", "Move to Trash")) patch(p.id, { deleted: true, deletedAt: Date.now() });
+    } else if (action === "restore") patch(p.id, { deleted: false, deletedAt: undefined, archived: false });
     else if (action === "delete") {
       if (await studioConfirm("Permanently delete " + p.name + " and its saved history? This cannot be undone.", "Delete permanently") && await save(projects.filter(x => x.id !== p.id))) {
         const records = { ...state.projects }; delete records[p.id]; updateState({ ...state, projects: records });
@@ -264,6 +299,19 @@ export function ProjectLibrary() {
         catch { setError("Could not save template."); }
       }
     }
+  }
+  async function manageTemplate(id: string, action: string) {
+    const template = templates.find(item => item.id === id);
+    if (!template) return;
+    if (action === "description") {
+      const description = await studioPrompt("Template description", template.description);
+      if (description !== null) setTemplates(updateCustomTemplate(id, { description }));
+    } else if (action === "rename") {
+      const name = (await studioPrompt("Rename template", template.name))?.trim();
+      if (name) setTemplates(updateCustomTemplate(id, { name }));
+    } else if (action === "duplicate") setTemplates(duplicateCustomTemplate(id));
+    else if (action === "update") setUpdateTemplateId(updateTemplateId === id ? null : id);
+    else if (action === "delete" && await studioConfirm("Delete this custom template?", "Delete template")) setTemplates(deleteCustomTemplate(id));
   }
   async function importGitHub(input: string) {
     if (busy) return;
@@ -333,7 +381,7 @@ export function ProjectLibrary() {
       if (kind === "trash" && !await studioConfirm("Move selected projects to Trash?", "Move to Trash")) return;
       const records = { ...state.projects };
       for (const id of selected) records[id] = { ...emptyMetadata(), ...records[id],
-        ...(kind === "archive" ? { archived: true } : kind === "trash" ? { deleted: true } : { deleted: false, archived: false }) };
+        ...(kind === "archive" ? { archived: true } : kind === "trash" ? { deleted: true, deletedAt: Date.now() } : { deleted: false, deletedAt: undefined, archived: false }) };
       if (updateState({ ...state, projects: records })) setSelected([]);
     })();
   }
@@ -360,7 +408,7 @@ export function ProjectLibrary() {
       </label>}
       <button className="home-card-open" disabled={m.deleted} onClick={() => openProject(p.id)} aria-label={"Open " + p.name}>
         <ProjectCardArt key={p.id + ":" + (thumbnailVersions[p.id] ?? 0)} project={p} technology={tech} designated={m.thumbnail} />
-        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>{m.opened ? "Opened " + dateLabel(m.opened) + " · " : ""}Edited {dateLabel(m.modified)}</small></span>
+        <span className="home-card-info"><strong>{p.name}</strong><span>{tech}{p.github && <GitBranch size={13} />}</span><small>{m.deleted ? (m.deletedAt ? "Moved to Trash " + dateLabel(m.deletedAt) : "In Trash") : "Edited " + dateLabel(m.modified)}{layout === "list" && m.opened && !m.deleted ? " · Opened " + dateLabel(m.opened) : ""}</small></span>
       </button>
       <div className="home-menu-wrap">
         <ActionMenu label={"Actions for " + p.name} icon={<MoreHorizontal size={19} />} items={actions.map(([id, label]) => ({
@@ -390,10 +438,17 @@ export function ProjectLibrary() {
             <nav aria-label="Settings navigation">
               <button type="button" onClick={() => navigate("overview")}><span>← Back to app</span></button>
               <span className="home-nav-heading" aria-hidden="true">Settings</span>
-              {SETTINGS_TABS.map(([id, label]) => {
+              {collapsed && <button type="button" className="home-expand-settings-search" aria-label="Expand settings navigation" onClick={() => { setCollapsed(false); setPref("collapsed", "false"); }}><Search size={16}/></button>}
+              <label className="home-settings-search"><Search size={15} aria-hidden="true"/><input type="search" aria-label="Find a setting" placeholder="Find a setting" value={settingsSearch} onChange={e => setSettingsSearch(e.target.value)} /></label>
+              {settingsSearch.trim() ? <div className="home-settings-results" aria-label="Matching settings">
+                {searchHomeSettings(settingsSearch).map(item => <button key={item.id} type="button" onClick={() => selectSettingsTab(item.tab, item.id)}>
+                  <Search size={14} aria-hidden="true"/><span><strong>{item.label}</strong><small>{item.description}</small></span>
+                </button>)}
+                {!searchHomeSettings(settingsSearch).length && <p role="status">No settings match. Try a different search.</p>}
+              </div> : SETTINGS_TABS.map(([id, label]) => {
                 const Icon = id === "profile" ? User : id === "preferences" ? SlidersHorizontal : id === "connections" ? Plug : id === "workspace" ? Folder : Info;
                 return (
-                  <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => setSettingsTab(id)}>
+                  <button key={id} type="button" aria-current={settingsTab === id ? "page" : undefined} onClick={() => selectSettingsTab(id)}>
                     <Icon size={16} aria-hidden="true" /><span>{label}</span>
                   </button>
                 );
@@ -401,7 +456,14 @@ export function ProjectLibrary() {
             </nav>
           ) : (
             <>
-              <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{pages.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} /><span>{labels[p]}</span></button>; })}</nav>
+              <nav aria-label="Home navigation"><a className="home-mobile-studio" href={import.meta.env.BASE_URL + "workspace"}>Workspace</a>{([
+                ["Workspace", ["overview", "library", "development"]],
+                ["Resources", ["import", "templates", "integrations"]],
+                ["Manage", ["trash", "settings"]],
+              ] as const).map(([group, items]) => <div className="home-nav-group" key={group}>
+                <span className="home-nav-heading" aria-hidden="true">{group}</span>
+                {items.map(p => { const Icon = icons[p]; return <button key={p} type="button" title={labels[p]} aria-label={labels[p]} aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}><Icon size={16} aria-hidden="true" /><span>{labels[p]}</span></button>; })}
+              </div>)}</nav>
               {!!recent.length && <div className="home-recent"><h2>Recent projects</h2>{recent.map(p => <button key={p.id} type="button" title={p.name} onClick={() => openProject(p.id)}><Folder size={14} /><span>{p.name}</span></button>)}</div>}
             </>
           )}
@@ -418,10 +480,10 @@ export function ProjectLibrary() {
                   <small>Local profile</small>
                 </div>
               </div>
-              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("profile"); navigate("settings"); }}><User size={15} /><span>Edit profile</span></button>
-              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("preferences"); navigate("settings"); }}><Settings size={15} /><span>Settings</span></button>
-              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("connections"); navigate("settings"); }}><Plug size={15} /><span>Connections</span></button>
-              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setSettingsTab("preferences"); navigate("settings"); }}><SunMoon size={15} /><span>Appearance</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("profile"); }}><User size={15} /><span>Edit profile</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("preferences"); }}><Settings size={15} /><span>Settings</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("connections"); }}><Plug size={15} /><span>Connections</span></button>
+              <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); navigate("settings"); selectSettingsTab("preferences"); }}><SunMoon size={15} /><span>Appearance</span></button>
               <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); downloadJson("runium-profile.json", exportProfileBundle()); }}><Download size={15} /><span>Export profile</span></button>
             </div>
           )}
@@ -436,11 +498,15 @@ export function ProjectLibrary() {
         </div>
       </aside>
       <div className="home-content">
-        {error && <p role="alert" className="home-alert">{error}</p>}{notice && <p role="status" className="home-notice">{notice}</p>}
+        {error && <div role="alert" className="home-message is-error"><span>{error}</span><button type="button" aria-label="Dismiss error" onClick={() => setError("")}><X size={16}/></button></div>}{notice && <p role="status" className="home-notice">{notice}</p>}
         {!loaded && <RuniumSpinner label="Loading projects…" />}
         {(page === "library" || page === "trash") && <>
-          <h1>{page === "trash" ? "Trash" : "Library"}</h1>
+          <HomePageHeader page={page} />
           {page === "library" && <><div className="home-tabs" aria-label="Project categories">{[["all","Projects"],["favorites","Favorites"],["archived","Archived"]].map(([id,label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id!)}>{label}</button>)}</div>
+          {state.collections.length > 0 && tab !== "archived" && <nav className="home-folder-nav" aria-label="Library folders">
+            <button type="button" aria-pressed={!collection} onClick={() => setCollection("")}><Files size={15}/>All projects</button>
+            {state.collections.map(folder => <button type="button" key={folder} aria-pressed={collection === folder} onClick={() => setCollection(folder)}><Folder size={15}/>{folder}</button>)}
+          </nav>}
           <div className="home-toolbar">
             <label className="home-search"><Search size={17} /><input aria-label="Search projects" placeholder="Search projects" type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
             <select aria-label="Filter technology" value={technology} onChange={e => setTechnology(e.target.value)}><option value="">All technologies</option>{technologies.map(t => <option key={t}>{t}</option>)}</select>
@@ -453,7 +519,7 @@ export function ProjectLibrary() {
           {!!selected.length && <div className="home-folder-tools" role="group" aria-label="Bulk project actions">
             <span>{selected.length} selected</span>
             {page !== "trash" && <><button onClick={() => bulk("archive")}>Archive selected</button><button onClick={() => bulk("trash")}>Move selected to Trash</button></>}
-            <button onClick={() => bulk("restore")}>Restore selected</button><button onClick={() => setSelected([])}>Clear selection</button>
+            {(page === "trash" || tab === "archived") && <button onClick={() => bulk("restore")}>Restore selected</button>}<button onClick={() => setSelected([])}>Clear selection</button>
           </div>}
           {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty"><Folder size={28} /><h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
@@ -472,14 +538,18 @@ export function ProjectLibrary() {
               </div>
             </div>
           </div>
-          {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p></div>}
+          {recent.length ? grid(recent.slice(0, 4)) : <div className="home-empty home-home-empty"><Folder size={24}/><h2>No projects yet</h2><p>Create a project or import existing work to see it here.</p>
+            <button type="button" className="home-new" onClick={() => newProject()}>Create your first project</button>
+          </div>}
           {projects.some(p => state.projects[p.id]?.favorite && !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
             <div className="home-section-heading"><h2>Favorites</h2></div>
             {grid(selectLibraryProjects(projects, state, { query: "", tab: "favorites", technology: "", git: "", collection: "", sort: "opened" }).slice(0, 6))}
           </>}
         </>}
-        {page === "templates" && <><h1>Templates</h1><p className="home-subtitle">Start with a curated project scaffold.</p>{templateGroups.filter(group => group.keys.some(key => PRESETS[key])).map(group => <section key={group.name} aria-label={group.name}>
-          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key]).map(key => {
+        {page === "templates" && <><HomePageHeader page="templates" />
+          <label className="home-search home-template-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Search templates" placeholder="Search templates" value={templateSearch} onChange={e => setTemplateSearch(e.target.value)} /></label>
+          {templateGroups.filter(group => group.keys.some(key => PRESETS[key] && (PRESETS[key]!.label + " " + (PRESETS[key]!.description ?? "") + " " + group.name).toLowerCase().includes(templateSearch.trim().toLowerCase()))).map(group => <section key={group.name} aria-label={group.name}>
+          <h2>{group.name}</h2><div className="home-template-grid">{group.keys.filter(key => PRESETS[key] && (PRESETS[key]!.label + " " + (PRESETS[key]!.description ?? "") + " " + group.name).toLowerCase().includes(templateSearch.trim().toLowerCase())).map(key => {
             const preset = PRESETS[key]!;
             const desc = preset.description || (
               key === "python" ? "Python script environment with main.py and browser execution." :
@@ -487,33 +557,53 @@ export function ProjectLibrary() {
               key === "blank" ? "Minimal empty workspace ready for your own files." :
               `${preset.label} project scaffold with preconfigured entry files.`
             );
-            const Icon = key === "python" ? Terminal : key === "vanilla" || key === "blank" ? Grid2X2 : Code2;
-            return <article key={key}>
-              <Icon size={20} aria-hidden="true" /><h2>{preset.label}</h2>
-              <p>{desc}</p>
-              <button type="button" onClick={() => newProject(key)}>Create project</button></article>;
+            const Icon = key === "python" ? Terminal : key === "reactTypescript" ? Atom :
+              key === "typescript" ? FileCode2 : key === "vanilla" || key === "blank" ? Braces :
+              group.name === "Websites" ? LayoutTemplate : group.name === "Frameworks" ? Blocks :
+              group.name === "Learning and experimentation" ? Palette : Code2;
+            return <article key={key} className="home-starter-card">
+              <HomeTemplateArtwork preset={preset} icon={<Icon size={20} aria-hidden="true" />} />
+              <h3>{preset.label}</h3>
+              <p>{desc}</p><small>Built-in starter</small>
+              <div className="home-starter-actions"><button type="button" onClick={() => newProject(key)}>Create project</button>
+              <button type="button" aria-expanded={previewTemplate === key} onClick={() => setPreviewTemplate(previewTemplate === key ? null : key)}>{previewTemplate === key ? "Hide preview" : "Preview"}</button></div>
+              {previewTemplate === key && <details open><summary>Starter files</summary>
+                {(preset.files ?? [
+                  { id: "html", name: "index.html", content: preset.html },
+                  { id: "css", name: "styles.css", content: preset.css },
+                  { id: "js", name: "script.js", content: preset.js },
+                ]).map(file => <details key={file.id}><summary>{file.name}</summary><pre>{file.content || "Empty file"}</pre></details>)}
+              </details>}
+              </article>;
           })}</div></section>)}
-          <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-subtitle">Save a project as a template from its Library actions to reuse it here.</p>}<div className="home-template-grid">
-          {templates.map(t => <article key={t.id}><Files size={23} /><h2>{t.name}</h2><p>{t.description || "Custom template"}</p>
-            <button onClick={() => void addProject(instantiateProjectFromTemplate(t, t.name + " Project"))}>Use template</button>
-            <button onClick={() => setPreviewTemplate(previewTemplate === t.id ? null : t.id)}>{previewTemplate === t.id ? "Hide preview" : "Preview template"}</button>
-            <button onClick={async () => { const description = await studioPrompt("Template description", t.description); if (description !== null) setTemplates(updateCustomTemplate(t.id, { description })); }}>Edit description</button>
-            <button onClick={async () => { const name = (await studioPrompt("Rename template", t.name))?.trim(); if (name) setTemplates(updateCustomTemplate(t.id, { name })); }}>Rename</button>
-            <button onClick={() => setTemplates(duplicateCustomTemplate(t.id))}>Duplicate</button>
-            <label>Update from project<select aria-label={"Source project for " + t.name} value="" onChange={async e => {
+          <section aria-label="Custom templates"><h2>Custom templates</h2>{!templates.length && <p className="home-muted">Save a project as a template from its Library actions.</p>}<div className="home-template-grid">
+          {templates.filter(t => (t.name + " " + t.description).toLowerCase().includes(templateSearch.trim().toLowerCase())).map(t => <article key={t.id} className="home-custom-template">
+            <div className="home-custom-template-head"><span className="home-integration-icon"><Files size={19}/></span>
+              <ActionMenu label={"Manage template " + t.name} icon={<MoreHorizontal size={18}/>} items={[
+                { id: "description", label: "Edit description" }, { id: "rename", label: "Rename" },
+                { id: "duplicate", label: "Duplicate" }, { id: "update", label: "Update from project" },
+                { id: "delete", label: "Delete", destructive: true },
+              ]} onAction={action => void manageTemplate(t.id, action)}/>
+            </div>
+            <h3>{t.name}</h3><p>{t.description || "Custom template"}</p><small>Personal template</small>
+            <div className="home-starter-actions">
+              <button onClick={() => void addProject(instantiateProjectFromTemplate(t, t.name + " Project"))}>Use template</button>
+              <button aria-expanded={previewTemplate === t.id} onClick={() => setPreviewTemplate(previewTemplate === t.id ? null : t.id)}>{previewTemplate === t.id ? "Hide preview" : "Preview template"}</button>
+            </div>
+            {updateTemplateId === t.id && <label>Update from project<select aria-label={"Source project for " + t.name} value="" onChange={async e => {
               const id = e.target.value; if (!id) return;
-              try { setTemplates(updateCustomTemplateProject(t.id, await loadLibraryProject(id))); } catch { setError("Could not load source project."); }
-            }}><option value="">Choose project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <button onClick={async () => { if (await studioConfirm("Delete this custom template?", "Delete template")) setTemplates(deleteCustomTemplate(t.id)); }}>Delete</button>
+              try { setTemplates(updateCustomTemplateProject(t.id, await loadLibraryProject(id))); setUpdateTemplateId(null); setNotice("Template updated."); } catch { setError("Could not load source project."); }
+            }}><option value="">Choose project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
             {previewTemplate === t.id && <section aria-label={"Preview of " + t.name}>{t.project.files.map(f => <details key={f.id}><summary>{f.name}</summary><pre>{f.content.startsWith("data:") ? "Binary asset" : f.content}</pre></details>)}</section>}
           </article>)}</div></section>
           <div className="home-folder-tools"><button onClick={() => chooseFile("templates")}>Import templates</button><button disabled={!templates.length} onClick={() => downloadJson("runium-templates.json", JSON.parse(serializeCustomTemplates(templates)))}>Export templates</button></div></>}
-        {page === "import" && <>{importController && busy && <button type="button" onClick={() => importController.abort()}>Cancel import</button>}<h1>Import</h1><p className="home-subtitle">Import into a new local project. Existing projects are preserved.</p><div className="home-import-grid">
+        {page === "import" && <><HomePageHeader page="import" />{busy && <div className="home-import-progress" role="status"><RuniumSpinner label="Import in progress…" />{importController && <button type="button" onClick={() => importController.abort()}>Cancel import</button>}</div>}<section className="home-import-section"><h2>Source control</h2><div className="home-import-grid">
           <button type="button" className="home-import-row" onClick={() => navigate("github")}>
             <span className="home-import-icon"><GithubMark size={18} /></span>
             <span className="home-import-text"><strong>GitHub repository</strong><small>Clone a public or private repository with optional branch selection.</small></span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
+          </div></section><section className="home-import-section"><h2>From your device</h2><div className="home-import-grid">
           <button type="button" className="home-import-row" disabled={busy} onClick={() => chooseFile("folder")}>
             <span className="home-import-icon"><FolderPlus size={18} aria-hidden="true" /></span>
             <span className="home-import-text"><strong>Local folder</strong><small>Import an entire project directory from your device.</small></span>
@@ -534,18 +624,18 @@ export function ProjectLibrary() {
             <span className="home-import-text"><strong>Individual files</strong><small>Select one or more source files from your device.</small></span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
-        </div></>}
+        </div></section></>}
         {page === "github" && <div className="home-template-grid home-github-page"><article><GithubMark size={23} /><h1>Import from GitHub</h1><p>Choose a connected repository or paste a public GitHub URL.</p>
           <GitHubAccountPanel/>
           <GitHubRepositoryBrowser busy={busy} onImport={repository => void importGitHub(repository)}/>
           <form onSubmit={event => { event.preventDefault(); void importGitHub(gitUrl); }}>
             <label>Repository URL<input type="text" required value={gitUrl} onChange={e => { setGitUrl(e.target.value); setGitBranches([]); setGitBranch(""); }} placeholder="https://github.com/owner/repo" /></label>
             <button disabled={busy || !gitUrl.trim()} type="button" onClick={async () => {
-              setBusy(true); setError("");
+              setBusy(true); setBranchLoading(true); setError("");
               try { const parsed = parseGitHubImport(gitUrl); const result = await githubClient(gitToken).branches(parsed.repository); setGitBranches(result.branches); setGitBranch(parsed.ref ?? result.defaultBranch); }
               catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load GitHub branches."); }
-              finally { setBusy(false); }
-            }}>Load branches</button>
+              finally { setBusy(false); setBranchLoading(false); }
+            }}>{branchLoading ? "Loading branches…" : "Load branches"}</button>
             {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{[...new Set([gitBranch, ...gitBranches])].map(branch => <option key={branch}>{branch}</option>)}</select></label>}
             <details><summary>Advanced import options</summary>
               <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
@@ -553,10 +643,11 @@ export function ProjectLibrary() {
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}
-        {page === "development" && <DevelopmentCoordination />}
+        {page === "development" && <DevelopmentCoordination projects={projects.filter(project => !state.projects[project.id]?.deleted).map(({ id, name }) => ({ id, name }))} />}
         {page === "integrations" && <IntegrationsPage onNavigate={navigate} />}
         {page === "settings" && <SettingsPage
           tab={settingsTab}
+          focusSetting={focusSetting}
           profile={profile}
           onUpdateProfile={updateProfile}
           themePrefs={themePrefs}

@@ -3,6 +3,24 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.18.0 (2026-12-28)
+
+### Features
+
+- **home:** unify sidebar pages and improve discovery (54ec5b0)
+- **home:** unify sidebar pages and improve discovery (80f9198)
+- **vibe:** add conversation title menu and AI connection welcome (cc060e3)
+- **home:** complete sidebar craftsmanship and lifecycle verification (789a9be)
+
+### Fixes
+
+- **dogfood:** verify current production navigation and readiness (00c1483)
+- **dogfood:** verify current production navigation and readiness (5137d6c)
+
+### Other changes
+
+- Merge Vibe Code conversation menu and connection welcome (7b56316)
+
 ## 0.17.2 (2026-12-27)
 
 ### Performance

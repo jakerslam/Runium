@@ -20,9 +20,9 @@ Private beta readiness remains **conditional**. The changes here improve worker 
 | Native runtime | Supported experimental subset | [Security readiness](../native-runtime/security-readiness.md) and [verification](../native-runtime/verification.md). Trusted macOS replay passed; shutdown now revokes in-flight starts and drains processes. Isolated npm configuration is covered by a real offline install. Production gate stays closed. |
 | Self development | Supported subset | [Dogfood evidence](daily-driver-dogfood.md) and [UI checkpoints](evidence/daily-driver/). Full tracked source import, edit and reload were exercised. |
 | Agent tool comparison | Supported subset | [Local Codex/Ollama sample](../../benchmarks/daily-driver/results/codex-ollama-sample.json) covers references and diagnostic repair across four configurations. One trial per configuration does not establish model superiority. |
-| Production verification | Verified at merge `d5ceb58` | Vercel reports [production](https://runium.vercel.app/) ready at `d5ceb586574aae9a29047244d30ee08df52624bb`. The public import, edit, preview, autosave, reload and ZIP export replay passed in 10 clicks. Full Git clone of Runium still exceeds the hosted gateway limit. Earlier full-source ZIP and search evidence remains applicable to the tested releases only. |
+| Production verification | Verified at `2c94125` | Vercel reports [production](https://runium.vercel.app/) ready at `2c94125dddfb7c74cd6ad76a9752ca24331beed4`. Public import, edit, preview, autosave, reload and ZIP export passed in 11 clicks. Workspace views, connection dialog and JSON provider catalog passed. Full Git clone of Runium still exceeds the hosted gateway limit. |
 | Independent onboarding | External | Use the existing beta guide with a fresh local project and optional model setup. No independent feedback was collected. |
-| Branch protection | External | Repository administration is needed to enable protection. Do not bypass required checks. |
+| Branch protection | Owner decision | The main protection endpoint returned 404 and branch rules were empty during this audit. [Recommended settings and release compatibility](repository-protection.md) remain pending owner approval. |
 
 ## Measurements
 
@@ -68,6 +68,19 @@ The [lazy hydration interaction replay](lazy-project-hydration.md#interaction-me
 Run `node scripts/measure-daily-driver-sync.mjs` with Node 24. The [recorded measurements](../../benchmarks/daily-driver/sync-search.json) use synthetic source strings and in-process calculations. At 10,000 files the initial serialized delta was 11,904,486 bytes and a single-file change was 1,182 bytes. First literal search took 160.87 ms and the search after one edit took 10.11 ms. These are a single local sample, and exclude browser transport, rendering, IndexedDB and real repository workloads. The prior [storage matrix](../../benchmarks/finalization-storage/) remains the end-to-end baseline. Do not interpret the synthetic timings as UI latency.
 
 ## Validation and release
+
+The current tracked revision `2c94125dddfb7c74cd6ad76a9752ca24331beed4`
+passed the opt-in [full-session replay](../../benchmarks/daily-driver/full-session-resume.json)
+locally in 58.0 seconds through restore, with 70 instrumented actions.
+[Import](evidence/daily-driver/resume-2c94125/01-import-and-navigation.png) and
+[restoration](evidence/daily-driver/resume-2c94125/03-restored.png) are captured.
+The replay uses the complete tracked archive and a verification comment. It
+does not run a remote push, hosted inference, or the full application build.
+The [public import replay](../../scripts/dogfood-github-public.mjs) was updated
+for the new home navigation and passed against Vercel. The
+[production verifier](../../scripts/verify-production-finalization.mjs) also
+checked the connection dialog and provider catalog response shape. A catalog
+response does not establish live model inference.
 
 PR [#240](https://github.com/jakerslam/Runium/pull/240) passed browser,
 unit, package, security and Vercel preview checks. The [main release

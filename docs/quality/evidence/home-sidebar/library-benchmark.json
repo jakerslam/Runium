@@ -1,0 +1,32 @@
+[
+  {
+    "count": 0,
+    "readyMs": 913,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "count": 1,
+    "readyMs": 421,
+    "renderedCards": 1,
+    "searchMs": 27
+  },
+  {
+    "count": 10,
+    "readyMs": 453,
+    "renderedCards": 10,
+    "searchMs": 24
+  },
+  {
+    "count": 50,
+    "readyMs": 505,
+    "renderedCards": 50,
+    "searchMs": 22
+  },
+  {
+    "count": 300,
+    "readyMs": 908,
+    "renderedCards": 60,
+    "searchMs": 23
+  }
+]

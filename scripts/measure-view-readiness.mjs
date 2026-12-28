@@ -13,9 +13,9 @@ page.on("pageerror", error => errors.push(error.message));
 const samples = { "Simple Dev": [], "Pro Dev": [], "Vibe Code": [] };
 try {
   await page.goto(url);
-  await page.getByRole("button", { name: "Create a project", exact: true }).click();
-  await page.getByRole("textbox", { name: "Project name" }).fill("Isolated view readiness");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.getByRole("textbox", { name: "Project name" }).fill("Isolated view readiness");
+  await page.getByRole("dialog").getByRole("button", { name: "Create project", exact: true }).click();
   await page.waitForURL(/#\/studio\//);
   for (let i = 0; i < iterations; i++) {
     for (const mode of Object.keys(samples)) {

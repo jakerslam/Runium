@@ -1,0 +1,40 @@
+{
+  "scope": "UI actions counted individually where instrumented; optional session cycles cover split editing, navigation, search, Git inspection and view switching. No remote Git or model calls.",
+  "checkpoints": [
+    {
+      "name": "01-import-and-navigation",
+      "interactions": 15,
+      "elapsedMs": 15094
+    },
+    {
+      "name": "02-source-edit",
+      "interactions": 17,
+      "elapsedMs": 18984
+    },
+    {
+      "name": "session-cycle-1",
+      "interactions": 29,
+      "elapsedMs": 38923
+    },
+    {
+      "name": "session-cycle-2",
+      "interactions": 40,
+      "elapsedMs": 45298
+    },
+    {
+      "name": "session-cycle-3",
+      "interactions": 51,
+      "elapsedMs": 50466
+    },
+    {
+      "name": "session-cycle-4",
+      "interactions": 62,
+      "elapsedMs": 55446
+    },
+    {
+      "name": "03-restored",
+      "interactions": 70,
+      "elapsedMs": 57966
+    }
+  ]
+}

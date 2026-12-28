@@ -1,9 +1,9 @@
 # Main branch protection
 
-Current protection could not be independently inspected with repository
-administration access. The prior audit reported it disabled. No settings
-were changed. A repository owner must confirm current settings and apply the
-following after the PR validation workflow has run successfully:
+The latest audit used the repository admin-capable account. The main branch
+protection endpoint returned 404 (Branch not protected), and the branch rules
+endpoint returned an empty list. No settings were changed. An owner should
+approve the following after the PR validation workflow has run successfully:
 
 - Target main; require a pull request and resolved conversations.
 - Require checks **Fast validation** and **Critical workspace smoke** from

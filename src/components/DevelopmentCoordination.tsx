@@ -1,3 +1,4 @@
+import { HomePageHeader } from "./HomePageHeader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -61,15 +62,17 @@ function loadSavedFilters(): TaskListFilters {
 }
 
 function loadSavedRepo(): string {
-  try { return localStorage.getItem(REPO_PREF_KEY) || "jakerslam/Runium"; } catch { return "jakerslam/Runium"; }
+  try { return localStorage.getItem(REPO_PREF_KEY) || ""; } catch { return "jakerslam/Runium"; }
 }
 
-export function DevelopmentCoordination() {
+export function DevelopmentCoordination({ projects = [] }: { projects?: { id: string; name: string }[] }) {
   const [tab, setTab] = useState<CoordTab>("overview");
-  const [mode, setMode] = useState<"github" | "local">("github");
+  const [mode, setMode] = useState<"github" | "local">("local");
   const [advanced, setAdvanced] = useState(false);
   const [repoInput, setRepoInput] = useState(loadSavedRepo);
   const [token, setToken] = useState("");
+  const [localProject, setLocalProject] = useState("*");
+  const [taskProject, setTaskProject] = useState("default");
   const [snapshot, setSnapshot] = useState<CoordinationSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -95,7 +98,7 @@ export function DevelopmentCoordination() {
         try { localStorage.setItem(REPO_PREF_KEY, provider.repository); } catch { /* optional */ }
         setSnapshot(next);
       } else {
-        const provider = new LocalCoordinationProvider("*");
+        const provider = new LocalCoordinationProvider(localProject);
         const next = await provider.loadSnapshot();
         if (generation !== refreshGeneration.current) return;
         setSnapshot(next);
@@ -109,9 +112,15 @@ export function DevelopmentCoordination() {
   }
 
   useEffect(() => {
-    void refresh(mode, repoInput);
+    ++refreshGeneration.current;
+    setLoading(false);
+    setSnapshot(null);
+    setSelectedTask(null);
+    setError("");
+    if (mode === "local") void refresh("local");
+    // GitHub loads only after an explicit request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, localProject]);
 
   async function handleCreateLocalTask(event: React.FormEvent) {
     event.preventDefault();
@@ -122,7 +131,7 @@ export function DevelopmentCoordination() {
       const files = newScopeFiles.split(",").map(s => s.trim()).filter(Boolean);
       const assigneeName = newAssignee.trim();
       await provider.createTask({
-        projectId: "default",
+        projectId: taskProject,
         title: newTitle,
         priority: newPriority,
         status: "backlog",
@@ -140,7 +149,11 @@ export function DevelopmentCoordination() {
       setNewScopeFiles("");
       setNewAssignee("");
       setCreating(false);
-      await refresh("local", repoInput);
+      if (localProject !== "*" && localProject !== taskProject) {
+        setLocalProject(taskProject);
+      } else {
+        await refresh("local", repoInput);
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not create task.");
     }
@@ -200,10 +213,7 @@ export function DevelopmentCoordination() {
     <section className="dc-root" aria-label="Development Coordination">
       <header className="dc-header">
         <div>
-          <h1>Development</h1>
-          <p className="dc-subtitle">
-            Coordinate parallel human and agent work, surface scope overlaps, and verify merge readiness.
-          </p>
+          <HomePageHeader page="development" />
           {snapshot && (
             <p
               className={`dc-freshness ${loading ? "is-refreshing" : ""} ${
@@ -240,7 +250,7 @@ export function DevelopmentCoordination() {
             <span>Advanced</span>
           </label>
           {mode === "local" && (
-            <button type="button" className="dc-btn dc-btn-primary" onClick={() => setCreating(true)}>
+            <button type="button" className="dc-btn dc-btn-primary" onClick={() => { setTaskProject(localProject === "*" ? "default" : localProject); setCreating(true); }}>
               <Plus size={14} aria-hidden="true" /> New task
             </button>
           )}
@@ -250,6 +260,15 @@ export function DevelopmentCoordination() {
         </div>
       </header>
 
+      {mode === "local" && <div className="dc-connect-bar">
+        <label className="dc-field"><span>Project scope</span>
+          <select value={localProject} onChange={e => setLocalProject(e.target.value)} aria-label="Local project scope">
+            <option value="*">All local projects</option><option value="default">Workspace tasks</option>
+            {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+        </label>
+        <span className="dc-muted">Tasks are stored in this browser.</span>
+      </div>}
       {mode === "github" && (
         <form
           className="dc-connect-bar"
@@ -276,7 +295,7 @@ export function DevelopmentCoordination() {
               aria-label="Optional GitHub token"
             />
           </label>
-          <button type="submit" className="dc-btn dc-btn-primary" disabled={loading}>Load</button>
+          <button type="submit" className="dc-btn dc-btn-primary" disabled={loading || !repoInput.trim()}>{loading ? "Loading…" : "Load"}</button>
         </form>
       )}
 
@@ -335,6 +354,7 @@ export function DevelopmentCoordination() {
         </button>
       </div>
 
+      {!snapshot && mode === "github" && !loading && !error && <p className="dc-empty">Enter a GitHub repository and select Load to inspect its work.</p>}
       {!snapshot && loading && (
         <p className="dc-loading" role="status">
           <RefreshCw size={18} className="dc-spin" aria-hidden="true" /> Loading coordination data…
@@ -350,6 +370,12 @@ export function DevelopmentCoordination() {
             </button>
           </div>
           <div className="dc-create-grid">
+            <label className="dc-field"><span>Project</span>
+              <select value={taskProject} onChange={e => setTaskProject(e.target.value)}>
+                <option value="default">Workspace tasks</option>
+                {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>
+            </label>
             <label className="dc-field">
               <span>Title</span>
               <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Fix editor focus after Escape" required />

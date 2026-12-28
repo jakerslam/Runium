@@ -3,7 +3,7 @@ import { createAgentPreviewInspector } from "../../runtime/agentPreviewSummary";
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
-import { useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
+import { persistGitProject, useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -2474,13 +2474,12 @@ export function CodeStudioWorkspace() {
       const next = writeProjectText(activeProject, "example.test.ts", ""); updateProject(() => next);
       const created = next.files.find(file => file.name === "example.test.ts"); if (created) openFile(created.id);
     }} />;
-    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} onAskVibe={(path, before, after) => { const file = activeProject.files.find(f => f.name === path && f.content === after); if (file) void askVibe(file.id, "git", "Working diff against HEAD", "Before (HEAD):\n" + before.slice(0, 9000) + "\nAfter (working tree):\n" + after.slice(0, 9000)); else setLectureDemoStatus("The diff source changed or is unavailable. Compare again."); }} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
-      setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
+    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} onPersistProject={() => flushLocal()} onAskVibe={(path, before, after) => { const file = activeProject.files.find(f => f.name === path && f.content === after); if (file) void askVibe(file.id, "git", "Working diff against HEAD", "Before (HEAD):\n" + before.slice(0, 9000) + "\nAfter (working tree):\n" + after.slice(0, 9000)); else setLectureDemoStatus("The diff source changed or is unavailable. Compare again."); }} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={async next => {
+      await persistGitProject(next, projectsRef, setProjects, flushLocal, true); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} onCheckout={async next => {
       await saveProjectSnapshot(activeProject);
-      updateProject(() => next); setActiveFileId(next.files[0].id); setRunProject(next);
-      setPreviewStopped(false); setRunKey(key => key + 1);
+      await persistGitProject(next, projectsRef, setProjects, flushLocal, false); setActiveFileId(next.files[0].id); setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} /></Suspense>;
     if (type === "python") return <Suspense fallback={<RuniumSpinner label="Loading Python tools…" />}><CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} /></Suspense>;
     if (type === "dependencies") return <section className="cp-dependencies cp-dock-panel" aria-label="Dependencies"><header><strong>Preview dependencies</strong><span>{activeProject.packages.length}</span></header>
