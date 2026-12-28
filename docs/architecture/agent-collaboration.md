@@ -30,6 +30,8 @@ The mailbox stores instructions for a specific agent. Saving creates a pending r
 
 Each project update uses an IndexedDB transaction and resolves only after completion. Strict durability is requested when supported. Browser eviction, clearing site data and storage failures remain possible. Existing conversations and coordination tasks retain their own storage and recovery rules. Local task assignment updates the existing task using its expected revision.
 
+Local task details can link a Runium GitHub issue as a friction reference. The task remains authoritative for its own status and assignment. The link is a locator and never fetches issue contents or grants access to another project.
+
 ## Transport
 
 Install the matching local MCP companion, pair the workspace in AI Connections, and authorize each client. Set the credential in the client's environment and restart its MCP server. Grant only the collaboration permissions needed. The client can discover its identity and assignments, retrieve and acknowledge instructions, search explicitly shared prompts, report activity and publish a response. The protocol uses polling through the existing local bridge. There is no push delivery while the browser is closed.

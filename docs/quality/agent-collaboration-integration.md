@@ -25,7 +25,7 @@ The following screenshots were captured from the actual interface using disposab
 | Client | Status |
 | --- | --- |
 | MCP SDK stdio | Two clients verified through the companion and browser. |
-| Codex CLI | Verification is available in the opt-in [local client test](../../e2e/agent-collaboration-codex.spec.ts), using an installed Ollama model. |
+| Codex CLI | Codex CLI 0.167.0 with local Ollama gemma4:12b passed the [client test](../../e2e/agent-collaboration-codex.spec.ts) against the local production build. The client retried identity after owner authorization, retrieved a shared prompt and instruction, acknowledged, inspected files, reported progress and published a response. |
 | Claude Code | Official documentation supports local stdio MCP servers. An authenticated Claude Code collaboration session has not been independently verified. |
 | Dot and Dash | These are project agent names. No distinct client configuration or execution endpoint was supplied for either. The two-agent test demonstrates the supported protocol path using separate credentials. Live sessions under their existing harnesses remain outstanding. |
 

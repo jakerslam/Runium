@@ -11,6 +11,7 @@ import type { MergeReadinessResult } from "../../runtime/coordination/model";
 import { BLOCKER_KIND_SHORT, formatTaskPresentation } from "../../runtime/coordination/taskPresentation";
 import { ActorBadge } from "./CoordinationActorBadge";
 import { TaskAgentAssignment } from "./TaskAgentAssignment";
+import { TaskFrictionLinks } from "./TaskFrictionLinks";
 
 export function CoordinationTaskDetail({
   task,
@@ -111,6 +112,7 @@ export function CoordinationTaskDetail({
         )}
       </dl>
       {task.source === "local" && <TaskAgentAssignment task={task} onAssigned={onLocalTaskUpdated}/>}
+      {task.source === "local" && <TaskFrictionLinks task={task} onUpdated={onLocalTaskUpdated}/>}
       {task.description.trim() && (
         <div className="dc-detail-section">
           <h3>Description</h3>

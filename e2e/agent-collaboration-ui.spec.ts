@@ -35,3 +35,23 @@ test("an owner can associate an agent, save an instruction and manage access", a
   await dialog.getByRole("button", { name: "Revoke project access" }).click();
   await expect(dialog.getByText("Project access revoked.")).toBeVisible();
 });
+
+test("a local task can link a Runium friction issue without opening it", async ({ page }) => {
+  await page.goto("/#/home/overview");
+  await page.getByRole("button", { name: "Development", exact: true }).click();
+  await page.getByRole("button", { name: "Local only", exact: true }).click();
+  await page.getByRole("button", { name: "New task", exact: true }).click();
+  await page.getByPlaceholder("Fix editor focus after Escape").fill("Verify linked friction");
+  await page.getByRole("button", { name: "Create task", exact: true }).click();
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await page.getByRole("button", { name: /Verify linked friction/ }).first().click();
+  const detail = page.getByRole("complementary", { name: "Task details" });
+  await detail.getByLabel("Runium issue URL").fill("https://github.com/jakerslam/Runium/issues/251");
+  await detail.getByRole("button", { name: "Link issue" }).click();
+  await expect(detail.getByRole("link", { name: "Runium issue #251" })).toHaveAttribute("href", "https://github.com/jakerslam/Runium/issues/251");
+  await page.reload();
+  await page.getByRole("button", { name: "Local only", exact: true }).click();
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await page.getByRole("button", { name: /Verify linked friction/ }).first().click();
+  await expect(detail.getByRole("link", { name: "Runium issue #251" })).toBeVisible();
+});
