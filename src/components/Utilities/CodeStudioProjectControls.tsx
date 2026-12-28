@@ -22,6 +22,7 @@ import { createCodeStudioArtifact } from "./codeStudioArtifact";
 import { buildPlaygroundExport } from "./playgroundExport";
 import { browserPathForRoute } from "../../utils/courseRouting";
 import { importPlayground } from "./playgroundImport";
+import { AgentCollaborationControl } from "./AgentCollaborationControl";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
@@ -221,6 +222,7 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
+          {!vibeMode && <AgentCollaborationControl projectId={activeProject.id}/>}
           {props.saveLabel !== "Saved locally" && <span role="status" className={`rn-save-state ${props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>{props.saveLabel}</span>}
           {props.saveLabel === "Save failed" && <button type="button" className="rn-toolbar-icon" onClick={() => { void saveNow(); }}>Retry</button>}
           {props.saveLabel === "Conflict detected" && <button type="button" className="rn-toolbar-icon" onClick={() => document.getElementById("runium-save-conflict")?.focus()}>Review</button>}

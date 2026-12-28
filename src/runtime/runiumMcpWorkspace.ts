@@ -14,6 +14,7 @@ import { StudioWorkflows, readWorkflows } from "./studioWorkflows";
 import { inspectStudioRuntimeEnvironment } from "./codeStudioRuntimeEnvironment";
 import { discoverDevelopmentTasks, planDevelopmentTask } from "./studioDevelopmentTasks";
 import type { ArchitectureInspection } from "./studioArchitecture";
+import { McpAgentCollaboration } from "./mcpAgentCollaboration";
 
 type Change = { path: string; content: string; before?: string };
 type FileOperation = { kind: "move" | "delete"; path: string; destination?: string };
@@ -53,6 +54,8 @@ function safePath(path: string) {
 }
 
 export class RuniumMcpWorkspace {
+  private collaboration: McpAgentCollaboration;
+  syncCollaboration(token?: string) { return this.collaboration.sync(token); }
   private codeModeRuns: { time: number; code: string; calls: string[]; status: string }[] = [];
   codeModeHistory() { return structuredClone(this.codeModeRuns); }
   private codeModeEnabled = false;
@@ -67,8 +70,9 @@ export class RuniumMcpWorkspace {
   private lastBuild: unknown = null;
   private workflows: StudioWorkflows;
   private operations = new Map<string, AbortController>();
-  close() { this.setCodeModeEnabled(false); this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); this.codeModeRuns = []; }
+  close() { this.collaboration.close(); this.setCodeModeEnabled(false); this.workflows.close(); for (const controller of this.operations.values()) controller.abort(); this.operations.clear(); this.proposals.clear(); this.codeModeRuns = []; }
   constructor(private host: McpWorkspaceHost, readonly projectId: string, readonly mode: ConnectionMode, private valid: () => boolean, private onCodeModeCall?: (name: string, outcome: string) => void) {
+    this.collaboration = new McpAgentCollaboration(projectId);
     this.workflows = new StudioWorkflows({
       diagnostics: () => this.host.diagnostics(),
       preview: stop => { this.current(); return this.host.runPreview(stop); },
@@ -89,9 +93,24 @@ export class RuniumMcpWorkspace {
       : transferProjectPath(project, operation.path, operation.destination!, "move");
   }
   async invoke(name: string, input: unknown, requestId = crypto.randomUUID()): Promise<unknown> {
+    const endTracking = await this.collaboration.trackTool();
+    try {
+      const result = await this.invokeTool(name, input, requestId);
+      if (Object.hasOwn(registry, name)) await this.collaboration.recordObserved(name, "completed");
+      return result;
+    } catch (error) {
+      if (Object.hasOwn(registry, name)) await this.collaboration.recordObserved(name, "failed");
+      throw error;
+    } finally { endTracking(); }
+  }
+  private async invokeTool(name: string, input: unknown, requestId: string): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!tool || !tool.modes.includes(this.mode)) throw new Error("Permission denied.");
     const parsedInput = tool.schema.parse(input);
+    if ((tool as { collaboration?: boolean }).collaboration) {
+      this.current();
+      return this.collaboration.invoke(name, parsedInput as Record<string, unknown>);
+    }
     if (name === "run_code_mode") {
       if (!this.codeModeEnabled) throw new Error("Experimental Code Mode is disabled in Runium.");
       // Individual reads materialize isolated snapshots without changing editor state.
@@ -102,7 +121,7 @@ export class RuniumMcpWorkspace {
         current: () => {
           try { return this.codeModeEnabled && !signal.aborted && this.current() === project; } catch { return false; }
         },
-        invoke: (toolName: import("./codeMode").CodeModeTool, args: unknown) => this.invoke(toolName, args),
+        invoke: (toolName: import("./codeMode").CodeModeTool, args: unknown) => this.invokeTool(toolName, args, crypto.randomUUID()),
       };
       const { describeCodeMode, runCodeMode } = await import("./codeMode");
       const { code } = parsedInput as { code?: string };
@@ -269,7 +288,7 @@ export class RuniumMcpWorkspace {
       case "create_file": {
         const path = safePath(args.path);
         if (project.files.some(f => f.name === path)) throw new Error("File already exists.");
-        return this.invoke("propose_file_changes", { revision: args.revision, changes: [{ path, content: args.content }] });
+        return this.invokeTool("propose_file_changes", { revision: args.revision, changes: [{ path, content: args.content }] }, requestId);
       }
       case "rename_file": case "move_file": case "delete_file": {
         const path = safePath(args.path);

@@ -1,0 +1,71 @@
+{
+  "client": "MCP SDK stdio",
+  "browser": "Chromium",
+  "agents": 2,
+  "timings": {
+    "sessionRestoreMs": [
+      1081.79
+    ],
+    "agentListRenderMs": [
+      55.94
+    ],
+    "get_collaboration_identityMs": [
+      525.2,
+      161.46,
+      802.85,
+      371.83,
+      753.33
+    ],
+    "retrieve_agent_instructionsMs": [
+      797.25,
+      817.32
+    ],
+    "acknowledge_agent_instructionMs": [
+      829.59,
+      791.32
+    ],
+    "report_agent_activityMs": [
+      784.64,
+      821.24
+    ],
+    "list_filesMs": [
+      795.76,
+      796.31,
+      792.15
+    ],
+    "publish_agent_responseMs": [
+      842.13,
+      807.38
+    ],
+    "list_assigned_agent_tasksMs": [
+      793.31,
+      776.05
+    ],
+    "get_workspace_infoMs": [
+      814.22
+    ],
+    "propose_file_changesMs": [
+      799.65
+    ],
+    "apply_file_changesMs": [
+      868.94
+    ],
+    "read_fileMs": [
+      735.7
+    ],
+    "search_project_promptsMs": [
+      809.64,
+      816.87
+    ],
+    "get_project_conversationMs": [
+      803.49
+    ],
+    "activityRenderMs": [
+      86.76
+    ]
+  },
+  "publicSnapshotBytes": {
+    "initial": 1790,
+    "final": 11962
+  }
+}

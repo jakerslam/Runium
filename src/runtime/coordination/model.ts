@@ -48,6 +48,13 @@ export interface TaskBlocker {
   resolved?: boolean;
 }
 
+// A locator for an independently managed Runium issue. It grants no access.
+export interface TaskFrictionReference {
+  kind: "runium_friction";
+  issueNumber: number;
+  url: string;
+}
+
 export interface DevelopmentTask {
   id: string;
   projectId: string;
@@ -66,6 +73,7 @@ export interface DevelopmentTask {
   dependencies: string[];
   acceptanceCriteria: string[];
   blockers: TaskBlocker[];
+  frictionReferences?: TaskFrictionReference[];
   source: "github" | "local";
   revision: number;
   createdAt: string;
@@ -205,6 +213,7 @@ export interface TaskUpdate {
   dependencies?: string[];
   acceptanceCriteria?: string[];
   blockers?: TaskBlocker[];
+  frictionReferences?: TaskFrictionReference[];
 }
 
 export interface CoordinationProvider {

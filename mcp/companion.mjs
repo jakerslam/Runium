@@ -92,7 +92,7 @@ if (action === "setup") {
     }
   }
 } else if (action === "doctor" || action === "--version") {
-  console.log(action === "--version" ? "0.5.0" : JSON.stringify({ version: "0.5.0", state: (await inspectSession()).state, node: process.version,
+  console.log(action === "--version" ? "0.6.0" : JSON.stringify({ version: "0.6.0", state: (await inspectSession()).state, node: process.version,
     supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
 } else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
@@ -171,8 +171,8 @@ if (action === "setup") {
       const data = JSON.parse(body || "{}");
       const token = (req.headers.authorization || "").replace(/^Bearer /, "");
       if (req.url === "/discover" && origin) return send(200, {
-        service: "runium-companion", protocolVersion: 2, version: "0.5.0",
-        instanceId, capabilities: ["external-agents", ...(approve ? ["terminal-approval"] : [])]
+        service: "runium-companion", protocolVersion: 2, version: "0.6.0",
+        instanceId, capabilities: ["external-agents", "agent-collaboration", ...(approve ? ["terminal-approval"] : [])]
       });
       if (req.url === "/connection-request" && origin) {
         if (!approve) return send(409, { error: "Local terminal approval is unavailable. Use manual pairing." });
@@ -214,7 +214,7 @@ if (action === "setup") {
         return send(200, { token: session.token, expires: session.expires, protocol: 2 });
       }
       if (req.url === "/admin-status" && !origin && equal(token, admin))
-        return send(200, { service: "runium-companion", version: "0.5.0", instanceId });
+        return send(200, { service: "runium-companion", version: "0.6.0", instanceId });
       if (req.url === "/admin-stop" && !origin && equal(token, admin)) {
         send(200, { stopping: true });
         setImmediate(() => void cleanup());
@@ -230,6 +230,7 @@ if (action === "setup") {
         expireClients();
         if (clients.size >= 16) return send(429, { error: "Too many agent connections" });
         const client = { id: randomUUID(), token: secret(), name: String(data.name || "External agent").slice(0, 100),
+          collaborationToken: typeof data.collaborationToken === "string" && data.collaborationToken.length <= 256 ? data.collaborationToken : "",
           mode: null, createdAt: Date.now(), seen: Date.now(), lastActivity: 0, windowAt: Date.now(), count: 0 };
         clients.set(client.id, client);
         return send(200, { token: client.token });
@@ -283,10 +284,15 @@ if (action === "setup") {
         session.seen = Date.now();
         expireClients();
         const agents = [...clients.values()].map(({ id, name, mode, createdAt, lastActivity }) => ({ id, name, mode, createdAt, lastActivity }));
+        // Only the paired browser receives these credentials. They never appear
+        // in MCP tool inputs, results, or the agent list displayed in the UI.
+        const collaborationCredentials = Object.fromEntries([...clients.values()]
+          .filter(client => client.mode && client.collaborationToken)
+          .map(client => [client.id, client.collaborationToken]));
         const next = [...pending].find(([, item]) => !item.delivered);
-        if (!next) return send(200, { request: null, agents });
+        if (!next) return send(200, { request: null, agents, collaborationCredentials });
         next[1].delivered = true;
-        return send(200, { agents, request: { id: next[0], clientId: next[1].clientId, tool: next[1].tool,
+        return send(200, { agents, collaborationCredentials, request: { id: next[0], clientId: next[1].clientId, tool: next[1].tool,
           input: next[1].input, projectId: session.projectId, mode: clients.get(next[1].clientId)?.mode } });
       }
       if (req.url === "/result") {
@@ -306,7 +312,7 @@ if (action === "setup") {
   process.on("SIGINT", cleanup); process.on("SIGTERM", cleanup);
   server.on("error", async error => { await unlink(file).catch(() => {}); console.error(error.message); process.exit(1); });
 } else if (action === "stdio") {
-  const server = new McpServer({ name: "runium-local", version: "0.5.0" });
+  const server = new McpServer({ name: "runium-local", version: "0.6.0" });
   let agentToken = "";
   let registration;
   let heartbeat;
@@ -325,7 +331,7 @@ if (action === "setup") {
         if (!agentToken) {
           registration ??= (async () => {
             const response = await fetch(base + "/register", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin },
-              body: JSON.stringify({ name: server.server.getClientVersion()?.name }) });
+              body: JSON.stringify({ name: server.server.getClientVersion()?.name, collaborationToken: process.env.RUNIUM_AGENT_TOKEN || "" }) });
             const registered = await response.json();
             if (!response.ok) throw new Error(registered.error || "Agent registration failed");
             return registered.token;

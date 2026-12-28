@@ -82,6 +82,9 @@
 @media (max-width: 1000px) {
   .cp-ide .rn-desktop-utility { display: none; }
   .rn-toolbar-popover .rn-mobile-utility { display: flex !important; }
+  .cp-ide .rn-project-actions .rn-toolbar-icon, .cp-ide .rn-project-actions .runium-feedback-trigger { width: 26px; }
+  .cp-ide .rn-project-actions .rn-agent-control-trigger { width: 26px; height: 32px; padding: 0; justify-content: center; }
+  .cp-ide .rn-project-actions .rn-agent-control-trigger span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 700px) {
   .cp-ide .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 40px 40px; height: 80px; min-height: 80px; padding: 0 8px; gap: 0 4px; }
@@ -95,6 +98,15 @@
   .rn-studio-brand { font-size: 13px; }
   .rn-current-project { font-size: 12px; }
   .cp-ide .rn-project-options-popover { left: 8px; }
+}
+@media (max-width: 440px) {
+  .cp-ide .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) auto; }
+  .cp-ide .rn-project-identity { grid-column: 1; grid-row: 1; }
+  .cp-ide .rn-project-navigation { grid-column: 1 / -1; grid-row: 2; }
+  .cp-ide .rn-project-actions { grid-column: 2; grid-row: 1; }
+  .cp-ide .rn-project-control { flex: 1; }
+  .cp-ide .rn-project-control .runium-select { flex: 1; }
+  .cp-ide .rn-project-actions .rn-run-button { padding: 0 5px; gap: 2px; }
 }
 @media (pointer: coarse) {
   .cp-ide .rn-toolbar-icon, .cp-ide .rn-feedback-tool .runium-feedback-trigger { min-width: 40px; min-height: 40px; }
