@@ -3,6 +3,69 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.19.0 (2026-12-28)
+
+### Features
+
+- **visual-dev:** add source native editing foundations (#255) (f13ee4e)
+- **mcp:** support scoped development and approved local Git changes (16a72d2)
+- **collaboration:** integrate persistent agents and project intelligence (7ddc483)
+
+### Fixes
+
+- **autosave:** keep automatic history off the save path (35c0ad6)
+- **git:** persist repository revisions before acknowledging operations (a4030f6)
+- **git:** await durable filesystem writes before reporting success (1b1fcad)
+- **git:** preserve incomplete legacy repository storage (ed55c00)
+- **autosave:** keep automatic history off the save path (fc53837)
+- **git:** await durable filesystem writes before reporting success (97a3c31)
+- **studio:** unify cross-view visual treatments (151ba41)
+- **studio:** keep workspace within source size limit (269d11d)
+- **git:** rely on durable transaction for persistence (9a81b3b)
+- **studio:** unify cross-view visual treatments (df0c6eb)
+- **git:** restore transactional view flush barrier (1e42520)
+- **studio:** preserve mobile workspace navigation and file browsing (cf55181)
+- **studio:** restore resize hit targets and explorer regression coverage (564a2fa)
+- **studio:** fortify integrated release regression coverage (4276b91)
+
+### Maintenance
+
+- unify neutral selection surfaces across Runium (da7c634)
+- align selection checks with neutral theme tokens (2a74ad4)
+- restore timers before resolving autosave conflict (e3df8a1)
+- **bench:** record extended local agent comparison (34a178f)
+- await competing draft persistence before choosing (b57f117)
+- **git:** capture immediate reload durability failure (12d0479)
+- align visual replay with pinned Node version (adb9aff)
+- **git:** record production durability verification (3a42205)
+- **git:** verify legacy migration and record final durability run (3e80c63)
+- **git:** record hosted durability verification (3ff32fd)
+- unify neutral selection surfaces across Runium (d30d5d9)
+- **home:** refine workspace craftsmanship and interactions (6540b2e)
+- **home:** record isolated library benchmark (6999b4f)
+- **home:** refine workspace craftsmanship and interactions (d1928c2)
+- **home:** record production rendering verification (505c6c9)
+- **home:** record production rendering verification (685066b)
+- **collaboration:** record production verification (217d6e5)
+- **collaboration:** record hosted MCP round trip (12114da)
+- **vibe:** align onboarding checks with current welcome (c4b8bc8)
+- **studio:** verify self development survives reload and export (a1c5fa9)
+- **studio:** make resource sampling portable across browsers (a0a50a2)
+- **quality:** record integrated release verification and boundaries (1f0749c)
+- **quality:** assess default browser skips and local results (a768fbb)
+- **home:** refine typography and surface hierarchy (#262) (159984d)
+- **quality:** record successful integrated browser replay (5d069d1)
+- **evidence:** retain existing reference screenshots (ec7f03e)
+
+### Other changes
+
+- Merge extended benchmark evidence into autosave fix (ea29014)
+- # Conflicts: (e7e46b1)
+- #	AGENTS.md (e7e46b1)
+- # Conflicts: (207eeec)
+- #	docs/quality/durability-incidents.md (207eeec)
+- #	e2e/shared-workspace-continuity.spec.ts (207eeec)
+
 ## 0.18.0 (2026-12-28)
 
 ### Features
