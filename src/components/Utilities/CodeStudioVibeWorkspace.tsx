@@ -59,7 +59,18 @@ const addUsage = (before: VibeTokenUsage | undefined, after: VibeTokenUsage): Vi
 const usageLabel = (usage: VibeTokenUsage | undefined, session: VibeTokenUsage | undefined) => usage?.inputTokens === undefined || usage.outputTokens === undefined
   ? "Usage unavailable"
   : `${usage.inputTokens.toLocaleString()} in · ${usage.outputTokens.toLocaleString()} out · Session ${session?.totalTokens?.toLocaleString() ?? "unknown"} tokens`;
+function conversationDateGroup(time: number): "Today" | "Yesterday" | "Previous 7 days" | "Earlier" | "Date unavailable" {
+  if (!Number.isFinite(time) || time <= 0 || Number.isNaN(new Date(time).getTime())) return "Date unavailable";
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const yesterday = new Date(start);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const week = new Date(start);
+  week.setDate(week.getDate() - 7);
+  return time >= start.getTime() ? "Today" : time >= yesterday.getTime() ? "Yesterday" : time >= week.getTime() ? "Previous 7 days" : "Earlier";
+}
 const timeLabel = (time: number) => {
+  if (!Number.isFinite(time) || time <= 0 || Number.isNaN(new Date(time).getTime())) return "Date unavailable";
   const elapsed = Math.max(0, Date.now() - time);
   if (elapsed < 60_000) return "just now";
   if (elapsed < 3_600_000) return Math.floor(elapsed / 60_000) + "m ago";
@@ -95,7 +106,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   onStatusChange?: (status: string) => void;
 }) {
   const active = project.files.find(file => file.id === activeFileId) ?? project.files[0];
-  const [thread, setThread] = useState<VibeThread>(() => withCollaboration(normalizeThread({ messages: [] })!));
+  const [thread, setThread] = useState<VibeThread>(() => withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!));
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
   const [conversationFlags, setConversationFlags] = useState<ConversationFlagMap>(() => readConversationFlags(project.id));
   const flagsRef = useRef(conversationFlags);
@@ -228,7 +239,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       const linkTask = (thread: VibeThread) => thread.taskId && coordinatedTasks.some(task => task.id === thread.taskId)
         ? associateConversationTask(thread, project.id, { id: thread.taskId, projectId: project.id })
         : thread.taskId ? { ...thread, taskId: undefined } : thread;
-      const activeThread = linkTask(saved?.active ?? withCollaboration(normalizeThread({ messages: [] })!));
+      const activeThread = linkTask(saved?.active ?? withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!));
       setThread(activeThread);
       setThreadHistory((saved?.archived ?? []).map(linkTask));
       setProposals(readConversationProposals(project.id, activeThread.id));
@@ -242,7 +253,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     }).catch(() => {
       if (!current) return;
       setError("Conversation history could not be loaded. Existing storage has been preserved.");
-      setThread(withCollaboration(normalizeThread({ messages: [] })!));
+      setThread(withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!));
       setThreadHistory([]); setPrompt(""); setActivity([]);
     });
     try {
@@ -462,7 +473,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       const [next, ...remaining] = threadHistory;
       setPrompt(next ? readConversationDraft(project.id, next.id) : "");
       setReferences(next ? readVibeContextDraft(project.id, next.id) : []);
-      setThread(next ?? withCollaboration(normalizeThread({ messages: [] })!));
+      setThread(next ?? withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!));
       setThreadHistory(remaining);
       restoreConfiguration(next ? taskData.configurations[next.id] : undefined);
       setProposals(next ? readConversationProposals(project.id, next.id) : []); setActivity(next ? readVibeActivity(project.id, next.id) : []); setError("");
@@ -492,7 +503,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setThreadHistory(items => thread.messages.length || prompt.trim() || thread.taskId ? [...items.filter(item => item.id !== thread.id), previous] : items);
     saveConversationDraft(project.id, thread.id, prompt);
     saveVibeContextDraft(project.id, thread.id, references);
-    const initial = withCollaboration(normalizeThread({ messages: [], taskId, title })!);
+    const initial = withCollaboration(normalizeThread({ messages: [], taskId, title, updatedAt: Date.now() })!);
     const next = taskId ? associateConversationTask(initial, project.id, { id: taskId, projectId: project.id }) : initial;
     activeThreadId.current = next.id;
     setThread(next);
@@ -857,7 +868,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       updateFlags(thread.id, { archived: !flags.archived });
       if (!flags.archived) {
         const previous = thread;
-        const next = threadHistory.find(item => !flagsRef.current[item.id]?.archived) ?? withCollaboration(normalizeThread({ messages: [] })!);
+        const next = threadHistory.find(item => !flagsRef.current[item.id]?.archived) ?? withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!);
         changeConversation(next);
         if (!previous.messages.length && !prompt.trim() && !previous.taskId) {
           setThreadHistory(items => [...items.filter(item => item.id !== previous.id), previous]);
@@ -867,7 +878,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       return;
     }
     if (action === "fork" && !busy) {
-      let next = withCollaboration(normalizeThread({ title: "Fork of " + thread.title, messages: structuredClone(thread.messages), taskId: thread.taskId })!);
+      let next = withCollaboration(normalizeThread({ title: "Fork of " + thread.title, messages: structuredClone(thread.messages), taskId: thread.taskId, updatedAt: Date.now() })!);
       if (thread.taskId) next = associateConversationTask(next, project.id, { id: thread.taskId, projectId: project.id });
       const previous = thread;
       changeConversation(next);
@@ -957,12 +968,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
               setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: updated.archived, previousStatus: updated.previousStatus } : item) }));
             }).catch(reason => setError(reason instanceof Error ? reason.message : "Could not archive task.")); }}
             onDelete={task => void deleteTask(task)}/>
-          {(["Pinned", "Today", "Earlier", "Archived"] as const).map(group => {
+          {(["Pinned", "Today", "Yesterday", "Previous 7 days", "Earlier", "Date unavailable", "Archived"] as const).map(group => {
             const query = historySearch.trim().toLowerCase();
             const items = [thread, ...matchingHistory].filter(item =>
               matchesVibeConversation(item, query) &&
               (conversationFlags[item.id]?.archived ? showArchived && group === "Archived" :
-                (!item.taskId || conversationFlags[item.id]?.pinned) && (conversationFlags[item.id]?.pinned ? "Pinned" : new Date(item.updatedAt).toDateString() === new Date().toDateString() ? "Today" : "Earlier") === group));
+                (!item.taskId || conversationFlags[item.id]?.pinned) && (conversationFlags[item.id]?.pinned ? "Pinned" : conversationDateGroup(item.updatedAt)) === group));
             return items.length > 0 && <React.Fragment key={group}>
               <small className="rn-vibe-sidebar-label">{group}</small>
               {items.map(item => <div className={"rn-vibe-sidebar-row" + (item.id === thread.id ? " is-selected" : "")} key={item.id}>
@@ -1000,12 +1011,12 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
 
         <div className="rn-vibe-message-viewport">
         <div className="rn-vibe-messages" ref={messagesPane} aria-label="Conversation">
-          {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-empty">
-            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>{connecting ? "Connecting AI" : "Connect an AI to get started"}</h2></div>
+          {thread.messages.length === 0 && (!connected || connecting) ? <div className="rn-vibe-empty is-welcome">
+            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>{connecting ? "Connecting AI" : "What are we building?"}</h2></div>
             <p>{connecting ? "Connecting your AI…" : connectionGuidance}</p>
-            <button type="button" className="rn-vibe-empty-connect" disabled={connecting} onClick={openConversationConnection}><Plug size={16}/>{connecting ? "Connecting…" : "Connect AI"}</button>
+            <button type="button" className="rn-vibe-empty-connect" aria-label="AI Connections" disabled={connecting} onClick={openConversationConnection}><Plug size={16}/>{connecting ? "Connecting…" : "Connect AI"}</button>
           </div> : thread.messages.length === 0 ? <div className="rn-vibe-empty">
-            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What do you want to build?</h2></div>
+            <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What are we building?</h2></div>
             <p>Ask about your project or describe a change.</p>
             <div className="rn-vibe-suggestions">
               <button type="button" onClick={() => suggestPrompt("Improve the visual hierarchy and responsive layout of this project. Describe the changes you recommend before editing.")}><WandSparkles size={15}/><span>Improve this design</span></button>
@@ -1140,7 +1151,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
                 </RuniumSelect></label>}
                 <button type="button" className="rn-vibe-connection-button" aria-label="MCP tools" title="Manage MCP tools" onClick={() => onConnections("tools")}><Plug size={15}/></button>
                 <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
-              </> : <><button type="button" className="rn-vibe-connect-action" aria-label={thread.messages.length ? "Reconnect AI" : "AI Connections"} disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>{thread.messages.length ? "Reconnect AI" : "Connect AI"}</button></>}
+              </> : thread.messages.length > 0 && <><button type="button" className="rn-vibe-connect-action" aria-label={thread.messages.length ? "Reconnect AI" : "AI Connections"} disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>{thread.messages.length ? "Reconnect AI" : "Connect AI"}</button></>}
             </div>
             <div className="rn-vibe-composer-submit">
               {currentBusy ? <button type="button" className="is-stop" aria-label="Stop generation" title="Stop generation" onClick={stop}><Square size={13}/></button> :

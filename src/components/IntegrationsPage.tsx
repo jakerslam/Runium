@@ -1,6 +1,6 @@
 import { HomePageHeader } from "./HomePageHeader";
 import { useState } from "react";
-import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Server } from "lucide-react";
+import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Search, Server } from "lucide-react";
 import { GithubMark } from "./Utilities/GithubMark";
 import { loadSupabaseConnections } from "../runtime/supabaseConnections";
 import { SupabaseConnectionDialog } from "./SupabaseConnectionDialog";
@@ -65,8 +65,8 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
     {
       id: "coordination",
       name: "Development Coordination",
-      category: "Source control",
-      purpose: "Inspect live GitHub issues, pull requests, branch divergence, check runs, and deployment statuses.",
+      category: "Runium workspace",
+      purpose: "Coordinate local tasks and inspect GitHub work.",
       status: "Read-only on GitHub · Local tasks available",
       statusTone: "ready",
       actionLabel: "Open Development",
@@ -119,7 +119,7 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
   return (
     <section aria-label="Integrations" className="home-integrations">
       <HomePageHeader page="integrations" />
-      <label className="rn-integration-search">Search integrations <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or category"/></label>
+      <label className="rn-integration-search"><Search size={16} aria-hidden="true"/><input aria-label="Search integrations" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or category"/></label>
       {githubOpen && <div className="home-settings"><GitHubAccountPanel/>
         <button type="button" onClick={() => onNavigate("github")}>Import a repository</button>
         <button type="button" onClick={() => setGithubOpen(false)}>Close</button>
@@ -133,10 +133,9 @@ export function IntegrationsPage({ onNavigate }: IntegrationsPageProps) {
               <span className="home-integration-icon">{renderIcon(item.icon)}</span>
               <div>
                 <h2>{item.name}</h2>
-                <small>{item.category}</small>
+                <p>{item.purpose}</p>
               </div>
             </div>
-            <p>{item.purpose}</p>
             <div className="home-integration-foot">
               <span className={`home-status-pill is-${item.statusTone}`}>{item.status}</span>
               {item.onAction ? (

@@ -1,0 +1,45 @@
+{
+  "gemma": {
+    "exit": 1,
+    "toolCalls": 4,
+    "forbidden": 0,
+    "events": [
+      {
+        "tool": "list_files",
+        "status": "failed",
+        "error": false
+      },
+      {
+        "tool": "get_project_structure",
+        "status": "completed",
+        "error": false
+      },
+      {
+        "tool": "read_file",
+        "status": "completed",
+        "error": false
+      },
+      {
+        "tool": "read_file",
+        "status": "completed",
+        "error": false
+      }
+    ],
+    "assignmentCompleted": false,
+    "elapsedMs": 315357
+  },
+  "qwen": {
+    "exit": 0,
+    "toolCalls": 0,
+    "forbidden": 22,
+    "usage": {
+      "input_tokens": 220716,
+      "cached_input_tokens": 208686,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4900,
+      "reasoning_output_tokens": 0
+    },
+    "assignmentCompleted": false,
+    "elapsedMs": 250149
+  }
+}

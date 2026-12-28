@@ -25,6 +25,7 @@ test("Development Coordination: loads a GitHub snapshot for Runium", async ({ pa
   await repo.fill("jakerslam/Runium");
   await page.getByRole("button", { name: "Load", exact: true }).click();
 
+  await page.getByRole("navigation", { name: "Coordination views" }).getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.getByRole("region", { name: "Coordination summary" }).getByText(/\d+/).first()).toBeVisible({
     timeout: 45000,
   });

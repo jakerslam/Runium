@@ -1,0 +1,194 @@
+[
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "overview",
+    "heading": "One workspace.\nMultiple ways to build."
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "library",
+    "heading": "Library"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "development",
+    "heading": "Development"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "import",
+    "heading": "Import"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "templates",
+    "heading": "Templates"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "integrations",
+    "heading": "Integrations"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "trash",
+    "heading": "Trash"
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "route": "settings",
+    "heading": "Settings"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "overview",
+    "heading": "One workspace.\nMultiple ways to build."
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "library",
+    "heading": "Library"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "development",
+    "heading": "Development"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "import",
+    "heading": "Import"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "templates",
+    "heading": "Templates"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "integrations",
+    "heading": "Integrations"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "trash",
+    "heading": "Trash"
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "route": "settings",
+    "heading": "Settings"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "overview",
+    "heading": "One workspace.\nMultiple ways to build."
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "library",
+    "heading": "Library"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "development",
+    "heading": "Development"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "import",
+    "heading": "Import"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "templates",
+    "heading": "Templates"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "integrations",
+    "heading": "Integrations"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "trash",
+    "heading": "Trash"
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "route": "settings",
+    "heading": "Settings"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "overview",
+    "heading": "One workspace.\nMultiple ways to build."
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "library",
+    "heading": "Library"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "development",
+    "heading": "Development"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "import",
+    "heading": "Import"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "templates",
+    "heading": "Templates"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "integrations",
+    "heading": "Integrations"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "trash",
+    "heading": "Trash"
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "settings",
+    "heading": "Settings"
+  }
+]

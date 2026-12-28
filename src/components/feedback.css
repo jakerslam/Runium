@@ -27,3 +27,37 @@
 .feedback-note, .feedback-error { margin: 0; }
 .feedback-error { color: var(--rn-danger); }
 @media (max-width: 600px) { .runium-feedback-trigger { font-size: 11px; gap: 3px; } .runium-feedback-dialog { padding: 16px; } }
+
+.runium-feedback-dialog { width:min(560px, calc(100vw - 24px)); padding:20px; border-radius:14px; }
+.runium-feedback-dialog form { gap:12px; }
+.feedback-heading h2 { font-size:22px; font-weight:600; letter-spacing:-.025em; }
+.feedback-heading button { display:grid; place-items:center; width:30px; height:30px; border-radius:6px; }
+.feedback-heading button:hover { background:var(--rn-surface-hover); }
+.feedback-sr-only, .feedback-attach input, .feedback-types input {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.runium-feedback-dialog .feedback-types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; padding:3px; border-radius:9px; background:var(--rn-surface-elevated); }
+.feedback-types label { display:grid; place-items:center; min-height:34px; padding:4px 6px; border-radius:6px; color:var(--rn-text-muted); font-size:13px; text-align:center; }
+.feedback-types label.is-selected { color:var(--rn-text); background:var(--rn-surface); }
+.feedback-types label:focus-within, .feedback-attach:focus-within { outline:2px solid var(--rn-accent); outline-offset:1px; }
+.feedback-field textarea { min-height:100px; font-weight:400; }
+.feedback-attachments { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 16px; }
+.feedback-attach, .feedback-details summary { display:inline-flex; align-items:center; gap:5px; padding:5px 0; font-size:13px; color:var(--rn-text); cursor:pointer; }
+.feedback-attach { position:relative; }
+.feedback-details[open] { flex-basis:100%; }
+.feedback-details .feedback-field, .feedback-options .feedback-field { margin-top:8px; }
+.feedback-details textarea { min-height:55px; font-weight:400; }
+.feedback-options { padding:10px 0; border-block:1px solid var(--rn-border); }
+.feedback-options summary { color:var(--rn-text); font-size:13px; }
+.feedback-consent { display:flex; align-items:center; gap:6px; margin:10px 0; }
+.feedback-file, .feedback-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.feedback-file { font-size:12px; overflow-wrap:anywhere; }
+.feedback-submit { padding:9px 13px; white-space:nowrap; }
+@media(max-width:480px) {
+  .runium-feedback-dialog { padding:14px; }
+  .feedback-types label { font-size:11px; }
+  .feedback-footer { flex-wrap:wrap; }
+}
+
+.feedback-types label { position:relative; }
+.feedback-types input { inset:0; width:100%; height:100%; margin:0; opacity:0; clip-path:none; cursor:pointer; }

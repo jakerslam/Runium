@@ -4,7 +4,7 @@ import { GitHubCoordinationProvider, LocalCoordinationProvider } from "./coordin
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { isProtectedVibePath, safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { projectPath, writeProjectText, createProjectDirectory, transferProjectPath, removeProjectPath } from "./codeStudioFilesystem";
-import { studioProjectRevisionId, studioProjectRevisionPayload } from "./codeStudioRevision";
+import { studioProjectRevisionId, studioProjectRevisionPayload, studioSha256Hex } from "./codeStudioRevision";
 import { buildStudioProject } from "./codeStudioBuild";
 import { discoverStudioTests, studioTestConventions } from "./codeStudioTestDiscovery";
 import { runStudioTests } from "../components/Utilities/codeStudioTests";
@@ -18,10 +18,12 @@ import { McpAgentCollaboration } from "./mcpAgentCollaboration";
 
 type Change = { path: string; content: string; before?: string };
 type FileOperation = { kind: "move" | "delete"; path: string; destination?: string };
-type Proposal = { revision: string; changes: Change[]; approved: boolean; restoreId?: string; operation?: FileOperation };
+type GitChange = { operation: "stage" | "unstage" | "commit"; paths: string[]; message?: string; name?: string; email?: string; status: string; gitRevision: number };
+type Proposal = { revision: string; changes: Change[]; approved: boolean; restoreId?: string; operation?: FileOperation; gitChange?: GitChange };
 export type McpWorkspaceHost = {
   project(): SandboxProject | undefined;
   ensureProject?(): Promise<SandboxProject>;
+  readFile?(fileId: string): Promise<string>;
   activeFile(): string | undefined;
   replace(expected: SandboxProject, next: SandboxProject, valid: () => boolean): Promise<void>;
   checkpoint(): Promise<unknown>;
@@ -33,7 +35,7 @@ export type McpWorkspaceHost = {
   runPreview(stop: boolean): unknown;
   consoleOutput(): unknown;
   python(project: SandboxProject, path: string, test: boolean, signal: AbortSignal): Promise<unknown>;
-  git(operation: "gitStatus" | "gitHistory" | "gitDiff", args: Record<string, unknown>): Promise<unknown>;
+  git(operation: "gitStatus" | "gitHistory" | "gitDiff" | "gitStage" | "gitUnstage" | "gitCommit", args: Record<string, unknown>): Promise<unknown>;
   architecture?(files: SandboxProject["files"], path: string): Promise<ArchitectureInspection>;
 };
 
@@ -80,7 +82,7 @@ export class RuniumMcpWorkspace {
     });
   }
   approve(id: string) { const p = this.proposals.get(id); if (p) p.approved = true; }
-  pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.operation ? [p.operation.kind + " " + p.operation.path + (p.operation.destination ? " → " + p.operation.destination : "")] : p.changes.map(c => c.path), approved: p.approved })); }
+  pending() { return [...this.proposals].map(([id, p]) => ({ id, changes: p.changes, paths: p.gitChange ? [p.gitChange.operation + ": " + p.gitChange.paths.join(", ") + (p.gitChange.message ? " · " + p.gitChange.message + " · " + p.gitChange.name + " <" + p.gitChange.email + ">" : "")] : p.restoreId ? ["Restore checkpoint " + p.restoreId] : p.operation ? [p.operation.kind + " " + p.operation.path + (p.operation.destination ? " → " + p.operation.destination : "")] : p.changes.map(c => c.path), approved: p.approved })); }
   private current() {
     const project = this.host.project();
     if (!this.valid() || !project || project.id !== this.projectId) throw new Error("Paired workspace is unavailable.");
@@ -172,8 +174,28 @@ export class RuniumMcpWorkspace {
     }
     const args = parsedInput as Record<string, any>;
     const visible = this.current();
+    if (name === "read_file" && (args.startLine !== undefined || args.endLine !== undefined)) {
+      const path = safePath(args.path);
+      const file = visible.files.find(item => item.name === path);
+      if (!file) throw new Error("Safe source file not found.");
+      const start = args.startLine ?? 1, end = args.endLine ?? start + 99;
+      if (end < start || end - start >= 200) throw new Error("Select between 1 and 200 lines.");
+      const before = studioProjectRevisionPayload(visible);
+      const content = file.unloaded
+        ? await (this.host.readFile?.(file.id) ?? Promise.reject(new Error("Project file is not loaded.")))
+        : file.content;
+      const loaded = { ...file, content };
+      if (!safeContextFile(loaded) || containsCredential(content)) throw new Error("Safe source file not found.");
+      const contentId = await studioSha256Hex(new TextEncoder().encode(content));
+      if (studioProjectRevisionPayload(this.current()) !== before) throw new Error("Workspace changed while reading source. Retry the request.");
+      const lines = content.split("\n");
+      if (start > lines.length) throw new Error("Start line is beyond the end of the file.");
+      const excerpt = lines.slice(start - 1, end).join("\n");
+      return { path, content: excerpt.slice(0, 20000), contentId, startLine: start,
+        endLine: Math.min(end, lines.length), totalLines: lines.length, truncated: excerpt.length > 20000 };
+    }
     const partial = visible.files.some(file => file.unloaded);
-    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint"].includes(name)
+    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_file_changes", "apply_file_changes", "restore_checkpoint", "propose_git_change", "apply_git_change"].includes(name)
       ? studioProjectRevisionPayload(visible) : undefined;
     let project = visible;
     if (partial) {
@@ -217,6 +239,7 @@ export class RuniumMcpWorkspace {
       }
       case "get_workspace_info": case "get_workspace_status":
         return { id: project.id, name: project.name, revision: await revision(), mode: this.mode,
+          ...(project.sourceScope ? { sourceScope: project.sourceScope } : {}),
           operations: [...this.operations.keys()] };
       case "cancel_execution": {
         const controller = this.operations.get(args.id);
@@ -364,6 +387,40 @@ export class RuniumMcpWorkspace {
         const diff = await this.host.git("gitDiff", { path }) as { before?: string; after?: string };
         if (![diff.before, diff.after].every(content => typeof content === "string" && safeContextFile({ id: "", name: path, lang: "js", content }) && !containsCredential(content))) throw new Error("Protected Git content.");
         return diff;
+      }
+      case "propose_git_change": {
+        const paths = (args.paths as string[]).map(safePath);
+        if (new Set(paths).size !== paths.length || paths.some(path => !files.some(file => file.name === path)))
+          throw new Error("Select distinct safe source files.");
+        if (args.operation === "commit" && (!args.message?.trim() || !args.name?.trim() || !args.email))
+          throw new Error("Commit message and author are required.");
+        const status = await this.host.git("gitStatus", { includeRevision: true }) as { rows?: [string, number, number, number][]; gitRevision?: number };
+        if (!status.rows || status.gitRevision === undefined) throw new Error("Local Git status unavailable.");
+        if (args.operation === "commit") {
+          const staged = status.rows.filter(([, head, , index]) => head !== index).map(([path]) => path).sort();
+          if (JSON.stringify(staged) !== JSON.stringify([...paths].sort())) throw new Error("Commit paths must match all staged files.");
+        }
+        const sourceRevision = await revision();
+        if (!unchanged()) throw new Error("Revision conflict.");
+        if (this.proposals.size >= 20) throw new Error("Too many pending proposals.");
+        const id = crypto.randomUUID();
+        const gitChange: GitChange = { operation: args.operation, paths, message: args.message, name: args.name, email: args.email, status: JSON.stringify(status), gitRevision: status.gitRevision };
+        this.proposals.set(id, { revision: sourceRevision, changes: [], approved: false, gitChange });
+        return { proposalId: id, approvalRequired: true, operation: gitChange.operation, paths };
+      }
+      case "apply_git_change": {
+        const proposal = this.proposals.get(args.proposalId);
+        if (!proposal?.approved || !proposal.gitChange) throw new Error("Git proposal missing or awaiting user approval.");
+        if (proposal.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Prepare a new proposal.");
+        const change = proposal.gitChange;
+        const status = await this.host.git("gitStatus", { includeRevision: true });
+        if (JSON.stringify(status) !== change.status || !unchanged()) throw new Error("Git status changed. Prepare a new proposal.");
+        // Consume before awaiting: a retried request must never repeat a commit.
+        this.proposals.delete(args.proposalId);
+        const operation = change.operation === "stage" ? "gitStage" : change.operation === "unstage" ? "gitUnstage" : "gitCommit";
+        return await this.host.git(operation, change.operation === "commit"
+          ? { message: change.message, name: change.name, email: change.email, gitRevision: change.gitRevision }
+          : { paths: change.paths, gitRevision: change.gitRevision });
       }
       case "create_checkpoint": await this.host.checkpoint(); return { saved: true };
       case "list_checkpoints": return this.host.checkpoints();

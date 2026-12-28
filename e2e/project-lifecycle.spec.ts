@@ -91,7 +91,9 @@ test("backup round trip preserves source and organization across browser profile
     await expect(restored.getByRole("button", { name: "Open Portable website" })).toBeVisible();
     await restored.getByRole("button", { name: "Favorites", exact: true }).click();
     await expect(restored.getByRole("button", { name: "Remove favorite Portable website" })).toHaveAttribute("aria-pressed", "true");
+    await restored.locator(".home-filter-disclosure summary").click();
     await restored.getByLabel("Filter folder").selectOption("Portfolio");
+    await restored.locator(".home-filter-disclosure summary").click();
     await expect(restored.getByRole("button", { name: "Open Portable website" })).toBeVisible();
   } finally { await context.close(); }
 });

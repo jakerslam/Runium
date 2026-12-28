@@ -6,5 +6,5 @@ test("mobile beta guide opens feedback", async ({ page }) => {
   await page.getByRole("button", { name: "Getting started" }).click();
   await expect(page.getByRole("dialog", { name: "Getting started with Runium" })).toBeVisible();
   await page.getByRole("button", { name: "Send feedback" }).click();
-  await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
 });

@@ -1,0 +1,160 @@
+{
+  "sourceScope": {
+    "repository": "protheuslabs/Lycium",
+    "branch": "997cea4d8b999366302b3e746a5a652cad39d159",
+    "sha": "997cea4d8b999366302b3e746a5a652cad39d159",
+    "prefixes": [
+      "apps/lycium-web/src/components/Utilities/ScientificCalculator.tsx",
+      "apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts",
+      "apps/lycium-web/src/components/Utilities/AcademicUtilityModel.ts",
+      "apps/lycium-web/src/components/Utilities/FinanceUtilityModel.ts",
+      "apps/lycium-web/src/components/Utilities/mathUtilityModel.ts"
+    ]
+  },
+  "sourceLines": 81,
+  "testLines": 59,
+  "runtime": "browser",
+  "discovered": [
+    {
+      "path": "apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts",
+      "fileId": "54df37d9-46ba-4ba7-9a1a-508e3b3c7215"
+    }
+  ],
+  "testResult": [
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",0]",
+      "name": "calculator input and precision regressions › keeps the full contribution stream when the positive rate is nearly zero",
+      "passed": true,
+      "durationMs": 11
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",1]",
+      "name": "calculator input and precision regressions › returns a finite amortizing loan schedule near zero, without dropping the interest",
+      "passed": true,
+      "durationMs": 0
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",2]",
+      "name": "calculator input and precision regressions › round-trips negative displayed fractions and pasted fraction slashes",
+      "passed": true,
+      "durationMs": 10
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",3]",
+      "name": "calculator input and precision regressions › keeps finite decimal fraction inputs exact rather than using binary floats",
+      "passed": true,
+      "durationMs": 0
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",4]",
+      "name": "calculator input and precision regressions › normalizes exponent carries and supports subnormal numbers",
+      "passed": true,
+      "durationMs": 219
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",5]",
+      "name": "calculator input and precision regressions › reads formatted and textbook notation and rejects nondecimal literals",
+      "passed": true,
+      "durationMs": 2
+    },
+    {
+      "id": "[\"apps/lycium-web/src/components/Utilities/calculatorInputPrecision.test.ts\",6]",
+      "name": "calculator input and precision regressions › distinguishes an exact perfect-exam boundary from an impossible goal",
+      "passed": true,
+      "durationMs": 0
+    }
+  ],
+  "assignment": {
+    "scriptedFallback": true,
+    "tests": [
+      {
+        "id": "[\"apps/lycium-web/src/components/Utilities/fractionDivision.test.ts\",0]",
+        "name": "fraction division › normalizes signs when dividing fractions",
+        "passed": true,
+        "durationMs": 2
+      },
+      {
+        "id": "[\"apps/lycium-web/src/components/Utilities/fractionDivision.test.ts\",1]",
+        "name": "fraction division › rejects division by zero",
+        "passed": true,
+        "durationMs": 0
+      }
+    ],
+    "exportFormat": "zip"
+  },
+  "calls": [
+    {
+      "name": "get_workspace_info",
+      "ms": 554,
+      "bytes": 681,
+      "error": false
+    },
+    {
+      "name": "read_file",
+      "ms": 1245,
+      "bytes": 4515,
+      "error": false
+    },
+    {
+      "name": "read_file",
+      "ms": 1051,
+      "bytes": 3592,
+      "error": false
+    },
+    {
+      "name": "get_runtime_capabilities",
+      "ms": 551,
+      "bytes": 2319,
+      "error": false
+    },
+    {
+      "name": "discover_tests",
+      "ms": 1171,
+      "bytes": 134,
+      "error": false
+    },
+    {
+      "name": "run_tests",
+      "ms": 5325,
+      "bytes": 1735,
+      "error": false
+    },
+    {
+      "name": "list_files",
+      "ms": 1187,
+      "bytes": 500,
+      "error": false
+    },
+    {
+      "name": "get_workspace_info",
+      "ms": 729,
+      "bytes": 681,
+      "error": false
+    },
+    {
+      "name": "create_file",
+      "ms": 840,
+      "bytes": 158,
+      "error": false
+    },
+    {
+      "name": "apply_file_changes",
+      "ms": 879,
+      "bytes": 159,
+      "error": false
+    },
+    {
+      "name": "run_tests",
+      "ms": 1077,
+      "bytes": 353,
+      "error": false
+    },
+    {
+      "name": "export_files",
+      "ms": 772,
+      "bytes": 769,
+      "error": false
+    }
+  ],
+  "elapsedMs": 33469
+}

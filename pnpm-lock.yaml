@@ -172,6 +172,9 @@ importers:
       onnxruntime-web:
         specifier: 1.31.0-dev.20260914-8d85527a0
         version: 1.31.0-dev.20260914-8d85527a0
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       postcss:
         specifier: '>=8.5.18'
         version: 8.5.35
