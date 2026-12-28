@@ -79,16 +79,16 @@ keeps the corrections in the existing workspace components.
 
 Local unit validation passed 590 tests (one skipped), TypeScript, health
 checks and six companion setup checks. The production build passed. Chromium
-full-suite results: 343 passed, 26 skipped, one failed. Release status is
-recorded by the linked release workflow. A preview readiness timeout during the loaded local run passed on
+full-suite results: 344 passed, 26 skipped, zero failures on the second
+local run. Release status is recorded by the linked release workflow. A preview readiness timeout during the loaded local run passed on
 isolated replay. Firefox initially had two timing failures and a Chromium-only
 resource measurement failure; all three passed on isolated replay after the
 measurement was made portable. WebKit passed 20 tests with three opt-in
 benchmarks skipped, and its portable measurement replay passed.
 
-The five-context Chromium smoke measured median editor readiness 1,247 ms,
-first preview 1,364 ms, edit to preview 170 ms and save 29 ms; p95 was 1,293,
-1,762, 370 and 42 ms respectively. Earlier Pro Dev workspace readiness was
+The successful five-context Chromium smoke measured median editor readiness
+1,031 ms, first preview 1,043 ms, edit to preview 192 ms and save 35 ms; p95
+was 1,115, 1,175, 206 and 44 ms respectively. Earlier Pro Dev workspace readiness was
 1,337 ms in one 253-file sample, and the autosave evidence measured 332–635 ms
 from editor fill to saved. These use different operations and workloads and
 are not directly comparable. Browser runs overlapped with the build, so the

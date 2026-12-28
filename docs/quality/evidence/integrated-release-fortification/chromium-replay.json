@@ -1,0 +1,213 @@
+{
+  "browser": "chromium",
+  "workers": 2,
+  "stats": {
+    "startTime": "2026-12-28T07:47:59.141Z",
+    "duration": 586390.211,
+    "expected": 344,
+    "skipped": 26,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "skips": [
+    {
+      "file": "agent-collaboration-codex.spec.ts",
+      "test": "Codex retrieves and responds to a project instruction",
+      "reason": "Requires local Codex and Ollama"
+    },
+    {
+      "file": "code-mode-model-tournament.spec.ts",
+      "test": "local model Code Mode tournament",
+      "reason": "Explicitly enable local inference with RUNIUM_CODE_MODE_LOCAL_MODELS."
+    },
+    {
+      "file": "code-mode-tournament.spec.ts",
+      "test": "local Code Mode deterministic tournament",
+      "reason": "Set RUNIUM_CODE_MODE_CORPUS to a JSON map of local repositories."
+    },
+    {
+      "file": "git-durability.spec.ts",
+      "test": "local durability benchmark with 3 files",
+      "reason": "Opt-in local storage benchmark"
+    },
+    {
+      "file": "git-durability.spec.ts",
+      "test": "local durability benchmark with 50 files",
+      "reason": "Opt-in local storage benchmark"
+    },
+    {
+      "file": "git-durability.spec.ts",
+      "test": "local durability benchmark with 200 files",
+      "reason": "Opt-in local storage benchmark"
+    },
+    {
+      "file": "github-import-live.spec.ts",
+      "test": "public GitHub import exposes repository actions in Source Control",
+      "reason": "Requires access to public GitHub Git transport"
+    },
+    {
+      "file": "github-real-git.spec.ts",
+      "test": "real GitHub clone preserves history and pushes the same local commit",
+      "reason": "Set a credential scoped to the disposable runium-git-e2e-test repository and a temporary branch."
+    },
+    {
+      "file": "live-incoming-mcp.spec.ts",
+      "test": "DeepWiki live connection recovers from a repository lookup error",
+      "reason": "Requires public DeepWiki network access."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "local completion requires activation, accepts and dismisses without changing other editing",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "late suggestions are discarded after edits and file switches",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "switching projects discards pending local suggestions",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "local models can be removed and deterministic completion remains available",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "unavailable worker reports an error without disabling normal editing",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "local-completion.spec.ts",
+      "test": "cached model activation does not request a download",
+      "reason": "Local completion tests require the explicitly enabled development experiment."
+    },
+    {
+      "file": "vibe-daily-driver.spec.ts",
+      "test": "daily driver imports, edits, navigates and restores the tracked Runium repository",
+      "reason": "Full repository browser replay is opt-in."
+    },
+    {
+      "file": "vibe-external-project-dogfood.spec.ts",
+      "test": "review bounded source from psych map",
+      "reason": "Set RUNIUM_DOGFOOD_PROJECTS_ROOT to the parent of the named repositories."
+    },
+    {
+      "file": "vibe-external-project-dogfood.spec.ts",
+      "test": "review bounded source from NamespaceAnalyzer",
+      "reason": "Set RUNIUM_DOGFOOD_PROJECTS_ROOT to the parent of the named repositories."
+    },
+    {
+      "file": "vibe-external-project-dogfood.spec.ts",
+      "test": "review bounded source from Lyceum",
+      "reason": "Set RUNIUM_DOGFOOD_PROJECTS_ROOT to the parent of the named repositories."
+    },
+    {
+      "file": "vibe-interaction-evidence.spec.ts",
+      "test": "Vibe conversation lifecycle evidence",
+      "reason": "Set RUNIUM_VIBE_EVIDENCE to an output directory."
+    },
+    {
+      "file": "vibe-locked-comparison.spec.ts",
+      "test": "locked conversation comparison \u00b7 light",
+      "reason": "Set evidence directory and comparison phase."
+    },
+    {
+      "file": "vibe-locked-comparison.spec.ts",
+      "test": "locked conversation comparison \u00b7 dark",
+      "reason": "Set evidence directory and comparison phase."
+    },
+    {
+      "file": "vibe-task-evidence.spec.ts",
+      "test": "task workspace visual evidence \u00b7 light",
+      "reason": "Set RUNIUM_VIBE_TASK_EVIDENCE to an output directory."
+    },
+    {
+      "file": "vibe-task-evidence.spec.ts",
+      "test": "task workspace visual evidence \u00b7 dark",
+      "reason": "Set RUNIUM_VIBE_TASK_EVIDENCE to an output directory."
+    },
+    {
+      "file": "vibe-visual-evidence.spec.ts",
+      "test": "Vibe Code visual evidence \u00b7 light",
+      "reason": "Set RUNIUM_VIBE_EVIDENCE to an output directory."
+    },
+    {
+      "file": "vibe-visual-evidence.spec.ts",
+      "test": "Vibe Code visual evidence \u00b7 dark",
+      "reason": "Set RUNIUM_VIBE_EVIDENCE to an output directory."
+    }
+  ],
+  "measurements": {
+    "dogfood-iv-performance.json": {
+      "method": "Five fresh Chromium contexts, 1440x900, wall milliseconds; nearest-rank p95",
+      "samples": [
+        {
+          "editorReady": 1017.9347500000003,
+          "firstPreview": 1029.8779580000119,
+          "editToPreview": 169.28808300000674,
+          "save": 34.953624999994645
+        },
+        {
+          "editorReady": 1031.3125419999997,
+          "firstPreview": 1042.7839999999997,
+          "editToPreview": 205.96041699999478,
+          "save": 25.919874999992317
+        },
+        {
+          "editorReady": 1008.5037079999893,
+          "firstPreview": 1020.7899170000019,
+          "editToPreview": 200.9108750000014,
+          "save": 25.178083999999217
+        },
+        {
+          "editorReady": 1115.0049169999984,
+          "firstPreview": 1140.4807089999958,
+          "editToPreview": 192.38133400000515,
+          "save": 44.41354199999478
+        },
+        {
+          "editorReady": 1080.4929589999956,
+          "firstPreview": 1174.5523749999993,
+          "editToPreview": 166.27762500000244,
+          "save": 35.09479200000351
+        }
+      ],
+      "summary": {
+        "editorReady": {
+          "median": 1031,
+          "p95": 1115
+        },
+        "firstPreview": {
+          "median": 1043,
+          "p95": 1175
+        },
+        "editToPreview": {
+          "median": 192,
+          "p95": 206
+        },
+        "save": {
+          "median": 35,
+          "p95": 44
+        }
+      }
+    }
+  },
+  "crossBrowser": {
+    "firefox": {
+      "initial": "18 passed, 3 skipped, 3 failed",
+      "isolatedReplay": "3 passed"
+    },
+    "webkit": {
+      "initial": "20 passed, 3 skipped, 1 failed",
+      "portableReplay": "1 passed"
+    }
+  },
+  "limitations": [
+    "Firefox initial failures included two timeouts under concurrent load and a Chromium-only CDP call. WebKit CDP measurement was corrected; interaction invariants remain tested.",
+    "Hosted smoke uses isolated browser contexts and deterministic provider fixtures."
+  ]
+}
