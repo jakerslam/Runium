@@ -37,7 +37,7 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
-import { readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
+import { readFileForAgent, readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
 import { explorerMenuPosition } from "./explorerMenuPosition";
 import { useProjectBroadcast } from "./useProjectBroadcast";
 import { useProjectSearch } from "./useProjectSearch";
@@ -80,6 +80,7 @@ import { buildCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo"
 import { compileSandboxProject, mapCompiledSourceLocation, selectStudioEntry } from "./codePlaygroundCompiler";
 import { makePreviewFailureReport, type PreviewFailureReport } from "./previewFailureReport";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
+import { runMcpStudioGit } from "./mcpStudioGit";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
 import { loadVibeWorkspace } from "./codeStudioViewLoaders";
@@ -2669,6 +2670,7 @@ export function CodeStudioWorkspace() {
     architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
     project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
     ensureProject: () => readProjectForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId)),
+    readFile: fileId => readFileForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId), fileId),
     activeFile: () => activeFileId,
     replace: async (expected, next, valid) => {
       if (!valid()) throw new Error("Workspace authorization changed.");
@@ -2701,12 +2703,8 @@ export function CodeStudioWorkspace() {
       if (!pythonAgent.current || agentRuntimeRef.current.activeProjectId !== project.id) throw new Error("Python host unavailable.");
       return pythonAgent.current.run(project, path, test, signal);
     },
-    git: async (operation, args) => {
-      const project = projectsRef.current.find(p => p.id === activeProjectId);
-      if (!project) throw new Error("Project unavailable.");
-      return studioAgentAdapters({ currentProject: () => project, isCurrent: id => agentRuntimeRef.current.activeProjectId === id,
-        canDebug: () => false, replaceProject: async () => { throw new Error("Git writes are unavailable."); } }).git(operation, args);
-    },
+    git: (operation, args) => runMcpStudioGit(operation, args, () => projectsRef.current,
+      () => agentRuntimeRef.current.activeProjectId, id => knownProjectsRef.current.get(id)),
   };
   const runVibeCodeMode = createVibeCodeMode(mcpHost, activeProject.id, () => agentRuntimeRef.current.activeProjectId === activeProject.id);
   return (

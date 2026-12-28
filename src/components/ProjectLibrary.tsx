@@ -92,6 +92,7 @@ export function ProjectLibrary() {
   const [branchLoading, setBranchLoading] = useState(false);
   const [gitBranches, setGitBranches] = useState<string[]>([]);
   const [gitFullHistory, setGitFullHistory] = useState(false);
+  const [gitScope, setGitScope] = useState("");
   const [gitController, setGitController] = useState<AbortController | null>(null);
   const thumbnailInput = useRef<HTMLInputElement>(null);
   const thumbnailProject = useRef("");
@@ -320,6 +321,15 @@ export function ProjectLibrary() {
     try {
       const parsed = parseGitHubImport(input);
       const base = makeProject(parsed.repository.split("/")[1]!, "blank"); base.files = [];
+      const prefixes = gitScope.split("\n").map(path => path.trim()).filter(Boolean);
+      if (prefixes.length) {
+        if (gitFullHistory) throw new Error("Scoped imports do not include Git history. Turn off full history.");
+        const client = githubClient(gitToken, controller.signal);
+        const branch = parsed.ref ?? ((input === gitUrl ? gitBranch : "") || (await client.branches(parsed.repository)).defaultBranch);
+        const { project } = await client.download(parsed.repository, branch, base, prefixes);
+        if (await save([...projects, project])) { setPage("library"); openProject(project.id, true); }
+        return;
+      }
       const repo = await (await import("../runtime/codeStudioGit")).openStudioGit(base);
       await repo.cloneGitHub(parsed.repository, parsed.ref ?? (input === gitUrl ? gitBranch || undefined : undefined), gitToken, controller.signal, gitFullHistory);
       const project = await repo.readWorkingTree(base);
@@ -638,6 +648,9 @@ export function ProjectLibrary() {
             }}>{branchLoading ? "Loading branches…" : "Load branches"}</button>
             {gitBranches.length > 0 && <label>Branch<select aria-label="GitHub branch" value={gitBranch} onChange={e => setGitBranch(e.target.value)}>{[...new Set([gitBranch, ...gitBranches])].map(branch => <option key={branch}>{branch}</option>)}</select></label>}
             <details><summary>Advanced import options</summary>
+              <label>Repository paths to import (optional)<textarea value={gitScope} onChange={e => setGitScope(e.target.value)} placeholder={"packages/my-tool\nshared/components"} rows={3} />
+                <small>One path per line. Imports matching files and ancestor configuration. Other dependencies are excluded. Scoped imports have no Git history.</small>
+              </label>
               <label className="home-github-history"><input type="checkbox" checked={gitFullHistory} onChange={e => setGitFullHistory(e.target.checked)} /> Import full history, branches and tags <small>Off imports the latest snapshot for a faster clone.</small></label>
             </details>
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>

@@ -215,7 +215,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           if (!hostRef.current.architecture) throw new Error("Architecture inspection unavailable.");
           return hostRef.current.architecture(files, path);
         },
-        project: () => hostRef.current.project(), ensureProject: () => hostRef.current.ensureProject?.() ?? Promise.reject(new Error("Project source is not loaded.")), activeFile: () => hostRef.current.activeFile(),
+        project: () => hostRef.current.project(), ensureProject: () => hostRef.current.ensureProject?.() ?? Promise.reject(new Error("Project source is not loaded.")),
+        readFile: id => hostRef.current.readFile?.(id) ?? Promise.reject(new Error("Project file is not loaded.")), activeFile: () => hostRef.current.activeFile(),
         replace: (...args) => hostRef.current.replace(...args), checkpoint: () => hostRef.current.checkpoint(),
         checkpoints: () => hostRef.current.checkpoints(), checkpointProject: id => hostRef.current.checkpointProject(id),
         runPreview: stop => hostRef.current.runPreview(stop), consoleOutput: () => hostRef.current.consoleOutput(),

@@ -125,12 +125,11 @@ async function createStudioGit(project: SandboxProject, fs: InstanceType<typeof 
   };
   // LightningFS 4.6.2 writes file bodies immediately but debounces its
   // filesystem metadata (including Git refs) for 500ms. A success result
-  // must await the public flush API's IndexedDB transaction, not the timer.
+  // must await the durable filesystem transaction in withDurableStudioGit.
   const durable = <Args extends unknown[], Result>(operation: (...args: Args) => Promise<Result>) =>
     async (...args: Args): Promise<Result> => {
-      const result = await operation(...args);
-      await p.flush();
-      return result;
+      // withDurableStudioGit persists the filesystem after this operation returns.
+      return operation(...args);
     };
   const repository = {
     isRepository: () => exists(dir + "/.git/HEAD"),
@@ -543,8 +542,14 @@ type StudioGit = Awaited<ReturnType<typeof createStudioGit>>;
 
 /** Each operation reads the latest committed revision and publishes its changes
  * only after the storage transaction completes. The handle contains no cache. */
-export async function openStudioGit(project: SandboxProject): Promise<StudioGit> {
-  let observed: number | undefined;
+export async function studioGitStorageRevision(projectId: string): Promise<number> {
+  let revision = 0;
+  await withDurableStudioGit(projectId, async () => undefined, "revision", { readOnly: true, observed: value => { revision = value; } });
+  return revision;
+}
+
+export async function openStudioGit(project: SandboxProject, expectedRevision?: number): Promise<StudioGit> {
+  let observed: number | undefined = expectedRevision;
   const reads = new Set(["isRepository", "remoteBranch", "remoteStatus", "hunkPlan", "status", "log", "fileHistory",
     "fileAtCommit", "headEntries", "hashContent", "headFile", "branches", "currentBranch", "planMerge", "inspectUnreferencedCommits", "exportRepository"]);
   return new Proxy({} as StudioGit, {

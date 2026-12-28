@@ -24,6 +24,8 @@ export interface IdeFile {
 }
 
 export interface SandboxProject {
+  /** Source snapshot provenance. This does not represent a complete Git repository. */
+  sourceScope?: { repository: string; branch: string; sha: string; prefixes: string[] };
   /** Non-secret GitHub baseline metadata. Credentials are never persisted. */
   github?: { repository: string; branch: string; sha: string; tree: string; paths: string[] };
   id: string;
