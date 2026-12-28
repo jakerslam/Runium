@@ -16,7 +16,14 @@ for (const theme of ["light", "dark"] as const) {
       return { foreground: style.color, background: style.backgroundColor, outline: style.outlineStyle };
     };
     if (theme === "light") {
-      const selectedBackground = "rgb(220, 228, 237)";
+      const selectedBackground = await bar.evaluate(element => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = "var(--rn-surface-selected)";
+        element.appendChild(probe);
+        const background = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return background;
+      });
       for (const button of await buttons.all()) {
         expect((await button.evaluate(color)).foreground).toBe("rgb(0, 0, 0)");
         await button.hover();

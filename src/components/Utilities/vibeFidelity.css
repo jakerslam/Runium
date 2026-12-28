@@ -16,7 +16,7 @@
 .rn-vibe .rn-vibe-sidebar-row.is-selected { background: var(--vibe-tint); }
 .rn-vibe-sidebar-open { padding: 11px; }
 .rn-vibe-sidebar-open strong { font-size: 13px; font-weight: 600; }
-.rn-vibe-sidebar-row.is-selected strong { color: var(--vibe-accent); }
+.rn-vibe-sidebar-row.is-selected strong { color: var(--vibe-text); }
 .rn-vibe-selected-dot { display: none; }
 .rn-vibe .rn-vibe-header { min-height: 66px; padding: 0 24px; background: var(--vibe-panel); gap: 12px; }
 .rn-vibe-header-context { display: grid; gap: 3px; align-content: center; }
@@ -30,7 +30,7 @@
 }
 .rn-vibe-header > [aria-label="Development surface"] > button:hover,
 .rn-vibe-header > [aria-label="Development surface"] > button[aria-pressed="true"] {
-  background: var(--vibe-tint); color: var(--vibe-accent); border: 0;
+  background: var(--rn-surface-selected); color: var(--rn-text-selected); border: 0;
 }
 .rn-vibe-header > [aria-label="Development surface"] > button:has(small) { width: auto; padding: 0 5px; }
 .rn-vibe .rn-vibe-messages { gap: 20px; padding: 28px 24px 22px; }
@@ -101,8 +101,8 @@
 .cp-ide[data-theme="light"] .rn-vibe .rn-vibe-chat { --vibe-accent: #6743b5; }
 .rn-vibe .rn-vibe-change-heading small { color: #c2bdcf; }
 .cp-ide[data-theme="light"] .rn-vibe .rn-vibe-change-heading small { color: #544b65; }
-.rn-vibe .rn-vibe-sidebar-row.is-selected { background: #393047; }
-.cp-ide[data-theme="light"] .rn-vibe .rn-vibe-sidebar-row.is-selected { background: #e2d8f4; }
+.rn-vibe .rn-vibe-sidebar-row.is-selected { background: var(--rn-surface-selected); }
+.cp-ide[data-theme="light"] .rn-vibe .rn-vibe-sidebar-row.is-selected { background: var(--rn-surface-selected); }
 .rn-vibe-sidebar-row:not(.is-selected) .rn-vibe-sidebar-open strong { font-weight: 500; }
 .rn-vibe .rn-vibe-composer > footer { border-top: 1px solid var(--vibe-line); padding-top: 8px; }
 .rn-vibe .rn-vibe-composer-tools > button[aria-label="Attach context"] { gap: 4px; border: 1px solid var(--vibe-line); border-radius: 7px; }
@@ -187,15 +187,7 @@
 .rn-vibe .rn-vibe-tasks { gap: 6px; }
 .cp-ide[data-theme="light"] .rn-vibe .rn-vibe-tasks { background: #f3f3f3; }
 .rn-vibe .rn-vibe-sidebar-row.is-selected { position: relative; }
-.rn-vibe .rn-vibe-sidebar-row.is-selected::before {
-  position: absolute;
-  inset: 8px auto 8px 0;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--vibe-accent);
-  content: "";
-  pointer-events: none;
-}
+.rn-vibe .rn-vibe-sidebar-row.is-selected::before { content: none; }
 .rn-vibe .rn-vibe-sidebar-open { padding: 7px 10px; }
 .rn-vibe .rn-vibe-sidebar-open strong { font-size: 13px; font-weight: 500; }
 .rn-vibe .rn-vibe-sidebar-search { border-radius: 7px; }

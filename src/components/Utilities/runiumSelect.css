@@ -17,7 +17,7 @@
 }
 .runium-select-option { min-height: 29px; display: flex; align-items: center; padding: 5px 8px; border-radius: var(--rn-radius-sm); cursor: pointer; }
 .runium-select-option:hover,.runium-select-option.is-active { background: var(--rn-surface-hover); color: var(--rn-text); }
-.runium-select-option.is-selected { color: var(--rn-accent); background: var(--rn-accent-soft); }
+.runium-select-option.is-selected { color: var(--rn-text-selected); background: var(--rn-surface-selected); }
 .runium-select-option[aria-disabled="true"] { color: var(--rn-text-muted); opacity: .6; cursor: not-allowed; }
 .cp-select.runium-select-trigger { min-height: 30px; }
 .cp-console-toolbar .runium-select-trigger { max-width: 112px; height: 25px; min-height: 25px; padding: 2px 5px; border-color: var(--rn-border); background: var(--rn-bg); color: var(--rn-text-secondary); font: 10px var(--rn-font-sans); }
