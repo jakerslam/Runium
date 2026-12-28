@@ -3,6 +3,77 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.20.0 (2026-12-28)
+
+### Features
+
+- **studio:** polish workspace and Vibe Code interactions (8c732ea)
+- **studio:** merge workspace and Vibe Code polish (28c0660)
+- add optional Runium account identity (36bfbde)
+- add optional Runium account identity (65248f5)
+
+### Fixes
+
+- open library filters during lifecycle benchmark (a6ab579)
+
+### Maintenance
+
+- stabilize formatter editor input (d52b498)
+
+### Other changes
+
+- # Conflicts: (4c5cc29)
+- #	docs/quality/cross-view-craftsmanship.md (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-capture-times.json (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1280-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1280-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1280-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1440-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1440-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1440-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1440-vibe-empty.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1920-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1920-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-1920-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-768-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-768-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-dark-768-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1280-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1280-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1280-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1440-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1440-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1440-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1440-vibe-empty.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1920-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1920-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-1920-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-768-pro-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-768-simple-dev.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/after-light-768-vibe-code.jpg (4c5cc29)
+- #	docs/quality/evidence/cross-view-craftsmanship/candidate-interaction-times.json (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/03-fresh-dark.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/04-create.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/05-returning.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/06-library-grid.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/07-library-list.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/08-templates.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/09-import.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/10-returning-light.png (4c5cc29)
+- #	docs/quality/evidence/homepage-launch/11-mobile-dashboard.png (4c5cc29)
+- #	docs/quality/vibe-code-workflow-mastery-audit.md (4c5cc29)
+- #	e2e/homepage-launch.spec.ts (4c5cc29)
+- #	e2e/vibe-title-menu.spec.ts (4c5cc29)
+- #	scripts/capture-homepage-launch.mjs (4c5cc29)
+- #	src/components/HomeWelcome.tsx (4c5cc29)
+- #	src/components/ProjectLibrary.tsx (4c5cc29)
+- #	src/components/Utilities/CodeStudioVibeWorkspace.tsx (4c5cc29)
+- #	src/components/Utilities/CodeStudioWorkspace.tsx (4c5cc29)
+- #	src/components/Utilities/VibeInspectorPanels.tsx (4c5cc29)
+- #	src/components/Utilities/codeStudioPlayground.css (4c5cc29)
+- #	src/components/Utilities/vibeMobile.css (4c5cc29)
+- #	src/components/projectLibrary.css (4c5cc29)
+
 ## 0.19.0 (2026-12-28)
 
 ### Features
