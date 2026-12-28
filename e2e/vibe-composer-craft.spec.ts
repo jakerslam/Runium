@@ -32,7 +32,7 @@ test("Vibe composer stays usable across panel widths and preserves drafts", asyn
   await expect(input).toHaveValue("First line\nx");
   await page.reload();
   await expect(page.getByLabel("Message Runium")).toHaveValue("First line\nx");
-  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect an AI to get started" })).toBeVisible();
   await connectVibe(page);
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByRole("button", { name: "Attach context" }).click();

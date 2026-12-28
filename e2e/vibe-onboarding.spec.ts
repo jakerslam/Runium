@@ -19,7 +19,7 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const input = page.getByLabel("Message Runium");
-  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect an AI to get started" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Explain this project" })).toHaveCount(0);
   await expect(input).toHaveAttribute("placeholder", "Ask or direct your agent…");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
@@ -83,7 +83,7 @@ test("external workspace pairing does not enable chat and onboarding fits narrow
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect an AI to get started" })).toBeVisible();
     const action = page.getByRole("button", { name: "AI Connections", exact: true });
     await expect(action).toBeInViewport();
     const bounds = await action.boundingBox();
@@ -162,7 +162,7 @@ test("provider switching and reload do not treat saved preferences as a connecti
   await page.getByRole("button", { name: "Close AI Connections" }).click();
   await page.getByLabel("Message Runium").fill("Draft across reload");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Connect an AI to get started" })).toBeVisible({ timeout: 20000 });
   await expect(page.getByLabel("Message Runium")).toHaveValue("Draft across reload");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
