@@ -1,0 +1,242 @@
+[
+  {
+    "phase": "before",
+    "count": 0,
+    "run": 1,
+    "readyMs": 3222,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "before",
+    "count": 0,
+    "run": 2,
+    "readyMs": 1120,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "before",
+    "count": 0,
+    "run": 3,
+    "readyMs": 1164,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "before",
+    "count": 1,
+    "run": 1,
+    "readyMs": 1264,
+    "renderedCards": 1,
+    "searchMs": 115
+  },
+  {
+    "phase": "before",
+    "count": 1,
+    "run": 2,
+    "readyMs": 1171,
+    "renderedCards": 1,
+    "searchMs": 38
+  },
+  {
+    "phase": "before",
+    "count": 1,
+    "run": 3,
+    "readyMs": 1151,
+    "renderedCards": 1,
+    "searchMs": 21
+  },
+  {
+    "phase": "before",
+    "count": 10,
+    "run": 1,
+    "readyMs": 1220,
+    "renderedCards": 10,
+    "searchMs": 69
+  },
+  {
+    "phase": "before",
+    "count": 10,
+    "run": 2,
+    "readyMs": 1482,
+    "renderedCards": 10,
+    "searchMs": 54
+  },
+  {
+    "phase": "before",
+    "count": 10,
+    "run": 3,
+    "readyMs": 1111,
+    "renderedCards": 10,
+    "searchMs": 60
+  },
+  {
+    "phase": "before",
+    "count": 50,
+    "run": 1,
+    "readyMs": 1216,
+    "renderedCards": 50,
+    "searchMs": 55
+  },
+  {
+    "phase": "before",
+    "count": 50,
+    "run": 2,
+    "readyMs": 1178,
+    "renderedCards": 50,
+    "searchMs": 48
+  },
+  {
+    "phase": "before",
+    "count": 50,
+    "run": 3,
+    "readyMs": 1168,
+    "renderedCards": 50,
+    "searchMs": 52
+  },
+  {
+    "phase": "before",
+    "count": 300,
+    "run": 1,
+    "readyMs": 1248,
+    "renderedCards": 60,
+    "searchMs": 73
+  },
+  {
+    "phase": "before",
+    "count": 300,
+    "run": 2,
+    "readyMs": 1125,
+    "renderedCards": 60,
+    "searchMs": 42
+  },
+  {
+    "phase": "before",
+    "count": 300,
+    "run": 3,
+    "readyMs": 783,
+    "renderedCards": 60,
+    "searchMs": 46
+  },
+  {
+    "phase": "after",
+    "count": 0,
+    "run": 1,
+    "readyMs": 1354,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "after",
+    "count": 0,
+    "run": 2,
+    "readyMs": 1146,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "after",
+    "count": 0,
+    "run": 3,
+    "readyMs": 1199,
+    "renderedCards": 0,
+    "searchMs": null
+  },
+  {
+    "phase": "after",
+    "count": 1,
+    "run": 1,
+    "readyMs": 1336,
+    "renderedCards": 1,
+    "searchMs": 42
+  },
+  {
+    "phase": "after",
+    "count": 1,
+    "run": 2,
+    "readyMs": 2404,
+    "renderedCards": 1,
+    "searchMs": 56
+  },
+  {
+    "phase": "after",
+    "count": 1,
+    "run": 3,
+    "readyMs": 1773,
+    "renderedCards": 1,
+    "searchMs": 49
+  },
+  {
+    "phase": "after",
+    "count": 10,
+    "run": 1,
+    "readyMs": 1155,
+    "renderedCards": 10,
+    "searchMs": 32
+  },
+  {
+    "phase": "after",
+    "count": 10,
+    "run": 2,
+    "readyMs": 1228,
+    "renderedCards": 10,
+    "searchMs": 55
+  },
+  {
+    "phase": "after",
+    "count": 10,
+    "run": 3,
+    "readyMs": 1559,
+    "renderedCards": 10,
+    "searchMs": 52
+  },
+  {
+    "phase": "after",
+    "count": 50,
+    "run": 1,
+    "readyMs": 1543,
+    "renderedCards": 50,
+    "searchMs": 48
+  },
+  {
+    "phase": "after",
+    "count": 50,
+    "run": 2,
+    "readyMs": 3798,
+    "renderedCards": 50,
+    "searchMs": 44
+  },
+  {
+    "phase": "after",
+    "count": 50,
+    "run": 3,
+    "readyMs": 1849,
+    "renderedCards": 50,
+    "searchMs": 101
+  },
+  {
+    "phase": "after",
+    "count": 300,
+    "run": 1,
+    "readyMs": 4666,
+    "renderedCards": 60,
+    "searchMs": 319
+  },
+  {
+    "phase": "after",
+    "count": 300,
+    "run": 2,
+    "readyMs": 3072,
+    "renderedCards": 60,
+    "searchMs": 107
+  },
+  {
+    "phase": "after",
+    "count": 300,
+    "run": 3,
+    "readyMs": 1354,
+    "renderedCards": 60,
+    "searchMs": 61
+  }
+]

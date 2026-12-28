@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MessageSquarePlus, X } from "lucide-react";
+import { List, MessageSquarePlus, Paperclip, X } from "lucide-react";
 import version from "../version.generated.json";
 import { describeBrowser, type FeedbackCategory, type FeedbackErrorCode, type FeedbackView } from "../runtime/feedback";
 import "./feedback.css";
@@ -31,6 +31,8 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const screenshotRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [description, setDescription] = useState("");
   const [reproduction, setReproduction] = useState("");
@@ -109,47 +111,52 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
     <dialog ref={dialog} className="runium-feedback-dialog" aria-labelledby="feedback-title"
       onCancel={event => { if (busy) event.preventDefault(); else setOpen(false); }}
       onClose={() => {
-        setOpen(false);
+        setOpen(false); setOptionsOpen(false); setPreviewOpen(false);
         if (trigger.current?.getClientRects().length) trigger.current.focus();
         else document.querySelector<HTMLButtonElement>('[aria-label="More actions"]')?.focus();
       }}>
       <form onSubmit={submit}>
-        <div className="feedback-heading"><h2 id="feedback-title"><MessageSquarePlus size={19} aria-hidden="true" /> Feedback</h2>
+        <div className="feedback-heading"><h2 id="feedback-title">Send feedback</h2>
           <button type="button" aria-label="Close feedback" disabled={busy} onClick={() => setOpen(false)}><X size={18} /></button></div>
-        <fieldset><legend>Feedback type</legend>
+        <fieldset className="feedback-types"><legend className="feedback-sr-only">Feedback type</legend>
           {([["bug", "Report a bug"], ["suggestion", "Suggest an improvement"], ["general", "General feedback"]] as const).map(([value, label]) =>
-            <label key={value}><input type="radio" name="feedback-category" value={value} checked={category === value} onChange={() => setCategory(value)} /> {label}</label>)}
+            <label key={value} className={category === value ? "is-selected" : ""}><input type="radio" name="feedback-category" value={value} checked={category === value} onChange={() => setCategory(value)} /> {label}</label>)}
         </fieldset>
-        <label className="feedback-field">Description
+        <label className="feedback-field"><span className="feedback-sr-only">Description</span>
           <textarea ref={descriptionRef} value={description} onChange={event => setDescription(event.target.value)} required minLength={3} maxLength={4000}
-            placeholder={category === "bug" ? "What happened? Include steps to reproduce if possible." : category === "suggestion" ? "What could we do better?" : "Share your feedback"} />
+            placeholder={category === "bug" ? "Tell us what happened…" : category === "suggestion" ? "What would you improve?" : "Share your feedback…"} />
         </label>
-        <details className="feedback-details"><summary>Reproduction details (optional)</summary>
-          <label className="feedback-field">Steps to reproduce<textarea maxLength={2000} value={reproduction} onChange={e => setReproduction(e.target.value)} /></label>
-          <label className="feedback-field">Expected behavior<textarea maxLength={2000} value={expected} onChange={e => setExpected(e.target.value)} /></label>
-          <label className="feedback-field">Actual behavior<textarea maxLength={2000} value={actual} onChange={e => setActual(e.target.value)} /></label>
-        </details>
-        <label className="feedback-field">Screenshot <span>(optional, PNG or JPEG, up to 1 MB)</span>
-          <input ref={screenshotRef} type="file" accept="image/png,image/jpeg" onChange={e => {
-            const file = e.target.files?.[0] ?? null;
-            if (file && (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1_048_576)) {
-              setError("Choose a PNG or JPEG screenshot up to 1 MB."); e.target.value = ""; setScreenshot(null);
-            } else { setError(""); setScreenshot(file); }
-          }} />
-        </label>
-        {screenshot && <button type="button" onClick={() => { setScreenshot(null); if (screenshotRef.current) screenshotRef.current.value = ""; }}>Remove screenshot</button>}
-        <p className="feedback-note">Screenshots are sent to the private feedback inbox. Remove sensitive information before attaching.</p>
-        <label className="feedback-field">Email <span>(optional)</span>
-          <input type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
-        </label>
-        <label className="feedback-consent"><input type="checkbox" checked={includeDiagnostics} onChange={event => { setIncludeDiagnostics(event.target.checked); if (event.target.checked) setContext(diagnostics()); }} /> Include basic diagnostic information</label>
-        <details><summary>Preview diagnostic information</summary>
-          <p>Only sent when selected. Project files, credentials and conversations are excluded. A submission timestamp is added on receipt.</p>
-          <pre>{JSON.stringify(context, null, 2)}</pre>
+        <div className="feedback-attachments">
+          <label className="feedback-attach"><Paperclip size={16} aria-hidden="true"/> Attach screenshot
+            <input ref={screenshotRef} type="file" accept="image/png,image/jpeg" onChange={e => {
+              const file = e.target.files?.[0] ?? null;
+              if (file && (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1_048_576)) {
+                setError("Choose a PNG or JPEG screenshot up to 1 MB."); e.target.value = ""; setScreenshot(null);
+              } else { setError(""); setScreenshot(file); }
+            }} />
+          </label>
+          <details className="feedback-details"><summary><List size={16} aria-hidden="true"/> Reproduction steps</summary>
+            <label className="feedback-field">Steps to reproduce<textarea maxLength={2000} value={reproduction} onChange={e => setReproduction(e.target.value)} /></label>
+            <label className="feedback-field">Expected behavior<textarea maxLength={2000} value={expected} onChange={e => setExpected(e.target.value)} /></label>
+            <label className="feedback-field">Actual behavior<textarea maxLength={2000} value={actual} onChange={e => setActual(e.target.value)} /></label>
+          </details>
+        </div>
+        {screenshot && <div className="feedback-file"><span>{screenshot.name}</span><button type="button" onClick={() => { setScreenshot(null); if (screenshotRef.current) screenshotRef.current.value = ""; }}>Remove screenshot</button></div>}
+        <p className="feedback-note">Screenshots are sent privately. Remove sensitive information before attaching. PNG or JPEG, up to 1 MB.</p>
+        <details className="feedback-options" open={optionsOpen}><summary onClick={event => { event.preventDefault(); setOptionsOpen(!optionsOpen); }}>Optional contact and diagnostics</summary>
+          <label className="feedback-field">Email <span>(optional)</span>
+            <input type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
+          </label>
+          <label className="feedback-consent"><input type="checkbox" checked={includeDiagnostics} onChange={event => { setIncludeDiagnostics(event.target.checked); if (event.target.checked) setContext(diagnostics()); }} /> Include basic diagnostic information</label>
+          <details open={previewOpen}><summary onClick={event => { event.preventDefault(); setPreviewOpen(!previewOpen); }}>Preview diagnostic information</summary>
+            <p>Only sent when selected. Project files, credentials and conversations are excluded. A submission timestamp is added on receipt.</p>
+            <pre>{JSON.stringify(context, null, 2)}</pre>
+          </details>
         </details>
         {error && <p role="alert" className="feedback-error">{error}</p>}
-        <button type="submit" className="feedback-submit" disabled={busy || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
-        <p className="feedback-note">Sent privately to the Runium team. No account required.</p>
+        <div className="feedback-footer"><p className="feedback-note">Private feedback. No account required.</p>
+          <button type="submit" className="feedback-submit" disabled={busy || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
+        </div>
       </form>
     </dialog>
   </>;

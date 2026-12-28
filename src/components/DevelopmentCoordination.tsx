@@ -45,7 +45,9 @@ const FILTER_PREF_KEY = "runium:coordination:filters:v1";
 
 function loadTasksView(): TaskPresentationMode {
   try {
-    return localStorage.getItem(TASKS_VIEW_PREF_KEY) === "list" ? "list" : "board";
+    const saved = localStorage.getItem(TASKS_VIEW_PREF_KEY);
+    if (saved === "list" || saved === "board") return saved;
+    return window.matchMedia("(max-width: 760px)").matches ? "list" : "board";
   } catch {
     return "board";
   }
@@ -66,7 +68,7 @@ function loadSavedRepo(): string {
 }
 
 export function DevelopmentCoordination({ projects = [] }: { projects?: { id: string; name: string }[] }) {
-  const [tab, setTab] = useState<CoordTab>("overview");
+  const [tab, setTab] = useState<CoordTab>("tasks");
   const [mode, setMode] = useState<"github" | "local">("local");
   const [advanced, setAdvanced] = useState(false);
   const [repoInput, setRepoInput] = useState(loadSavedRepo);
@@ -214,7 +216,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
       <header className="dc-header">
         <div>
           <HomePageHeader page="development" />
-          {snapshot && (
+          {snapshot && mode === "github" && (
             <p
               className={`dc-freshness ${loading ? "is-refreshing" : ""} ${
                 Date.now() - new Date(snapshot.fetchedAt).getTime() > 5 * 60 * 1000 ? "is-stale" : ""
@@ -222,7 +224,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
               aria-live="polite"
             >
               {loading ? "Refreshing snapshot…" : `Snapshot ${new Date(snapshot.fetchedAt).toLocaleString()}`}
-              {snapshot.repository ? ` · ${snapshot.repository}` : mode === "local" ? " · Local only" : ""}
+              {snapshot.repository ? ` · ${snapshot.repository}` : ""}
             </p>
           )}
         </div>
@@ -267,7 +269,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
             {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
         </label>
-        <span className="dc-muted">Tasks are stored in this browser.</span>
+
       </div>}
       {mode === "github" && (
         <form
@@ -335,12 +337,12 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
         ))}
       </nav>
 
-      <div className={`dc-summary-strip ${loading && snapshot ? "is-refreshing" : ""}`} role="region" aria-label="Coordination summary">
+      {tab === "overview" && <div className={`dc-summary-strip ${loading && snapshot ? "is-refreshing" : ""}`} role="region" aria-label="Coordination summary">
         <button type="button" className="dc-metric" onClick={() => openTasksWith({ lifecycle: "active" })}>
           <strong>{snapshot ? metrics.active : "—"}</strong><span>Active tasks</span>
         </button>
         <button type="button" className="dc-metric" onClick={() => setTab("queue")}>
-          <strong>{snapshot ? metrics.readyToMerge : "—"}</strong><span>Ready to merge</span>
+          <strong>{snapshot?.repository ? metrics.readyToMerge : "—"}</strong><span>Ready to merge</span>
         </button>
         <button
           type="button"
@@ -352,7 +354,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
         <button type="button" className="dc-metric" onClick={() => setTab("overlaps")}>
           <strong>{snapshot ? metrics.overlaps : "—"}</strong><span>Overlap warnings</span>
         </button>
-      </div>
+      </div>}
 
       {!snapshot && mode === "github" && !loading && !error && <p className="dc-empty">Enter a GitHub repository and select Load to inspect its work.</p>}
       {!snapshot && loading && (

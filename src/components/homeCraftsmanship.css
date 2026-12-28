@@ -1,0 +1,106 @@
+/* Home uses the same surface and selection tokens as the workbench. */
+.runium-home .home-sidebar { padding:14px 10px; }
+.runium-home .home-nav-group .home-nav-heading {
+  padding:9px 11px 4px; font-size:12px; font-weight:500; letter-spacing:normal; text-transform:none;
+}
+.runium-home .home-sidebar button[aria-current] {
+  background:var(--home-active); color:var(--home-text); font-weight:550;
+  border:0; box-shadow:none;
+}
+.runium-home .home-page-heading {
+  display:block; margin:0 0 22px; padding:0; border:0;
+}
+.runium-home .home-page-heading h1, .runium-home .home-dashboard-header h1 {
+  margin:0; font-size:clamp(25px,2.3vw,30px); font-weight:600; letter-spacing:-.035em; line-height:1.2;
+}
+.runium-home .home-page-heading p, .runium-home .home-dashboard-header p {
+  margin:5px 0 0; color:var(--home-muted); font-size:14px; line-height:1.45;
+}
+.runium-home .home-dashboard-header { border:0; padding-bottom:0; margin-bottom:22px; }
+.runium-home .home-tabs { gap:4px; border:0; margin-bottom:14px; }
+.runium-home .home-tabs button { margin:0; padding:7px 11px; border-radius:7px; }
+.runium-home .home-folder-nav button { border-color:transparent; background:transparent; }
+.runium-home .home-folder-nav button[aria-pressed=true] {
+  border-color:transparent; background:var(--home-active); color:var(--home-text);
+}
+.runium-home .home-toolbar { gap:7px; }
+.home-filter-disclosure { position:relative; }
+.home-filter-disclosure > summary {
+  display:flex; align-items:center; gap:6px; min-height:38px; padding:7px 10px;
+  border:1px solid var(--home-line); border-radius:8px; color:var(--home-text); cursor:pointer; list-style:none;
+}
+.home-filter-disclosure > summary::-webkit-details-marker { display:none; }
+.home-filter-disclosure[open] > summary { background:var(--home-active); }
+.home-filter-panel {
+  position:absolute; top:calc(100% + 5px); right:0; z-index:8;
+  width:220px; display:grid; gap:9px; padding:12px;
+  background:var(--home-surface); border:1px solid var(--home-line); border-radius:10px; box-shadow:var(--rn-shadow-md);
+}
+.home-filter-panel label { display:grid; gap:4px; color:var(--home-muted); font-size:12px; }
+.home-filter-panel select { width:100%; min-width:0; }
+.home-filter-panel button, .home-applied-filters button {
+  background:var(--home-hover); border:0; border-radius:6px; padding:6px 9px; color:var(--home-text);
+}
+.home-applied-filters { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.home-applied-filters button { display:inline-flex; align-items:center; gap:5px; font-size:12px; }
+.runium-home .home-empty {
+  border:0; background:transparent; padding:30px 12px; color:var(--home-muted);
+}
+.runium-home .home-empty h2 { color:var(--home-text); font-size:16px; }
+.runium-home .home-empty p { margin:5px 0 10px; font-size:13px; }
+.runium-home .home-empty svg { color:var(--home-muted); }
+.runium-home .home-card { background:var(--home-surface); border-radius:10px; }
+.runium-home .home-card-art { background:var(--home-art); }
+.runium-home .home-card-info { padding:11px 38px 12px 12px; gap:3px; }
+.runium-home .home-card-info strong { font-size:14px; font-weight:600; }
+.runium-home .home-card-info span, .runium-home .home-card-info small { font-size:12px; }
+.runium-home .home-integrations .home-integration-card { min-height:64px; }
+.runium-home .rn-integration-search { font-size:0; }
+.runium-home .rn-integration-search input { font-size:14px; }
+.runium-home .home-starter-art { height:140px; }
+.runium-home .home-starter-art iframe { height:280px; }
+.runium-home .home-starter-card { border-radius:10px; }
+.runium-home .home-starter-card h3 { font-size:15px; font-weight:600; }
+.runium-home .dc-header { border:0; padding-bottom:0; }
+.runium-home .dc-root { gap:12px; }
+.runium-home .dc-connect-bar { border:0; padding:0; background:transparent; }
+.runium-home .dc-notice { font-size:12px; padding:7px 10px; }
+.runium-home .dc-tabs { border:0; gap:4px; }
+@media(max-width:760px) {
+  .home-filter-panel { right:auto; left:0; }
+  .runium-home .home-page-heading { margin-bottom:16px; }
+}
+.home-starter-art.is-expanded { height:220px; }
+.runium-home .home-starter-art.is-expanded iframe { height:440px; }
+.home-starter-code .home-code-dots { display:flex; align-items:center; gap:5px; font-size:11px; }
+.home-starter-code .home-code-dots svg { width:15px; height:15px; }
+.runium-home .home-integration-head { flex:1; min-width:0; }
+.runium-home .home-integration-head p { margin:3px 0 0; color:var(--home-muted); font-size:13px; }
+.runium-home .rn-integration-search {
+  display:flex; align-items:center; gap:8px; max-width:360px; color:var(--home-muted); font-size:14px;
+}
+.runium-home .home-integration-card { gap:10px; }
+.runium-home .home-toolbar { position:relative; }
+.home-filter-disclosure { position:static; }
+.home-filter-panel { top:calc(100% + 5px); right:0; left:auto; max-width:100%; }
+.runium-home .dc-connect-bar .dc-field { width:min(260px,100%); }
+.runium-home .dc-notice { background:transparent; border:0; padding:0; color:var(--home-muted); }
+.runium-home .home-integration-head { flex:1 1 240px; }
+.runium-home .home-integration-foot { flex:0 0 auto; }
+@media(max-width:600px) {
+  .runium-home .home-integration-card { flex-wrap:wrap; }
+}
+.runium-home .dc-task-toolbar { min-width:0; max-width:100%; }
+.runium-home .dc-task-toolbar select { min-width:0; max-width:100%; }
+@media(max-width:760px) {
+  .runium-home .dc-task-search { flex-basis:100%; min-width:0; }
+  .runium-home .dc-task-toolbar select { flex:1 1 125px; }
+}
+.runium-home .dc-main { flex:1; min-width:0; }
+.runium-home .dc-board-scroll { max-width:100%; overflow-x:auto; }
+.runium-home .home-integrations .home-integration-card { grid-template-columns:minmax(0,1fr) auto; }
+.runium-home .home-integrations .home-integration-foot { align-self:center; }
+@media(max-width:600px) {
+  .runium-home .home-integrations .home-integration-card { grid-template-columns:minmax(0,1fr); }
+  .runium-home .home-integrations .home-integration-foot { justify-content:flex-start; }
+}

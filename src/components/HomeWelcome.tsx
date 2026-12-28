@@ -44,7 +44,7 @@ export function HomeWelcome({ onCreate, onImport, onExample }: {
 
 export function HomeDashboardHeader({ onCreate, onImport }: { onCreate: () => void; onImport: () => void }) {
   return <div className="home-dashboard-header">
-    <div><span className="home-welcome-eyebrow"><Layers3 size={15} aria-hidden="true" /> Runium workspace</span><h1>Overview</h1></div>
+    <div><h1>Overview</h1><p>Continue working on your projects.</p></div>
     <div className="home-welcome-actions">
       <button onClick={onImport}><ArrowDownToLine size={16} aria-hidden="true" /> Import</button>
       <button className="home-welcome-primary" onClick={onCreate}>Create project <ArrowRight size={16} aria-hidden="true" /></button>
