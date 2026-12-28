@@ -84,7 +84,7 @@
   .cp-ide .rn-desktop-utility { display: none; }
   .rn-toolbar-popover .rn-mobile-utility { display: flex !important; }
 }
-@media (max-width: 700px) {
+@media (max-width: 1000px) {
   .cp-ide .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 40px 40px; height: 80px; min-height: 80px; padding: 0 8px; gap: 0 4px; }
   .cp-ide .rn-project-identity { grid-column: 1; grid-row: 1; gap: 4px; }
   .cp-ide .rn-project-navigation { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
@@ -96,6 +96,12 @@
   .rn-studio-brand { font-size: 13px; }
   .rn-current-project { font-size: 12px; }
   .cp-ide .rn-project-options-popover { left: 8px; }
+}
+@media (max-width: 440px) {
+  .cp-ide .cp-toolbar.rn-project-header { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px 40px 40px; height: 120px; min-height: 120px; }
+  .cp-ide .rn-project-identity { grid-column: 1; grid-row: 1; }
+  .cp-ide .rn-project-navigation { grid-column: 1; grid-row: 2; }
+  .cp-ide .rn-project-actions { grid-column: 1; grid-row: 3; justify-self: stretch; justify-content: flex-end; }
 }
 @media (pointer: coarse) {
   .cp-ide .rn-toolbar-icon, .cp-ide .rn-feedback-tool .runium-feedback-trigger { min-width: 40px; min-height: 40px; }

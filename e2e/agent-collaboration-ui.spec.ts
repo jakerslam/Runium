@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
+test("project controls remain accessible beside agents at narrow widths", async ({ page }) => {
+  for (const width of [320, 390, 441, 701, 1000, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/workspace");
+    const options = page.getByRole("button", { name: "Project Options" });
+    await options.click();
+    await expect(options).toHaveAttribute("aria-expanded", "true");
+    await options.click();
+    await page.getByRole("button", { name: "Agents", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Project agents" })).toBeVisible();
+    await page.getByRole("button", { name: "Close project agents" }).click();
+  }
+});
+
 test("an owner can associate an agent, save an instruction and manage access", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
