@@ -516,6 +516,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
             mergeReadiness={readinessForTask(selectedTask, snapshot?.mergeCandidates ?? [])}
             onClose={() => setSelectedTask(null)}
             onLocalStatusChange={(task, status) => void handleLocalStatusChange(task, status)}
+            onLocalTaskUpdated={task => { setSelectedTask(task); void refresh("local"); }}
           />
         )}
       </div>

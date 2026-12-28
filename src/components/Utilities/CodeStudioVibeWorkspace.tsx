@@ -31,6 +31,7 @@ import "./vibeInspector.css";
 import { VibeMessageActions } from "./VibeMessageActions";
 import { VibeTurnActivity } from "./VibeTurnActivity";
 import { VibeHistoricalProposal } from "./VibeHistoricalProposal";
+import { AgentCollaborationControl } from "./AgentCollaborationControl";
 import { interruptVibeResponse, matchesVibeConversation, scopedInstructionPaths } from "./vibeConversationContinuity";
 import { currentVibeContextReference, readVibeContextDraft, saveVibeContextDraft, takeVibeContext, type VibeContextReference } from "../../runtime/vibeContextReferences";
 import { splitVibeResponse } from "./vibeResponsePresentation";
@@ -1147,7 +1148,10 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       }}/>}
 
     <nav className="rn-vibe-surfaces rn-vibe-header" aria-label="Development surfaces">
-      <div className="rn-vibe-header-context"><VibeConversationTitleMenu title={thread.title} flags={conversationFlags[thread.id] ?? {}} busy={busy} tasks={taskData.tasks.filter(task => !task.archived)} onAction={action => void conversationAction(action)} onMove={moveConversation} onOpen={next => { if (!inspectorOpen || surface !== next || mobileView === "chat") setSurfaceView(next); }}/>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}</div>
+      <div className="rn-vibe-header-context"><VibeConversationTitleMenu title={thread.title} flags={conversationFlags[thread.id] ?? {}} busy={busy} tasks={taskData.tasks.filter(task => !task.archived)} onAction={action => void conversationAction(action)} onMove={moveConversation} onOpen={next => { if (!inspectorOpen || surface !== next || mobileView === "chat") setSurfaceView(next); }}/>{collapsed && <button type="button" onClick={() => setCollapsed(false)}>Restore conversation</button>}
+        <AgentCollaborationControl projectId={project.id} label="Agent access" sharedAgentIds={thread.collaboration?.sharedWithAgents ?? []}
+          onShareChange={sharedWithAgents => setThread(current => ({ ...current, collaboration: { ...(current.collaboration ?? withCollaboration(current).collaboration!), sharedWithAgents } }))}/>
+      </div>
       <div aria-label="Development surface">
         <button type="button" data-tooltip={inspectorOpen && surface === "preview" ? "Close Preview" : "Preview"} aria-label="Preview" aria-pressed={inspectorOpen && surface === "preview"} onClick={() => setSurfaceView("preview")}><Monitor size={16} aria-hidden="true"/></button>
         <button type="button" data-tooltip={inspectorOpen && surface === "source" ? "Close Source" : "Source"} aria-label="Source" aria-pressed={inspectorOpen && surface === "source"} onClick={() => setSurfaceView("source")}><FileCode2 size={16} aria-hidden="true"/></button>

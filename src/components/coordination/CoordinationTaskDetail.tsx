@@ -10,6 +10,7 @@ import { compareDeclaredVsObservedScope } from "../../runtime/coordination/overl
 import type { MergeReadinessResult } from "../../runtime/coordination/model";
 import { BLOCKER_KIND_SHORT, formatTaskPresentation } from "../../runtime/coordination/taskPresentation";
 import { ActorBadge } from "./CoordinationActorBadge";
+import { TaskAgentAssignment } from "./TaskAgentAssignment";
 
 export function CoordinationTaskDetail({
   task,
@@ -19,6 +20,7 @@ export function CoordinationTaskDetail({
   mergeReadiness,
   onClose,
   onLocalStatusChange,
+  onLocalTaskUpdated,
 }: {
   task: DevelopmentTask;
   repository?: string;
@@ -27,6 +29,7 @@ export function CoordinationTaskDetail({
   mergeReadiness?: MergeReadinessResult;
   onClose: () => void;
   onLocalStatusChange: (task: DevelopmentTask, status: TaskStatus) => void;
+  onLocalTaskUpdated: (task: DevelopmentTask) => void;
 }) {
   const pres = formatTaskPresentation(task);
   const scopeCheck = compareDeclaredVsObservedScope(task.intendedScope, task.observedScope);
@@ -107,6 +110,7 @@ export function CoordinationTaskDetail({
           </>
         )}
       </dl>
+      {task.source === "local" && <TaskAgentAssignment task={task} onAssigned={onLocalTaskUpdated}/>}
       {task.description.trim() && (
         <div className="dc-detail-section">
           <h3>Description</h3>

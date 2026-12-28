@@ -91,6 +91,7 @@ export class RuniumMcpWorkspace {
       : transferProjectPath(project, operation.path, operation.destination!, "move");
   }
   async invoke(name: string, input: unknown, requestId = crypto.randomUUID()): Promise<unknown> {
+    const endTracking = await this.collaboration.trackTool();
     try {
       const result = await this.invokeTool(name, input, requestId);
       if (Object.hasOwn(registry, name)) await this.collaboration.recordObserved(name, "completed");
@@ -98,7 +99,7 @@ export class RuniumMcpWorkspace {
     } catch (error) {
       if (Object.hasOwn(registry, name)) await this.collaboration.recordObserved(name, "failed");
       throw error;
-    }
+    } finally { endTracking(); }
   }
   private async invokeTool(name: string, input: unknown, requestId: string): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;

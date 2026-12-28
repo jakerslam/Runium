@@ -34,6 +34,9 @@ export type AgentAuthorization = Readonly<{ projectId: string; agentId: string }
 // Authorization objects are capabilities within this runtime. Caller-created
 // objects are rejected even when they contain a valid project or agent ID.
 const credentials = new WeakMap<AgentAuthorization, string>();
+// Persisted connections are history until this runtime establishes a connection.
+const liveConnections = new Set<string>();
+const activeTools = new Map<string, number>();
 const listeners = new Map<string, Set<() => void>>();
 let channel: BroadcastChannel | undefined;
 function notify(projectId: string) {
@@ -105,12 +108,13 @@ export function agentPresence(snapshot: AgentCollaborationSnapshot, agentId: str
   const grant = snapshot.grants.find(g => g.agentId === agentId);
   if (!grant || grant.revokedAt) return "offline";
   const connections = snapshot.connections.filter(c => c.agentId === agentId).sort((a, b) => b.connectedAt - a.connectedAt);
-  const active = connections.find(c => !c.disconnectedAt && Date.now() - c.lastSeenAt < AGENT_CONNECTION_TTL_MS);
+  const active = connections.find(c => liveConnections.has(c.id) && !c.disconnectedAt && Date.now() - c.lastSeenAt < AGENT_CONNECTION_TTL_MS);
   if (!active) return connections.some(c => !c.disconnectedAt) ? "unknown" : connections.length ? "disconnected" : "offline";
-  const last = snapshot.activity.filter(a => a.connectionId === active.id).at(-1);
+  if ((activeTools.get(active.id) ?? 0) > 0) return "working";
+  const last = snapshot.activity.filter(a => a.connectionId === active.id && a.provenance === "agent_reported").at(-1);
   if (last?.kind === "blocked") return "blocked";
   if (last?.kind === "review") return "waiting";
-  if (last?.kind === "progress") return "working";
+  // A reported progress update does not establish that a tool is still running.
   return "connected";
 }
 
@@ -151,6 +155,17 @@ export const agentCollaboration = {
       grantForAgent(project, agentId).permissions = [...new Set(permissions)];
     });
   },
+  async replaceCredential(projectId: string, agentId: string): Promise<string> {
+    const token = crypto.randomUUID() + "." + crypto.randomUUID();
+    const credentialHash = await hash(token);
+    await change(projectId, project => {
+      grantForAgent(project, agentId).credentialHash = credentialHash;
+      for (const connection of project.connections) {
+        if (connection.agentId === agentId) connection.disconnectedAt ??= Date.now();
+      }
+    });
+    return token;
+  },
   saveInstruction(projectId: string, agentId: string, text: string, authorId: string): Promise<AgentInstruction> {
     const body = cleanText(text, 16000);
     if (!authorId || authorId.length > 256) throw new Error("Invalid author.");
@@ -173,8 +188,8 @@ export const agentCollaboration = {
   connect(projectId: string, token: string): Promise<AgentConnection> {
     return this.authenticate(projectId, token).then(auth => this.connectAuthorized(auth));
   },
-  connectAuthorized(auth: AgentAuthorization): Promise<AgentConnection> {
-    return change(auth.projectId, project => {
+  async connectAuthorized(auth: AgentAuthorization): Promise<AgentConnection> {
+    const connection = await change(auth.projectId, project => {
       const digest = credentials.get(auth);
       if (!digest) throw new Error("Agent authorization is invalid.");
       const grant = grantFor(project, digest);
@@ -184,12 +199,31 @@ export const agentCollaboration = {
       project.connections.push(connection);
       return connection;
     });
+    liveConnections.add(connection.id);
+    notify(auth.projectId);
+    return connection;
   },
-  disconnect(auth: AgentAuthorization, connectionId: string): Promise<void> {
-    return change(auth.projectId, project => { check(project, auth, connectionId).connection.disconnectedAt = Date.now(); });
+  async disconnect(auth: AgentAuthorization, connectionId: string): Promise<void> {
+    await change(auth.projectId, project => { check(project, auth, connectionId).connection.disconnectedAt = Date.now(); });
+    liveConnections.delete(connectionId);
+    notify(auth.projectId);
   },
   heartbeat(auth: AgentAuthorization, connectionId: string): Promise<void> {
     return change(auth.projectId, project => { check(project, auth, connectionId).connection.lastSeenAt = Date.now(); });
+  },
+  async trackTool(auth: AgentAuthorization, connectionId: string): Promise<() => void> {
+    await read(auth.projectId, project => check(project, auth, connectionId));
+    activeTools.set(connectionId, (activeTools.get(connectionId) ?? 0) + 1);
+    notify(auth.projectId);
+    let ended = false;
+    return () => {
+      if (ended) return;
+      ended = true;
+      const remaining = (activeTools.get(connectionId) ?? 1) - 1;
+      if (remaining > 0) activeTools.set(connectionId, remaining);
+      else activeTools.delete(connectionId);
+      notify(auth.projectId);
+    };
   },
   authorize(auth: AgentAuthorization, permission: AgentPermission, connectionId: string): Promise<{ agentId: string; projectId: string }> {
     return read(auth.projectId, project => {

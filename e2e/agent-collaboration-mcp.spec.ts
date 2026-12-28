@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,6 +20,19 @@ test("two authorized MCP agents retrieve, acknowledge and respond independently"
     RUNIUM_MCP_ORIGINS: new URL(baseURL!).origin };
   const companion = spawn(process.execPath, ["mcp/companion.mjs", "serve"], { env, stdio: "ignore" });
   const clients: Client[] = [];
+  const timings: Record<string, number[]> = {};
+  const measure = async <T>(name: string, action: () => Promise<T>): Promise<T> => {
+    const start = performance.now();
+    const result = await action();
+    (timings[name] ??= []).push(Math.round((performance.now() - start) * 100) / 100);
+    return result;
+  };
+  const snapshotBytes = (projectId: string) => page.evaluate(async id => {
+    const modulePath = "/src/runtime/agentCollaboration.ts";
+    const { agentCollaboration } = await import(/* @vite-ignore */ modulePath) as typeof import("../src/runtime/agentCollaboration");
+    return new TextEncoder().encode(JSON.stringify(await agentCollaboration.load(id))).length;
+  }, projectId);
+  let initialSnapshotBytes = 0;
   try {
     let code = "";
     for (let i = 0; i < 100 && !code; i++) {
@@ -48,6 +61,17 @@ test("two authorized MCP agents retrieve, acknowledge and respond independently"
       await expect(owner.getByText("Instruction saved. The agent can retrieve it when connected.")).toBeVisible();
     }
     await owner.getByRole("button", { name: "Close project agents" }).click();
+    await measure("sessionRestoreMs", async () => {
+      await page.reload();
+      await agents.click();
+      await expect(owner.getByRole("button", { name: /Dot/ })).toBeVisible();
+    });
+    await owner.getByRole("button", { name: "Close project agents" }).click();
+    await measure("agentListRenderMs", async () => {
+      await agents.click();
+      await expect(owner.getByRole("button", { name: /Dot/ })).toBeVisible();
+    });
+    await owner.getByRole("button", { name: "Close project agents" }).click();
     await page.getByRole("button", { name: "Project Options" }).click();
     await page.getByRole("button", { name: "AI Connections", exact: true }).click();
     const dialog = page.locator("dialog.rn-ai-connections");
@@ -63,7 +87,7 @@ test("two authorized MCP agents retrieve, acknowledge and respond independently"
     await dialog.getByRole("button", { name: "Authorize workspace" }).click();
     await expect(dialog.getByText("Workspace paired", { exact: true })).toBeVisible();
     const call = async (client: Client, name: string, args = {}) => {
-      const result = await client.callTool({ name, arguments: args });
+      const result = await measure(name + "Ms", () => client.callTool({ name, arguments: args }));
       if (result.isError) throw new Error((result.content[0] as { text: string }).text);
       return JSON.parse((result.content[0] as { text: string }).text);
     };
@@ -86,6 +110,7 @@ test("two authorized MCP agents retrieve, acknowledge and respond independently"
       const identity = await call(client, "get_collaboration_identity");
       ids.push(identity.agentId);
       projectId = identity.projectId;
+      if (index === 0) initialSnapshotBytes = await snapshotBytes(projectId);
       const { instructions } = await call(client, "retrieve_agent_instructions");
       expect(instructions.map((item: { text: string }) => item.text)).toEqual([name + " instruction"]);
       const instructionId = instructions[0].id;
@@ -170,6 +195,18 @@ test("two authorized MCP agents retrieve, acknowledge and respond independently"
     await dotCard.getByRole("button", { name: "Revoke access" }).click();
     expect((await clients[0]!.callTool({ name: "get_collaboration_identity", arguments: {} })).isError).toBeTruthy();
     expect((await call(reconnected, "get_collaboration_identity")).agentId).toBe(ids[1]);
+    await dialog.getByRole("button", { name: "Close AI Connections" }).click();
+    await measure("activityRenderMs", async () => {
+      await agents.click();
+      await expect(owner.getByText("Dot response", { exact: true })).toBeVisible();
+    });
+    await owner.getByRole("button", { name: "Close project agents" }).click();
+    if (process.env.RUNIUM_COLLABORATION_METRICS) {
+      await writeFile(process.env.RUNIUM_COLLABORATION_METRICS, JSON.stringify({
+        client: "MCP SDK stdio", browser: "Chromium", agents: 2, timings,
+        publicSnapshotBytes: { initial: initialSnapshotBytes, final: await snapshotBytes(projectId) },
+      }, null, 2) + "\n");
+    }
   } finally {
     await Promise.all(clients.map(client => client.close().catch(() => {})));
     companion.kill();

@@ -16,6 +16,21 @@ vi.mock("./agentCollaborationStore", () => ({
 beforeEach(() => { memory.clear(); vi.restoreAllMocks(); });
 
 describe("agent collaboration", () => {
+  it("replaces credentials without changing identity or losing history", async () => {
+    const { agent, token } = await agentCollaboration.associate("project", {
+      displayName: "Dot", permissions: ["instructions:read"],
+    });
+    const auth = await agentCollaboration.authenticate("project", token);
+    const connection = await agentCollaboration.connectAuthorized(auth);
+    const saved = await agentCollaboration.saveInstruction("project", agent.id, "Keep this", "human");
+    const replacement = await agentCollaboration.replaceCredential("project", agent.id);
+    await expect(agentCollaboration.authenticate("project", token)).rejects.toThrow();
+    await expect(agentCollaboration.retrieveInstructions(auth, connection.id)).rejects.toThrow();
+    const next = await agentCollaboration.authenticate("project", replacement);
+    const nextConnection = await agentCollaboration.connectAuthorized(next);
+    expect(next.agentId).toBe(agent.id);
+    expect((await agentCollaboration.retrieveInstructions(next, nextConnection.id))[0]?.id).toBe(saved.id);
+  });
   it("persists targeted instructions and reconnects the same identity", async () => {
     const { agent, token } = await agentCollaboration.associate("project", {
       displayName: "Dot", permissions: ["instructions:read", "instructions:ack", "conversations:write"],

@@ -65,6 +65,12 @@ export class McpAgentCollaboration {
       if (old) await agentCollaboration.disconnect(old.auth, old.connection.id).catch(() => {});
     });
   }
+  async trackTool(): Promise<() => void> {
+    await this.queue.catch(() => {});
+    const bound = this.bound;
+    if (!bound || this.closed) return () => {};
+    return agentCollaboration.trackTool(bound.auth, bound.connection.id).catch(() => () => {});
+  }
   async recordObserved(tool: string, outcome: "completed" | "failed") {
     await this.queue.catch(() => {});
     const bound = this.bound;
