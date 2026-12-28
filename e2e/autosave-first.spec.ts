@@ -89,18 +89,49 @@ test("concurrent tabs require a choice before overwriting a draft", async ({ pag
   // Hold the first tab's debounce so the second tab can commit independently.
   await page.evaluate(() => {
     const original = window.setTimeout;
+    Object.assign(window, { restoreSaveTimers: () => { window.setTimeout = original; } });
     window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
       original(handler, delay === 250 ? 10_000 : delay, ...args)) as typeof window.setTimeout;
   });
   await page.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>First draft</h1>");
   await other.getByRole("textbox", { name: "Code editor index.html" }).first().fill("<h1>Second draft</h1>");
   await other.keyboard.press("ControlOrMeta+s");
+  // Wait for the competing write to finish before resolving the conflict.
+  await expect(other.locator('[data-save-state="saved"]')).toBeVisible();
+  await other.close();
   await expect(page.getByText("Conflict detected", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
+  // The held debounce is only needed to create the conflict. Restore timers
+  // before resolving so the chosen draft can finish its normal save cycle.
+  await page.evaluate(() => (window as Window & { restoreSaveTimers: () => void }).restoreSaveTimers());
   await page.getByRole("button", { name: "Keep this tab" }).click();
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
-  await other.close();
   await page.reload();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("First draft");
+});
+
+test("local saves do not wait for automatic history hashing", async ({ page }) => {
+  await page.addInitScript(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    let release: () => void = () => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    Object.assign(window, { releaseHistoryHashing: release, historyHashStarted: false });
+    crypto.subtle.digest = async (...args: Parameters<SubtleCrypto["digest"]>) => {
+      Object.assign(window, { historyHashStarted: true });
+      await gate;
+      return digest(...args);
+    };
+  });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  await page.waitForFunction(() => (window as unknown as { historyHashStarted: boolean }).historyHashStarted);
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
+  const editor = page.getByRole("textbox", { name: "Code editor index.html" }).first();
+  await editor.fill("<h1>Saved while history waits</h1>");
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { releaseHistoryHashing: () => void }).releaseHistoryHashing());
+  await page.reload();
+  await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code editor index.html" }).first()).toContainText("Saved while history waits");
 });

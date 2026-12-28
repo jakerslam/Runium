@@ -10,7 +10,7 @@ test("keyboard file navigation, command focus and history work without pointer i
     await expect(search).toBeFocused();
     await page.keyboard.type(name);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("textbox", { name: "Code editor " + name }).first()).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Code editor " + name }).first()).toBeFocused();
   };
   await open("styles.css");
   await open("index.html");

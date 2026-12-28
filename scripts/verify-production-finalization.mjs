@@ -16,14 +16,21 @@ try {
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
   await vibe.click();
   await expect(page.getByRole("textbox", { name: "Message Runium" })).toBeVisible();
+  await page.getByRole("button", { name: "AI Connections" }).click();
+  await expect(page.getByRole("button", { name: "Close AI Connections" })).toBeVisible();
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
   await simple.click();
   const editor = page.locator(".cm-content").first();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("\n<!-- production verification -->");
-  await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await expect(page.locator(".cm-content").first()).toContainText("production verification");
   const catalog = await page.request.get(origin + "/api/vibe");
-  console.log(JSON.stringify({ origin, workspaceStatus: response?.status(), views: true, preview: true, persistence: true, vibeApiStatus: catalog.status() }));
+  expect(catalog.ok()).toBeTruthy();
+  expect(catalog.headers()["content-type"]).toContain("application/json");
+  const body = await catalog.json();
+  expect(body.providers).toEqual(expect.arrayContaining([expect.objectContaining({ id: "openai" })]));
+  console.log(JSON.stringify({ origin, workspaceStatus: response?.status(), views: true, preview: true, persistence: true, connections: true, vibeApiStatus: catalog.status() }));
 } finally { await browser.close(); }

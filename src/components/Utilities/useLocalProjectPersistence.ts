@@ -99,3 +99,5 @@ export function useConflictChoiceFlush(
     void flush.current();
   }, [projects, requested, flush]);
 }
+
+export { persistGitProject } from "./gitProjectIntegration";

@@ -1,15 +1,35 @@
 import { describe, it, expect } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { OwnedProcesses, sanitizeOutput } from "./processes.mjs";
+import { prepareEnvironment, OwnedProcesses, sanitizeOutput } from "./processes.mjs";
 
 const execute = promisify(execFile);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 describe.skipIf(process.platform === "win32")("owned process groups", () => {
+  it("runs npm ci with isolated configuration", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "runium-npm-config-"));
+    let prepared;
+    try {
+      await writeFile(path.join(home, ".npmrc"), "registry=https://example.invalid/\n");
+      prepared = await prepareEnvironment(home);
+      const project = path.join(home, "project");
+      await mkdir(project);
+      const registry = await execute("npm", ["config", "get", "registry"], { cwd: project, env: prepared.env });
+      expect(registry.stdout.trim()).toBe("https://registry.npmjs.org/");
+      const pkg = { name: "fixture", version: "1.0.0" };
+      await writeFile(path.join(project, "package.json"), JSON.stringify(pkg));
+      await writeFile(path.join(project, "package-lock.json"), JSON.stringify({
+        ...pkg, lockfileVersion: 3, packages: { "": pkg },
+      }));
+      const result = await execute("npm", ["ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+        { cwd: project, env: prepared.env, timeout: 15000 });
+      expect(result.stdout).toContain("up to date");
+    } finally { await prepared?.dispose(); await rm(home, { recursive: true, force: true }); }
+  });
   it("waits for the same termination when stop and disconnect overlap", async () => {
     const home = await mkdtemp(path.join(os.tmpdir(), "runium-overlap-test-"));
     const owned = new OwnedProcesses();

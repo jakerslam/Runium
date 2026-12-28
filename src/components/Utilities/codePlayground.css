@@ -1109,6 +1109,7 @@
 /* Explorer */
 .cp-explorer { background: var(--rn-sidebar, #191c20); color: var(--rn-text, #c8cbd1); }
 .cp-explorer-heading { display: flex; min-height: 34px; align-items: center; justify-content: space-between; padding: 0 9px; color: var(--rn-text-secondary, #c7cbd3); font-size: 12px; font-weight: 650; }
+.cp-explorer-heading .cp-explorer-summary { margin-left: auto; margin-right: 5px; color: var(--rn-text-muted); font-size: 10px; font-weight: 400; white-space: nowrap; }
 .cp-explorer-toolbar { min-height: 32px; gap: 2px; padding: 2px 6px; border-bottom: 0; }
 .cp-explorer-root { display: flex; min-width: 0; flex: 1; align-items: center; gap: 3px; padding: 3px 0; border: 0; background: transparent; color: var(--rn-text, #d5d8de); font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
 .cp-explorer-root svg,.cp-explorer-root-actions svg { flex-shrink: 0; }
@@ -1156,7 +1157,7 @@
 
 .rn-native-settings .rn-native-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .rn-native-options button { display: grid; justify-items: center; gap: 6px; padding: 14px; color: inherit; border: 1px solid #505760; border-radius: 9px; background: transparent; }
-.rn-native-options button[aria-pressed=true] { border-color: var(--rn-mode-advanced, #79aaff); background: var(--rn-surface-selected, #243447); }
+.rn-native-options button[aria-pressed=true] { border-color: var(--rn-border-strong); background: var(--rn-surface-selected); }
 .rn-native-settings .rn-native-tools { padding: 0; list-style: none; }
 .rn-native-tools li,.rn-native-operation { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rn-native-settings pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1325,3 +1326,6 @@
 
 .rn-project-settings-content{scroll-padding-top:58px}
 .rn-project-settings-content > .cp-settings-panel{container-type:normal;flex:none}
+
+/* Focus remains visible independently of hover and selection. */
+.cs-panel-icon-button:focus-visible,.cs-panel-overflow-trigger:focus-visible,.cs-panel-overflow-item:focus-visible,.ly-workbench-group-tool:focus-visible { outline: 2px solid var(--rn-accent); outline-offset: -2px; }

@@ -1,0 +1,19 @@
+{
+  "url": "https://runium.vercel.app/",
+  "provider": "deterministic browser fixture",
+  "themes": [
+    {
+      "theme": "light",
+      "proposalReviewed": true,
+      "appliedSourceVerified": true,
+      "checkpointRestored": true
+    },
+    {
+      "theme": "dark",
+      "proposalReviewed": true,
+      "appliedSourceVerified": true,
+      "checkpointRestored": true
+    }
+  ],
+  "outcome": "passed"
+}

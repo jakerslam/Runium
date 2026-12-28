@@ -1,7 +1,7 @@
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 
-export type ToolConnection = { id: string; projectId: string; name: string; endpoint: string; tools: Tool[]; healthy: boolean };
+export type ToolConnection = { id: string; projectId: string; name: string; version?: string; endpoint: string; tools: Tool[]; healthy: boolean };
 const sessions = new Map<string, Client>();
 const sessionTokens = new Map<string, string>();
 let connections: ToolConnection[] = [];
@@ -50,7 +50,8 @@ export async function connectMcpTools(projectId: string, input: string, token: s
     const id = crypto.randomUUID();
     sessions.set(id, client);
     if (token.trim()) sessionTokens.set(id, token.trim());
-    publish([...connections, { id, projectId, endpoint: endpoint.href, name: client.getServerVersion()?.name || endpoint.hostname, tools, healthy: true }]);
+    publish([...connections, { id, projectId, endpoint: endpoint.href, name: client.getServerVersion()?.name || endpoint.hostname,
+      version: client.getServerVersion()?.version, tools, healthy: true }]);
   } catch {
     await client.close().catch(() => {});
     throw new Error("Could not connect or list tools. Check the URL, browser access, authentication and server availability.");
@@ -72,12 +73,17 @@ export async function callMcpTool(id: string, name: string, args: Record<string,
   try {
     const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 30000, signal });
     publish(connections.map(c => c.id === id ? { ...c, healthy: true } : c));
-    return formatMcpResult(result, sessionTokens.get(id));
+    const formatted = formatMcpResult(result, sessionTokens.get(id));
+    if (result.isError) throw new McpToolResponseError(formatted);
+    return formatted;
   } catch (error) {
+    if (error instanceof McpToolResponseError) throw error;
     publish(connections.map(c => c.id === id ? { ...c, healthy: false } : c));
     throw error;
   }
 }
+
+export class McpToolResponseError extends Error {}
 
 export function formatMcpResult(result: unknown, token?: string): string {
   let serialized = JSON.stringify(result, null, 2) ?? "null";

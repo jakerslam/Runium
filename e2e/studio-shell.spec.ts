@@ -20,7 +20,7 @@ test("shared Studio navigation and actions remain available across views", async
   await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await header.getByRole("button", { name: "Feedback", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
   await page.keyboard.press("Escape");
   await header.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();

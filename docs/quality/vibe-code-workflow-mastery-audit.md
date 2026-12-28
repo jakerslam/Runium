@@ -4,7 +4,7 @@ This audit links the requested sections to evidence in the repository. The [camp
 
 | Section | Evidence and disposition |
 | --- | --- |
-| 1 | Reviewed origin/main, existing design and readiness reports, session and MCP code. PR #218 contains the integration. See campaign report §1. |
+| 1 | Reviewed origin/main, existing design and readiness reports, session and MCP code. PR #218 merged the integration at `401b6d1`. See campaign report §1. |
 | 2 | Live local inference and source inspection recorded in `evidence/vibe-workflow-mastery/owner-session/live-local-session.json` and `title-request.json`. Provider title misunderstanding recorded separately. |
 | 3 | Rendered light and dark comparisons in `evidence/vibe-workflow-mastery/owner-rendered{,-after}`; `e2e/vibe-craftsmanship.spec.ts` covers copy and details. |
 | 4 | `e2e/vibe-craftsmanship.spec.ts` and `e2e/vibe-continuity.spec.ts` cover navigation, drafts and search. Sidebar behavior also remains in the existing workspace. |
@@ -28,7 +28,7 @@ This audit links the requested sections to evidence in the repository. The [camp
 | 22 | `e2e/vibe-interaction-evidence.spec.ts` and the live session record cover affected files and review. |
 | 23 | `owner-rendered/light-change-review.png` and `owner-rendered-after/light-change-review.png` under the evidence directory show the rendered diff layout. |
 | 24 | `e2e/vibe-craftsmanship.spec.ts` covers pending review across view switches. The live session records explicit approval. |
-| 25 | Whole proposal approval remains in use. Partial approval requires dependency-aware validation and is deferred. |
+| 25 | The existing review surface supports individual file proposals and atomic batch approval. Source revision checks and checkpoints protect each application. Hunk approval and dependency-aware partial batches remain deferred. |
 | 26 | Existing checkpoint history and restoration are exercised in `e2e/vibe-daily-driver.spec.ts` and the live session record. |
 | 27 | Existing source and checkpoint inspection remain available. The live session compares proposed changes before approval. |
 | 28 | The live session records confirmed restoration of the original heading in a disposable project. Existing revision guards remain enabled. |
@@ -64,13 +64,15 @@ This audit links the requested sections to evidence in the repository. The [camp
 | 58 | `src/runtime/vibeContextReferences.test.ts` verifies project and revision guards. Existing approval, MCP, companion and native restrictions remain in force. |
 | 59 | `e2e/vibe-turn-activity.spec.ts` and `e2e/vibe-interaction-evidence.spec.ts` cover recorded activity. Live model claims were checked against source. |
 | 60 | `evidence/vibe-workflow-mastery/owner-session/live-local-session.json` records model, requests, review, approval, source, verification and restoration. |
-| 61 | Current local owner identity, public identity and compiled preview smoke are linked in campaign report §18. Public deployment is older than the branch. |
+| 61 | Current local owner identity, public identity and compiled preview smoke are linked in campaign report §18. Vercel and GitHub Pages serve merged revisions. |
 | 62 | Typecheck, production build, file-size ratchet and conventional commit checks passed. Release automation is retained. |
 | 63 | `vibe-code-workflow-mastery-siege.md` contains the campaign report and linked evidence. |
 | 64 | No new development view, hosted harness, unrestricted execution, credential registry or mandatory Code Mode was added. Review the PR diff for scope. |
-| 65 | Local workflow, rendering, security and regression evidence is recorded above. Integrated public release acceptance remains unverified while Vercel is rate limited. |
-| 66 | Supported workflows and deferred capabilities are documented in the report. Campaign implementation is concluded locally. Public release verification remains open. |
+| 65 | Local and GitHub Pages workflow, rendering and regression evidence is recorded above. Vercel and Pages production smoke checks passed. |
+| 66 | Supported workflows and deferred capabilities are documented in the report. The merged GitHub Pages deployment was verified. Vercel production smoke passed after the rate limit cleared. |
 
 ## Release gate
 
-The public deployment reported version 0.14.0 at `a3e2519`. The compiled local preview reported 0.15.0-dev at `9c3a04a` with local changes. [PR #218](https://github.com/jakerslam/Runium/pull/218) is the integration path. Its Vercel status reports a deployment rate limit. The public release cannot be accepted until the integrated revision is deployed and its identity and smoke behavior are verified. Other check results must be read against the current PR head.
+The [release evidence](evidence/vibe-workflow-mastery/release-0.16.0/identities-and-handoff.json) records both production deployments at `abd7ee7` and successful source handoff and reload. [Vercel](evidence/vibe-workflow-mastery/release-0.16.0/vercel/results.json) and [Pages](evidence/vibe-workflow-mastery/release-0.16.0/pages/results.json) review and restoration passed in both themes using a deterministic browser provider fixture. Real local inference was verified separately. The [release workflow](https://github.com/jakerslam/Runium/actions/runs/52092910182) passed all five jobs, with 295 browser tests passed and 21 skipped. The [Pages deployment](https://github.com/jakerslam/Runium/actions/runs/52095816206) succeeded and the Vercel status reported deployment complete. The release commit changes version metadata and the changelog only.
+
+The campaign is concluded for supported workflows. Deferred capabilities and remaining limitations are listed in the campaign report.

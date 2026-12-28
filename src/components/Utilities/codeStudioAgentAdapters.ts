@@ -10,9 +10,15 @@ export function studioAgentAdapters(context: {
   return {
     git: async (operation: "gitStatus" | "gitHistory" | "gitDiff" | "gitStage" | "gitCommit" | "gitBranches" | "gitBranch" | "gitUnstage" | "gitCheckout" | "gitPlanMerge" | "gitMerge" | "gitResolveMerge", args: Record<string, unknown>) => {
       const project = context.currentProject();
-      const repo = await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
+      const git = await import("../../runtime/codeStudioGit");
+      const repo = await git.openStudioGit(project, typeof args.gitRevision === "number" ? args.gitRevision : undefined);
       if (!context.isCurrent(project.id)) throw new Error("Active project changed.");
-      if (operation === "gitStatus") return { branch: await repo.currentBranch(), rows: await repo.status() };
+      if (operation === "gitStatus") {
+        const revision = args.includeRevision ? await git.studioGitStorageRevision(project.id) : undefined;
+        const status = { branch: await repo.currentBranch(), rows: await repo.status() };
+        if (revision !== undefined && revision !== await git.studioGitStorageRevision(project.id)) throw new Error("Git changed while reading status.");
+        return { ...status, ...(revision !== undefined ? { gitRevision: revision } : {}) };
+      }
       if (operation === "gitBranches") return repo.branches();
       if (operation === "gitResolveMerge") {
         const ref = args.ref as string;

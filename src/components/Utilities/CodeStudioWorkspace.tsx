@@ -3,7 +3,7 @@ import { createAgentPreviewInspector } from "../../runtime/agentPreviewSummary";
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
 import { PreviewThumbnailMenu } from "./PreviewThumbnailMenu";
-import { useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
+import { persistGitProject, useConflictChoiceFlush, useLocalProjectPersistence } from "./useLocalProjectPersistence";
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
@@ -37,7 +37,7 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink
 import { downloadFile, downloadArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
-import { readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
+import { readFileForAgent, readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
 import { explorerMenuPosition } from "./explorerMenuPosition";
 import { useProjectBroadcast } from "./useProjectBroadcast";
 import { useProjectSearch } from "./useProjectSearch";
@@ -80,10 +80,12 @@ import { buildCodeStudioLectureDemo } from "../../runtime/codeStudioLectureDemo"
 import { compileSandboxProject, mapCompiledSourceLocation, selectStudioEntry } from "./codePlaygroundCompiler";
 import { makePreviewFailureReport, type PreviewFailureReport } from "./previewFailureReport";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
+import { runMcpStudioGit } from "./mcpStudioGit";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
+import { loadVibeWorkspace } from "./codeStudioViewLoaders";
 const CodeStudioPlayground = lazy(() => import("./CodeStudioPlayground").then(m => ({ default: m.CodeStudioPlayground })));
-const CodeStudioVibeWorkspace = lazy(() => import("./CodeStudioVibeWorkspace").then(m => ({ default: m.CodeStudioVibeWorkspace })));
+const CodeStudioVibeWorkspace = lazy(() => loadVibeWorkspace().then(m => ({ default: m.CodeStudioVibeWorkspace })));
 const CodeStudioGitPanel = lazy(() => import("./CodeStudioGitPanel").then(m => ({ default: m.CodeStudioGitPanel })));
 const CodeStudioPythonPanel = lazy(() => import("./CodeStudioPythonPanel").then(m => ({ default: m.CodeStudioPythonPanel })));
 const DockableWorkbench = lazy(() => import("../Workbench/DockableWorkbench").then(m => ({ default: m.DockableWorkbench })));
@@ -1206,7 +1208,7 @@ export function CodeStudioWorkspace() {
     selectFile(id);
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
     if (targetInstanceId) {
-      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId });
+      setEditorNavigation({ sequence: ++editorNavigationSequenceRef.current, fileId: id, targetInstanceId, focus: true });
     } else if (!playgroundMode && !vibeMode) {
       pendingEditorFileRef.current = id;
     }
@@ -2126,7 +2128,7 @@ export function CodeStudioWorkspace() {
     </div>;
   };
 
-  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean) => file.unloaded
+  const renderEditor = (file: SandboxProject["files"][number], _editorInstanceId: string, isActive: boolean, focusRequest?: number) => file.unloaded
     ? <RuniumSpinner size="sm" label="Loading file…" /> : file.content.startsWith("data:") ? (() => {
     const mime = file.content.match(/^data:([^;,]+)/)?.[1] ?? mimeTypeForFile(file.name);
     return <div className="cp-asset-preview">
@@ -2149,12 +2151,14 @@ export function CodeStudioWorkspace() {
     wordWrap={wordWrap}
     indentSize={indentSize} indentStyle={indentStyle}
     editorTheme={editorTheme}
+    focusRequest={focusRequest}
     selection={isActive && searchSelection?.fileId === file.id ? searchSelection : undefined}
     formatRequest={0}
     formatSelection={false}
     automaticFormatting={formatOnSave}
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
+    typeDiagnostics={typeDiagnostics}
     onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
     onChange={(value, position) => {
       lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
@@ -2293,7 +2297,7 @@ export function CodeStudioWorkspace() {
   const renderWorkbenchPanel = ({ type, instanceId, visible, onClose, simpleActions }: { type: string; instanceId: string; visible: boolean; onClose: () => void; simpleActions?: SimpleExplorerActions }): React.ReactNode => {
     if (activeProject.files.some(file => file.unloaded) && ["git", "terminal", "python", "tests", "build-output", "step-debugger"].includes(type)) return <ProjectSourcePanel visible={visible} load={() => loadProjectBodies(activeProject.id)} />;
     if (type === "explorer") return <aside className={"cp-explorer cp-dock-panel" + (instanceId === "vibe-explorer" ? " is-vibe-explorer" : "")} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropPaths(readExplorerDrop(event), ""); }}>
-      <div className="cp-explorer-heading"><span>Explorer</span><button type="button" className="cp-icon-btn" onClick={() => setShowSearch(value => !value)} title="Search files" aria-label="Search files"><Search size={15} /></button></div>
+      <div className="cp-explorer-heading"><span>Explorer</span><span className="cp-explorer-summary" aria-label="Explorer summary">{explorerFolders.length} {explorerFolders.length === 1 ? "folder" : "folders"}</span><button type="button" className="cp-icon-btn" onClick={() => setShowSearch(value => !value)} title="Search files" aria-label="Search files"><Search size={15} /></button></div>
       <div className="cp-explorer-toolbar">
         <button type="button" className="cp-explorer-root" aria-expanded={!collapsedExplorerSections.root} onClick={() => setCollapsedExplorerSections(current => ({ ...current, root: !current.root }))}>
           {collapsedExplorerSections.root ? <ChevronRight size={15} /> : <ChevronDown size={15} />}<span>{activeProject.name}</span>
@@ -2306,11 +2310,9 @@ export function CodeStudioWorkspace() {
           <button ref={addMenuTriggerRef} type="button" onClick={event => { setAddMenuPosition(explorerMenuPosition(event.currentTarget.getBoundingClientRect())); setShowAddMenu(menu => !menu); }} className="cp-icon-btn" title="Explorer actions" aria-label="Explorer actions" aria-haspopup="menu" aria-expanded={showAddMenu} aria-controls="cp-explorer-add-menu"><MoreVertical size={15} /></button>
         </div>
         {showAddMenu && createPortal(<div ref={addMenuRef} id="cp-explorer-add-menu" className="cp-file-overflow-panel cp-explorer-add-menu" style={{ ...addMenuPosition, width: 180 }} role="menu" aria-label="Explorer actions">
-          <>
-            <button type="button" role="menuitem" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); setShowAddMenu(false); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
-            <button type="button" role="menuitem" onClick={() => { setCollapsedFolders({}); setShowAddMenu(false); }}>Expand all folders</button>
-            <button type="button" role="menuitem" onClick={() => { setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true]))); setShowAddMenu(false); }}>Collapse all folders</button>
-          </>
+          <button type="button" role="menuitem" onClick={() => { setSelectionMode(!selectionMode); setSelectedPaths([]); setShowAddMenu(false); }}>{selectionMode ? "Finish selection" : "Select paths"}</button>
+          <button type="button" role="menuitem" onClick={() => { setCollapsedFolders({}); setShowAddMenu(false); }}>Expand all folders</button>
+          <button type="button" role="menuitem" onClick={() => { setCollapsedFolders(Object.fromEntries(explorerFolders.map(folder => [folder, true]))); setShowAddMenu(false); }}>Collapse all folders</button>
           <button type="button" role="menuitemcheckbox" aria-checked={showHiddenExplorerFiles} onClick={() => { setShowHiddenExplorerFiles(value => !value); setShowAddMenu(false); }}>Show hidden files {showHiddenExplorerFiles ? "✓" : ""}</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); fileUploadRef.current?.click(); }}><Upload size={13} />Upload Files</button>
           <button type="button" role="menuitem" onClick={() => { setShowAddMenu(false); folderUploadRef.current?.click(); }}><Folder size={13} />Upload Folder</button>
@@ -2387,21 +2389,13 @@ export function CodeStudioWorkspace() {
       </div>
       <div className={"cp-explorer-utilities" + (instanceId === "vibe-explorer" && !selectionMode ? " is-compact" : "")}>
       {instanceId === "vibe-explorer" ? <details className="rn-vibe-explorer-assets">
-        <summary>Assets</summary>
-        <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => {
-          rememberFileOperation(activeProject);
-          updateProject(updater);
-        }} />
-      </details> : <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => {
-        rememberFileOperation(activeProject);
-        updateProject(updater);
-      }} />}
+        <summary>Assets</summary><CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => { rememberFileOperation(activeProject); updateProject(updater); }} />
+      </details> : <CodeStudioAssetsPanel activeProject={activeProject} updateProject={updater => { rememberFileOperation(activeProject); updateProject(updater); }} />}
       {selectionMode && <div className="cp-explorer-toolbar">
         <button type="button" className="cp-btn" onClick={() => { setSelectionMode(false); setSelectedPaths([]); }}>Finish selection</button>
-        <><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button></>
+        <button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("copy")}>Copy</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("move")}>Move</button><button type="button" disabled={!selectedPaths.length} onClick={() => applySelection("delete")}>Delete</button>
       </div>}
       </div>
-
     </aside>;
 
     if (type === "editor") return <CodeStudioEditorGroup
@@ -2421,7 +2415,7 @@ export function CodeStudioWorkspace() {
       onFocus={focusEditor}
       onActiveFileChange={selectEditorFile}
       isDirty={isFileDirty}
-      renderEditor={(file, editorInstanceId, isActive) => renderEditor(file, editorInstanceId, isActive)}
+      renderEditor={(file, editorInstanceId, isActive, focusRequest) => renderEditor(file, editorInstanceId, isActive, focusRequest)}
     />;
 
     if (type === "preview") return <PreviewInactivityGuard visible={visible} onSuspend={suspendInactivePreview}><div className="cp-right-pane cp-dock-panel">
@@ -2478,13 +2472,12 @@ export function CodeStudioWorkspace() {
       const next = writeProjectText(activeProject, "example.test.ts", ""); updateProject(() => next);
       const created = next.files.find(file => file.name === "example.test.ts"); if (created) openFile(created.id);
     }} />;
-    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} onAskVibe={(path, before, after) => { const file = activeProject.files.find(f => f.name === path && f.content === after); if (file) void askVibe(file.id, "git", "Working diff against HEAD", "Before (HEAD):\n" + before.slice(0, 9000) + "\nAfter (working tree):\n" + after.slice(0, 9000)); else setLectureDemoStatus("The diff source changed or is unavailable. Compare again."); }} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={next => {
-      setProjects(old => [...old, next]); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
+    if (type === "git") return <Suspense fallback={<RuniumSpinner label="Loading Git…" />}><CodeStudioGitPanel key={activeProject.id} project={activeProject} onPersistProject={() => flushLocal()} onAskVibe={(path, before, after) => { const file = activeProject.files.find(f => f.name === path && f.content === after); if (file) void askVibe(file.id, "git", "Working diff against HEAD", "Before (HEAD):\n" + before.slice(0, 9000) + "\nAfter (working tree):\n" + after.slice(0, 9000)); else setLectureDemoStatus("The diff source changed or is unavailable. Compare again."); }} getProject={() => projectsRef.current.find(p => p.id === activeProject.id) ?? activeProject} onClone={async next => {
+      await persistGitProject(next, projectsRef, setProjects, flushLocal, true); setActiveProjectId(next.id); setActiveFileId(next.files[0]?.id ?? "");
       setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} onCheckout={async next => {
       await saveProjectSnapshot(activeProject);
-      updateProject(() => next); setActiveFileId(next.files[0].id); setRunProject(next);
-      setPreviewStopped(false); setRunKey(key => key + 1);
+      await persistGitProject(next, projectsRef, setProjects, flushLocal, false); setActiveFileId(next.files[0].id); setRunProject(next); setPreviewStopped(false); setRunKey(key => key + 1);
     }} /></Suspense>;
     if (type === "python") return <Suspense fallback={<RuniumSpinner label="Loading Python tools…" />}><CodeStudioPythonPanel key={activeProject.id} project={activeProject} onChange={next => updateProject(() => next)} /></Suspense>;
     if (type === "dependencies") return <section className="cp-dependencies cp-dock-panel" aria-label="Dependencies"><header><strong>Preview dependencies</strong><span>{activeProject.packages.length}</span></header>
@@ -2674,6 +2667,7 @@ export function CodeStudioWorkspace() {
     architecture: (files, path) => inspectCodeStudioArchitecture(files, path, browserPathForRoute("/code-studio/typescript-libs.json")),
     project: () => projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId),
     ensureProject: () => readProjectForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId)),
+    readFile: fileId => readFileForAgent(projectsRef.current.find(p => p.id === agentRuntimeRef.current.activeProjectId)!, knownProjectsRef.current.get(agentRuntimeRef.current.activeProjectId), fileId),
     activeFile: () => activeFileId,
     replace: async (expected, next, valid) => {
       if (!valid()) throw new Error("Workspace authorization changed.");
@@ -2706,12 +2700,8 @@ export function CodeStudioWorkspace() {
       if (!pythonAgent.current || agentRuntimeRef.current.activeProjectId !== project.id) throw new Error("Python host unavailable.");
       return pythonAgent.current.run(project, path, test, signal);
     },
-    git: async (operation, args) => {
-      const project = projectsRef.current.find(p => p.id === activeProjectId);
-      if (!project) throw new Error("Project unavailable.");
-      return studioAgentAdapters({ currentProject: () => project, isCurrent: id => agentRuntimeRef.current.activeProjectId === id,
-        canDebug: () => false, replaceProject: async () => { throw new Error("Git writes are unavailable."); } }).git(operation, args);
-    },
+    git: (operation, args) => runMcpStudioGit(operation, args, () => projectsRef.current,
+      () => agentRuntimeRef.current.activeProjectId, id => knownProjectsRef.current.get(id)),
   };
   const runVibeCodeMode = createVibeCodeMode(mcpHost, activeProject.id, () => agentRuntimeRef.current.activeProjectId === activeProject.id);
   return (

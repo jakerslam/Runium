@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -237,8 +237,47 @@ try {
     }
     console.log("Claude MCP calls:", calls.map(c => c.name).join(", "));
   }
+  // Exercise the real durable Git engine through the approved MCP mutation path.
+  const closeConnections = page.getByRole("button", { name: "Close AI Connections" });
+  if (await closeConnections.isVisible()) await closeConnections.click();
+  const pro = page.getByRole("button", { name: "Pro Dev", exact: true });
+  if (await pro.isVisible() && await pro.getAttribute("aria-pressed") !== "true") await pro.click();
+  const gitView = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true });
+  if (await gitView.getAttribute("aria-pressed") !== "true") await gitView.click();
+  const gitPanel = page.getByRole("region", { name: "Local Git" });
+  await gitPanel.getByRole("button", { name: "Initialize local repository" }).click();
+  await gitPanel.getByRole("button", { name: "Refresh working tree" }).waitFor();
+  const approveGit = async operation => {
+    const proposal = await call("propose_git_change", operation);
+    const options = page.getByRole("button", { name: "Project Options" });
+    await options.click();
+    await page.getByRole("button", { name: "AI Connections" }).click();
+    await page.getByRole("button", { name: /Workspace paired/ }).click();
+    await page.getByRole("button", { name: "Approve proposal" }).click();
+    await closeConnections.click();
+    return call("apply_git_change", { proposalId: proposal.proposalId });
+  };
+  await approveGit({ operation: "stage", paths: ["mcp-check.js"] });
+  const commit = await approveGit({ operation: "commit", paths: ["mcp-check.js"], message: "Verify MCP Git durability", name: "Runium test", email: "test@example.com" });
+  assert((await call("get_git_history")).some(item => item.oid === commit.oid));
   await call("create_checkpoint");
   assert((await call("list_checkpoints")).length);
+  await page.reload();
+  const proAfterReload = page.getByRole("button", { name: "Pro Dev", exact: true });
+  if (await proAfterReload.isVisible() && await proAfterReload.getAttribute("aria-pressed") !== "true") await proAfterReload.click();
+  const gitAfterReload = page.getByRole("toolbar", { name: "Workspace views" }).getByRole("button", { name: "Git", exact: true });
+  if (await gitAfterReload.getAttribute("aria-pressed") !== "true") await gitAfterReload.click();
+  const restoredGit = page.getByRole("region", { name: "Local Git" });
+  await restoredGit.getByLabel("More source control actions").click();
+  const downloadPromise = page.waitForEvent("download");
+  await restoredGit.getByRole("button", { name: "Export local Git archive" }).click();
+  const archive = path.join(home, "git.zip"), exportedRepo = path.join(home, "exported-repo");
+  await (await downloadPromise).saveAs(archive);
+  execFileSync("unzip", ["-q", archive, "-d", exportedRepo]);
+  const nativeGit = (...args) => execFileSync("git", ["-C", exportedRepo, ...args], { encoding: "utf8" }).trim();
+  assert.equal(nativeGit("rev-parse", "HEAD"), commit.oid);
+  assert.match(nativeGit("show", "HEAD:mcp-check.js"), /check = 1/);
+  nativeGit("fsck", "--full");
   console.log("MCP browser pairing, discovery, read, approval, write, isolation, revocation, build and checkpoint verified.");
 } finally {
   await client?.close(); await secondClient?.close(); await browser?.close();

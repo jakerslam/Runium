@@ -1,0 +1,236 @@
+{
+  "config": {
+    "argv": [
+      "/Users/jay/.nvm/versions/node/v24.22.1/bin/node",
+      "/private/tmp/runium-git-durability.Kwm3oS/node_modules/@playwright/test/cli.js",
+      "test",
+      "e2e/git-durability.spec.ts",
+      "-g",
+      "local durability benchmark",
+      "--reporter=json"
+    ],
+    "configFile": "/private/tmp/runium-git-durability.Kwm3oS/playwright.config.ts",
+    "rootDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/private/tmp/runium-git-durability.Kwm3oS/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/private/tmp/runium-git-durability.Kwm3oS/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "snapshotDir": "/private/tmp/runium-git-durability.Kwm3oS/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://127.0.0.1:5299",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 2,
+    "webServer": {
+      "command": "npm run dev -- --port 5299 --strictPort",
+      "env": {
+        "VITE_LOCAL_COMPLETION_EXPERIMENT": "true"
+      },
+      "url": "http://127.0.0.1:5299",
+      "reuseExistingServer": true,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "git-durability.spec.ts",
+      "file": "git-durability.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "local durability benchmark with 3 files",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2757,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:29:29.474Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "benchmark-3",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjUuMzAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Ny44MDAwMDAwMTE5MjA5MjksImNvbXB1dGF0aW9uTXMiOjcuODAwMDAwMDExOTIwOTI5fSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo4LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6NC41fSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NS42OTk5OTk5ODgwNzkwNzEsImNvbXB1dGF0aW9uTXMiOjUuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo2LjM5OTk5OTk3NjE1ODE0Mn0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6My4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo0LjM5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6NC4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjUuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoxLjU5OTk5OTk2NDIzNzIxMzF9LHsicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjoyLjg5OTk5OTk3NjE1ODE0MiwiY29tcHV0YXRpb25NcyI6Mi44OTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiMTMxOTdlMTEtMGFjYy00ZmIzLWFlNjAtOTg5MmM0NTc0ODFiIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjMuNjk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjEzMTk3ZTExLTBhY2MtNGZiMy1hZTYwLTk4OTJjNDU3NDgxYiIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjoyLjYwMDAwMDAyMzg0MTg1OH0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjMuODAwMDAwMDExOTIwOTI5LCJjb21wdXRhdGlvbk1zIjozLjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiIxMzE5N2UxMS0wYWNjLTRmYjMtYWU2MC05ODkyYzQ1NzQ4MWIiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6NC41fV0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-9288b880cb0e161ddcee",
+          "file": "git-durability.spec.ts",
+          "line": 346,
+          "column": 3
+        },
+        {
+          "title": "local durability benchmark with 50 files",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4708,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:29:32.504Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "benchmark-50",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjd9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo5LjU5OTk5OTk2NDIzNzIxMywiY29tcHV0YXRpb25NcyI6OS41OTk5OTk5NjQyMzcyMTN9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjEwLjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI5OTdiZGNkYi03NjJmLTQ2ZGYtODQwZS1mNmY3N2U4YzA4MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI5OTdiZGNkYi03NjJmLTQ2ZGYtODQwZS1mNmY3N2U4YzA4MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6NC4xOTk5OTk5ODgwNzkwNzF9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo2LjEwMDAwMDAyMzg0MTg1OCwiY29tcHV0YXRpb25NcyI6Ni4xMDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjcuMTk5OTk5OTg4MDc5MDcxfSx7InByb2plY3RJZCI6Ijk5N2JkY2RiLTc2MmYtNDZkZi04NDBlLWY2Zjc3ZThjMDgyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6Ijk5N2JkY2RiLTc2MmYtNDZkZi04NDBlLWY2Zjc3ZThjMDgyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjo1LjgwMDAwMDAxMTkyMDkyOX0seyJwcm9qZWN0SWQiOiI5OTdiZGNkYi03NjJmLTQ2ZGYtODQwZS1mNmY3N2U4YzA4MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjcuNjk5OTk5OTg4MDc5MDcxLCJjb21wdXRhdGlvbk1zIjo3LjY5OTk5OTk4ODA3OTA3MX0seyJwcm9qZWN0SWQiOiI5OTdiZGNkYi03NjJmLTQ2ZGYtODQwZS1mNmY3N2U4YzA4MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OC42MDAwMDAwMjM4NDE4NTh9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjV9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwZXJzaXN0aW5nIiwiZWxhcHNlZE1zIjo2LjUsImNvbXB1dGF0aW9uTXMiOjYuNX0seyJwcm9qZWN0SWQiOiI5OTdiZGNkYi03NjJmLTQ2ZGYtODQwZS1mNmY3N2U4YzA4MjUiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6Ny4zOTk5OTk5NzYxNTgxNDJ9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOTk3YmRjZGItNzYyZi00NmRmLTg0MGUtZjZmNzdlOGMwODI1Iiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjUuMTAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijk5N2JkY2RiLTc2MmYtNDZkZi04NDBlLWY2Zjc3ZThjMDgyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6Ni42MDAwMDAwMjM4NDE4NTgsImNvbXB1dGF0aW9uTXMiOjYuNjAwMDAwMDIzODQxODU4fSx7InByb2plY3RJZCI6Ijk5N2JkY2RiLTc2MmYtNDZkZi04NDBlLWY2Zjc3ZThjMDgyNSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiY29tcGxldGVkIiwiZWxhcHNlZE1zIjo3LjYwMDAwMDAyMzg0MTg1OH1d"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-274991a60838ca6ffab3",
+          "file": "git-durability.spec.ts",
+          "line": 346,
+          "column": 3
+        },
+        {
+          "title": "local durability benchmark with 200 files",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 154772,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T00:29:37.214Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "benchmark-200",
+                      "contentType": "application/json",
+                      "body": "W3sicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjE0My41OTk5OTk5NjQyMzcyfSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTY1LCJjb21wdXRhdGlvbk1zIjoxNjV9LHsicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjI2MS4yOTk5OTk5NTIzMTYzfSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicHJlcGFyaW5nIiwiZWxhcHNlZE1zIjowfSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoiZXhlY3V0aW5nIiwiZWxhcHNlZE1zIjo1NC41fSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6NzMuNSwiY29tcHV0YXRpb25NcyI6NzMuNX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OTguNX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MH0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6MTIxLjcwMDAwMDA0NzY4MzcyfSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6MTM0LjgwMDAwMDAxMTkyMDkzLCJjb21wdXRhdGlvbk1zIjoxMzQuODAwMDAwMDExOTIwOTN9LHsicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJjb21wbGV0ZWQiLCJlbGFwc2VkTXMiOjE0NX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InByZXBhcmluZyIsImVsYXBzZWRNcyI6MC4xMDAwMDAwMjM4NDE4NTc5MX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImV4ZWN1dGluZyIsImVsYXBzZWRNcyI6NjQuNX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6InBlcnNpc3RpbmciLCJlbGFwc2VkTXMiOjczLjEwMDAwMDAyMzg0MTg2LCJjb21wdXRhdGlvbk1zIjo3My4xMDAwMDAwMjM4NDE4Nn0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6ODcuNDAwMDAwMDM1NzYyNzl9LHsicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJwcmVwYXJpbmciLCJlbGFwc2VkTXMiOjB9LHsicHJvamVjdElkIjoiOWE1ZjE0MjQtZTZjYS00ZDYxLWI4YzktNDgxZWZkZGJmOTIxIiwib3BlcmF0aW9uIjoiY29tbWl0IiwicGhhc2UiOiJleGVjdXRpbmciLCJlbGFwc2VkTXMiOjczLjU5OTk5OTk2NDIzNzIxfSx7InByb2plY3RJZCI6IjlhNWYxNDI0LWU2Y2EtNGQ2MS1iOGM5LTQ4MWVmZGRiZjkyMSIsIm9wZXJhdGlvbiI6ImNvbW1pdCIsInBoYXNlIjoicGVyc2lzdGluZyIsImVsYXBzZWRNcyI6ODMuNSwiY29tcHV0YXRpb25NcyI6ODMuNX0seyJwcm9qZWN0SWQiOiI5YTVmMTQyNC1lNmNhLTRkNjEtYjhjOS00ODFlZmRkYmY5MjEiLCJvcGVyYXRpb24iOiJjb21taXQiLCJwaGFzZSI6ImNvbXBsZXRlZCIsImVsYXBzZWRNcyI6OTQuMzk5OTk5OTc2MTU4MTR9XQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f552b070112f1ff8228b-978cd5f68f479130aa0d",
+          "file": "git-durability.spec.ts",
+          "line": 346,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-28T00:29:29.061Z",
+    "duration": 182231.04700000002,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

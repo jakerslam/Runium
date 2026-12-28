@@ -41,3 +41,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:browser e2e/shared-workspace-continuity.spec.ts e2e/pro-workbench-navigation.spec.ts
+  git-durability:
+    name: Production Git durability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:browser e2e/git-durability.spec.ts
+        env:
+          RUNIUM_PREVIEW: "1"
+          RUNIUM_GIT_TRIALS: "30"

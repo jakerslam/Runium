@@ -34,3 +34,12 @@ it("routes only selected GitHub smart HTTP operations through the fixed endpoint
     expect(fetchMock).toHaveBeenCalledWith("/api/git?repo=example%2Fdemo&op=info%2Frefs&service=git-upload-pack", expect.objectContaining({ redirect: "error" }));
   } finally { vi.unstubAllGlobals(); }
 });
+
+it("explains the gateway limit when cloning a large repository", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("Too large", { status: 413 })));
+  try {
+    const http = githubGitHttp("https://github.com/example/demo.git");
+    await expect(http.request({ url: "https://github.com/example/demo.git/git-upload-pack", method: "POST" }))
+      .rejects.toThrow("Import a source ZIP");
+  } finally { vi.unstubAllGlobals(); }
+});

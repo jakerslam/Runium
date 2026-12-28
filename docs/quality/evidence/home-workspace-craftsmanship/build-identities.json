@@ -1,0 +1,38 @@
+[
+  {
+    "name": "vercel",
+    "base": "https://runium.vercel.app/",
+    "applicationInfo": "Application\nFeedback\nLD\nLocal developer\nSettings\n\nManage your local profile, appearance and workspace.\n\nAbout Runium\n\nBrowser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.18.0\nCommit\n97a3c3149290f194dad1d95e0331eaf6bdd96dfb (local changes)\nEnvironment\nproduction\nBuilt\n2026-12-28T01:39:19.828",
+    "selectedStyle": {
+      "background": "rgba(0, 0, 0, 0.09)",
+      "border": "rgb(0, 0, 0)",
+      "borderWidth": "0px",
+      "outline": "none",
+      "boxShadow": "none"
+    }
+  },
+  {
+    "name": "pages",
+    "base": "https://jakerslam.github.io/Runium/",
+    "applicationInfo": "Application\nFeedback\nLD\nLocal developer\nSettings\n\nManage your local profile, appearance and workspace.\n\nAbout Runium\n\nBrowser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.18.0-build.229\nCommit\n97a3c3149290f194dad1d95e0331eaf6bdd96dfb\nEnvironment\nproduction\nBuilt\n2026-12-28T01:39:37.317",
+    "selectedStyle": {
+      "background": "rgba(0, 0, 0, 0.09)",
+      "border": "rgb(0, 0, 0)",
+      "borderWidth": "0px",
+      "outline": "none",
+      "boxShadow": "none"
+    }
+  },
+  {
+    "name": "candidate",
+    "base": "http://127.0.0.1:5632/",
+    "applicationInfo": "Application\nFeedback\nLD\nLocal developer\nSettings\n\nManage your local profile, appearance and workspace.\n\nAbout Runium\n\nBrowser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.18.0-dev\nCommit\n97a3c3149290f194dad1d95e0331eaf6bdd96dfb (local changes)\nEnvironment\ndevelopment\nBuilt\n2026-12-28T02:30:09.923",
+    "selectedStyle": {
+      "background": "rgba(0, 0, 0, 0.09)",
+      "border": "rgb(0, 0, 0)",
+      "borderWidth": "0px",
+      "outline": "none",
+      "boxShadow": "none"
+    }
+  }
+]

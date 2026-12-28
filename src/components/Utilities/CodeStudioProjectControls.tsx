@@ -4,6 +4,7 @@ import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHis
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 import { createWebsiteSitemap } from "../../runtime/websiteSitemap";
 import { RuniumSelect } from "./RuniumSelect";
+import { preloadVibeWorkspace } from "./codeStudioViewLoaders";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
@@ -21,6 +22,7 @@ import { createCodeStudioArtifact } from "./codeStudioArtifact";
 import { buildPlaygroundExport } from "./playgroundExport";
 import { browserPathForRoute } from "../../utils/courseRouting";
 import { importPlayground } from "./playgroundImport";
+import { AgentCollaborationControl } from "./AgentCollaborationControl";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 interface Props {
@@ -197,7 +199,7 @@ export function CodeStudioProjectControls(props: Props) {
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
               {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
               {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Pro Dev</span></button>}
-              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
+              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onPointerEnter={preloadVibeWorkspace} onFocus={preloadVibeWorkspace} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
               <div className="rn-view-menu-wrap" ref={viewMenuRef}>
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
                   <Menu size={14} aria-hidden="true" />
@@ -220,6 +222,7 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
+          {!vibeMode && <AgentCollaborationControl projectId={activeProject.id}/>}
           {props.saveLabel !== "Saved locally" && <span role="status" className={`rn-save-state ${props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>{props.saveLabel}</span>}
           {props.saveLabel === "Save failed" && <button type="button" className="rn-toolbar-icon" onClick={() => { void saveNow(); }}>Retry</button>}
           {props.saveLabel === "Conflict detected" && <button type="button" className="rn-toolbar-icon" onClick={() => document.getElementById("runium-save-conflict")?.focus()}>Review</button>}

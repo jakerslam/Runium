@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -34,4 +35,13 @@ test("fresh home import and project creation remain available", async ({ page })
   await page.getByLabel("Project name").fill("Launch test");
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(/#\/studio\//);
+});
+
+
+test("fresh home meets automated accessibility checks", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /One workspace/ })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
 });

@@ -1,0 +1,606 @@
+{
+  "samples": 60,
+  "note": "Per-trial summaries; use scripts/summarize-git-durability.mjs",
+  "trials": [
+    {
+      "test": "acknowledged commits survive immediate reload and native export 1",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 4.5999999940395355,
+        "p95Ms": 4.899999976158142,
+        "worstMs": 4.899999976158142
+      },
+      "prepareAndCompute": {
+        "medianMs": 3.9500000178813934,
+        "p95Ms": 4.300000011920929,
+        "worstMs": 4.300000011920929
+      },
+      "persist": {
+        "medianMs": 0.6499999761581421,
+        "p95Ms": 0.699999988079071,
+        "worstMs": 0.699999988079071
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 2",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 10.349999994039536,
+        "p95Ms": 17.100000023841858,
+        "worstMs": 17.100000023841858
+      },
+      "prepareAndCompute": {
+        "medianMs": 9.150000005960464,
+        "p95Ms": 15.400000035762787,
+        "worstMs": 15.400000035762787
+      },
+      "persist": {
+        "medianMs": 1.199999988079071,
+        "p95Ms": 1.699999988079071,
+        "worstMs": 1.699999988079071
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 3",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 11.000000029802322,
+        "p95Ms": 18.700000047683716,
+        "worstMs": 18.700000047683716
+      },
+      "prepareAndCompute": {
+        "medianMs": 10.250000029802322,
+        "p95Ms": 17.700000047683716,
+        "worstMs": 17.700000047683716
+      },
+      "persist": {
+        "medianMs": 0.75,
+        "p95Ms": 1,
+        "worstMs": 1
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 4",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 10,
+        "p95Ms": 17.599999964237213,
+        "worstMs": 17.599999964237213
+      },
+      "prepareAndCompute": {
+        "medianMs": 9.400000005960464,
+        "p95Ms": 16.899999976158142,
+        "worstMs": 16.899999976158142
+      },
+      "persist": {
+        "medianMs": 0.5999999940395355,
+        "p95Ms": 0.699999988079071,
+        "worstMs": 0.699999988079071
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 5",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.099999964237213,
+        "p95Ms": 3.399999976158142,
+        "worstMs": 3.399999976158142
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5,
+        "p95Ms": 2.800000011920929,
+        "worstMs": 2.800000011920929
+      },
+      "persist": {
+        "medianMs": 0.5999999642372131,
+        "p95Ms": 0.5999999642372131,
+        "worstMs": 0.5999999642372131
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 6",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 10.250000029802322,
+        "p95Ms": 17.700000047683716,
+        "worstMs": 17.700000047683716
+      },
+      "prepareAndCompute": {
+        "medianMs": 9.550000011920929,
+        "p95Ms": 16.900000035762787,
+        "worstMs": 16.900000035762787
+      },
+      "persist": {
+        "medianMs": 0.7000000178813934,
+        "p95Ms": 0.800000011920929,
+        "worstMs": 0.800000011920929
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 7",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 4.0999999940395355,
+        "p95Ms": 4.699999988079071,
+        "worstMs": 4.699999988079071
+      },
+      "prepareAndCompute": {
+        "medianMs": 3.399999976158142,
+        "p95Ms": 3.899999976158142,
+        "worstMs": 3.899999976158142
+      },
+      "persist": {
+        "medianMs": 0.7000000178813934,
+        "p95Ms": 0.800000011920929,
+        "worstMs": 0.800000011920929
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 8",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.0000000298023224,
+        "p95Ms": 3.400000035762787,
+        "worstMs": 3.400000035762787
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.4500000178813934,
+        "p95Ms": 2.800000011920929,
+        "worstMs": 2.800000011920929
+      },
+      "persist": {
+        "medianMs": 0.550000011920929,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 9",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.449999988079071,
+        "p95Ms": 4.299999952316284,
+        "worstMs": 4.299999952316284
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.800000011920929,
+        "p95Ms": 3.5,
+        "worstMs": 3.5
+      },
+      "persist": {
+        "medianMs": 0.6499999761581421,
+        "p95Ms": 0.7999999523162842,
+        "worstMs": 0.7999999523162842
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 10",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.3000000417232513,
+        "p95Ms": 3.700000047683716,
+        "worstMs": 3.700000047683716
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.7000000178813934,
+        "p95Ms": 3.100000023841858,
+        "worstMs": 3.100000023841858
+      },
+      "persist": {
+        "medianMs": 0.6000000238418579,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 11",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 8.999999970197678,
+        "p95Ms": 14.899999976158142,
+        "worstMs": 14.899999976158142
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.300000011920929,
+        "p95Ms": 14.100000023841858,
+        "worstMs": 14.100000023841858
+      },
+      "persist": {
+        "medianMs": 0.6999999582767487,
+        "p95Ms": 0.7999999523162842,
+        "worstMs": 0.7999999523162842
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 12",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.2999999821186066,
+        "p95Ms": 3.300000011920929,
+        "worstMs": 3.300000011920929
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.75,
+        "p95Ms": 2.800000011920929,
+        "worstMs": 2.800000011920929
+      },
+      "persist": {
+        "medianMs": 0.5499999821186066,
+        "p95Ms": 0.5999999642372131,
+        "worstMs": 0.5999999642372131
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 13",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.5000000298023224,
+        "p95Ms": 3.600000023841858,
+        "worstMs": 3.600000023841858
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.9500000178813934,
+        "p95Ms": 3,
+        "worstMs": 3
+      },
+      "persist": {
+        "medianMs": 0.550000011920929,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 14",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 2.949999988079071,
+        "p95Ms": 3.300000011920929,
+        "worstMs": 3.300000011920929
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.4000000059604645,
+        "p95Ms": 2.800000011920929,
+        "worstMs": 2.800000011920929
+      },
+      "persist": {
+        "medianMs": 0.5499999821186066,
+        "p95Ms": 0.5999999642372131,
+        "worstMs": 0.5999999642372131
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 15",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 8.349999994039536,
+        "p95Ms": 13.899999976158142,
+        "worstMs": 13.899999976158142
+      },
+      "prepareAndCompute": {
+        "medianMs": 7.549999982118607,
+        "p95Ms": 12.799999952316284,
+        "worstMs": 12.799999952316284
+      },
+      "persist": {
+        "medianMs": 0.800000011920929,
+        "p95Ms": 1.100000023841858,
+        "worstMs": 1.100000023841858
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 16",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 9.749999970197678,
+        "p95Ms": 16.899999976158142,
+        "worstMs": 16.899999976158142
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.449999988079071,
+        "p95Ms": 15,
+        "worstMs": 15
+      },
+      "persist": {
+        "medianMs": 1.2999999821186066,
+        "p95Ms": 1.899999976158142,
+        "worstMs": 1.899999976158142
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 17",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 8.5,
+        "p95Ms": 14,
+        "worstMs": 14
+      },
+      "prepareAndCompute": {
+        "medianMs": 7.8499999940395355,
+        "p95Ms": 13.400000035762787,
+        "worstMs": 13.400000035762787
+      },
+      "persist": {
+        "medianMs": 0.6500000059604645,
+        "p95Ms": 0.7000000476837158,
+        "worstMs": 0.7000000476837158
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 18",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.0999999940395355,
+        "p95Ms": 3.699999988079071,
+        "worstMs": 3.699999988079071
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5499999821186066,
+        "p95Ms": 3.099999964237213,
+        "worstMs": 3.099999964237213
+      },
+      "persist": {
+        "medianMs": 0.550000011920929,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 19",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 10.199999988079071,
+        "p95Ms": 17.299999952316284,
+        "worstMs": 17.299999952316284
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.900000005960464,
+        "p95Ms": 15.5,
+        "worstMs": 15.5
+      },
+      "persist": {
+        "medianMs": 1.2999999821186066,
+        "p95Ms": 1.7999999523162842,
+        "worstMs": 1.7999999523162842
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 20",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.100000023841858,
+        "p95Ms": 3.400000035762787,
+        "worstMs": 3.400000035762787
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5,
+        "p95Ms": 2.800000011920929,
+        "worstMs": 2.800000011920929
+      },
+      "persist": {
+        "medianMs": 0.6000000238418579,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 21",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 8.950000017881393,
+        "p95Ms": 15.400000035762787,
+        "worstMs": 15.400000035762787
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.349999994039536,
+        "p95Ms": 14.699999988079071,
+        "worstMs": 14.699999988079071
+      },
+      "persist": {
+        "medianMs": 0.6000000238418579,
+        "p95Ms": 0.7000000476837158,
+        "worstMs": 0.7000000476837158
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 22",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.0500000417232513,
+        "p95Ms": 3.400000035762787,
+        "worstMs": 3.400000035762787
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5000000298023224,
+        "p95Ms": 2.900000035762787,
+        "worstMs": 2.900000035762787
+      },
+      "persist": {
+        "medianMs": 0.550000011920929,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 23",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 9.000000029802322,
+        "p95Ms": 15.300000011920929,
+        "worstMs": 15.300000011920929
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.349999994039536,
+        "p95Ms": 14.599999964237213,
+        "worstMs": 14.599999964237213
+      },
+      "persist": {
+        "medianMs": 0.6500000357627869,
+        "p95Ms": 0.7000000476837158,
+        "worstMs": 0.7000000476837158
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 24",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.350000023841858,
+        "p95Ms": 3.700000047683716,
+        "worstMs": 3.700000047683716
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5999999940395355,
+        "p95Ms": 3.100000023841858,
+        "worstMs": 3.100000023841858
+      },
+      "persist": {
+        "medianMs": 0.7500000298023224,
+        "p95Ms": 0.9000000357627869,
+        "worstMs": 0.9000000357627869
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 25",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.600000023841858,
+        "p95Ms": 3.600000023841858,
+        "worstMs": 3.600000023841858
+      },
+      "prepareAndCompute": {
+        "medianMs": 3.0000000298023224,
+        "p95Ms": 3.100000023841858,
+        "worstMs": 3.100000023841858
+      },
+      "persist": {
+        "medianMs": 0.5999999940395355,
+        "p95Ms": 0.699999988079071,
+        "worstMs": 0.699999988079071
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 26",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 10.000000029802322,
+        "p95Ms": 17.200000047683716,
+        "worstMs": 17.200000047683716
+      },
+      "prepareAndCompute": {
+        "medianMs": 9,
+        "p95Ms": 15.800000011920929,
+        "worstMs": 15.800000011920929
+      },
+      "persist": {
+        "medianMs": 1.0000000298023224,
+        "p95Ms": 1.4000000357627869,
+        "worstMs": 1.4000000357627869
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 27",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 3.2000000178813934,
+        "p95Ms": 3.600000023841858,
+        "worstMs": 3.600000023841858
+      },
+      "prepareAndCompute": {
+        "medianMs": 2.5000000298023224,
+        "p95Ms": 2.900000035762787,
+        "worstMs": 2.900000035762787
+      },
+      "persist": {
+        "medianMs": 0.699999988079071,
+        "p95Ms": 0.699999988079071,
+        "worstMs": 0.699999988079071
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 28",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 4.8499999940395355,
+        "p95Ms": 6.699999988079071,
+        "worstMs": 6.699999988079071
+      },
+      "prepareAndCompute": {
+        "medianMs": 4.050000041723251,
+        "p95Ms": 5.900000035762787,
+        "worstMs": 5.900000035762787
+      },
+      "persist": {
+        "medianMs": 0.7999999523162842,
+        "p95Ms": 0.7999999523162842,
+        "worstMs": 0.7999999523162842
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 29",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 8.300000011920929,
+        "p95Ms": 14,
+        "worstMs": 14
+      },
+      "prepareAndCompute": {
+        "medianMs": 7.699999988079071,
+        "p95Ms": 13.399999976158142,
+        "worstMs": 13.399999976158142
+      },
+      "persist": {
+        "medianMs": 0.6000000238418579,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    },
+    {
+      "test": "acknowledged commits survive immediate reload and native export 30",
+      "attachment": "commit-phases",
+      "samples": 2,
+      "total": {
+        "medianMs": 9.050000011920929,
+        "p95Ms": 15.5,
+        "worstMs": 15.5
+      },
+      "prepareAndCompute": {
+        "medianMs": 8.5,
+        "p95Ms": 14.899999976158142,
+        "worstMs": 14.899999976158142
+      },
+      "persist": {
+        "medianMs": 0.550000011920929,
+        "p95Ms": 0.6000000238418579,
+        "worstMs": 0.6000000238418579
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import workbenchImage from "../assets/home/pro-workbench.png";
 import { ArrowDownToLine, ArrowRight, Code2, Layers3, Play, Sparkles, SquareCode } from "lucide-react";
 
 const environments = [
@@ -21,6 +22,13 @@ export function HomeWelcome({ onCreate, onImport, onExample }: {
           <button onClick={onExample}><Play size={16} aria-hidden="true" /> Try an example</button>
         </div>
       </div>
+      <figure className="home-workbench-evidence">
+        <picture>
+          <source media="(min-width: 1200px)" srcSet={workbenchImage} />
+          <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Pro Dev showing the project explorer, source editor and live counter preview" width={960} height={600} />
+        </picture>
+        <figcaption>Pro Dev workbench</figcaption>
+      </figure>
     </section>
     <section className="home-environments" aria-labelledby="home-environments-title">
       <h2 id="home-environments-title">Three ways to develop</h2>
@@ -36,7 +44,7 @@ export function HomeWelcome({ onCreate, onImport, onExample }: {
 
 export function HomeDashboardHeader({ onCreate, onImport }: { onCreate: () => void; onImport: () => void }) {
   return <div className="home-dashboard-header">
-    <div><span className="home-welcome-eyebrow"><Layers3 size={15} aria-hidden="true" /> Runium workspace</span><h1>Overview</h1></div>
+    <div><h1>Overview</h1><p>Continue working on your projects.</p></div>
     <div className="home-welcome-actions">
       <button onClick={onImport}><ArrowDownToLine size={16} aria-hidden="true" /> Import</button>
       <button className="home-welcome-primary" onClick={onCreate}>Create project <ArrowRight size={16} aria-hidden="true" /></button>

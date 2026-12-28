@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { coordinationRegistry } from "./coordinationRegistry.mjs";
+import { collaborationRegistry } from "./collaborationRegistry.mjs";
 
 const path = z.string().min(1).max(1024);
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
@@ -16,7 +17,7 @@ export const registry = {
   get_active_file: { description: "Inspect the active safe source file name.", modes: all, schema: z.object({}).strict() },
   get_workspace_status: { description: "Inspect connection and project revision.", modes: all, schema: z.object({}).strict() },
   list_files: { description: "List safe source files.", modes: all, schema: z.object({}).strict() },
-  read_file: { description: "Read a safe project-relative source file.", modes: all, schema: z.object({ path }).strict() },
+  read_file: { description: "Read a safe source file. Optional inclusive line range returns a content ID instead of a project revision.", modes: all, schema: z.object({ path, startLine: z.number().int().min(1).max(100000).optional(), endLine: z.number().int().min(1).max(100000).optional() }).strict() },
   search_files: { description: "Search safe source files for literal text.", modes: all, schema: z.object({ query: z.string().min(1).max(500) }).strict() },
   create_file: { description: "Propose a new source file at a project-relative path.", modes: editing, schema: z.object({ revision, path, content: z.string().max(100000) }).strict() },
   rename_file: { description: "Propose renaming a source file in its directory.", modes: editing, schema: z.object({ revision, path, destination: path }).strict() },
@@ -50,8 +51,14 @@ export const registry = {
   get_git_status: { description: "Inspect local Git status.", modes: all, schema: z.object({}).strict() },
   get_git_history: { description: "Inspect local Git history.", modes: all, schema: z.object({}).strict() },
   get_git_diff: { description: "Inspect the local Git diff for a safe source file.", modes: all, schema: z.object({ path }).strict() },
+  propose_git_change: { description: "Prepare a local Git stage, unstage or commit for explicit user approval. Never publishes remotely.", modes: development, schema: z.object({
+    operation: z.enum(["stage", "unstage", "commit"]), paths: z.array(path).min(1).max(100),
+    message: z.string().min(1).max(2000).optional(), name: z.string().min(1).max(200).optional(), email: z.string().email().max(320).optional(),
+  }).strict() },
+  apply_git_change: { description: "Apply an explicitly approved local Git change.", modes: development, schema: z.object({ proposalId: z.string().uuid() }).strict() },
   create_checkpoint: { description: "Save a recovery checkpoint.", modes: editing, schema: z.object({}).strict() },
   restore_checkpoint: { description: "Prepare a checkpoint restoration for explicit user approval.", modes: editing, schema: z.object({ id: z.string().min(1).max(200), revision }).strict() },
   list_checkpoints: { description: "List project recovery checkpoints.", modes: all, schema: z.object({}).strict() },
   ...coordinationRegistry,
+  ...collaborationRegistry,
 };

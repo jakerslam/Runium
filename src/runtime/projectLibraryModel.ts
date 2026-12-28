@@ -2,7 +2,7 @@ import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpe
 
 export type LibraryMetadata = {
   description: string; tags: string[]; favorite: boolean; collection: string;
-  modified: number; created: number; opened: number; archived: boolean; deleted: boolean; thumbnail?: string;
+  modified: number; created: number; opened: number; archived: boolean; deleted: boolean; deletedAt?: number; thumbnail?: string;
 };
 export type LibraryState = { projects: Record<string, LibraryMetadata>; collections: string[] };
 export const LIBRARY_KEY = "runium:library:metadata:v1";

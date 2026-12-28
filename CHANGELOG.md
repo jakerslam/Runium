@@ -3,6 +3,217 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.19.0 (2026-12-28)
+
+### Features
+
+- **visual-dev:** add source native editing foundations (#255) (f13ee4e)
+- **mcp:** support scoped development and approved local Git changes (16a72d2)
+- **collaboration:** integrate persistent agents and project intelligence (7ddc483)
+
+### Fixes
+
+- **autosave:** keep automatic history off the save path (35c0ad6)
+- **git:** persist repository revisions before acknowledging operations (a4030f6)
+- **git:** await durable filesystem writes before reporting success (1b1fcad)
+- **git:** preserve incomplete legacy repository storage (ed55c00)
+- **autosave:** keep automatic history off the save path (fc53837)
+- **git:** await durable filesystem writes before reporting success (97a3c31)
+- **studio:** unify cross-view visual treatments (151ba41)
+- **studio:** keep workspace within source size limit (269d11d)
+- **git:** rely on durable transaction for persistence (9a81b3b)
+- **studio:** unify cross-view visual treatments (df0c6eb)
+- **git:** restore transactional view flush barrier (1e42520)
+- **studio:** preserve mobile workspace navigation and file browsing (cf55181)
+- **studio:** restore resize hit targets and explorer regression coverage (564a2fa)
+- **studio:** fortify integrated release regression coverage (4276b91)
+
+### Maintenance
+
+- unify neutral selection surfaces across Runium (da7c634)
+- align selection checks with neutral theme tokens (2a74ad4)
+- restore timers before resolving autosave conflict (e3df8a1)
+- **bench:** record extended local agent comparison (34a178f)
+- await competing draft persistence before choosing (b57f117)
+- **git:** capture immediate reload durability failure (12d0479)
+- align visual replay with pinned Node version (adb9aff)
+- **git:** record production durability verification (3a42205)
+- **git:** verify legacy migration and record final durability run (3e80c63)
+- **git:** record hosted durability verification (3ff32fd)
+- unify neutral selection surfaces across Runium (d30d5d9)
+- **home:** refine workspace craftsmanship and interactions (6540b2e)
+- **home:** record isolated library benchmark (6999b4f)
+- **home:** refine workspace craftsmanship and interactions (d1928c2)
+- **home:** record production rendering verification (505c6c9)
+- **home:** record production rendering verification (685066b)
+- **collaboration:** record production verification (217d6e5)
+- **collaboration:** record hosted MCP round trip (12114da)
+- **vibe:** align onboarding checks with current welcome (c4b8bc8)
+- **studio:** verify self development survives reload and export (a1c5fa9)
+- **studio:** make resource sampling portable across browsers (a0a50a2)
+- **quality:** record integrated release verification and boundaries (1f0749c)
+- **quality:** assess default browser skips and local results (a768fbb)
+- **home:** refine typography and surface hierarchy (#262) (159984d)
+- **quality:** record successful integrated browser replay (5d069d1)
+- **evidence:** retain existing reference screenshots (ec7f03e)
+
+### Other changes
+
+- Merge extended benchmark evidence into autosave fix (ea29014)
+- # Conflicts: (e7e46b1)
+- #	AGENTS.md (e7e46b1)
+- # Conflicts: (207eeec)
+- #	docs/quality/durability-incidents.md (207eeec)
+- #	e2e/shared-workspace-continuity.spec.ts (207eeec)
+
+## 0.18.0 (2026-12-28)
+
+### Features
+
+- **home:** unify sidebar pages and improve discovery (54ec5b0)
+- **home:** unify sidebar pages and improve discovery (80f9198)
+- **vibe:** add conversation title menu and AI connection welcome (cc060e3)
+- **home:** complete sidebar craftsmanship and lifecycle verification (789a9be)
+
+### Fixes
+
+- **dogfood:** verify current production navigation and readiness (00c1483)
+- **dogfood:** verify current production navigation and readiness (5137d6c)
+
+### Other changes
+
+- Merge Vibe Code conversation menu and connection welcome (7b56316)
+
+## 0.17.2 (2026-12-27)
+
+### Performance
+
+- **vibe:** preload workspace on view selector intent (08d5242)
+- **vibe:** preload workspace on view selector intent (d8a8e6f)
+
+### Maintenance
+
+- **quality:** record Git transfer release verification (eea21a6)
+- **quality:** record Git transfer release verification (f04c7fe)
+
+## 0.17.1 (2026-12-27)
+
+### Fixes
+
+- **git:** explain oversized clone transfers (3cc8755)
+- **terminal:** wait for a usable fit before painting prompt (f50ffe6)
+- **dogfood:** replay current production import and autosave controls (b0c41b8)
+- **git:** explain oversized clone transfers (d5ceb58)
+
+### Maintenance
+
+- **vibe:** record inspector release verification (417553b)
+
+## 0.17.0 (2026-12-27)
+
+### Features
+
+- **vibe:** unify inspector presentation and continuity (08d5e7c)
+
+### Fixes
+
+- **connections:** repair Gemini Ollama and Antigravity marks (24e321d)
+- **vibe:** restore light theme change title contrast (157ef60)
+
+### Maintenance
+
+- **vibe:** record current owner and public build identities (d33fd79)
+- **vibe:** record compiled production smoke verification (62db64d)
+- **dogfood:** exercise repeated full-repository sessions (df3551e)
+- **vibe:** refine conversation workspace visual precision (10761d1)
+- **vibe:** refine conversation workspace visual precision (c007951)
+
+### Other changes
+
+- # Conflicts: (cd4c2d3)
+- #	docs/quality/vibe-code-workflow-mastery-siege.md (cd4c2d3)
+
+## 0.16.2 (2026-12-27)
+
+### Fixes
+
+- **native:** close shutdown race and restore npm operations (cef267b)
+
+## 0.16.1 (2026-12-27)
+
+### Fixes
+
+- **mcp:** distinguish server tool errors in results (f0d2557)
+
+### Maintenance
+
+- **vibe:** record successful 0.16.0 release acceptance (6651845)
+- **vibe:** conclude workflow mastery release audit (e80f8db)
+- **mcp:** verify Claude Code with isolated local model (68962e0)
+- **mcp:** verify Claude Code with isolated local model (26fe66d)
+- **mcp:** verify Claude change review and application (1940f75)
+- **mcp:** verify Claude change review and application (9b505dc)
+- **mcp:** verify Codex change review and application (965f5b3)
+- **mcp:** verify Codex change review and application (06194b5)
+
+## 0.16.0 (2026-12-27)
+
+### Features
+
+- **studio:** polish workbench and Vibe workflow continuity (f80566d)
+- **studio:** polish workbench and Vibe workflow continuity (401b6d1)
+
+### Fixes
+
+- **studio:** finalize Pro Dev verification and review labels (947aef1)
+- **settings:** prevent size containment from overlapping playground controls (549112c)
+- **pro-dev:** keep search results accessible and verify sustained workflows (1aba75f)
+- **vibe:** verify engineering handoffs and keep diagnostics readable (9c3a04a)
+- **pro-dev:** use TypeScript diagnostics for editor markers (0c672b5)
+- **editor:** retain parser diagnostics for configured script modes (593281b)
+- **quality:** verify local Codex benchmark and refresh pairing (7f31eb0)
+- **pro-dev:** verify hosted workbench and correct TypeScript diagnostics (be3bba1)
+- **workspace:** finalize Vibe release audit and settings acceptance (822bcd1)
+- **quality:** verify local Codex benchmark and refresh pairing (9f3fa3c)
+
+### Maintenance
+
+- **vibe:** conclude workflow mastery evidence report (a23220e)
+- **vibe:** record deployment rate limit (f40ac99)
+- **studio:** align navigation and save checks with workbench (eaed500)
+- **pro-dev:** record production replay and release status (3f9e96e)
+- **quality:** record verified release and deployment identities (e17843d)
+- **studio:** verify current toolbar and preview controls (131db45)
+- **vibe:** record current owner and public build identities (50de356)
+- **vibe:** record compiled production smoke verification (0ffd418)
+- **vibe:** audit merged deployment and record owner smoke (da58225)
+- **quality:** record product readiness release verification (38a4ff2)
+- **vibe:** verify live Vercel production workflows (fd1df7c)
+- **vibe:** clarify existing file approval safeguards (0f3eb71)
+- **workspace:** use current settings in Tailwind acceptance (44febbb)
+- **studio:** open Tailwind configuration through project settings (724509c)
+- **studio:** open current settings in Tailwind replay (93f3378)
+- **studio:** fix Tailwind release settings navigation (8500c85)
+- **pro-dev:** record deployed verification and release closure (78685af)
+- **pro-dev:** record hosted verification and release closure (69f3112)
+- **vibe:** select exact workspace navigation in draft replay (daf6b5f)
+- **quality:** record Pro Dev commit validation results (8892557)
+- **quality:** record Pro Dev commit validation results (d74d63d)
+- **quality:** verify current production save indicator (80c8e37)
+- **vibe:** disambiguate workspace navigation in draft replay (81e2853)
+- **quality:** verify current production save indicator (29bcab7)
+
+### Other changes
+
+- # Conflicts: (00fc238)
+- #	e2e/tailwind-acceptance.spec.ts (00fc238)
+- # Conflicts: (283bd83)
+- #	e2e/tailwind-acceptance.spec.ts (283bd83)
+- Restore editor focus after Quick Open and measure keyboard diagnostics (6af7f1c)
+- Restore keyboard editor handoff and record diagnostic timings (1af3a54)
+- Record hosted keyboard and workbench verification (295b3a0)
+- Record final hosted Pro Dev verification (e990652)
+
 ## 0.15.0 (2026-12-27)
 
 ### Features

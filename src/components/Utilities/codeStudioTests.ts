@@ -84,6 +84,15 @@ const equivalent = (a, b, seen = new WeakMap()) => {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && equivalent(a[key], b[key], seen));
 };
+const matchesObject = (actual, expected, seen = new WeakMap()) => {
+  if (Object.is(actual, expected)) return true;
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object") return false;
+  if (Array.isArray(actual) !== Array.isArray(expected)) return false;
+  if (Array.isArray(expected) && actual.length !== expected.length) return false;
+  if (seen.has(expected)) return seen.get(expected) === actual;
+  seen.set(expected, actual);
+  return Object.keys(expected).every(key => Object.prototype.hasOwnProperty.call(actual, key) && matchesObject(actual[key], expected[key], seen));
+};
 const show = value => { try { return JSON.stringify(value) ?? String(value); } catch { return String(value); } };
 assert.deepEqual = (actual, expected) => { if (!equivalent(actual, expected)) throw Error("Expected " + show(expected) + ", received " + show(actual)); };
 assert.throws = (run, message) => {
@@ -121,6 +130,7 @@ globalThis.expect = actual => {
     return {
       toBe: expected => check(Object.is(actual, expected), "to be " + show(expected)),
       toEqual: expected => check(equivalent(actual, expected), "to equal " + show(expected)),
+      toMatchObject: expected => check(matchesObject(actual, expected), "to match object " + show(expected)),
       toBeTruthy: () => check(Boolean(actual), "to be truthy"),
       toBeFalsy: () => check(!actual, "to be falsy"),
       toBeNull: () => check(actual === null, "to be null"),

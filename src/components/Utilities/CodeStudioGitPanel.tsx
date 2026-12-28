@@ -12,7 +12,7 @@ import { githubOriginLink } from "../../runtime/codeStudioGitHub";
 import { useGitHubConnection } from "../../runtime/githubConnection";
 
 
-export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, onAskVibe }: { project: SandboxProject; getProject: () => SandboxProject; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => void; onAskVibe?: (path: string, before: string, after: string) => void }) {
+export function CodeStudioGitPanel({ project, getProject, onPersistProject, onCheckout, onClone, onAskVibe }: { project: SandboxProject; getProject: () => SandboxProject; onPersistProject: () => Promise<boolean>; onCheckout: (project: SandboxProject) => Promise<void>; onClone: (project: SandboxProject) => Promise<void>; onAskVibe?: (path: string, before: string, after: string) => void }) {
   const [repo, setRepo] = useState<Awaited<ReturnType<typeof openStudioGit>> | null>(null);
   const [rows, setRows] = useState<[string, number, number, number][]>([]);
   const [currentBranch, setCurrentBranch] = useState("");
@@ -46,6 +46,15 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
   const origin = githubOriginLink(remoteStatus?.url ?? "");
   const github = async () => (await import("../../runtime/codeStudioGitHub")).githubClient(ghToken);
   useEffect(() => {
+    const progress = (event: Event) => {
+      const detail = (event as CustomEvent<{ projectId: string; operation: string; phase: string }>).detail;
+      if (detail.projectId !== project.id || detail.operation !== "commit") return;
+      if (detail.phase === "persisting") setNotice("Saving commit…");
+    };
+    window.addEventListener("runium:git-operation", progress);
+    return () => window.removeEventListener("runium:git-operation", progress);
+  }, [project.id]);
+  useEffect(() => {
     let live = true;
     void import("../../runtime/codeStudioGit").then(({ openStudioGit }) => openStudioGit(project)).then(async current => {
       if (!await current.isRepository()) return;
@@ -57,9 +66,12 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
     }).catch(() => undefined);
     return () => { live = false; };
   }, [project.id]);
-  const action = async (fn: () => Promise<void>) => {
+  const action = async (fn: () => Promise<void>, saveProject = true) => {
     setBusy(true); setNotice("");
-    try { await fn(); } catch (error) { setNotice(error instanceof Error ? error.message : "Git operation failed."); }
+    try {
+      if (saveProject && !await onPersistProject()) throw new Error("Project storage could not be saved. Resolve the storage error or export a backup before retrying.");
+      await fn();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Git operation failed."); }
     finally { setBusy(false); }
   };
   const refresh = async (current: NonNullable<typeof repo>) => {
@@ -86,10 +98,16 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
     });
   };
   return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
+    {project.sourceScope && <section className="cp-git-origin" aria-label="Source snapshot">
+      <strong>Scoped source snapshot</strong>
+      <small>{project.sourceScope.repository} · {project.sourceScope.branch} · {project.sourceScope.sha}</small>
+      <small>Paths: {project.sourceScope.prefixes.join(", ")}</small>
+      <small>This snapshot has no upstream Git history. Review exported changes against the source revision before applying them upstream.</small>
+    </section>}
     <header><strong>Source Control</strong><button className="cp-icon-button" type="button" title="Refresh working tree" aria-label="Refresh working tree" disabled={busy} onClick={() => void action(async () => {
       const current = repo ?? await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
       await refresh(current); setRepo(current);
-    })}>↻</button><details className="cp-git-overflow"><summary aria-label="More source control actions">•••</summary><div><button type="button" onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); })}>Check browser storage</button><button type="button" disabled={!repo || busy} onClick={() => void action(async () => { if (!repo) return; const bytes = await repo.exportRepository(); const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "code-studio-git.zip"; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); })}>Export local Git archive</button></div></details></header>
+    })}>↻</button><details className="cp-git-overflow"><summary aria-label="More source control actions">•••</summary><div><button type="button" onClick={() => void action(async () => { setStorage(await navigator.storage.estimate()); }, false)}>Check browser storage</button><button type="button" disabled={!repo || busy} onClick={() => void action(async () => { if (!repo) return; const bytes = await repo.exportRepository(); const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "code-studio-git.zip"; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }, false)}>Export local Git archive</button></div></details></header>
     {repo && <p className="cp-git-branch">⌘ <strong>{currentBranch || "detached HEAD"}</strong> · {rows.filter(([, head, work]) => head !== work).length} changes</p>}
     {repo && origin && <section className="cp-git-origin" aria-label="GitHub repository">
       <strong><GithubMark size={16} /> {origin.name}</strong>
@@ -105,7 +123,8 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
         <label>Email <input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
       </details>
       <button className="cp-btn" disabled={busy || !message || !name || !email} onClick={() => void action(async () => {
-        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid); setMessage(""); setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus());
+        setNotice("Committing…");
+        const oid = await repo.commit(message, { name, email }); setNotice("Committed " + oid + " · saved locally."); setMessage(""); setRows(await repo.status()); setRemoteStatus(await repo.remoteStatus());
       })}>✓ Commit</button>
     </section>}
     {storage && <p>Origin storage: {((storage.usage ?? 0) / 1048576).toFixed(1)} MiB / {((storage.quota ?? 0) / 1048576).toFixed(1)} MiB</p>}
@@ -127,7 +146,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
         const cancel = new AbortController(); setController(cancel);
         try {
           await current.cloneGitHub(ghRepo, ghBranch, ghToken, cancel.signal, fullHistory);
-          onClone(await current.readWorkingTree(copy));
+          await onClone(await current.readWorkingTree(copy));
           setNotice("Git repository cloned with history.");
         } finally { setController(null); }
       })}>Clone GitHub repository</button>
@@ -179,7 +198,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
         const copy = { ...structuredClone(getProject()), id: crypto.randomUUID(), name: "Cloned repository", files: [], folders: [], entryFile: undefined };
         const current = await (await import("../../runtime/codeStudioGit")).openStudioGit(copy);
         await current.clonePublic(remoteUrl.trim());
-        onClone(await current.readWorkingTree(copy));
+        await onClone(await current.readWorkingTree(copy));
       })}>Clone into new project</button>
     </details>
     {!repo && <label>Import local Git archive <input type="file" accept=".zip,application/zip" disabled={busy} onChange={async event => {
@@ -198,6 +217,12 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
       await refresh(current); setRepo(current);
     })}>{repo ? "Refresh working tree" : "Initialize local repository"}</button>
     {repo && <>
+      <button disabled={busy} onClick={() => void action(async () => {
+        const result = await repo.inspectUnreferencedCommits();
+        setNotice(result.found.length
+          ? "Unreferenced loose commits (export the archive to preserve them):\n" + result.found.map(item => item.oid + " " + item.message).join("\n") + (result.limited ? "\nInspection limit reached." : "")
+          : "No unreferenced loose commits found." + (result.limited ? " Inspection limit reached." : ""));
+      }, false)}>Inspect unreferenced commits</button>
       {!origin && <><button disabled={busy} onClick={() => void action(async () => {
         if (!await studioConfirm("Fetch updates from this repository's public origin?", "Fetch updates")) return;
         await repo.fetchPublic(); setNotice("Public origin fetched.");
@@ -286,7 +311,7 @@ export function CodeStudioGitPanel({ project, getProject, onCheckout, onClone, o
       <button disabled={busy || !branch.trim()} onClick={() => void action(async () => {
         await repo.branch(branch.trim()); setBranches(await repo.branches()); setNotice("Branch created."); setBranch("");
       })}>Create branch</button>
-      <label>Checkout branch <RuniumSelect value={checkoutBranch} onChange={e => setCheckoutBranch(e.target.value)}>
+      <label>Checkout branch <RuniumSelect aria-label="Checkout branch" value={checkoutBranch} onChange={e => setCheckoutBranch(e.target.value)}>
         <option value="">Select branch</option>{branches.map(ref => <option key={ref} value={ref}>{ref}</option>)}
       </RuniumSelect></label>
       <button disabled={busy || !checkoutBranch} onClick={() => void action(async () => {

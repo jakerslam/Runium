@@ -32,12 +32,12 @@
 .cs-playground-editor-body .cm-editor{height:100%}
 .cs-simple-file-picker{width:100%;min-width:0;flex:0 0 auto;background:var(--rn-surface,#252830);color:var(--rn-text,#d5d8de);border:0;border-bottom:1px solid var(--rn-border,#363a43);padding:4px 8px;font-family:inherit;font-size:12px}
 .cs-simple-file-picker:focus-visible{outline:2px solid #6299ec;outline-offset:-2px}
-.cs-playground-resizer{position:relative;background:var(--rn-border,#2a313c);touch-action:none;cursor:col-resize;transition:background .12s ease;z-index:2}
-.cs-playground-resizer::after{content:"";position:absolute;inset:0 -4px;cursor:col-resize}
-.cs-playground-resizer:hover,.cs-playground-resizer:focus-visible{background:var(--rn-accent,#3b82f6)}
+.cs-playground-resizer{position:relative;background:transparent;touch-action:none;cursor:col-resize;z-index:20;min-width:9px;margin:0 -4px}
+.cs-playground-resizer::after{content:"";position:absolute;pointer-events:none;top:0;bottom:0;left:4px;width:1px;background:var(--rn-border,#2a313c)}
+.cs-playground-resizer:hover::after,.cs-playground-resizer:focus-visible::after{background:var(--rn-accent,#3b82f6)}
+.cs-layout-top .cs-playground-resizer,.cs-layout-stacked .cs-playground-resizer{cursor:row-resize;min-height:9px;min-width:0;margin:-4px 0}
+.cs-layout-top .cs-playground-resizer::after,.cs-layout-stacked .cs-playground-resizer::after{top:4px;bottom:auto;left:0;right:0;width:auto;height:1px}
 .cs-playground-resizer:focus-visible,.cs-editor-divider:focus-visible{outline:2px solid var(--rn-accent);outline-offset:-1px}
-.cs-layout-top .cs-playground-resizer{cursor:row-resize}
-.cs-layout-top .cs-playground-resizer::after{inset:-4px 0;cursor:row-resize}
 .cs-playground-results,.cs-playground-preview{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .cs-playground-preview{flex:1}
 .cs-playground-preview .cp-dock-panel{height:100%;min-height:0}
@@ -65,7 +65,7 @@
 .cs-playground-settings details button{margin:4px}
 @media(max-width:700px){.cs-layout-top .cs-playground-editors{flex-direction:column}.cs-layout-top .cs-playground-editor{min-height:80px}.cs-layout-left,.cs-layout-right{display:flex;flex-direction:column;overflow:auto}.cs-layout-left .cs-playground-editors,.cs-layout-right .cs-playground-editors,.cs-layout-left .cs-playground-results,.cs-layout-right .cs-playground-results{min-height:230px}.cs-playground-resizer{display:none}.cs-playground-layout{overflow:auto}}
 .cp-ide .cp-segmented > button{border:0;background:transparent;color:#a3a3a3;border-radius:4px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer}
-.cp-ide .cp-segmented > button.is-active{background:var(--rn-surface-elevated,#353b45);color:var(--rn-text,#f3f6fa)}
+.cp-ide .cp-segmented > button.is-active{background:var(--rn-surface-selected);color:var(--rn-text,#f3f6fa)}
 .cp-playground-toolbar{gap:5px;padding:5px 9px}
 .cp-playground-toolbar .cp-toolbar-group{gap:5px;flex-wrap:wrap}
 .cs-playground .cp-iframe{min-height:0;flex-shrink:0}
@@ -151,7 +151,7 @@
 .cs-embed[data-theme="light"]{background:#f6f7f9;color:#20242b}
 .cs-embed[data-theme="light"] .cs-embed-actions,.cs-embed[data-theme="light"] .cs-embed-editor nav{background:#e8ebef}
 .cs-embed[data-theme="light"] .cs-embed-actions button,.cs-embed[data-theme="light"] .cs-embed-editor nav button{color:#252a33;background:#f7f8fa;border-color:#c6ccd5}
-.cs-embed[data-theme="light"] .cs-embed-editor nav button[aria-pressed=true]{background:#d1ddef}
+.cs-embed[data-theme="light"] .cs-embed-editor nav button[aria-pressed=true]{background:var(--rn-surface-selected)}
 .cp-custom-viewport{position:relative;font-size:12px}
 .cp-custom-viewport summary{cursor:pointer;list-style:none;padding:5px 7px;border:1px solid #414650;border-radius:4px}
 .cp-custom-viewport>div{position:absolute;right:0;top:100%;z-index:30;display:grid;gap:8px;padding:10px;background:var(--rn-surface,#24272d);border:1px solid var(--rn-border,#414650);min-width:150px}

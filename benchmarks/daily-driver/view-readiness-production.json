@@ -1,0 +1,54 @@
+{
+  "url": "https://runium.vercel.app/",
+  "iterations": 8,
+  "samplesMs": {
+    "Simple Dev": [
+      1016,
+      49,
+      43,
+      58,
+      42,
+      42,
+      39,
+      39
+    ],
+    "Pro Dev": [
+      66,
+      62,
+      63,
+      60,
+      60,
+      60,
+      65,
+      63
+    ],
+    "Vibe Code": [
+      336,
+      45,
+      46,
+      32,
+      32,
+      45,
+      30,
+      30
+    ]
+  },
+  "summary": {
+    "Simple Dev": {
+      "firstMs": 1016,
+      "warmP50Ms": 42,
+      "warmP95Ms": 58
+    },
+    "Pro Dev": {
+      "firstMs": 66,
+      "warmP50Ms": 62,
+      "warmP95Ms": 65
+    },
+    "Vibe Code": {
+      "firstMs": 336,
+      "warmP50Ms": 32,
+      "warmP95Ms": 46
+    }
+  },
+  "pageErrors": []
+}

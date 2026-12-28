@@ -1,0 +1,52 @@
+{
+  "client": "Codex",
+  "model": "gemma4:12b",
+  "exit": 0,
+  "grants": 1,
+  "approvals": 1,
+  "toolUses": [
+    "get_workspace_info",
+    "get_workspace_info",
+    "create_file",
+    "apply_file_changes",
+    "list_files"
+  ],
+  "toolResults": [
+    {
+      "tool": "get_workspace_info",
+      "error": true,
+      "approvalPending": true,
+      "workspaceData": false,
+      "verificationFile": false
+    },
+    {
+      "tool": "get_workspace_info",
+      "error": false,
+      "approvalPending": false,
+      "workspaceData": true,
+      "verificationFile": false
+    },
+    {
+      "tool": "create_file",
+      "error": false,
+      "approvalPending": false,
+      "workspaceData": true,
+      "verificationFile": true
+    },
+    {
+      "tool": "apply_file_changes",
+      "error": false,
+      "approvalPending": false,
+      "workspaceData": true,
+      "verificationFile": true
+    },
+    {
+      "tool": "list_files",
+      "error": false,
+      "approvalPending": false,
+      "workspaceData": true,
+      "verificationFile": true
+    }
+  ],
+  "completed": true
+}

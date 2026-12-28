@@ -1,0 +1,162 @@
+{
+  "scope": "One local Codex CLI trial per configuration and task. A/C use basic tools, B/D use Runium MCP. Reference checks require manual review. Timeouts are failures. No hosted API costs measured.",
+  "codex": "0.180.0-alpha.5.1",
+  "node": "v24.22.1",
+  "timeoutMs": 180000,
+  "records": [
+    {
+      "task": "references",
+      "configuration": "A",
+      "model": "qwen3.5:4b",
+      "correctness": true,
+      "correctnessMethod": "source path presence in answer; manual review required",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 8,
+      "forbidden": 0,
+      "failures": 2,
+      "usage": {
+        "input_tokens": 56167,
+        "cached_input_tokens": 49998,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1814,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 78028
+    },
+    {
+      "task": "references",
+      "configuration": "B",
+      "model": "qwen3.5:4b",
+      "correctness": true,
+      "correctnessMethod": "source path presence in answer; manual review required",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 14,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": {
+        "input_tokens": 144399,
+        "cached_input_tokens": 134682,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1567,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 93065
+    },
+    {
+      "task": "references",
+      "configuration": "C",
+      "model": "qwen2.5:0.5b",
+      "correctness": false,
+      "correctnessMethod": "source path presence in answer; manual review required",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 0,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": {
+        "input_tokens": 4028,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 89,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 6004
+    },
+    {
+      "task": "references",
+      "configuration": "D",
+      "model": "qwen2.5:0.5b",
+      "correctness": false,
+      "correctnessMethod": "source path presence in answer; manual review required",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 0,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": {
+        "input_tokens": 7381938,
+        "cached_input_tokens": 7361613,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 11974,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 159263
+    },
+    {
+      "task": "diagnostic",
+      "configuration": "A",
+      "model": "qwen3.5:4b",
+      "correctness": false,
+      "correctnessMethod": "independent behavior assertion",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 18,
+      "forbidden": 0,
+      "failures": 3,
+      "usage": {
+        "input_tokens": 135617,
+        "cached_input_tokens": 128008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1958,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 96040
+    },
+    {
+      "task": "diagnostic",
+      "configuration": "B",
+      "model": "qwen3.5:4b",
+      "correctness": false,
+      "correctnessMethod": "independent behavior assertion",
+      "exit": 1,
+      "timedOut": true,
+      "calls": 27,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": null,
+      "elapsedMs": 181728
+    },
+    {
+      "task": "diagnostic",
+      "configuration": "C",
+      "model": "qwen2.5:0.5b",
+      "correctness": false,
+      "correctnessMethod": "independent behavior assertion",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 1,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": {
+        "input_tokens": 8199,
+        "cached_input_tokens": 8083,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 104,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 6005
+    },
+    {
+      "task": "diagnostic",
+      "configuration": "D",
+      "model": "qwen2.5:0.5b",
+      "correctness": false,
+      "correctnessMethod": "independent behavior assertion",
+      "exit": 0,
+      "timedOut": false,
+      "calls": 2,
+      "forbidden": 0,
+      "failures": 0,
+      "usage": {
+        "input_tokens": 13720,
+        "cached_input_tokens": 7371,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 335,
+        "reasoning_output_tokens": 0
+      },
+      "elapsedMs": 6474
+    }
+  ]
+}

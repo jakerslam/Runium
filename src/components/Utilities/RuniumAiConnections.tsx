@@ -215,7 +215,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           if (!hostRef.current.architecture) throw new Error("Architecture inspection unavailable.");
           return hostRef.current.architecture(files, path);
         },
-        project: () => hostRef.current.project(), ensureProject: () => hostRef.current.ensureProject?.() ?? Promise.reject(new Error("Project source is not loaded.")), activeFile: () => hostRef.current.activeFile(),
+        project: () => hostRef.current.project(), ensureProject: () => hostRef.current.ensureProject?.() ?? Promise.reject(new Error("Project source is not loaded.")),
+        readFile: id => hostRef.current.readFile?.(id) ?? Promise.reject(new Error("Project file is not loaded.")), activeFile: () => hostRef.current.activeFile(),
         replace: (...args) => hostRef.current.replace(...args), checkpoint: () => hostRef.current.checkpoint(),
         checkpoints: () => hostRef.current.checkpoints(), checkpointProject: id => hostRef.current.checkpointProject(id),
         runPreview: stop => hostRef.current.runPreview(stop), consoleOutput: () => hostRef.current.consoleOutput(),
@@ -237,6 +238,11 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           }
           for (const agent of currentAgents) if (agent.mode && !c.agents.has(agent.id)) {
             c.agents.set(agent.id, createWorkspace(agent));
+          }
+          for (const [id, workspace] of c.agents) {
+            // Credentials are supplied by the paired companion, never by a
+            // model tool argument. Invalid credentials leave collaboration off.
+            void workspace.syncCollaboration(response.collaborationCredentials?.[id]).catch(() => {});
           }
           setAgents(currentAgents);
           const refreshPending = () => setPending(currentAgents.flatMap(agent =>
@@ -338,6 +344,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
 
             <div className="rn-ai-status" role="status"><span className="is-connected"/><div><strong>Workspace paired</strong>
               <small>{project.name} · {permissionLabels[mode]}</small></div></div>
+            {discovery && !discovery.capabilities.includes("agent-collaboration") && <p>Update Runium Companion to use persistent agent collaboration.</p>}
             <section aria-label="Agent connections" className="rn-ai-agent-list">
               <h3>Agent connections</h3>
               {agents.length === 0 && <p>Start a tool in your external client to request access.</p>}

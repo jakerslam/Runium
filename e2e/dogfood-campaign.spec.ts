@@ -740,6 +740,11 @@ test("editor context survives file switching and workspace resizing", async ({ p
   expect(beforeBox).not.toBeNull();
   const box = await splitter.boundingBox();
   if (!box) throw new Error("Preview splitter is not visible");
+  const beforeRatio = Number(await splitter.getAttribute("aria-valuenow"));
+  expect(await splitter.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height + 30, { steps: 5 });
@@ -747,6 +752,7 @@ test("editor context survives file switching and workspace resizing", async ({ p
   interactions++;
   const afterBox = await splitter.boundingBox();
   expect(afterBox?.y).not.toBe(beforeBox?.y);
+  expect(Number(await splitter.getAttribute("aria-valuenow"))).toBeGreaterThan(beforeRatio);
   await checkpoint(page, "editor-continuity-resize", { count: interactions, started });
   test.info().annotations.push({ type: "usability", description: "Switching to index.html and back retained the React source and caret line. Dragging the accessible editor/preview splitter changed its position." });
   test.info().annotations.push({ type: "metrics", description: JSON.stringify({ interactions, elapsedMs: Date.now() - started }) });

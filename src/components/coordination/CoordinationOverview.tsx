@@ -74,7 +74,7 @@ export function CoordinationOverview({
             </button>
           </header>
           {readyCandidates.length === 0 ? (
-            <p className="dc-empty">No PRs are ready to merge right now.</p>
+            <p className="dc-empty">{snapshot.repository ? "No PRs are ready to merge in this snapshot." : "Connect a repository to inspect merge readiness."}</p>
           ) : (
             <ul className="dc-overview-list">
               {readyCandidates.slice(0, 6).map(c => (

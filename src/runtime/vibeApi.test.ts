@@ -90,19 +90,23 @@ describe("Vibe bring-your-own-key gateway", () => {
   it("loads OpenRouter models after verifying the key", async () => {
     const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('{"data":{"label":"fixture"}}', { status: 200 }))
-      .mockResolvedValueOnce(new Response('{"data":[{"id":"provider/model","name":"Fixture"}]}', { status: 200 }));
+      .mockResolvedValueOnce(new Response('{"data":[{"id":"provider/model","name":"Fixture","context_length":128000,"supported_parameters":["tools","structured_outputs"]},{"id":"other/model","context_length":-1}]}', { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const response = createResponse();
     await handler(createRequest({ headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" },
       body: { action: "models", provider: "openrouter" } }), response);
     expect(fetchMock.mock.calls.map(call => call[0])).toEqual(["https://openrouter.ai/api/v1/key", "https://openrouter.ai/api/v1/models"]);
     expect(JSON.parse(response.body).models[0].id).toBe("provider/model");
+    expect(JSON.parse(response.body).models).toEqual([
+      { id: "provider/model", name: "Fixture", contextTokens: 128000, nativeTools: true, structuredOutput: true },
+      { id: "other/model", name: "other/model" },
+    ]);
     expect(response.body).not.toContain("fixture-key");
   });
 
   it("loads Gemini text generation models through Google's native model catalogue", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ models: [
-      { name: "models/gemini-2.5-flash", displayName: "Gemini 2.5 Flash", supportedGenerationMethods: ["generateContent"] },
+      { name: "models/gemini-2.5-flash", displayName: "Gemini 2.5 Flash", supportedGenerationMethods: ["generateContent"], inputTokenLimit: 1048576 },
       { name: "models/gemini-embedding-001", displayName: "Gemini Embedding", supportedGenerationMethods: ["embedContent"] },
       { name: "models/gemini-2.5-pro", displayName: "Gemini 2.5 Pro", supportedGenerationMethods: ["generateContent"] },
       { name: "models/gemini-2.5-image", displayName: "Gemini Image", supportedGenerationMethods: ["generateContent"] },
@@ -120,7 +124,7 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models");
     expect((options?.headers as Record<string, string>)["x-goog-api-key"]).toBe("google-session-key-123");
     expect(JSON.parse(response.body).models).toEqual([
-      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash (gemini-2.5-flash)" },
+      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash (gemini-2.5-flash)", inputTokenLimit: 1048576 },
       { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro (gemini-2.5-pro)" },
     ]);
     expect(response.body).not.toContain("google-session-key-123");

@@ -16,6 +16,7 @@ import {
   type TaskUpdate,
 } from "./model";
 import { detectScopeOverlaps } from "./overlap";
+import { validateFrictionReferences } from "./taskFrictionReferences";
 
 const LOCAL_KEY = "runium:coordination:local:v1";
 
@@ -149,7 +150,7 @@ export class LocalCoordinationProvider implements CoordinationProvider {
 
   async updateTask(id: string, input: TaskUpdate): Promise<DevelopmentTask> {
     const store = readLocalStore();
-    const index = store.tasks.findIndex(t => t.id === id);
+    const index = store.tasks.findIndex(t => t.id === id && (this.projectId === "*" || t.projectId === this.projectId));
     if (index === -1) throw new Error("Task not found.");
     const existing = store.tasks[index]!;
     if (existing.revision !== input.expectedRevision) {
@@ -162,6 +163,7 @@ export class LocalCoordinationProvider implements CoordinationProvider {
       priority: input.priority ?? existing.priority,
       status: input.status ?? existing.status,
       assignee: "assignee" in input ? input.assignee : existing.assignee,
+      frictionReferences: input.frictionReferences === undefined ? existing.frictionReferences : validateFrictionReferences(input.frictionReferences),
       intendedScope: input.intendedScope
         ? {
             files: input.intendedScope.files ?? existing.intendedScope.files,

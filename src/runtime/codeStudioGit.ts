@@ -5,22 +5,21 @@ import { readCodeArchive } from "../components/Utilities/codeStudioArchive";
 import { isStudioTextFile, studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType } from "./codeStudioFileContent";
 import { boundedGitHttp, publicGitUrl, githubGitHttp } from "./codeStudioGitTransport";
 import { applyStudioTextHunks, createStudioTextHunks } from "./studioGitHunks";
+import { withDurableStudioGit } from "./studioGitDurableFs";
+import type LightningFS from "@isomorphic-git/lightning-fs";
 
 export type StudioMergeConflict = { path: string; base: string; ours: string; theirs: string };
 export type StudioMergeResolution = { path: string; content: string };
 export type StudioMergePlan = { ours: string; theirs: string; oursOid: string; theirsOid: string; conflicts: StudioMergeConflict[] };
 
 /** Local Git repository per project. Explicit snapshots never overwrite the editor implicitly. */
-export async function openStudioGit(project: SandboxProject) {
+async function createStudioGit(project: SandboxProject, fs: InstanceType<typeof LightningFS>) {
   // isomorphic-git expects Buffer in browser builds. Load it only for Git.
   if (!(globalThis as typeof globalThis & { Buffer?: unknown }).Buffer) {
     const { Buffer } = await import("buffer");
     (globalThis as typeof globalThis & { Buffer?: unknown }).Buffer = Buffer;
   }
-  const [{ default: git }, { default: LightningFS }] = await Promise.all([
-    import("isomorphic-git"), import("@isomorphic-git/lightning-fs"),
-  ]);
-  const fs = new LightningFS("lycium-git-" + project.id);
+  const { default: git } = await import("isomorphic-git");
   const p = fs.promises;
   const dir = "/project";
   const exists = async (path: string) => { try { await p.stat(path); return true; } catch { return false; } };
@@ -124,7 +123,7 @@ export async function openStudioGit(project: SandboxProject) {
       }
     }
   };
-  return {
+  const repository = {
     isRepository: () => exists(dir + "/.git/HEAD"),
     remoteBranch: async () => {
       const branch = await git.currentBranch({ fs, dir, fullname: false });
@@ -265,6 +264,34 @@ export async function openStudioGit(project: SandboxProject) {
       };
       await collect("");
       return zipSync(entries);
+    },
+    inspectUnreferencedCommits: async () => {
+      const reachable = new Set<string>();
+      const refs = await git.listRefs({ fs, dir, filepath: "refs" });
+      const pending: string[] = [];
+      for (const ref of ["HEAD", ...refs.map(ref => "refs/" + ref)]) {
+        try { pending.push(await git.resolveRef({ fs, dir, ref })); } catch { /* An unborn or missing ref has no history. */ }
+      }
+      while (pending.length && reachable.size < 10000) {
+        const oid = pending.pop()!;
+        if (reachable.has(oid)) continue;
+        reachable.add(oid);
+        try { pending.push(...(await git.readCommit({ fs, dir, oid })).commit.parent); }
+        catch { /* A tag or other non-commit object is not a commit root. */ }
+      }
+      const found: { oid: string; message: string }[] = [];
+      let inspected = 0;
+      for (const prefix of await p.readdir(dir + "/.git/objects")) {
+        if (!/^[a-f0-9]{2}$/.test(prefix)) continue;
+        for (const suffix of await p.readdir(dir + "/.git/objects/" + prefix)) {
+          const oid = prefix + suffix;
+          if (!/^[a-f0-9]{40}$/.test(oid) || reachable.has(oid)) continue;
+          if (++inspected > 5000) return { found, limited: true };
+          try { const result = await git.readCommit({ fs, dir, oid }); found.push({ oid, message: result.commit.message }); }
+          catch { /* Loose blobs and trees are expected here. */ }
+        }
+      }
+      return { found, limited: pending.length > 0 };
     },
     importRepository: async (file: File) => {
       if (await exists(dir + "/.git")) throw new Error("Import requires a project without an existing Git repository.");
@@ -464,4 +491,35 @@ export async function openStudioGit(project: SandboxProject) {
         folders: [...new Set(files.flatMap(file => file.name.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))))] };
     },
   };
+  // withDurableStudioGit commits the transaction before returning the result.
+  return repository;
+}
+
+type StudioGit = Awaited<ReturnType<typeof createStudioGit>>;
+
+/** Each operation reads the latest committed revision and publishes its changes
+ * only after the storage transaction completes. The handle contains no cache. */
+export async function studioGitStorageRevision(projectId: string): Promise<number> {
+  let revision = 0;
+  await withDurableStudioGit(projectId, async () => undefined, "revision", { readOnly: true, observed: value => { revision = value; } });
+  return revision;
+}
+
+export async function openStudioGit(project: SandboxProject, expectedRevision?: number): Promise<StudioGit> {
+  let observed: number | undefined = expectedRevision;
+  const reads = new Set(["isRepository", "remoteBranch", "remoteStatus", "hunkPlan", "status", "log", "fileHistory",
+    "fileAtCommit", "headEntries", "hashContent", "headFile", "branches", "currentBranch", "planMerge", "inspectUnreferencedCommits", "exportRepository"]);
+  return new Proxy({} as StudioGit, {
+    get(_target, property) {
+      if (typeof property !== "string" || property === "then") return undefined;
+      return (...args: unknown[]) => withDurableStudioGit(project.id, async view => {
+        const api = await createStudioGit(project, view as unknown as InstanceType<typeof LightningFS>);
+        const method = Reflect.get(api, property);
+        if (typeof method !== "function") throw new Error("Unknown Git operation.");
+        return method(...args);
+      }, property, { expected: observed, readOnly: reads.has(property), observed: revision => {
+        if (observed === undefined || property === "status" || !reads.has(property)) observed = revision;
+      } });
+    },
+  });
 }

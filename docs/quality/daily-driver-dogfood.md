@@ -25,6 +25,21 @@ The recorded [metrics](../../benchmarks/daily-driver/ui-replay.json) and [screen
 
 The browser replay is a bounded import/edit/reload, not a sustained multi-hour development session. Existing [workbench navigation tests](../../e2e/pro-workbench-navigation.spec.ts), [MCP dogfood](mcp-development-dogfood-iii.md) and [workspace blockers](workspace-replacement-blockers.md) cover additional individual capabilities. Accumulated slowdown across all tools remains unmeasured.
 
+An optional extended replay now opens the complete tracked repository, splits
+the editor and repeats file navigation, project search, Git inspection and
+Vibe/Pro view switching four times before checking the saved edit after reload.
+The [metrics](../../benchmarks/daily-driver/full-session.json) record 70
+instrumented actions in 31.6 seconds at revision
+`9bccad8d585671c31a338f0f5f3e9383d1cf06ab`. The first cycle included
+initialization. Later cycles took approximately 2.4 seconds each. See the
+[final cycle](evidence/daily-driver/full-session-cycle-4.png).
+
+Set `RUNIUM_DAILY_DRIVER=1 RUNIUM_DAILY_DRIVER_SESSION=1` when running the
+same Playwright test. This is a short repeated session with isolated browser
+storage. It does not measure multi-hour degradation or invoke a model or remote
+Git operation. The separate sustained workbench test covers workflow execution,
+semantic rename and terminal interactions on a smaller fixture.
+
 The [repository UI evidence](../../benchmarks/workspace-repository-finalization.json) records imports and persisted edits for PsychMap, Namespace Analyzer, Market Demand Analyzer and Quark-LM. It does not establish semantic, build, test, runtime or Git compatibility. Runium's prior source-import rejection was retested with the complete tracked archive above. Lycium exceeded the earlier tested source-import limits. HexLand was unavailable in the recorded corpus and remains unverified. The [corpus metadata](../../benchmarks/local-repository-corpus.json) is historical and does not represent new execution results.
 
 ## Controlled agent comparison

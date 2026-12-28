@@ -1,0 +1,14 @@
+[
+  {
+    "base": "https://runium.vercel.app/",
+    "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.16.0\nCommit\nabd7ee7ed45d36fa03685865c03784459b9c1359 (local changes)\nEnvironment\nproduction\nBuilt\n2026-12-27T10:34:16.337Z",
+    "sourceHandoff": true,
+    "reload": true
+  },
+  {
+    "base": "https://jakerslam.github.io/Runium/",
+    "identity": "Browser-native development workspace with Simple Dev, Pro Dev, Vibe Code, and Development Coordination.\n\nVersion\n0.16.0-build.199\nCommit\nabd7ee7ed45d36fa03685865c03784459b9c1359\nEnvironment\nproduction\nBuilt\n2026-12-27T10:36:10.467Z",
+    "sourceHandoff": true,
+    "reload": true
+  }
+]

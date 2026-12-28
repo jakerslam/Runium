@@ -1,0 +1,30 @@
+{
+  "node": "v24.22.1",
+  "platform": "darwin",
+  "arch": "arm64",
+  "sourceUnits": 14417,
+  "elements": 500,
+  "samples": {
+    "map": {
+      "count": 30,
+      "meanMs": 4.297
+    },
+    "resolve": {
+      "count": 10000,
+      "meanMs": 0
+    },
+    "planText": {
+      "count": 30,
+      "meanMs": 6.293
+    },
+    "apply": {
+      "count": 1000,
+      "meanMs": 0.001
+    },
+    "planCss": {
+      "count": 30,
+      "meanMs": 3.083
+    }
+  },
+  "heapUsedBytes": 165744552
+}

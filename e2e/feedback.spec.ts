@@ -11,14 +11,15 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  const dialog = page.getByRole("dialog", { name: "Send feedback" });
   await dialog.getByRole("radio", { name: "Suggest an improvement" }).check();
   await dialog.getByRole("textbox", { name: "Description" }).fill("Please improve navigation");
   await dialog.getByRole("button", { name: "Send feedback" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Try again later.");
   await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Please improve navigation");
+  await dialog.locator("details.feedback-options > summary").click();
   await dialog.getByRole("checkbox", { name: "Include basic diagnostic information" }).check();
-  await dialog.getByText("Preview diagnostic information").click();
+  await dialog.locator("details.feedback-options details > summary").click();
   await expect(dialog.locator("pre")).toContainText("390x844");
   await dialog.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByText("Thank you. Your feedback was sent.")).toBeVisible();
@@ -34,13 +35,13 @@ test("feedback includes explicitly attached screenshot and reproduction details"
   });
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  const dialog = page.getByRole("dialog", { name: "Send feedback" });
   await dialog.getByLabel("Description").fill("Preview did not update");
-  await dialog.getByText("Reproduction details").click();
+  await dialog.locator("details.feedback-details > summary").click();
   await dialog.getByLabel("Steps to reproduce").fill("Edit HTML and run");
   await dialog.getByLabel("Expected behavior").fill("Updated preview");
   await dialog.getByLabel("Actual behavior").fill("Old preview");
-  await dialog.getByLabel("Screenshot").setInputFiles({
+  await dialog.getByLabel("Attach screenshot").setInputFiles({
     name: "screen.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64"),
   });
   await dialog.getByRole("button", { name: "Send feedback" }).click();
@@ -54,9 +55,10 @@ test("feedback is available across development views and projects", async ({ pag
   for (const view of ["Pro Dev", "Vibe Code", "Simple Dev"]) {
     await page.getByRole("button", { name: view, exact: true }).click();
     await page.getByRole("button", { name: "Feedback", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Feedback" });
+    const dialog = page.getByRole("dialog", { name: "Send feedback" });
     await expect(dialog).toBeVisible();
-    await dialog.getByText("Preview diagnostic information").click();
+    await dialog.locator("details.feedback-options > summary").click();
+    await dialog.locator("details.feedback-options details > summary").click();
     await expect(dialog.locator("pre")).toContainText(view);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Feedback", exact: true })).toBeFocused();
@@ -64,5 +66,5 @@ test("feedback is available across development views and projects", async ({ pag
   await page.getByRole("button", { name: "Project Options" }).click();
   await page.getByRole("link", { name: "Open Library" }).click();
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Feedback" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
 });

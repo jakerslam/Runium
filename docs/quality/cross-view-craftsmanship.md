@@ -10,7 +10,7 @@
 | GitHub Pages | About reported 0.18.0-build.229, `97a3c314`, production, built 2026-12-28 01:39 UTC |
 | Owner checkout and candidate | `codex/workbench-vibe-polish`, `24e321d4`, local changes, 0.15.0-dev, development on 127.0.0.1:5174 |
 
-The owner checkout already contained unrelated modifications. The candidate runs those changes too. The deployed builds were inspected separately and do not contain this local campaign. No deployment or merge has been performed.
+The owner checkout already contained unrelated modifications. The release candidate was isolated on a fresh branch from main and verified on 127.0.0.1:5175. The after screenshots use this integrated candidate. The before screenshots use the owner checkout, which includes other local changes, so comparisons are not a strictly identical revision pair. The deployed builds were inspected separately before integration.
 
 ## Autopsy and decisions
 
@@ -38,7 +38,7 @@ These are subjective overall ratings before the final alignment adjustment. The 
 
 ## Verification
 
-TypeScript passed. Focused Playwright checks passed 10 tests with 2 intentionally skipped, covering Light/Dark selection, contextual Explorer actions, welcome onboarding, conversation review, drafts and narrow layouts. Three focused Vitest files passed 18 tests. Keyboard focus styling and resize hit targets were retained. The tests do not establish exhaustive screen-reader or automated contrast coverage.
+TypeScript passed on the integrated branch. Focused integrated Playwright checks passed 6 tests with 2 intentionally skipped. The owner checkout passed 10 tests with 2 skipped, covering Light/Dark selection, contextual Explorer actions, welcome onboarding, conversation review, drafts and narrow layouts. Three focused Vitest files passed 18 tests. Keyboard focus styling and resize hit targets were retained. The tests do not establish exhaustive screen-reader or automated contrast coverage.
 
 [Candidate interaction timings](evidence/cross-view-craftsmanship/candidate-interaction-times.json) record single Playwright wall-clock samples at 1440 × 900. These include actionability and initial loading overhead. The first Simple Dev switch included a cold load. No equivalent baseline interaction benchmark was collected, so performance improvement cannot be inferred. Screenshot capture timings are recorded separately.
 

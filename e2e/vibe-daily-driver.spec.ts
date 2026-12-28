@@ -51,13 +51,39 @@ test("daily driver imports, edits, navigates and restores the tracked Runium rep
     const open = page.getByRole("dialog", { name: "Open file" });
     await open.getByRole("searchbox").fill("src/runtime/codeStudioDiff.ts"); interactions++;
     await open.getByRole("searchbox").press("Enter"); interactions++;
-    const editor = page.getByRole("textbox", { name: "Code editor src/runtime/codeStudioDiff.ts" });
+    const editor = page.getByRole("textbox", { name: "Code editor src/runtime/codeStudioDiff.ts" }).first();
     await expect(editor).toBeVisible({ timeout: 60_000 });
     await checkpoint("01-import-and-navigation");
     await editor.press("ControlOrMeta+End"); interactions++;
     await page.keyboard.insertText("\n// Daily driver isolated replay verification.\n"); interactions++;
     await expect(editor).toContainText("Daily driver isolated replay verification.");
     await checkpoint("02-source-edit");
+    if (process.env.RUNIUM_DAILY_DRIVER_SESSION === "1") {
+      const rail = page.getByRole("toolbar", { name: "Workspace views" });
+      const openFile = async (name: string) => {
+        await page.keyboard.press("ControlOrMeta+p"); interactions++;
+        const search = open.getByRole("searchbox");
+        await search.fill(name); interactions++;
+        await search.press("Enter"); interactions++;
+        await expect(page.getByRole("textbox", { name: "Code editor " + name }).first()).toBeVisible();
+      };
+      await click(page.getByRole("button", { name: "Split editor right" }).first());
+      for (let cycle = 0; cycle < 4; cycle++) {
+        await openFile("src/runtime/proWorkbenchNavigation.ts");
+        await openFile("src/runtime/codeStudioDiff.ts");
+        await click(rail.getByRole("button", { name: "Search", exact: true }));
+        const search = page.getByRole("searchbox", { name: "Search all project files" });
+        await search.fill("workbenchMatch"); interactions++;
+        await expect(page.getByRole("button", { name: /Line .*workbenchMatch/ }).first()).toBeVisible();
+        await click(rail.getByRole("button", { name: "Git", exact: true }));
+        await expect(page.getByRole("region", { name: "Local Git" })).toBeVisible();
+        await click(page.getByRole("button", { name: "Vibe Code", exact: true }));
+        await expect(page.getByRole("textbox", { name: "Message Runium" })).toBeVisible();
+        await click(page.getByRole("button", { name: "Pro Dev", exact: true }));
+        await checkpoint("session-cycle-" + (cycle + 1));
+      }
+      await openFile("src/runtime/codeStudioDiff.ts");
+    }
     // Reload only after the workspace confirms the asynchronous local save.
     await expect(page.locator('[data-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
     await page.reload();
@@ -65,11 +91,13 @@ test("daily driver imports, edits, navigates and restores the tracked Runium rep
     await page.keyboard.press("ControlOrMeta+p"); interactions++;
     await open.getByRole("searchbox").fill("src/runtime/codeStudioDiff.ts"); interactions++;
     await open.getByRole("searchbox").press("Enter"); interactions++;
+    await editor.click(); interactions++;
+    await page.keyboard.press("ControlOrMeta+End"); interactions++;
     await expect(editor).toContainText("Daily driver isolated replay verification.", { timeout: 60_000 });
     await checkpoint("03-restored");
   } finally {
     await writeFile(testInfo.outputPath("daily-driver-metrics.json"), JSON.stringify({
-      scope: "UI actions counted individually where instrumented; includes isolated source edit and reload. No remote Git or model calls.",
+      scope: "UI actions counted individually where instrumented; optional session cycles cover split editing, navigation, search, Git inspection and view switching. No remote Git or model calls.",
       checkpoints,
     }, null, 2));
     await rm(directory, { recursive: true, force: true });

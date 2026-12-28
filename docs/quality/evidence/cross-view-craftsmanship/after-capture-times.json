@@ -3,144 +3,144 @@
     "theme": "light",
     "width": 1920,
     "view": "Simple Dev",
-    "captureMs": 2476
+    "captureMs": 3327
   },
   {
     "theme": "light",
     "width": 1920,
     "view": "Pro Dev",
-    "captureMs": 1396
+    "captureMs": 955
   },
   {
     "theme": "light",
     "width": 1920,
     "view": "Vibe Code",
-    "captureMs": 1137
+    "captureMs": 693
   },
   {
     "theme": "light",
     "width": 1440,
     "view": "Simple Dev",
-    "captureMs": 2264
+    "captureMs": 1502
   },
   {
     "theme": "light",
     "width": 1440,
     "view": "Pro Dev",
-    "captureMs": 1423
-  },
-  {
-    "theme": "light",
-    "width": 1440,
-    "view": "Vibe Code",
-    "captureMs": 675
-  },
-  {
-    "theme": "light",
-    "width": 1280,
-    "view": "Simple Dev",
-    "captureMs": 2836
-  },
-  {
-    "theme": "light",
-    "width": 1280,
-    "view": "Pro Dev",
-    "captureMs": 1037
-  },
-  {
-    "theme": "light",
-    "width": 1280,
-    "view": "Vibe Code",
-    "captureMs": 697
-  },
-  {
-    "theme": "light",
-    "width": 768,
-    "view": "Simple Dev",
-    "captureMs": 2959
-  },
-  {
-    "theme": "light",
-    "width": 768,
-    "view": "Pro Dev",
-    "captureMs": 1047
-  },
-  {
-    "theme": "light",
-    "width": 768,
-    "view": "Vibe Code",
-    "captureMs": 801
-  },
-  {
-    "theme": "dark",
-    "width": 1920,
-    "view": "Simple Dev",
-    "captureMs": 3315
-  },
-  {
-    "theme": "dark",
-    "width": 1920,
-    "view": "Pro Dev",
-    "captureMs": 1927
-  },
-  {
-    "theme": "dark",
-    "width": 1920,
-    "view": "Vibe Code",
     "captureMs": 724
   },
   {
+    "theme": "light",
+    "width": 1440,
+    "view": "Vibe Code",
+    "captureMs": 868
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Simple Dev",
+    "captureMs": 1439
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Pro Dev",
+    "captureMs": 768
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "view": "Vibe Code",
+    "captureMs": 554
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Simple Dev",
+    "captureMs": 1451
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Pro Dev",
+    "captureMs": 658
+  },
+  {
+    "theme": "light",
+    "width": 768,
+    "view": "Vibe Code",
+    "captureMs": 576
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Simple Dev",
+    "captureMs": 1597
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Pro Dev",
+    "captureMs": 722
+  },
+  {
+    "theme": "dark",
+    "width": 1920,
+    "view": "Vibe Code",
+    "captureMs": 719
+  },
+  {
     "theme": "dark",
     "width": 1440,
     "view": "Simple Dev",
-    "captureMs": 3984
+    "captureMs": 1485
   },
   {
     "theme": "dark",
     "width": 1440,
     "view": "Pro Dev",
-    "captureMs": 932
+    "captureMs": 868
   },
   {
     "theme": "dark",
     "width": 1440,
     "view": "Vibe Code",
-    "captureMs": 801
+    "captureMs": 652
   },
   {
     "theme": "dark",
     "width": 1280,
     "view": "Simple Dev",
-    "captureMs": 2685
+    "captureMs": 1595
   },
   {
     "theme": "dark",
     "width": 1280,
     "view": "Pro Dev",
-    "captureMs": 810
+    "captureMs": 625
   },
   {
     "theme": "dark",
     "width": 1280,
     "view": "Vibe Code",
-    "captureMs": 601
+    "captureMs": 580
   },
   {
     "theme": "dark",
     "width": 768,
     "view": "Simple Dev",
-    "captureMs": 3029
+    "captureMs": 1796
   },
   {
     "theme": "dark",
     "width": 768,
     "view": "Pro Dev",
-    "captureMs": 966
+    "captureMs": 598
   },
   {
     "theme": "dark",
     "width": 768,
     "view": "Vibe Code",
-    "captureMs": 651
+    "captureMs": 538
   }
 ]
