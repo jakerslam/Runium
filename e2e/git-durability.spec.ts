@@ -220,6 +220,33 @@ test("browser process restart restores acknowledged commits", async ({ playwrigh
   }
 });
 
+test("incomplete legacy Git storage is preserved instead of reinitialized", async ({ page }) => {
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await clickProjectSubmenuAction(page, "New project", "Web project");
+  await acceptRuniumDialog(page, "Legacy recovery fixture");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("lycium.code-studio.active-project.v1"))).toBeTruthy();
+  await page.evaluate(async () => {
+    const projectId = localStorage.getItem("lycium.code-studio.active-project.v1")!;
+    const name = "lycium-git-" + projectId;
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(name + "_files");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction(name + "_files", "readwrite");
+        tx.objectStore(name + "_files").put(new Uint8Array([1, 2, 3]), 1);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => reject(tx.error);
+      };
+    });
+  });
+  const panel = await openGit(page);
+  await panel.getByRole("button", { name: "Initialize local repository" }).click();
+  await expect(panel.getByRole("status")).toContainText("Legacy Git data exists");
+});
+
 for (const target of ["objects", "refs", "index"] as const) {
   test("failed " + target + " persistence preserves the previous revision", async ({ page }) => {
     await page.addInitScript(() => {

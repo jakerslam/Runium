@@ -149,6 +149,26 @@ async function readLegacy(projectId: string): Promise<Entry[]> {
   const fs: InstanceType<typeof LightningFS> = new FS("lycium-git-" + projectId, { defer: true });
   const p = fs.promises;
   const entries: Entry[] = [];
+  // A missing directory map can leave file inodes behind in the old database.
+  // Preserve that evidence and refuse to initialize over an ambiguous repository.
+  const hasLegacyFiles = async () => {
+    const name = "lycium-git-" + projectId;
+    const db = await openLegacyDatabase(name);
+    try {
+      if (!db.objectStoreNames.contains(name + "_files")) return false;
+      return await new Promise<boolean>((resolve, reject) => {
+        const tx = db.transaction(name + "_files", "readonly");
+        const count = tx.objectStore(name + "_files").count(IDBKeyRange.bound(0, Number.MAX_SAFE_INTEGER));
+        tx.oncomplete = () => resolve(count.result > 0);
+        tx.onabort = () => reject(tx.error ?? new Error("Could not inspect legacy Git storage."));
+      });
+    } finally { db.close(); }
+  };
+  try { await p.stat("/project/.git/HEAD"); }
+  catch (error) {
+    if ((error as { code?: string }).code !== "ENOENT") throw error;
+    if (await hasLegacyFiles()) throw new Error("Legacy Git data exists but its repository map is incomplete. Preserve this browser profile and export a source backup before recovery. Do not clear site data.");
+  }
   const walk = async (path: string): Promise<void> => {
     const stat = await p.lstat(path);
     const common = { path, mode: stat.mode, mtimeMs: stat.mtimeMs };
@@ -167,6 +187,14 @@ async function readLegacy(projectId: string): Promise<Entry[]> {
   }
   await walk("/");
   return entries;
+}
+
+function openLegacyDatabase(name: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(name);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Legacy Git storage could not be inspected."));
+  });
 }
 
 async function load(db: IDBDatabase, projectId: string): Promise<{ meta?: Meta; entries: Entry[] }> {
