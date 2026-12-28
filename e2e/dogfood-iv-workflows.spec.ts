@@ -81,6 +81,15 @@ test("Dogfood IV hybrid edits reject stale agent proposals", async ({ page, base
     await expect(editor).toContainText("Reviewed revision");
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Reviewed revision" })).toBeVisible();
+    const before = await call("read_file", { path: "index.html" });
+    const replacement = await call("propose_text_replacements", { revision: before.revision,
+      replacements: [{ path: "index.html", oldText: "Reviewed revision", newText: "Precise MCP edit" }] });
+    await call("apply_file_changes", { proposalId: replacement.proposalId });
+    const after = await call("read_file", { path: "index.html" });
+    expect(after.content).toBe(before.content.replace("Reviewed revision", "Precise MCP edit"));
+    await expect(editor).toContainText("Precise MCP edit");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Precise MCP edit" })).toBeVisible();
   } finally {
     await client.close().catch(() => {});
     server.kill();

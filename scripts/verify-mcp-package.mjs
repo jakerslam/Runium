@@ -16,6 +16,6 @@ try {
   client = new Client({ name: "package-verification", version: "1" });
   await client.connect(new StdioClientTransport({ command: bin, args: ["stdio"] }));
   const { tools } = await client.listTools();
-  if (!tools.some(tool => tool.name === "run_workflow") || tools.length !== doctor.tools) throw new Error("Tool discovery mismatch.");
+  if (!tools.some(tool => tool.name === "run_workflow") || !tools.some(tool => tool.name === "propose_text_replacements") || tools.length !== doctor.tools) throw new Error("Tool discovery mismatch.");
   console.log(JSON.stringify({ installed: true, tools: tools.length, node: doctor.node }));
 } finally { await client?.close(); await rm(dir, { recursive: true, force: true }); }

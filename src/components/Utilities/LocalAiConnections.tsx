@@ -97,8 +97,8 @@ export function LocalAiConnections({ discovery, setDiscovery, model, setModel, a
         <div className="rn-ai-guide-body">
           <p>Install and start <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a>, then install a model.</p>
           {command("ollama list")}
-          <p>Install Node 24 or later and the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.5.0.tgz" target="_blank" rel="noreferrer">Runium Companion package</a>. Run from its download folder.</p>
-          {command("npm install --global ./runium-local-mcp-0.5.0.tgz")}
+          <p>Install Node 24 or later and the <a href="https://github.com/jakerslam/Runium/raw/main/mcp/package/releases/runium-local-mcp-0.7.0.tgz" target="_blank" rel="noreferrer">Runium Companion package</a>. Run from its download folder.</p>
+          {command("npm install --global ./runium-local-mcp-0.7.0.tgz")}
           {command("runium-mcp local-ai")}
           <p>Keep the companion running and paste its one-time pairing code above.</p>
         </div>

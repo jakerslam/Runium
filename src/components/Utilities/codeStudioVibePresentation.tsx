@@ -8,6 +8,7 @@ import { pythonLanguage } from "@codemirror/lang-python";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
 import { VIBE_AGENT, type ConversationMetadata, type MessageIdentity } from "../../runtime/vibeCollaboration";
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { replaceUniqueText } from "../../runtime/codeStudioTextReplacement";
 import type { VibeContextReference } from "../../runtime/vibeContextReferences";
 
 export type VibeReviewRecord = { path: string; status: "Applied" | "Rejected"; added: number; removed: number };
@@ -111,10 +112,7 @@ export function readVibeProposals(text: string, project: SandboxProject, readabl
       const file = project.files.find(item => item.name === change.path);
       if (!file || !safeContextFile(file) || (readablePaths && !readablePaths.has(file.name)))
         throw new Error("Attach the source file before proposing a replacement.");
-      const index = file.content.indexOf(change.oldText);
-      if (index < 0 || file.content.indexOf(change.oldText, index + 1) >= 0)
-        throw new Error("The replacement text must occur exactly once in the attached file.");
-      change = { ...change, content: file.content.slice(0, index) + change.newText + file.content.slice(index + change.oldText.length) };
+      change = { ...change, content: replaceUniqueText(file.content, change.oldText, change.newText) };
       op = "write";
     }
     if (op === "package-add" || op === "package-remove") {

@@ -167,6 +167,45 @@ describe("local MCP workspace", () => {
     expect(f.current().files.some(file => file.name === "new.js")).toBe(true);
     await expect(workspace.invoke("propose_file_changes", { revision, changes: [{ path: "other.js", content: "x" }] })).rejects.toThrow("conflict");
   });
+  it("proposes precise replacements without resending an entire file, preserving review and revision checks", async () => {
+    const f = fixture();
+    const file = f.current().files[0]!;
+    const original = "// preserved header\nconst amount = 1;\n" + "// padding\n".repeat(4000) + "const tail = 3;\n";
+    file.content = original;
+    const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "review", f.valid);
+    const revision = await studioProjectRevisionId(f.current());
+    const args = { revision, replacements: [{ path: file.name, oldText: "const amount = 1;", newText: "const amount = 2;" }] };
+    await expect(reader.invoke("propose_text_replacements", args)).rejects.toThrow("Permission");
+    const proposal = await workspace.invoke("propose_text_replacements", args) as { proposalId: string; approvalRequired: boolean };
+    expect(proposal.approvalRequired).toBe(true);
+    expect(f.current().files[0]!.content).toBe(original);
+    await expect(workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId })).rejects.toThrow("approval");
+    workspace.approve(proposal.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    expect(f.current().files[0]!.content).toBe(original.replace("const amount = 1;", "const amount = 2;"));
+    await expect(workspace.invoke("propose_text_replacements", args)).rejects.toThrow("conflict");
+    reader.close(); workspace.close();
+  });
+
+  it("rejects missing, ambiguous and unsafe exact replacements without applying partial edits", async () => {
+    const f = fixture(), file = f.current().files[0]!;
+    file.content = "one one\nunique\n";
+    const original = file.content;
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "development", f.valid);
+    const revision = await studioProjectRevisionId(f.current());
+    const replace = (oldText: string, newText: string, path = file.name) => ({ path, oldText, newText });
+    for (const replacements of [[replace("unique", "changed"), replace("one", "two")], [replace("missing", "new")], [replace("unique", "x", ".env")], [replace("unique", "sk-" + "a".repeat(30))], [replace("unique", "unique")]]) {
+      await expect(workspace.invoke("propose_text_replacements", { revision, replacements })).rejects.toThrow();
+      expect(f.current().files[0]!.content).toBe(original);
+    }
+    expect(workspace.pending()).toEqual([]);
+    const proposal = await workspace.invoke("propose_text_replacements", { revision, replacements: [replace("unique", "changed"), replace("one one", "two")] }) as { proposalId: string };
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    expect(f.current().files[0]!.content).toBe("two\nchanged\n");
+    workspace.close();
+  });
+
   it("requires approval for structural changes", async () => {
     const f = fixture(), workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid);
     const revision = () => studioProjectRevisionId(f.current());
