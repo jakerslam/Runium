@@ -26,7 +26,9 @@ async function setEditorSource(page: import("@playwright/test").Page, fileName: 
   const editorTab = page.getByRole("tab", { name: "Editor", exact: true }).first();
   if (await editorTab.isVisible() && await editorTab.getAttribute("aria-selected") !== "true") await editorTab.click();
   const editor = page.getByRole("textbox", { name: `Code editor ${fileName}` });
-  await editor.fill(source);
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(source);
   return editor;
 }
 
@@ -119,7 +121,10 @@ test("format-on-save and paste plus project review, apply, and snapshot undo", a
   if (await editorTab.isVisible()) await editorTab.click();
   await ensureActivityOpen(page.getByRole("button", { name: "Files", exact: true }));
   await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "script.js", exact: true }).click();
-  await editor.fill("const review='undo me'\n");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("const review='undo me'\n");
+  await expect(editor).toContainText("const review='undo me'");
   await runCommand(page, "Save Snapshot");
   await expect(page.getByRole("status").filter({ hasText: /snapshot/i })).toBeVisible({ timeout: 5_000 }).catch(() => undefined);
 

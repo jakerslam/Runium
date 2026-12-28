@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AccountSettings } from "./AccountIdentity";
 import { HomePageHeader } from "./HomePageHeader";
 import { buildIdentity } from "../runtime/buildIdentity";
 import { Check, Copy, Download, Folder, Info, Plug, SlidersHorizontal, Upload, User } from "lucide-react";
@@ -26,6 +27,7 @@ interface SettingsPageProps {
   focusSetting?: { id: string; request: number };
   profile: LocalProfile;
   onUpdateProfile: (next: LocalProfile) => void;
+  onSignInAccount: () => void;
   themePrefs: ThemePreferences;
   onUpdateTheme: (patch: Partial<ThemePreferences>) => void;
   storage: string;
@@ -56,6 +58,7 @@ export function SettingsPage({
   focusSetting,
   profile,
   onUpdateProfile,
+  onSignInAccount,
   themePrefs,
   onUpdateTheme,
   storage,
@@ -152,6 +155,7 @@ export function SettingsPage({
       {message && <p role="status" className="home-notice">{message}</p>}
       <div className="home-settings-panel" ref={panelRef}>
         {tab === "profile" && (
+          <><AccountSettings profile={profile} onSignIn={onSignInAccount} />
           <section className="home-settings" aria-label="Local profile">
             <h2>Local profile</h2>
             <p>Stored only in this browser — not an authenticated cloud account. Changes save automatically.</p>
@@ -203,7 +207,7 @@ export function SettingsPage({
                 </span>
               </div>
             </details>
-          </section>
+          </section></>
         )}
 
         {tab === "preferences" && (
