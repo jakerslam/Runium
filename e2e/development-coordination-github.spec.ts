@@ -20,6 +20,7 @@ test("Development Coordination: loads a GitHub snapshot for Runium", async ({ pa
 
   await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
 
+  await page.getByRole("button", { name: "GitHub", exact: true }).click();
   const repo = page.getByLabel("GitHub repository");
   await repo.fill("jakerslam/Runium");
   await page.getByRole("button", { name: "Load", exact: true }).click();

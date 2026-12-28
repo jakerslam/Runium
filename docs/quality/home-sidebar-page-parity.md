@@ -113,3 +113,9 @@ craftsmanship work includes a full settings-control search, richer mobile
 navigation evidence, independent accessibility review and sustained large-library
 profiling. Integrated release status is tracked by the pull request and
 deployment checks for this change.
+
+## Follow-up completion audit
+
+The [Home craftsmanship completion audit](home-craftsmanship-finish.md)
+supersedes the provisional scores above and records the subsequent fixes,
+paired screenshots, lifecycle checks and remaining boundaries.
