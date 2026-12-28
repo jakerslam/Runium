@@ -79,8 +79,8 @@ keeps the corrections in the existing workspace components.
 
 Local unit validation passed 590 tests (one skipped), TypeScript, health
 checks and six companion setup checks. The production build passed. Chromium
-full-suite results and release status are recorded by the linked release
-workflow. A preview readiness timeout during the loaded local run passed on
+full-suite results: 343 passed, 26 skipped, one failed. Release status is
+recorded by the linked release workflow. A preview readiness timeout during the loaded local run passed on
 isolated replay. Firefox initially had two timing failures and a Chromium-only
 resource measurement failure; all three passed on isolated replay after the
 measurement was made portable. WebKit passed 20 tests with three opt-in
@@ -95,6 +95,13 @@ are not directly comparable. Browser runs overlapped with the build, so the
 numbers are observations, not performance guarantees. The collaboration test
 records panel and MCP timings as attachments. Large project limits remain as
 reported in the existing Pro Dev readiness record.
+
+The 26 default skips match the baseline. They cover local Codex and Ollama,
+local inference and repository corpora, three opt-in Git benchmarks, live
+GitHub transport and scoped push credentials, DeepWiki network access, five
+experimental completion cases, full repository and external project dogfood,
+and explicitly requested visual evidence captures and comparison phases.
+These are not substitutes for the default acceptance checks.
 
 Hosted smoke identities and results are in the evidence directory. The Pages
 Pro Dev smoke covered quick open, search, preview and edit/reload in both
