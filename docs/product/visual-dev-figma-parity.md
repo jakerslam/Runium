@@ -1,6 +1,6 @@
 # Visual Dev: Figma Design parity roadmap
 
-Version 1 · 2026-12-29 · Baseline: existing Visual Dev development harness
+Version 1 · 2026-12-29 · Baseline: integrated Visual Dev workspace
 
 ## Direction and scope
 

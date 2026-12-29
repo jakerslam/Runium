@@ -164,3 +164,5 @@
 .runium-select-option:hover, .runium-select-option.is-active {
   background: var(--rn-studio-hover, var(--rn-surface-hover));
 }
+
+.rn-mode-switch button[data-view="visual"] svg { color:#c99140; }

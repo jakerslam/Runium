@@ -1,57 +1,22 @@
 import postcss from "postcss";
+import { visualProperties } from "./properties";
 import type { SandboxProject } from "../../components/Utilities/codePlaygroundHelpers";
 import { studioProjectRevisionId } from "../codeStudioRevision";
-import { mapVisualHtml, resolveVisualRef, type VisualRef } from "./html";
+import { isLinkedVisualStylesheet, mapVisualHtml, resolveVisualRef, type VisualRef } from "./html";
 
 export type SourceEdit = { fileId: string; start: number; end: number; expected: string; replacement: string };
 export type VisualOperation = { id: string; projectId: string; baseRevision: string; origin: "visual-dev"; description: string; edits: SourceEdit[]; impact: string };
 export type VisualRequest =
   | { kind: "text"; value: string }
-  | { kind: "style"; property: string; value: string | null }
-  | { kind: "insert"; shape: "rectangle" | "ellipse" | "text"; value?: string }
   | { kind: "attribute"; name: "title" | "aria-label" | "class"; value: string | null }
+  | { kind: "inline"; property: string; value: string }
   | { kind: "duplicate" }
+  | { kind: "delete" }
+  | { kind: "move"; direction: "up" | "down" }
+  | { kind: "insert"; tag: "p" | "h2" | "section" | "button" | "rectangle" | "ellipse"; text: string }
   | { kind: "css"; fileId: string; selector: string; property: string; value: string; acknowledgeShared: boolean };
 
-const properties = new Set(["color", "background-color", "font-size", "font-weight", "margin", "padding", "gap", "width", "height", "border-radius", "display", "align-items", "justify-content"]);
-export const VISUAL_STYLE_PROPERTIES = [
-  "width", "height", "min-width", "min-height", "max-width", "max-height",
-  "display", "flex-direction", "flex-wrap", "gap", "align-items", "justify-content",
-  "margin", "padding", "color", "background-color", "opacity", "border-color",
-  "border-width", "border-style", "border-radius", "box-shadow", "font-family",
-  "font-size", "font-weight", "line-height", "letter-spacing", "text-align",
-  "text-decoration", "text-transform", "transform"
-] as const;
-const visualStyleProperties = new Set<string>(VISUAL_STYLE_PROPERTIES);
-const insertContainers = new Set(["div", "section", "main", "article", "aside", "header", "footer", "nav", "figure"]);
-function escapeAttribute(value: string) { return escapeText(value).replace(/"/g, "&quot;"); }
-function validateStyleValue(property: string, value: string) {
-  if (!value.trim() || value.length > 200 || /[;{}<>\\\\!]|\/\*|\*\/|(?:url|expression|var)\s*\(/i.test(value)) throw new Error("Unsupported CSS value.");
-  if (typeof CSS !== "undefined" && !CSS.supports(property, value)) throw new Error("Invalid CSS value.");
-}
-function updateInlineStyle(source: string, target: VisualRef, property: string, value: string | null): SourceEdit[] {
-  if (!visualStyleProperties.has(property)) throw new Error("Unsupported style property.");
-  if (value !== null) validateStyleValue(property, value);
-  const original = target.attributeValues.style ?? "";
-  // Parse the decoded attribute and reject constructs that cannot be safely round-tripped.
-  const root = postcss.parse(`x{${original}}`);
-  const rule = root.first;
-  if (!rule || rule.type !== "rule" || root.nodes.length !== 1 ||
-      rule.nodes.some(node => node.type !== "decl" && node.type !== "comment")) throw new Error("Unsupported inline style.");
-  const declarations = rule.nodes.filter(node => node.type === "decl" && node.prop.toLowerCase() === property);
-  if (declarations.length > 1 || declarations.some(node => node.type === "decl" && node.important)) throw new Error("Ambiguous inline style.");
-  const declaration = declarations[0];
-  if (declaration?.type === "decl") {
-    if (value === null) declaration.remove();
-    else declaration.value = value;
-  } else if (value !== null) rule.append({ prop: property, value });
-  else throw new Error("Style property does not exist.");
-  const serialized = rule.nodes.length ? rule.toString().slice(2, -1) : "";
-  const range = target.attributes.style;
-  if (range) return [edit(target.fileId, source, range.start, range.end, serialized ? `style="${escapeAttribute(serialized)}"` : "")];
-  const pos = target.startTagEnd - (source.slice(target.startTagEnd - 2, target.startTagEnd) === "/>" ? 2 : 1);
-  return [edit(target.fileId, source, pos, pos, ` style="${escapeAttribute(serialized)}"`)];
-}
+const properties = new Set<string>(visualProperties);
 function edit(fileId: string, source: string, start: number, end: number, replacement: string): SourceEdit {
   return { fileId, start, end, expected: source.slice(start, end), replacement };
 }
@@ -92,28 +57,73 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
   if (request.kind === "text") {
     if (!target.text || request.value.length > 10000) throw new Error("Only simple static text can be edited.");
     changes = [edit(file.id, source, target.text.start, target.text.end, escapeText(request.value))];
-  } else if (request.kind === "style") {
-    changes = updateInlineStyle(source, target, request.property, request.value);
-    impact = "Selected element's inline style";
-  } else if (request.kind === "insert") {
-    if (!insertContainers.has(target.tag) || !["rectangle", "ellipse", "text"].includes(request.shape)) throw new Error("Select a supported container.");
-    const closing = source.slice(target.startTagEnd, target.end).match(/<\/[a-zA-Z][\w:-]*\s*>$/);
-    if (!closing || closing[0].toLowerCase().replace(/\s/g, "") !== `</${target.tag}>`) throw new Error("Container requires an explicit closing tag.");
-    if ((request.value?.length ?? 0) > 10000) throw new Error("Text is too long.");
-    const fragment = request.shape === "text"
-      ? `<p>${escapeText(request.value ?? "Text")}</p>`
-      : `<div style="width: 120px; height: 120px; background-color: #d49b45;${request.shape === "ellipse" ? " border-radius: 50%;" : ""}"></div>`;
-    const pos = target.end - closing[0].length;
-    const lineStart = source.lastIndexOf("\n", target.start) + 1;
-    const indent = /^[ \t]*/.exec(source.slice(lineStart, target.start))?.[0] ?? "";
-    changes = [edit(file.id, source, pos, pos, `\n${indent}  ${fragment}\n${indent}`)];
-    impact = "Adds a child in the container's normal document flow";
   } else if (request.kind === "duplicate") {
     if (target.children.length || !target.text || target.end <= target.start) throw new Error("Only simple text elements can be duplicated.");
     const fragment = source.slice(target.start, target.end);
     if (/\bid\s*=/i.test(fragment)) throw new Error("Cannot duplicate an element with an ID.");
     changes = [edit(file.id, source, target.end, target.end, fragment)];
     impact = "Adds a sibling; event and selector behavior may change";
+  } else if (request.kind === "delete" || request.kind === "move" || request.kind === "insert") {
+    const fragment = source.slice(target.start, target.end);
+    if (fragment.length > 10000) throw new Error("This element exceeds the structural edit limit.");
+    if (target.endTagStart === undefined || !/^[a-z][a-z0-9-]*$/.test(target.tag) || !new RegExp("</" + target.tag + "\\s*>$", "i").test(fragment) || /<(?:script|style|iframe|template)\b/i.test(fragment))
+      throw new Error("This element has no safe explicit closing tag or contains executable content.");
+    if (request.kind === "delete") {
+      changes = [edit(file.id, source, target.start, target.end, "")];
+      impact = "Removes the selected element and its contents";
+    } else if (request.kind === "insert") {
+      if (!["p", "h2", "section", "button", "rectangle", "ellipse"].includes(request.tag) || request.text.length > 1000 ||
+        !["div", "main", "section", "article", "aside", "header", "footer", "nav"].includes(target.tag))
+        throw new Error("Choose a supported container for insertion.");
+      const pos = target.endTagStart;
+      const fragment = request.tag === "rectangle" || request.tag === "ellipse"
+        ? '<div style="width: 120px; height: 120px; background-color: #d49b45;' + (request.tag === "ellipse" ? ' border-radius: 50%;' : '') + '"></div>'
+        : "<" + request.tag + ">" + escapeText(request.text) + "</" + request.tag + ">";
+      changes = [edit(file.id, source, pos, pos, fragment)];
+      impact = "Adds an element inside the selected container";
+    } else {
+      const siblings = target.parent ? map.refs.get(target.parent)?.children ?? [] : [];
+      const index = siblings.indexOf(target.key);
+      const other = map.refs.get(siblings[index + (request.direction === "up" ? -1 : 1)] ?? "");
+      if (!other || other.endTagStart === undefined || !/^[a-z][a-z0-9-]*$/.test(other.tag) || !new RegExp("</" + other.tag + "\\s*>$", "i").test(source.slice(other.start, other.end)))
+        throw new Error("No supported adjacent sibling.");
+      const first = other.start < target.start ? other : target;
+      const last = first === target ? other : target;
+      const gap = source.slice(first.end, last.start);
+      if (last.end - first.start > 20000 || !/^\s*$/.test(gap) || /<(?:script|style|iframe|template)\b/i.test(source.slice(first.start, last.end)))
+        throw new Error("Sibling source contains intervening content.");
+      changes = [edit(file.id, source, first.start, last.end, source.slice(last.start, last.end) + gap + source.slice(first.start, first.end))];
+      impact = "Reorders adjacent authored siblings";
+    }
+  } else if (request.kind === "inline") {
+    if (!properties.has(request.property) || !request.value || request.value.length > 150 ||
+      /[;{}<>"'&]|\/\*/.test(request.value) || /var\s*\(/i.test(request.value) ||
+      typeof CSS !== "undefined" && !CSS.supports(request.property, request.value)) throw new Error("Unsupported CSS value.");
+    const range = target.attributes.style;
+    if (!range) {
+      const pos = target.startTagEnd - (source.slice(target.startTagEnd - 2, target.startTagEnd) === "/>" ? 2 : 1);
+      changes = [edit(file.id, source, pos, pos, ` style="${request.property}: ${request.value};"`)];
+    } else {
+      const raw = source.slice(range.start, range.end);
+      const match = /^(style\s*=\s*)(["'])([\s\S]*)\2$/i.exec(raw);
+      if (!match || /&/.test(match[3]!)) throw new Error("Encoded or unquoted inline styles are unsupported.");
+      const body = match[3]!;
+      const root = postcss.parse(body);
+      const declarations = root.nodes.filter(n => n.type === "decl" && n.prop.toLowerCase() === request.property);
+      if (declarations.length > 1) throw new Error("Inline declaration is ambiguous.");
+      const start = range.start + match[1]!.length + 1;
+      const decl = declarations[0];
+      if (decl?.type === "decl") {
+        if (decl.important || !decl.source?.start || !decl.source.end) throw new Error("Complex inline declaration is unsupported.");
+        const offset = decl.source.start.offset!;
+        const rawDecl = body.slice(offset, decl.source.end.offset!);
+        const parts = /^([\w-]+\s*:\s*)([^;]*?)(\s*;?\s*)$/.exec(rawDecl);
+        if (!parts || parts[2] !== decl.value) throw new Error("Inline declaration cannot be isolated.");
+        changes = [edit(file.id, source, start + offset + parts[1]!.length, start + offset + parts[1]!.length + parts[2]!.length, request.value)];
+      } else {
+        changes = [edit(file.id, source, start + body.length, start + body.length, (body.trim() && !body.trimEnd().endsWith(";") ? ";" : "") + ` ${request.property}: ${request.value};`)];
+      }
+    }
   } else if (request.kind === "attribute") {
     if (!["title", "aria-label", "class"].includes(request.name) || (request.value?.length ?? 0) > 1000) throw new Error("Unsupported attribute.");
     const range = target.attributes[request.name];
@@ -138,7 +148,7 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
     } else throw new Error("Attribute does not exist.");
   } else {
     const css = project.files.find(f => f.id === request.fileId && /\.css$/i.test(f.name) && !f.unloaded);
-    if (!css || css.content.length > 500000 || !properties.has(request.property) || !request.acknowledgeShared) throw new Error("Select an authored CSS rule and acknowledge its shared impact.");
+    if (!css || !isLinkedVisualStylesheet(source, file.name, css.name) || css.content.length > 500000 || !properties.has(request.property) || !request.acknowledgeShared) throw new Error("Select an authored CSS rule and acknowledge its shared impact.");
     if (!request.value || request.value.length > 150 || /[;{}<>]|\/\*/.test(request.value) || /var\s*\(/i.test(request.value)) throw new Error("Unsupported CSS value.");
     if (typeof CSS !== "undefined" && !CSS.supports(request.property, request.value)) throw new Error("Invalid CSS value.");
     if (!/^(?:#[\w-]+|\.[\w-]+|[a-z][\w-]*)$/.test(request.selector)) throw new Error("Only simple selectors are supported.");
@@ -167,4 +177,34 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
     mapVisualHtml(next.content, ref);
   }
   return { id: crypto.randomUUID(), projectId: project.id, baseRevision: revision, origin: "visual-dev", description: `Visual ${request.kind} edit`, edits: changes, impact };
+}
+
+export type VisualStyleRule = { fileId: string; path: string; selector: string; property: string; value: string };
+
+/** Lists explicit rules matching the authored element. Computed values may differ. */
+export function visualStyleRules(project: SandboxProject, ref: VisualRef): VisualStyleRule[] {
+  const html = project.files.find(f => f.id === ref.fileId && f.name === ref.path && !f.unloaded);
+  if (!html) return [];
+  const result: VisualStyleRule[] = [];
+  for (const file of project.files) {
+    if (file.unloaded || !/\.css$/i.test(file.name) || file.content.length > 500000 || !isLinkedVisualStylesheet(html.content, html.name, file.name)) continue;
+    try {
+      const root = postcss.parse(file.content);
+      const counts = new Map<string, number>();
+      root.walkRules(rule => { if (rule.parent?.type === "root") counts.set(rule.selector, (counts.get(rule.selector) ?? 0) + 1); });
+      root.walkRules(rule => {
+        const selector = rule.selector;
+        if (rule.parent?.type !== "root" || counts.get(selector) !== 1 || !/^(?:#[\w-]+|\.[\w-]+|[a-z][\w-]*)$/.test(selector)) return;
+        const matches = selector[0] === "#" ? ref.attributeValues.id === selector.slice(1)
+          : selector[0] === "." ? (ref.attributeValues.class ?? "").split(/\s+/).includes(selector.slice(1)) : ref.tag === selector;
+        if (!matches) return;
+        const declarations = rule.nodes.filter(n => n.type === "decl");
+        for (const decl of declarations) {
+          if (decl.type !== "decl" || decl.important || !properties.has(decl.prop) || declarations.filter(d => d.type === "decl" && d.prop === decl.prop).length !== 1) continue;
+          result.push({ fileId: file.id, path: file.name, selector, property: decl.prop, value: decl.value });
+        }
+      });
+    } catch { /* Invalid stylesheets remain available in source view. */ }
+  }
+  return result;
 }

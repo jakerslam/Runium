@@ -49,99 +49,30 @@ One replay found that restoring the selection overwrote the saved status
 message with the selection notice. The rendered shape persisted successfully.
 This feedback defect was reported to the implementation owner.
 
-## Experimental workspace replay
+## Integration reconciliation
 
-The development-only workspace at `/__visual-dev/workspace` opens local projects.
-The library project details dialog links to it in development builds. The
-workspace is excluded from production activation.
+The earlier standalone development prototype was consolidated into the existing
+Visual Dev workspace on main. The integrated workspace uses the shared project
+save queue, source inspector, rendered Layers and preview bridge. Rectangle and
+ellipse insertion now use the same source transaction as other inserted elements.
+The standalone prototype screenshots below are historical exploratory evidence.
+Current integrated screenshots and acceptance results are recorded in
+[implementation quality](visual-dev-implementation.md) and
+[inspector quality](visual-dev-inspector.md).
 
-The browser replay covers text editing, inline typography, resize and move
-gestures, undo, reload, normal-flow insertion, shift selection and a shared
-style edit. A second assignment edits the Fieldnotes dashboard and checks the
-same authored document at desktop and mobile viewport widths. These are
-functional browser assertions against the rendered sandbox. The dashboard
-fixture is in `src/dev/fixtures` and remains ordinary HTML and CSS.
+The prototype's multi-selection and transform gesture experiments were not
+ported. Multi-selection remains a roadmap item. No public parity claim is made.
+The existing integrated Visual Dev availability is controlled by
+`VITE_VISUAL_DEV_ENABLED`. Source mapping remains limited to supported HTML.
 
-Screenshots from Chromium are in
-[`evidence/visual-dev-figma-core`](evidence/visual-dev-figma-core/).
-The foundation screenshot shows the previous internal harness. The contextual
-inspector and dashboard screenshots show the new development workspace.
-The narrow dark screenshot shows the stacked workspace at 390px. These are
-actual captures of the running interface.
+## Release checks
 
-Run `pnpm exec playwright test e2e/visual-dev-workspace.spec.ts
-e2e/visual-dev-foundations.spec.ts` for the focused replay. The dashboard test
-records selection and save-to-render wall time through visible assertions.
-These timings include Playwright overhead and are not frame-rate measurements.
+Before integration, the unit suite passed 622 tests with one skipped, and the
+production build and type checking passed. The full browser run initially
+reported three failures in outdated account and home test expectations.
+All three reproduced on clean HEAD. Expectations were updated to the current
+sign-in dialog and device profile, and the four affected browser tests passed.
+The integrated release requires its own CI result.
 
-### Remaining acceptance gaps
-
-The current implementation is an incremental prototype. It lacks marquee
-selection, source-aware reparenting and grouping, reusable components, native
-SVG editing, responsive rule editing, complete keyboard manipulation and
-measured large-document frame and memory budgets. It does not support editing
-React-generated DOM. Multi-selection applies the same inline property to each
-selected element. The inspector does not yet resolve authored CSS provenance.
-Independent professional designer review and public security acceptance
-remain outstanding. No Figma parity or public release is claimed.
-
-## Final independent acceptance replay
-
-The reviewing agent ran
-`PLAYWRIGHT_BASE_URL=http://127.0.0.1:5471 pnpm exec playwright test e2e/visual-dev-workspace.spec.ts --workers=1 --reporter=line`.
-Both tests passed in 6.4 seconds. The workspace test exercised rendered text and
-style edits, resize, move, undo, insertion, shift multi-selection, shared width
-changes and reload. The dashboard assignment exercised responsive preview and
-source editing. The dashboard recorded 50 ms for selection and 88 ms for
-save-to-render in this run, including Playwright overhead.
-
-A separate browser replay reopened a previously created dashboard from the
-project picker, edited its heading and verified the edit after reload. The
-initial hydration issue is resolved. Code review also confirmed the library
-link is development-gated and border controls now use supported longhands.
-
-A final manual browser replay found the saved status can be replaced by
-“Ready · local source” during preview rebuilding. The source change persisted,
-but the success acknowledgement is less clear. This was reported to the
-implementation owner. Public activation and professional designer review remain
-outside this acceptance result.
-
-### Measured dashboard replay
-
-The local Chromium replay of the Fieldnotes study measured 63 ms from the
-Playwright click through the selection assertion and 117 ms from editing through
-the rendered save assertion. These are single-run wall times on the local
-Apple Silicon development machine. They include automation overhead. The
-independent reviewer measured 50 ms and 88 ms respectively in a separate run.
-No large-document or frame timing claim is made.
-
-The focused browser suite passed three tests, including keyboard tool switching
-and panning. The unit suite passed 622 tests with one skipped at the earlier
-checkpoint. The production build and engineering health checks passed.
-An initial full browser run reported 342 passed, 26 skipped and 15 failed.
-Several failures involved navigation during concurrent development edits.
-The account dialog failures also reproduced on a clean HEAD worktree. A stable
-replay is required before release acceptance.
-
-### Stable release checks
-
-The stable full browser replay finished with 355 passed, 26 skipped and
-3 failed. All three failures reproduced on a clean HEAD worktree
-with the same test commands. Two account tests expect the old Welcome to
-Runium dialog. The home navigation test expects the Local profile region.
-These pre-existing failures remain open and block a claim of a fully passing
-integrated browser suite. The Visual Dev tests passed in that replay.
-
-The final unit suite passed 622 tests with one skipped. Type checking,
-production build and engineering health checks passed. Production activation
-remains disabled.
-
-### Preliminary core assessment
-
-This implementation self-assessment uses the roadmap's 0–5 scale.
-Functional completeness 2, interaction quality 2, source fidelity 3,
-accessibility 2 and reliability 2. Performance remains unscored because
-single interaction timings do not establish a frame or memory budget.
-The weighted score for measured dimensions is 2.0 / 4.5 possible weighted
-points. No complete parity score is assigned. Independent engineering
-replay is recorded above. Professional designer review is still pending.
+Professional designer review, competitor hands-on benchmarks and large-document
+performance measurements remain outstanding. No complete parity score is assigned.

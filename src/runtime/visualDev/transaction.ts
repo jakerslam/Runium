@@ -14,7 +14,7 @@ export class VisualTransaction {
     if (!this.pending || this.pending.projectId !== operation.projectId || this.pending.baseRevision !== operation.baseRevision) throw new Error("Interaction baseline changed.");
     this.pending = operation;
   }
-  cancel() { this.pending = null; }
+  cancel() { if (!this.busy) this.pending = null; }
   private async exclusive<T>(fn: () => Promise<T>): Promise<T> {
     if (this.busy) throw new Error("Save in progress.");
     this.busy = true;

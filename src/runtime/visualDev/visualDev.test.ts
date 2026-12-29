@@ -109,3 +109,54 @@ describe("visual source foundations", () => {
     expect(readVisualObservation({source:null,data:{type:"runium-visual-selection"}} as MessageEvent,null,"s","build",map,revision)).toBeNull();
   });
 });
+
+describe("visual workspace source operations", () => {
+  it("edits inline declarations and preserves unrelated source", async () => {
+    const { project, file } = await fixture();
+    const content = '<main><p style="color: red; padding: 4px;">Hello</p></main>';
+    const current = { ...project, files: project.files.map(f => f.id === file.id ? { ...f, content } : f) };
+    const revision = await studioProjectRevisionId(current);
+    const map = mapVisualHtml(content, { projectId: project.id, fileId: file.id, path: file.name, revision, buildId: "b" });
+    const ref = [...map.refs.values()].find(r => r.tag === "p")!;
+    const op = await planVisualEdit(current, ref, { kind: "inline", property: "color", value: "blue" });
+    expect(applyVisualEdits(current, op.edits).files.find(f => f.id === file.id)?.content).toBe(content.replace("red", "blue"));
+    const added = await planVisualEdit(current, ref, { kind: "inline", property: "font-size", value: "20px" });
+    expect(applyVisualEdits(current, added.edits).files.find(f => f.id === file.id)?.content).toContain("font-size: 20px;");
+    await expect(planVisualEdit(current, ref, { kind: "inline", property: "color", value: 'red" onclick="x' })).rejects.toThrow();
+  });
+
+  it("moves, inserts and deletes explicit elements while preserving source", async () => {
+    const { project, file } = await fixture();
+    const content = "<main>\n  <p>One</p>\n  <p>Two</p>\n</main>";
+    const current = { ...project, files: project.files.map(f => f.id === file.id ? { ...f, content } : f) };
+    const revision = await studioProjectRevisionId(current);
+    const map = mapVisualHtml(content, { projectId: project.id, fileId: file.id, path: file.name, revision, buildId: "b" });
+    const [main, first] = [...map.refs.values()];
+    const move = await planVisualEdit(current, first!, { kind: "move", direction: "down" });
+    expect(applyVisualEdits(current, move.edits).files.find(f => f.id === file.id)?.content).toBe("<main>\n  <p>Two</p>\n  <p>One</p>\n</main>");
+    const insert = await planVisualEdit(current, main!, { kind: "insert", tag: "p", text: "<new>" });
+    expect(applyVisualEdits(current, insert.edits).files.find(f => f.id === file.id)?.content).toContain("<p>&lt;new&gt;</p>");
+    const remove = await planVisualEdit(current, first!, { kind: "delete" });
+    expect(applyVisualEdits(current, remove.edits).files.find(f => f.id === file.id)?.content).not.toContain("One");
+  });
+
+  it("rejects stylesheets not linked by the authored document", async () => {
+    const { project, file, ref } = await fixture();
+    const css = project.files.find(f => f.name === "style.css")!;
+    const unlinked = { ...project, files: project.files.map(f => f.id === file.id ? { ...f, content: f.content.replace('href="style.css"', 'href="other.css"') } : f) };
+    const revision = await studioProjectRevisionId(unlinked);
+    await expect(planVisualEdit(unlinked, { ...ref, revision }, { kind: "css", fileId: css.id, selector: "h1", property: "font-size", value: "32px", acknowledgeShared: true })).rejects.toThrow();
+  });
+});
+
+it("rejects structural edits on implicitly closed elements and reconstructed locations", async () => {
+  const { project, file } = await fixture();
+  const content = '<main><div id="outer"><div>x</div></main>';
+  const current = { ...project, files: project.files.map(f => f.id === file.id ? { ...f, content } : f) };
+  const revision = await studioProjectRevisionId(current);
+  const context = { projectId: project.id, fileId: file.id, path: file.name, revision, buildId: "b" };
+  const map = mapVisualHtml(content, context);
+  const outer = [...map.refs.values()].find(ref => ref.attributeValues.id === "outer")!;
+  await expect(planVisualEdit(current, outer, { kind: "insert", tag: "p", text: "unsafe" })).rejects.toThrow();
+  expect(() => mapVisualHtml("<p><b>one<i>two</b>three</i>", context)).toThrow("ambiguous");
+});

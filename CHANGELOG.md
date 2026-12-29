@@ -3,6 +3,58 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.25.0 (2026-12-29)
+
+### Features
+
+- refine Visual Dev inspector and rendered layers (62374e4)
+- refine Visual Dev inspector and rendered layers (c07cf53)
+
+### Fixes
+
+- enable Visual Dev in the default view selector (6babb17)
+- enable Visual Dev in the view selector (2ccb2d6)
+- use pen tool icon for Visual Dev (f2025ff)
+- use pen tool icon for Visual Dev (e341e3d)
+
+## 0.24.0 (2026-12-29)
+
+### Features
+
+- integrate gated source-native Visual Dev workspace (6811d15)
+- integrate gated source-native Visual Dev workspace (f1899bd)
+
+### Fixes
+
+- include source location in visual edit confirmation (ee981f1)
+- keep integrated workspace within source size limit (f6838ee)
+
+### Maintenance
+
+- record Visual Dev verification results (a696f88)
+
+### Other changes
+
+- merge: sync Visual Dev with main (f9aa25d)
+
+## 0.23.0 (2026-12-29)
+
+### Features
+
+- refine workspace discovery and development coordination (fe46968)
+- refine workspace discovery and development coordination (850ed3d)
+
+### Maintenance
+
+- **collaboration:** record Vercel production verification (#268) (c8ca989)
+
+## 0.22.0 (2026-12-29)
+
+### Features
+
+- add Protheus Labs brand affiliation (fb2832d)
+- add Protheus Labs brand affiliation (8592534)
+
 ## 0.21.0 (2026-12-29)
 
 ### Features
