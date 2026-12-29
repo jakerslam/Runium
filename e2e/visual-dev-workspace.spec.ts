@@ -3,6 +3,22 @@ import AxeBuilder from "@axe-core/playwright";
 
 test.skip(process.env.VITE_VISUAL_DEV_ENABLED === "false", "Visual Dev is disabled for this build.");
 
+test("zoom to selection preserves the selected element", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const heading = page.frameLocator('iframe[title="Visual Dev canvas"]').getByRole("heading", { name: "Counter" });
+  const zoom = workspace.getByRole("button", { name: "Zoom to selection" });
+  await expect(zoom).toBeDisabled();
+  await heading.click({ timeout: 60000 });
+  await zoom.click();
+  await expect(zoom).toBeEnabled();
+  await expect(heading).toBeVisible();
+  await workspace.getByLabel("Canvas zoom").selectOption("1");
+  await expect(workspace.getByLabel("Canvas zoom")).toHaveValue("1");
+});
+
 test("visual edits persist through source and view changes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");

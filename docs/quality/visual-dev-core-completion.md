@@ -63,3 +63,34 @@ Earlier acquisition work is recorded in [the research register](../research/visu
 ## Activation policy
 
 The owner requested Visual Dev in the view options. The integrated view remains enabled by default; a deployment can set `VITE_VISUAL_DEV_ENABLED=false` to disable it. Phone layouts retain the existing availability restriction. This does not enable native execution or change its separate security gate.
+
+## Current checkout reconciliation
+
+The current checkout is `62d08f7`. The locally tracked `origin/main`
+is `5215dee`. The checkout adds default art for blank project previews and
+opens Visual Dev from the views menu. These changes do not establish new
+canvas or source editing coverage. Existing core screenshots and test counts
+above remain historical evidence. Verify the integrated release in CI before
+using them as release acceptance.
+
+## Professional maturation increment
+
+The inspector now exposes flex direction, wrapping, row and column gaps,
+grid alignment, individual spacing, and item placement through existing
+validated source edits. Canvas zoom supports fitting the current selection.
+Failed visual saves restore the previous project only if the optimistic
+project is still current, preserving later edits.
+
+Verification included 25 Visual Dev unit tests, 12 browser tests with two
+workers, and a separate zoom test. Browser coverage included light and dark
+automated accessibility checks and narrow desktop panel behavior. Type
+checking and the production build passed. The build reported large chunks.
+These checks do not establish competitive Figma parity or exhaustive
+coverage of storage failure recovery.
+
+An independent rendered review captured the selected Counter heading in
+light and dark at 1440×900 and 1024×768. Both themes were readable without
+page overflow. At 1024 pixels, expanding both panels reduced canvas fit to
+39%, compared with 71% at 1440 pixels. Narrow toolbar labels are hidden,
+leaving room for improvement. Screenshots are in
+[the review evidence folder](evidence/visual-dev-maturation/).

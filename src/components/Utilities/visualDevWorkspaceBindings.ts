@@ -22,7 +22,18 @@ export function visualDevWorkspaceBindings(options: {
       const next = projects.current.map(project => project.id === after.id ? after : project);
       projects.current = next;
       setProjects(next);
-      if (!await flush()) throw new Error("Save failed. Your changes remain in the workspace. Retry saving from the status bar.");
+      try {
+        if (!await flush()) throw new Error("Save failed. Select the element and try again.");
+      } catch (error) {
+        // Roll back only our own unchanged optimistic value. A later edit must
+        // remain in the workspace for the normal conflict and recovery flow.
+        if (projects.current.find(project => project.id === after.id) === after) {
+          const restored = projects.current.map(project => project.id === after.id ? before : project);
+          projects.current = restored;
+          setProjects(restored);
+        }
+        throw error;
+      }
     },
   };
 }

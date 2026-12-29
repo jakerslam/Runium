@@ -15,6 +15,14 @@ async function fixture(content: string, tag: string) {
 }
 
 describe("contextual visual editing", () => {
+  it("preserves other declarations when editing an individual spacing side", async () => {
+    const { project, file, ref } = await fixture('<div style="padding: 1rem; color: red">Content</div>', "div");
+    const op = await planVisualEdit(project, ref, { kind: "inline", property: "padding-left", value: "2rem" });
+    const content = applyVisualEdits(project, op.edits).files.find(f => f.id === file.id)!.content;
+    expect(content).toContain("padding: 1rem");
+    expect(content).toContain("color: red");
+    expect(content).toContain("padding-left: 2rem");
+  });
   it("adds and changes inline properties without altering other source", async () => {
     const { project, file, ref } = await fixture('<main><p style="color: red; margin: 2px">Hello</p></main>', "p");
     const op = await planVisualEdit(project, ref, { kind: "inline", property: "color", value: "blue" });

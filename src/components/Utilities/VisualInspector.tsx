@@ -124,13 +124,32 @@ export function VisualInspector({ element, observation, busy, count = 1, commonV
             ><Icon size={16} /></button>;
         })}
       </div>
-      <div className="vd-field-grid">{field("W", "width")}{field("H", "height")}{field("Gap", "gap")}{field("Padding", "padding")}</div>
+      <div className="vd-field-grid">{field("W", "width")}{field("H", "height")}</div>
+      {(computed("display") === "flex" || computed("display") === "grid") && <>
+        <div className="vd-field-grid">{field("Row gap", "row-gap")}{field("Column gap", "column-gap")}</div>
+      </>}
       {computed("display") === "flex" && <div className="vd-field-grid">{select("Align", "align-items", ["normal", "start", "center", "end", "stretch", "baseline"])}
         {select("Justify", "justify-content", ["normal", "start", "center", "end", "space-between", "space-around", "space-evenly"])}</div>}
-      {computed("display") === "flex" && <><div className="vd-field-grid">{select("Wrap", "flex-wrap", ["nowrap", "wrap", "wrap-reverse"])}{field("Grow", "flex-grow")}</div>
-        {select("Direction", "flex-direction", ["row", "row-reverse", "column", "column-reverse"])}</>}
-      {computed("display") === "grid" && <>{field("Columns", "grid-template-columns")}{field("Rows", "grid-template-rows")}</>}
-      {field("Margin", "margin")}
+      {computed("display") === "flex" && <><div className="vd-field-grid">{select("Wrap", "flex-wrap", ["nowrap", "wrap", "wrap-reverse"])}
+        {select("Direction", "flex-direction", ["row", "row-reverse", "column", "column-reverse"])}</div>
+        {computed("flex-wrap") !== "nowrap" && select("Line alignment", "align-content", ["normal", "start", "center", "end", "stretch", "space-between", "space-around", "space-evenly"])}</>}
+      {computed("display") === "grid" && <>{field("Columns", "grid-template-columns")}{field("Rows", "grid-template-rows")}
+        {select("Align items", "align-items", ["normal", "start", "center", "end", "stretch", "baseline"])}
+        {select("Justify items", "justify-items", ["normal", "start", "center", "end", "stretch"])}</>}
+      <div className="vd-field-grid">{field("Padding", "padding")}{field("Margin", "margin")}</div>
+      <details><summary>Individual spacing</summary>
+        <div className="vd-field-grid">{field("Padding top", "padding-top")}{field("Padding right", "padding-right")}
+          {field("Padding bottom", "padding-bottom")}{field("Padding left", "padding-left")}</div>
+        <div className="vd-field-grid">{field("Margin top", "margin-top")}{field("Margin right", "margin-right")}
+          {field("Margin bottom", "margin-bottom")}{field("Margin left", "margin-left")}</div>
+      </details>
+      <details><summary>Item sizing and placement</summary>
+        <div className="vd-field-grid">{field("Grow", "flex-grow")}{field("Shrink", "flex-shrink")}
+          {field("Basis", "flex-basis")}{field("Order", "order")}</div>
+        {select("Align self", "align-self", ["auto", "normal", "start", "center", "end", "stretch", "baseline"])}
+        {select("Justify self", "justify-self", ["auto", "normal", "start", "center", "end", "stretch"])}
+        {field("Grid column", "grid-column")}{field("Grid row", "grid-row")}
+      </details>
       <details><summary>Size constraints</summary><div className="vd-field-grid">{field("Min W", "min-width")}{field("Max W", "max-width")}{field("Min H", "min-height")}{field("Max H", "max-height")}</div></details>
     </section>
     {textElement && <section className="vd-inspector-section">

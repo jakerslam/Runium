@@ -126,3 +126,13 @@ Visual Dev edits shared authored source. It is not a separate document model. Th
 | Collaboration | Shared project source and existing Git/agent boundaries | Multiplayer infrastructure |
 
 Unknown runtime elements and dynamic JSX remain read only. Position alignment is limited to compatible positioned siblings with no existing translate; normal flow movement is limited to adjacent authored siblings. Grouping creates an actual HTML div and can change layout or semantics. Shared CSS and JSX definition edits can affect multiple instances. Preview rebuilds may reset application state.
+
+### Core evidence reconciliation
+
+The [core completion record](../quality/visual-dev-core-completion.md)
+documents supported source edits, selection, inspector, and measured browser
+interaction. The current checkout also includes a view menu entry for Visual
+Dev. Multi-selection and bounded JSX editing have implementation evidence in
+that record. The original matrix entries describe the earlier baseline where
+they differ. Dynamic JSX, full constraint solving, vector path editing and
+professional parity benchmarks remain open. No Figma parity score is assigned.

@@ -455,6 +455,21 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     const y = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
     return x >= 0 ? "Horizontal gap " + Math.round(x) + "px" : y >= 0 ? "Vertical gap " + Math.round(y) + "px" : "";
   })() : "";
+  const zoomToSelection = () => {
+    const area = canvas.current;
+    if (!area || !selection) return;
+    const rect = bounds ?? selection.observation.rect;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const next = Math.max(0.1, Math.min(2, (area.clientWidth - 64) / rect.width, (area.clientHeight - 96) / rect.height));
+    setZoom(String(next));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const stage = area.querySelector<HTMLElement>(".vd-frame-wrap");
+      if (!stage) return;
+      const stageRect = stage.getBoundingClientRect(), areaRect = area.getBoundingClientRect();
+      area.scrollLeft += stageRect.left - areaRect.left + (rect.x + rect.width / 2) * next - area.clientWidth / 2;
+      area.scrollTop += stageRect.top - areaRect.top + (rect.y + rect.height / 2) * next - area.clientHeight / 2;
+    }));
+  };
   const sourceText = selection?.ref?.text ? project.files.find(f => f.id === selection.ref?.fileId)?.content
     .slice(selection.ref.text.start, selection.ref.text.end) : undefined;
   const resizeHandle = (axis: "width" | "height") => <button type="button" className={"vd-resize-handle " + axis} aria-label={"Resize " + axis}
@@ -566,7 +581,11 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
             const n = Number(e.target.value); if (!Number.isFinite(n)) return;
             setCustomSize(old => i ? [old[0], Math.max(200, Math.min(2160, n))] : [Math.max(320, Math.min(3840, n)), old[1]]);
           }} />)}
-        <select aria-label="Canvas zoom" value={zoom} onChange={e => setZoom(e.target.value)}><option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+        <select aria-label="Canvas zoom" value={zoom} onChange={e => setZoom(e.target.value)}>
+          <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option>
+          {!["fit", "0.5", "0.75", "1", "1.5", "2"].includes(zoom) && <option value={zoom}>{Math.round(Number(zoom) * 100)}%</option>}
+        </select>
+        <button type="button" aria-label="Zoom to selection" title="Zoom to selection" disabled={!selection} onClick={zoomToSelection}>Selection</button>
       </div>
     </header>
     <div className="vd-body" style={{ gridTemplateColumns: (collapsed[0] ? 36 : layout[0]) + "px 5px minmax(0,1fr) 5px " + (collapsed[1] ? 36 : layout[1]) + "px" }}>

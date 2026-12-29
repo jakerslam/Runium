@@ -7,6 +7,9 @@ export const visualProperties = [
   "letter-spacing", "text-decoration-line", "white-space", "border-top-left-radius", "border-top-right-radius",
   "border-bottom-left-radius", "border-bottom-right-radius", "box-shadow", "text-shadow", "filter", "rotate", "scale", "transform-origin",
   "row-gap", "column-gap", "translate",
+  "align-content", "order", "grid-column", "grid-row",
+  "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "margin-top", "margin-right", "margin-bottom", "margin-left",
 ] as const;
 
 export const visualComputedKey = (property: string) => property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
