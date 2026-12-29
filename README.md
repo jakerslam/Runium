@@ -1,5 +1,7 @@
 # Runium
 
+By Protheus Labs
+
 Runium is a browser development workspace for building, previewing and sharing projects. The project home opens at the site root. Simple Dev, Pro Dev and Vibe Code work with the same local project files.
 
 [Open Runium](https://runium.vercel.app/) · [Open Studio](https://runium.vercel.app/workspace) · [Source and releases](https://github.com/jakerslam/Runium) · [Report an issue](https://github.com/jakerslam/Runium/issues/new/choose)

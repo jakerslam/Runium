@@ -469,3 +469,4 @@
   .home-import-section .home-import-grid { grid-template-columns:1fr; }
   .home-page-heading { margin-bottom:18px; padding-bottom:14px; }
 }
+.home-settings .home-brand-attribution { margin:0 0 12px; color:var(--home-muted); font-size:13px; font-weight:400 }

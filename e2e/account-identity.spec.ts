@@ -6,6 +6,7 @@ test("guest sign-in is optional and local profile remains editable", async ({ pa
   await page.getByRole("menuitem", { name: "Sign in to Runium" }).click();
   const dialog = page.getByRole("dialog", { name: "Welcome to Runium" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("By Protheus Labs", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Continue with GitHub" })).toBeDisabled();
   await expect(dialog.getByText(/not configured/)).toBeVisible();

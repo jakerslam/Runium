@@ -51,3 +51,10 @@ These are rendered workflow comparisons, not pixel-similarity scores or controll
 ## Evidence and verification
 
 The earlier `simple-baseline-1440.png`, `advanced-baseline-1440.png`, and `vibe-after-1440.png` screenshots record the layouts before this identity pass. The new `product-identity-*.png` captures show the updated desktop views, narrow layouts, and the same edited project in Vibe Source and Preview. `e2e/product-identity.spec.ts` checks view-specific identity, Quick Open and Command Palette actions with focus restoration, project continuity, shared preview, a real source edit carried through all three views, and mobile overflow.
+## Organizational affiliation
+
+Runium — By Protheus Labs. The attribution appears in About Runium and the optional sign-in dialog. Home keeps its compact Runium wordmark to preserve sidebar space. The README carries the same attribution.
+
+Protheus Labs develops and maintains independently valuable products. Products may share engineering practices, research, agents and reusable technology while retaining independent identities, repositories and release lifecycles. Affiliation does not require shared infrastructure or authentication.
+
+The portfolio convention is Runium, Lycium, HexLand and Quark, each attributed “By Protheus Labs” and retaining its own visual identity. This convention does not change the other products.
