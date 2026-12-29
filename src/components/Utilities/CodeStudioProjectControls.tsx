@@ -8,7 +8,7 @@ import { preloadVibeWorkspace } from "./codeStudioViewLoaders";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, MousePointer2, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
+import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, PenTool, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
@@ -201,7 +201,7 @@ export function CodeStudioProjectControls(props: Props) {
               {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode && !props.visualMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode && !props.visualMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
               {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode && !props.visualMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode && !props.visualMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Pro Dev</span></button>}
               {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onPointerEnter={preloadVibeWorkspace} onFocus={preloadVibeWorkspace} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
-              {props.visualAvailable && <button type="button" data-view="visual" aria-label="Visual Dev" title="Visual Dev" className={props.visualMode ? "is-active" : ""} aria-pressed={props.visualMode} onClick={props.onVisual}><MousePointer2 size={16} aria-hidden="true" /><span>Visual Dev</span></button>}
+              {props.visualAvailable && <button type="button" data-view="visual" aria-label="Visual Dev" title="Visual Dev" className={props.visualMode ? "is-active" : ""} aria-pressed={props.visualMode} onClick={props.onVisual}><PenTool size={16} aria-hidden="true" /><span>Visual Dev</span></button>}
               <div className="rn-view-menu-wrap" ref={viewMenuRef}>
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
                   <Menu size={14} aria-hidden="true" />
