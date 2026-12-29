@@ -4,12 +4,15 @@ test("guest sign-in is optional and local profile remains editable", async ({ pa
   await page.goto("/");
   await page.getByTitle(/Local profile/).click();
   await page.getByRole("menuitem", { name: "Sign in to Runium" }).click();
-  const dialog = page.getByRole("dialog", { name: "Welcome to Runium" });
+  const dialog = page.getByRole("dialog", { name: "Sign in to Runium" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("By Protheus Labs", { exact: true })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
-  await expect(dialog.getByRole("button", { name: "Continue with GitHub" })).toBeDisabled();
-  await expect(dialog.getByText(/not configured/)).toBeVisible();
+  const google = dialog.getByRole("button", { name: "Continue with Google" });
+  if (await google.count()) {
+    await expect(google).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Continue with GitHub" })).toBeEnabled();
+  } else {
+    await expect(dialog.getByRole("status")).toContainText("Sign-in is unavailable");
+  }
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await page.getByTitle(/Local profile/).click();
@@ -28,7 +31,7 @@ test("sign-in dialog fits narrow light and dark screens", async ({ page }) => {
     await page.getByRole("button", { name: "Toggle navigation" }).click();
     await page.getByTitle(/Local profile/).click();
     await page.getByRole("menuitem", { name: "Sign in to Runium" }).click();
-    const dialog = page.getByRole("dialog", { name: "Welcome to Runium" });
+    const dialog = page.getByRole("dialog", { name: "Sign in to Runium" });
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);

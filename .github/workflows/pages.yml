@@ -34,7 +34,12 @@ jobs:
         env:
           RUNIUM_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           RUNIUM_BUILD_NUMBER: ${{ github.run_number }}
+          VITE_RUNIUM_AUTH_ENABLED: ${{ vars.VITE_RUNIUM_AUTH_ENABLED }}
+          VITE_RUNIUM_AUTH_URL: ${{ vars.VITE_RUNIUM_AUTH_URL }}
+          VITE_RUNIUM_AUTH_PUBLISHABLE_KEY: ${{ vars.VITE_RUNIUM_AUTH_PUBLISHABLE_KEY }}
         run: pnpm build
+      - name: Add the profile route fallback
+        run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

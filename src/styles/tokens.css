@@ -46,6 +46,7 @@
   --rn-mode-simple: #22c55e;
   --rn-mode-advanced: #3b82f6;
   --rn-mode-vibe: #a855f7;
+  --rn-mode-visual: #d6a34c;
 
   /* Shape, spacing, typography, elevation */
   --rn-radius-sm: 4px;
@@ -104,6 +105,7 @@
   --rn-mode-simple: #16a34a;
   --rn-mode-advanced: #2563eb;
   --rn-mode-vibe: #9333ea;
+  --rn-mode-visual: #b77a22;
 
   --rn-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --rn-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccountSettings } from "./AccountIdentity";
 import { HomePageHeader } from "./HomePageHeader";
 import { buildIdentity } from "../runtime/buildIdentity";
+import { useRuniumAccount } from "../runtime/runiumAccount";
 import { Check, Copy, Download, Folder, Info, Plug, SlidersHorizontal, Upload, User } from "lucide-react";
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
 import {
@@ -69,11 +70,15 @@ export function SettingsPage({
   onRequestPersist,
   onOpenIntegrations,
 }: SettingsPageProps) {
+  const account = useRuniumAccount();
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusSetting) return;
     const target = panelRef.current?.querySelector<HTMLElement>(`[data-setting-id="${focusSetting.id}"]`);
     if (!target) return;
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
     target.scrollIntoView({ block: "nearest" });
     const control = target.querySelector<HTMLElement>("input, select, button");
     (control ?? target).focus({ preventScroll: true });
@@ -156,8 +161,9 @@ export function SettingsPage({
       <div className="home-settings-panel" ref={panelRef}>
         {tab === "profile" && (
           <><AccountSettings profile={profile} onSignIn={onSignInAccount} />
-          <section className="home-settings" aria-label="Local profile">
-            <h2>Local profile</h2>
+          <details className="account-device-profile" open={!account.account}>
+          <summary>Device profile</summary>
+          <section className="home-settings" aria-label="Device profile">
             <p>Stored only in this browser — not an authenticated cloud account. Changes save automatically.</p>
             <div data-setting-id="avatar" tabIndex={-1} style={{ display: "flex", alignItems: "center", gap: 16, margin: "16px 0" }}>
               <span
@@ -207,7 +213,7 @@ export function SettingsPage({
                 </span>
               </div>
             </details>
-          </section></>
+          </section></details></>
         )}
 
         {tab === "preferences" && (

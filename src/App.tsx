@@ -9,6 +9,8 @@ import { applyThemePreferences, loadThemePreferences } from "./runtime/themePref
 const Workspace = lazy(() => import("./components/Utilities/CodeStudioWorkspace").then(m => ({ default: m.CodeStudioWorkspace })));
 const ProjectLibrary = lazy(() => import("./components/ProjectLibrary").then(m => ({ default: m.ProjectLibrary })));
 const CodeStudioEmbed = lazy(() => import("./components/Utilities/CodeStudioEmbed").then(m => ({ default: m.CodeStudioEmbed })));
+const PublicProfile = lazy(() => import("./components/PublicProfile").then(m => ({ default: m.PublicProfile })));
+const AccountOnboarding = lazy(() => import("./components/AccountOnboarding").then(m => ({ default: m.AccountOnboarding })));
 function route() {
   const hash = location.hash;
   const studio = /^#\/studio\/([^/]+)$/.exec(hash);
@@ -16,9 +18,10 @@ function route() {
   try { studioId = studio ? decodeURIComponent(studio[1]!) : ""; } catch { /* Invalid URL encoding. */ }
   const path = location.pathname.replace(/\/$/, "");
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const publicHandle = path.startsWith(base + "/@") ? path.slice(base.length + 2) : null;
   const embed = path.endsWith("/embed/code-studio");
   const home = hash.startsWith("#/home/") || (!hash && (path === base || path.endsWith("/projects")));
-  return { home, studio: studioId, embed };
+  return { home, studio: studioId, embed, publicHandle };
 }
 function activateStudioRoute(studio: string) {
   if (!studio) return;
@@ -70,8 +73,9 @@ export default function App() {
   }, [current]);
   useEffect(() => { if (current.home) setFeedbackView("Projects"); }, [current.home]);
   return <main className="runium-shell">
-    <Suspense fallback={<RuniumSpinner fullHeight label="Loading Runium…" />}>{current.home ? <ProjectLibrary onSearchWorkspace={() => setSearchOpen(true)} /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
-    {!current.embed && <WorkspaceSearchHost open={searchOpen} setOpen={setSearchOpen} currentProjectId={current.studio || undefined} />}
+    <Suspense fallback={<RuniumSpinner fullHeight label="Loading Runium…" />}>{current.publicHandle !== null ? <PublicProfile username={current.publicHandle} /> : current.home ? <ProjectLibrary onSearchWorkspace={() => setSearchOpen(true)} /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
+    {!current.embed && current.publicHandle === null && <WorkspaceSearchHost open={searchOpen} setOpen={setSearchOpen} currentProjectId={current.studio || undefined} />}
+    {current.home && current.publicHandle === null && <Suspense fallback={null}><AccountOnboarding /></Suspense>}
     <RuniumDialogHost />
   </main>;
 }

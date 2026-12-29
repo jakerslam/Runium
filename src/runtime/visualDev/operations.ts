@@ -13,7 +13,7 @@ export type VisualRequest =
   | { kind: "duplicate" }
   | { kind: "delete" }
   | { kind: "move"; direction: "up" | "down" }
-  | { kind: "insert"; tag: "p" | "h2" | "section" | "button"; text: string }
+  | { kind: "insert"; tag: "p" | "h2" | "section" | "button" | "rectangle" | "ellipse"; text: string }
   | { kind: "css"; fileId: string; selector: string; property: string; value: string; acknowledgeShared: boolean };
 
 const properties = new Set<string>(visualProperties);
@@ -72,11 +72,14 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
       changes = [edit(file.id, source, target.start, target.end, "")];
       impact = "Removes the selected element and its contents";
     } else if (request.kind === "insert") {
-      if (!["p", "h2", "section", "button"].includes(request.tag) || request.text.length > 1000 ||
+      if (!["p", "h2", "section", "button", "rectangle", "ellipse"].includes(request.tag) || request.text.length > 1000 ||
         !["div", "main", "section", "article", "aside", "header", "footer", "nav"].includes(target.tag))
         throw new Error("Choose a supported container for insertion.");
       const pos = target.endTagStart;
-      changes = [edit(file.id, source, pos, pos, "<" + request.tag + ">" + escapeText(request.text) + "</" + request.tag + ">")];
+      const fragment = request.tag === "rectangle" || request.tag === "ellipse"
+        ? '<div style="width: 120px; height: 120px; background-color: #d49b45;' + (request.tag === "ellipse" ? ' border-radius: 50%;' : '') + '"></div>'
+        : "<" + request.tag + ">" + escapeText(request.text) + "</" + request.tag + ">";
+      changes = [edit(file.id, source, pos, pos, fragment)];
       impact = "Adds an element inside the selected container";
     } else {
       const siblings = target.parent ? map.refs.get(target.parent)?.children ?? [] : [];

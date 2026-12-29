@@ -67,7 +67,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [sharedRule, setSharedRule] = useState(false);
   const rules = useMemo(() => selection?.ref ? visualStyleRules(project, selection.ref) : [], [project, selection?.ref]);
   const [attribute, setAttribute] = useState<"title" | "aria-label" | "class">("title");
-  const [insertTag, setInsertTag] = useState<"p" | "h2" | "section" | "button">("p");
+  const [insertTag, setInsertTag] = useState<"p" | "h2" | "section" | "button" | "rectangle" | "ellipse">("p");
   const [insertText, setInsertText] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -422,9 +422,9 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
             <details className="vd-advanced"><summary>Insert into container</summary>
 
               <label>Element<select value={insertTag} onChange={e => setInsertTag(e.target.value as typeof insertTag)}>
-                {["p", "h2", "section", "button"].map(tag => <option key={tag} value={tag}>{tag}</option>)}
+                {["p", "h2", "section", "button", "rectangle", "ellipse"].map(tag => <option key={tag} value={tag}>{tag}</option>)}
               </select></label>
-              <label>Content<input value={insertText} onChange={e => setInsertText(e.target.value)} /></label>
+              {!["rectangle", "ellipse"].includes(insertTag) && <label>Content<input value={insertText} onChange={e => setInsertText(e.target.value)} /></label>}
               <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "insert", tag: insertTag, text: insertText }))}>Insert element</button>
             </details>
           </> : <p>{selection ? "This runtime element has no editable source mapping." : "Select an element on the canvas or in Layers."}</p>}

@@ -1,7 +1,8 @@
 import { HomePageHeader } from "./HomePageHeader";
 import { useState } from "react";
-import { Blocks, Bot, Database, ExternalLink, GitBranch, Globe, Search, Server } from "lucide-react";
+import { Blocks, Bot, ExternalLink, GitBranch, Globe, Search, Server } from "lucide-react";
 import { GithubMark } from "./Utilities/GithubMark";
+import supabaseIcon from "../assets/brands/supabase-icon.svg";
 import { loadSupabaseConnections } from "../runtime/supabaseConnections";
 import { SupabaseConnectionDialog } from "./SupabaseConnectionDialog";
 import { GitHubAccountPanel } from "./GitHubConnectionPanel";
@@ -29,7 +30,7 @@ function renderIcon(icon: IntegrationItem["icon"]) {
   if (icon === "ai") return <Bot size={18} aria-hidden="true" />;
   if (icon === "mcp") return <Server size={18} aria-hidden="true" />;
   if (icon === "pages") return <Globe size={18} aria-hidden="true" />;
-  if (icon === "supabase") return <Database size={18} aria-hidden="true" />;
+  if (icon === "supabase") return <img src={supabaseIcon} width={18} height={18} alt="" aria-hidden="true" />;
   return <GitBranch size={18} aria-hidden="true" />;
 }
 

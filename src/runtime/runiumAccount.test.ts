@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(), exchange: vi.fn(), signIn: vi.fn(), signOut: vi.fn(),
-  listen: vi.fn(), createClient: vi.fn(),
+  listen: vi.fn(), createClient: vi.fn(), rpc: vi.fn(), link: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
 
@@ -38,10 +38,92 @@ describe("optional account identity", () => {
     vi.stubGlobal("navigator", { onLine: true });
     vi.stubGlobal("history", { replaceState: vi.fn() });
     vi.stubGlobal("HashChangeEvent", Event);
-    mocks.createClient.mockReturnValue({ auth: { getUser: mocks.getUser, exchangeCodeForSession: mocks.exchange,
-      signInWithOAuth: mocks.signIn, signOut: mocks.signOut, onAuthStateChange: mocks.listen } });
+    mocks.createClient.mockReturnValue({ rpc: mocks.rpc, auth: { getUser: mocks.getUser, exchangeCodeForSession: mocks.exchange,
+      signInWithOAuth: mocks.signIn, linkIdentity: mocks.link, signOut: mocks.signOut, onAuthStateChange: mocks.listen } });
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it("saves an edited Runium name and connects another provider to the verified account", async () => {
+    const a = await import("./runiumAccount");
+    const googleUser: User = { ...user("account-a"), identities: [{ identity_id: "g", id: "g", user_id: "account-a", provider: "google", identity_data: {} }] };
+    local.setItem(a.ACCOUNT_SESSION_KEY, "{}");
+    mocks.getUser.mockResolvedValue({ data: { user: googleUser }, error: null });
+    await a.initializeRuniumAccount();
+    const account = a.accountFromUser(googleUser);
+    mocks.rpc.mockResolvedValueOnce({ data: [{ username: "ada-dev", display_name: "Ada", avatar_url: null, created_at: "2025-01-01" }], error: null });
+    await a.saveRuniumProfile("ada-dev", account, " Ada ");
+    expect(mocks.rpc).toHaveBeenCalledWith("save_runium_profile", expect.objectContaining({ p_display_name: "Ada" }));
+    mocks.link.mockResolvedValue({ error: null });
+    await a.connectRuniumProvider("github");
+    expect(mocks.link).toHaveBeenCalledWith({ provider: "github", options: {
+      redirectTo: "https://runium.vercel.app/?runium_auth=callback", scopes: "read:user",
+    } });
+    expect(session.getItem("runium:account:link:v1")).toBe("true");
+  });
+  it("uses Google identity details as the default account and published profile information", async () => {
+    const a = await import("./runiumAccount");
+    const googleUser: User = {
+      ...user("google-account"), email: "ada@example.com",
+      user_metadata: { full_name: "Ada Lovelace", name: "Ada Lovelace", picture: "https://lh3.googleusercontent.com/a/photo" },
+      identities: [{ identity_id: "google-id", id: "google-id", user_id: "google-account", provider: "google", identity_data: {} }],
+    };
+    const account = a.accountFromUser(googleUser);
+    expect(account).toMatchObject({ displayName: "Ada Lovelace", email: "ada@example.com",
+      avatarUrl: "https://lh3.googleusercontent.com/a/photo", providers: ["google"] });
+    local.setItem(a.ACCOUNT_SESSION_KEY, "{}");
+    mocks.getUser.mockResolvedValue({ data: { user: googleUser }, error: null });
+    await a.initializeRuniumAccount();
+    mocks.rpc.mockResolvedValueOnce({ data: [{ username: "ada-dev", display_name: "Ada Lovelace", avatar_url: account.avatarUrl, created_at: "2025-01-01" }], error: null });
+    await a.saveRuniumProfile("ada-dev", account);
+    expect(mocks.rpc).toHaveBeenCalledWith("save_runium_profile", {
+      p_username: "ada-dev", p_display_name: "Ada Lovelace", p_avatar_url: "https://lh3.googleusercontent.com/a/photo",
+    });
+  });
+  it("recovers Google photos from identity data and keeps distinct safe fallbacks", async () => {
+    const a = await import("./runiumAccount");
+    const googleUser: User = { ...user("google-account"), user_metadata: {}, identities: [{
+      identity_id: "google-id", id: "google-id", user_id: "google-account", provider: "google",
+      identity_data: { picture: "https://lh3.googleusercontent.com/a/photo" },
+    }] };
+    expect(a.accountFromUser(googleUser)).toMatchObject({ avatarUrl: "https://lh3.googleusercontent.com/a/photo",
+      avatarUrls: ["https://lh3.googleusercontent.com/a/photo"] });
+    const account = a.accountFromUser({ ...googleUser, user_metadata: {
+      picture: "https://lh3.googleusercontent.com/a/primary", avatar_url: "https://lh3.googleusercontent.com/a/alternate",
+    } });
+    expect(account.avatarUrls).toEqual(["https://lh3.googleusercontent.com/a/primary", "https://lh3.googleusercontent.com/a/alternate", "https://lh3.googleusercontent.com/a/photo"]);
+  });
+  it("validates Runium handles and only publishes for a verified account", async () => {
+    const a = await import("./runiumAccount");
+    expect(a.normalizeRuniumUsername(" @Ada_Dev ")).toBe("ada_dev");
+    expect(a.publicProfilePath("Ada-Dev", "/Runium/")).toBe("/Runium/@ada-dev");
+    for (const value of ["ab", "-ada", "ada-", "ada/dev", "a".repeat(31), "ada@example.com"]) {
+      expect(a.normalizeRuniumUsername(value)).toBeNull();
+    }
+    const account = a.accountFromUser(user("account-a"));
+    await expect(a.saveRuniumProfile("ada-dev", account)).rejects.toThrow();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    local.setItem(a.ACCOUNT_SESSION_KEY, "{}");
+    mocks.getUser.mockResolvedValue({ data: { user: user("account-a") }, error: null });
+    await a.initializeRuniumAccount();
+    mocks.rpc.mockResolvedValueOnce({ data: [{ username: "ada-dev", display_name: "account-a", avatar_url: null, created_at: "2025-01-01" }], error: null });
+    expect(await a.saveRuniumProfile("ada-dev", account)).toMatchObject({ username: "ada-dev", displayName: "account-a" });
+    expect(mocks.rpc).toHaveBeenCalledWith("save_runium_profile", { p_username: "ada-dev", p_display_name: "account-a", p_avatar_url: null });
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "23505" } });
+    await expect(a.saveRuniumProfile("taken", account)).rejects.toThrow("already taken");
+  });
+  it("maps provider profile details without accepting arbitrary avatar destinations", async () => {
+    const a = await import("./runiumAccount");
+    const account = a.accountFromUser({ ...user("account"), email: "ada@example.com", user_metadata: {
+      full_name: " Ada Lovelace ", user_name: "ada-dev", avatar_url: "https://avatars.githubusercontent.com/u/123?v=4",
+    } });
+    expect(account).toMatchObject({ displayName: "Ada Lovelace", email: "ada@example.com", username: "ada-dev",
+      avatarUrl: "https://avatars.githubusercontent.com/u/123?v=4" });
+    expect(a.safeAccountAvatarUrl("https://lh3.googleusercontent.com/a/photo")).toBeTruthy();
+    for (const url of ["http://avatars.githubusercontent.com/u/1", "https://googleusercontent.com.evil.test/a",
+      "https://user@avatars.githubusercontent.com/u/1", "data:image/png;base64,AAAA", "https://127.0.0.1/a"]) {
+      expect(a.safeAccountAvatarUrl(url)).toBeUndefined();
+    }
+    expect(a.accountFromUser(user("account")).avatarUrl).toBeUndefined();
+  });
   it("accepts only public client configuration and restricts callback destinations", async () => {
     const a = await import("./runiumAccount");
     expect(a.accountConfiguration("https://abc.supabase.co", "sb_publishable_x")).not.toBeNull();
@@ -77,6 +159,25 @@ describe("optional account identity", () => {
     expect(history.replaceState).toHaveBeenCalledWith(null, "", "/");
     expect(mocks.exchange).not.toHaveBeenCalled();
     expect(a.associateLocalProfile("local", "account-a")).toBe(false);
+  });
+  it("lands verified sign-ins on the homepage and restores the previous page on failure", async () => {
+    vi.stubGlobal("location", new URL("https://runium.vercel.app/?runium_auth=callback&code=test"));
+    session.setItem("runium:account:return:v1", "#/home/settings/profile");
+    mocks.exchange.mockResolvedValue({ error: null });
+    mocks.getUser.mockResolvedValue({ data: { user: user("account-a") }, error: null });
+    const a = await import("./runiumAccount");
+    await a.initializeRuniumAccount();
+    expect(a.associateLocalProfile("local", "account-a")).toBe(true);
+    expect(history.replaceState).toHaveBeenLastCalledWith(null, "", "/");
+    expect(session.getItem("runium:account:return:v1")).toBeNull();
+  });
+  it("returns to the previous page when the code exchange fails", async () => {
+    vi.stubGlobal("location", new URL("https://runium.vercel.app/?runium_auth=callback&code=test"));
+    session.setItem("runium:account:return:v1", "#/home/settings/profile");
+    mocks.exchange.mockResolvedValue({ error: { message: "expired" } });
+    const a = await import("./runiumAccount");
+    await a.initializeRuniumAccount();
+    expect(history.replaceState).toHaveBeenLastCalledWith(null, "", "/#/home/settings/profile");
   });
   it("fails closed when offline and never associates cached sessions", async () => {
     vi.stubGlobal("navigator", { onLine: false });
