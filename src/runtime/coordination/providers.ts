@@ -16,6 +16,7 @@ import {
   type TaskUpdate,
 } from "./model";
 import { detectScopeOverlaps } from "./overlap";
+import { loadRepositoryInsights, type GitHubClosedPull, type InsightRange } from "./insights";
 import { validateFrictionReferences } from "./taskFrictionReferences";
 
 const LOCAL_KEY = "runium:coordination:local:v1";
@@ -51,9 +52,7 @@ function writeLocalStore(next: LocalStore, expectedRevision: number): void {
 }
 
 function inferActorKind(login: string): ActorKind {
-  if (/codex/i.test(login)) return "codex";
-  if (/claude/i.test(login)) return "claude";
-  if (/gemini/i.test(login)) return "gemini";
+  // A provider username does not establish which coding agent performed work.
   if (/\[bot\]$/i.test(login)) return "agent";
   return "human";
 }
@@ -310,6 +309,12 @@ export class GitHubCoordinationProvider implements CoordinationProvider {
       throw new Error(`GitHub request failed (HTTP ${response.status}).`);
     }
     return await response.json() as T;
+  }
+
+  async loadInsights(range: InsightRange) {
+    const prefix = "/repos/" + this.repository;
+    return loadRepositoryInsights(this.repository, range, page =>
+      this.get<GitHubClosedPull[]>(`${prefix}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`));
   }
 
   async loadSnapshot(): Promise<CoordinationSnapshot> {

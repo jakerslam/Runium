@@ -9,7 +9,7 @@ const categories = [
   ["model", "AI models", "Connect a hosted AI provider", Sparkles],
   ["local", "Local models", "Run models on your computer", Laptop],
   ["agent", "External coding agents", "Connect Codex, Claude Code, Cursor or Antigravity", Terminal],
-  ["tools", "MCP tools", "Connect external services", Server],
+  ["tools", "MCP tools", "Use tools from a configured MCP server", Server],
 ] as const;
 
 export function ConnectionCategories({ onSelect }: { onSelect(kind: ConnectionKind): void }) {

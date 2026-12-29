@@ -23,6 +23,8 @@ import { sessionUsageTotals, type VibeConnections } from "./useVibeConnections";
 import { readConversationDraft, readConversationProposals, saveConversationDraft, saveConversationProposals } from "./vibeConversationStorage";
 import { readVibeTasks, saveVibeTasks, readVibeActivity as readStoredVibeActivity, saveVibeActivity, type ThreadConfiguration, type VibeTask } from "./vibeTasks";
 import { VibeTaskNavigation } from "./VibeTaskNavigation";
+import { VibeSessionOverview } from "./VibeSessionOverview";
+import { consumeGitHubHandoff } from "../../runtime/coordination/githubHandoff";
 import { VibeConversationTitleMenu, readConversationFlags, saveConversationFlags, type ConversationFlagMap, type ConversationFlags } from "./VibeConversationTitleMenu";
 import "./vibeConversationTitleMenu.css";
 import { VibeWorkingChangesPanel } from "./VibeWorkingChangesPanel";
@@ -109,6 +111,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const active = project.files.find(file => file.id === activeFileId) ?? project.files[0];
   const [thread, setThread] = useState<VibeThread>(() => withCollaboration(normalizeThread({ messages: [], updatedAt: Date.now() })!));
   const [threadHistory, setThreadHistory] = useState<VibeThread[]>([]);
+  const [showOverview, setShowOverview] = useState(false);
   const [conversationFlags, setConversationFlags] = useState<ConversationFlagMap>(() => readConversationFlags(project.id));
   const flagsRef = useRef(conversationFlags);
   const [showArchived, setShowArchived] = useState(false);
@@ -483,6 +486,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
 
   };
   const changeConversation = (next: VibeThread) => {
+    setShowOverview(false);
     setMobileSidebarOpen(false);
     if (flagsRef.current[next.id]?.unread) updateFlags(next.id, { unread: false });
     if (next.id === thread.id) return;
@@ -500,6 +504,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
 
   };
   const newConversation = (taskId?: string, title?: string) => {
+    setShowOverview(false);
     const previous = !thread.messages.length && prompt.trim() && thread.title === "New conversation" ? { ...thread, title: shortTitle(prompt), updatedAt: Date.now() } : thread;
     setThreadHistory(items => thread.messages.length || prompt.trim() || thread.taskId ? [...items.filter(item => item.id !== thread.id), previous] : items);
     saveConversationDraft(project.id, thread.id, prompt);
@@ -512,6 +517,38 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setReferences([]);
     setProposals([]); setActivity([]); setError("");
   };
+
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    const draft = consumeGitHubHandoff(project.id);
+    if (draft) {
+      setShowOverview(false);
+      setCollapsed(false);
+      setMobileView("chat");
+      setPrompt(previous => previous ? previous + "\n\n" + draft : draft);
+    }
+  }, [loadedProjectId, project.id]);
+
+  useEffect(() => {
+    if (loadedProjectId !== project.id) return;
+    const openRequestedSession = () => {
+      try {
+        const key = "runium:workspace-search:session:v1";
+        const target = JSON.parse(sessionStorage.getItem(key) ?? "null") as { projectId?: string; sessionId?: string } | null;
+        if (!target || target.projectId !== project.id) return;
+        const next = [thread, ...threadHistory].find(item => item.id === target.sessionId);
+        if (!next) return;
+        changeConversation(next);
+        setShowOverview(false);
+        setCollapsed(false);
+        setMobileView("chat");
+        sessionStorage.removeItem(key);
+      } catch { /* Ignore an unavailable or malformed navigation request. */ }
+    };
+    openRequestedSession();
+    window.addEventListener("runium:workspace-search-open-session", openRequestedSession);
+    return () => window.removeEventListener("runium:workspace-search-open-session", openRequestedSession);
+  }, [loadedProjectId, project.id, thread, threadHistory]);
 
   const createTask = async () => {
     const title = (await studioPrompt("Task name", ""))?.trim();
@@ -937,6 +974,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   };
   const matchingHistory = threadHistory.filter(item => matchesVibeConversation(item, historySearch));
   const contextSummary = projectAccess ? [] : selectedFiles.map(file => file.name);
+  const overviewThreads = showOverview ? [thread, ...threadHistory].filter(item =>
+    !conversationFlags[item.id]?.archived && (item.messages.length > 0 || !!item.taskId ||
+      !!(item.id === thread.id ? prompt.trim() : readConversationDraft(project.id, item.id)))) : [];
+  const overviewPending = new Set(overviewThreads.filter(item => item.id === thread.id
+    ? proposals.length > 0 : readConversationProposals(project.id, item.id).length > 0).map(item => item.id));
 
   return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(320px, 43vw, 760px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
     {menuNotice && <div className="rn-vibe-menu-notice" role="status">{menuNotice}</div>}
@@ -956,6 +998,9 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           <button type="button" className="rn-vibe-sidebar-icon rn-vibe-new-conversation" aria-label="New conversation" title="New conversation" onClick={() => { newConversation(); setMobileSidebarOpen(false); }}><Plus size={17}/></button>
           <button type="button" className="rn-vibe-sidebar-icon" aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" onClick={() => setSidebarCollapsed(true)}><PanelLeftClose size={15}/></button>
         </div>
+        <button type="button" className="rn-vibe-overview-toggle" aria-pressed={showOverview} onClick={() => {
+          setShowOverview(value => !value); setCollapsed(false); setMobileSidebarOpen(false); setMobileView("chat");
+        }}><ListChecks size={15} aria-hidden="true"/> Session overview</button>
         <label className="rn-vibe-sidebar-search"><Search size={14}/><input type="search" aria-label="Search conversations" placeholder="Search conversations" value={historySearch} onChange={event => setHistorySearch(event.target.value)}/></label>
         <div className="rn-vibe-sidebar-list">
           <VibeTaskNavigation tasks={taskData.tasks} threads={[thread, ...threadHistory].filter(item => !conversationFlags[item.id]?.archived && !conversationFlags[item.id]?.pinned)} activeId={thread.id} search={historySearch} busy={busy} runningId={runningThreadId}
@@ -1007,7 +1052,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </>}
     </aside>
     <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
-      {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : <>
+      {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : showOverview ?
+        <VibeSessionOverview threads={overviewThreads} tasks={taskData.tasks} runningId={runningThreadId} pendingIds={overviewPending}
+          onResume={changeConversation} onClose={() => setShowOverview(false)} onNew={draft => {
+            newConversation(); setPrompt(draft); requestAnimationFrame(() => textarea.current?.focus());
+          }}/> : <>
 
 
         <div className="rn-vibe-message-viewport">

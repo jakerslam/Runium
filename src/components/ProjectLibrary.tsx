@@ -35,6 +35,9 @@ const pages = ["overview", "library", "development", "import", "templates", "int
 type Page = typeof pages[number] | "github";
 const labels: Record<Page, string> = { overview: "Overview", library: "Library", development: "Development", import: "Import", github: "Import from GitHub", templates: "Templates", integrations: "Integrations", trash: "Trash", settings: "Settings" };
 const icons = { overview: Home, library: BookOpen, development: GitBranch, import: ArrowDownToLine, templates: Files, integrations: Blocks, trash: Trash2, settings: Settings };
+function decodeHashPart(value: string | undefined): string | undefined {
+  try { return value ? decodeURIComponent(value) : undefined; } catch { return undefined; }
+}
 function pageFromHash(): Page {
   const name = location.hash.split("/")[2];
   if (name === "github") return "github";
@@ -65,7 +68,7 @@ function projectIcon(technology: string) {
   return technology === "Python" ? Terminal : technology.includes("React") ? Code2 : technology.includes("HTML") ? Grid2X2 : Code2;
 }
 
-export function ProjectLibrary() {
+export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () => void }) {
   const [page, setPage] = useState<Page>(pageFromHash);
   const [projects, setProjects] = useState<SandboxProject[]>([]);
   const [state, setState] = useState<LibraryState>(() => readLibraryState(localStorage));
@@ -114,7 +117,10 @@ export function ProjectLibrary() {
     const tab = location.hash.split("/")[3];
     return SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile";
   });
-  const [focusSetting, setFocusSetting] = useState<{ id: string; request: number }>();
+  const [focusSetting, setFocusSetting] = useState<{ id: string; request: number } | undefined>(() => {
+    const id = decodeHashPart(location.hash.split("/")[4]);
+    return id ? { id, request: Date.now() } : undefined;
+  });
   const account = useRuniumAccount();
   const [accountDialog, setAccountDialog] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -149,10 +155,21 @@ export function ProjectLibrary() {
   useEffect(() => {
     const change = () => {
       setPage(pageFromHash()); setMobileNav(false); setSelected([]);
-      const tab = location.hash.split("/")[3];
-      if (pageFromHash() === "settings") setSettingsTab(SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile");
+      const parts = location.hash.split("/");
+      const tab = parts[3];
+      if (pageFromHash() === "settings") {
+        setSettingsTab(SETTINGS_TABS.find(([id]) => id === tab)?.[0] ?? "profile");
+        const id = decodeHashPart(parts[4]);
+        setFocusSetting(id ? { id, request: Date.now() } : undefined);
+      }
+      if (parts[2] === "new") {
+        setPage("library");
+        setSelectedPreset("vanilla"); setNewName("Untitled Project"); setNewDialog(true);
+        history.replaceState(null, "", "#/home/library");
+      }
     };
     window.addEventListener("hashchange", change);
+    if (location.hash === "#/home/new") change();
     void loadLibraryProjects().then(setProjects).catch(() => setError("Could not open local project storage.")).finally(() => setLoaded(true));
     return () => window.removeEventListener("hashchange", change);
   }, []);
@@ -407,6 +424,7 @@ export function ProjectLibrary() {
   }
   const templateGroups = [
     { name: "Websites", keys: ["website", "vanilla", "landing", "form", "bootstrap"] },
+    { name: "Application starters", keys: ["taskManager", "dashboard", "portfolio"] },
     { name: "Frontend applications", keys: ["reactTypescript", "typescript", "counter", "gridCard"] },
     { name: "Frameworks", keys: ["vueCounter", "svelteCounter", "solidCounter", "preactCounter", "litCounter"] },
     { name: "Python", keys: ["python"] },
@@ -452,6 +470,7 @@ export function ProjectLibrary() {
           <a className="home-brand" href="#/home/overview" title="Runium Overview"><Code2 size={19} /><span>Runium</span></a>
           <button type="button" className="home-icon-button home-collapse" onClick={() => { setCollapsed(!collapsed); setPref("collapsed", String(!collapsed)); }} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? "»" : "«"}</button>
         </div>
+        {onSearchWorkspace && <button type="button" className="home-sidebar-search" onClick={onSearchWorkspace} title="Search workspace" aria-keyshortcuts="Control+K Meta+K"><Search size={16} aria-hidden="true" /><span>Search workspace</span></button>}
         {page !== "settings" && <button type="button" className="home-new home-sidebar-new" onClick={() => newProject()} disabled={!loaded} title="New project"><Plus size={16} /><span>New project</span></button>}
         <div className="home-sidebar-scroll">
           {page === "settings" ? (
@@ -682,7 +701,7 @@ export function ProjectLibrary() {
             <button disabled={busy || !gitUrl.trim()} type="submit">{busy ? "Importing repository…" : "Import repository"}</button>
             {gitController && <button type="button" onClick={() => gitController.abort()}>Cancel import</button>}
           </form></article></div>}
-        {page === "development" && <DevelopmentCoordination projects={projects.filter(project => !state.projects[project.id]?.deleted).map(({ id, name }) => ({ id, name }))} />}
+        {page === "development" && <DevelopmentCoordination projects={projects.filter(project => !state.projects[project.id]?.deleted).map(({ id, name, github }) => ({ id, name, repository: github?.repository }))} />}
         {page === "integrations" && <IntegrationsPage onNavigate={navigate} />}
         {page === "settings" && <SettingsPage
           tab={settingsTab}
