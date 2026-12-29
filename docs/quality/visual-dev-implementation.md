@@ -4,7 +4,7 @@
 
 The work starts at main revision 8592534, release 0.21.0. The existing HTML mapping, source operations, preview bridge and conditional undo provide the foundation. Visual Dev is an experimental fourth workspace for authored HTML and CSS.
 
-Set `VITE_VISUAL_DEV_ENABLED=true` when starting the development server or building an owner review instance. The view is absent by default. The flag is a build setting, and a build made with it exposes the view to anyone who can access that build. Keep review builds within the owner's intended audience. The regular build leaves existing view preferences unchanged.
+Visual Dev is available in the view selector by default. Set `VITE_VISUAL_DEV_ENABLED=false` at build time to omit the view. Existing view preferences remain unchanged.
 
 ## Supported workflow
 

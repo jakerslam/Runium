@@ -105,7 +105,7 @@ need a separate threat model and authorization review.
 
 ## Integrated experimental workspace
 
-The lazy workspace is enabled by `VITE_VISUAL_DEV_ENABLED=true` at build time. It uses the active project and the shared save queue through `visualDevWorkspaceBindings`. The queue must report success before the interface acknowledges a save. On failure the edited source remains in the workspace for retry. A checkpoint is requested before applying a change.
+The lazy workspace is enabled by default. Set `VITE_VISUAL_DEV_ENABLED=false` at build time to omit it. It uses the active project and the shared save queue through `visualDevWorkspaceBindings`. The queue must report success before the interface acknowledges a save. On failure the edited source remains in the workspace for retry. A checkpoint is requested before applying a change.
 
 The preview bridge starts in the document head and tracks observed element identities. It rejects duplicate identities for editing. The host plans against the current authored revision, validates expected slices and applies changes atomically to the project. The bridge is never part of exported source. Preview geometry is in iframe CSS pixels and the surrounding scale transform applies equally to the iframe and overlay.
 
