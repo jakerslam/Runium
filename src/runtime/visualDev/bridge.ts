@@ -1,6 +1,7 @@
 import { visualProperties, visualComputedKey } from "./properties";
 import { VISUAL_ATTRIBUTE, type VisualMap, type VisualRef } from "./html";
 
+export type VisualTreeNode = { id: string; parent: string | null; key: string | null; tag: string; label: string };
 export type VisualObservation = {
   key: string | null; tag: string; rect: { x: number; y: number; width: number; height: number };
   viewport: { width: number; height: number; scrollX: number; scrollY: number; dpr: number };
@@ -25,6 +26,25 @@ export function visualBridgeScript(session: string, buildId: string) {
         if(!originals.has(key))register(el);else if(originals.get(key)!==el)invalid.add(key);};
       check(node);node.querySelectorAll("["+c.attr+"]").forEach(check);
     }}).observe(document.documentElement,{childList:true,subtree:true});
+    const nodeIds=new WeakMap(), nodes=new Map(); let nextId=0, treeFrame=0;
+    const publishTree=()=>{
+      nodes.clear(); const tree=[];
+      const visit=(el,parent,depth)=>{
+        if(tree.length>=1000 || depth>32 || /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(el.tagName))return;
+        let id=nodeIds.get(el); if(!id){id=String(++nextId);nodeIds.set(el,id);}
+        nodes.set(id,el);
+        const raw=el.getAttribute(c.attr), key=raw && originals.get(raw)===el && !invalid.has(raw) ? raw : null;
+        const label=el.getAttribute("id") ? "#"+el.getAttribute("id") : (el.getAttribute("class")||"").trim().split(/\s+/)[0];
+        tree.push({id,parent,key,tag:el.tagName.toLowerCase().slice(0,80),label:label.slice(0,80)});
+        for(const child of el.children)visit(child,id,depth+1);
+      };
+      if(document.body)for(const el of document.body.children)visit(el,null,0);
+      parent.postMessage({type:"runium-visual-tree",session:c.session,buildId:c.buildId,tree},"*");
+    };
+    const scheduleTree=()=>{cancelAnimationFrame(treeFrame);treeFrame=requestAnimationFrame(publishTree);};
+    addEventListener("DOMContentLoaded",scheduleTree);
+    new MutationObserver(scheduleTree).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["id","class"]});
+    scheduleTree();
     const reset=()=>{if(restore){restore();restore=null;}};
     const send=(el,kind="runium-visual-selection")=>{
       if(!(el instanceof Element)) return;
@@ -41,6 +61,10 @@ export function visualBridgeScript(session: string, buildId: string) {
     }
       if(e.source!==parent || e.data?.session!==c.session || e.data.buildId!==c.buildId)return;
       if(e.data.type==="runium-visual-reset")reset();
+      if(e.data.type==="runium-visual-select-node" && enabled){
+        const el=nodes.get(e.data.id);
+        if(el && el.isConnected){reset();selected=el;send(el);}
+      }
       if(e.data.type==="runium-visual-select" && enabled){
         const el=originals.get(e.data.key);
         if(el && el.isConnected && !invalid.has(e.data.key)){reset();selected=el;send(el);}
@@ -59,6 +83,13 @@ export function visualBridgeScript(session: string, buildId: string) {
         if(selected) requestAnimationFrame(()=>send(selected,"runium-visual-geometry"));
       }
     });
+    document.addEventListener("keydown",e=>{
+      if(!enabled || !e.isTrusted || !(e.target instanceof Element) || e.target.matches("input,textarea,select,[contenteditable]"))return;
+      if(e.key==="Delete" || e.key==="Backspace" || ((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="d") || (e.altKey&&["ArrowUp","ArrowDown"].includes(e.key))){
+        e.preventDefault();
+        parent.postMessage({type:"runium-visual-shortcut",session:c.session,buildId:c.buildId,key:e.key,metaKey:e.metaKey,ctrlKey:e.ctrlKey,altKey:e.altKey},"*");
+      }
+    },true);
     document.addEventListener("click",e=>{if(!enabled || !e.isTrusted)return; e.preventDefault();e.stopImmediatePropagation(); reset();selected=e.target;send(selected);},true);
     let hover=null, hoverFrame=0;
     document.addEventListener("pointermove",e=>{if(!enabled || e.target===hover)return; hover=e.target;
@@ -84,4 +115,22 @@ export function readVisualObservation(event: MessageEvent, frame: Window | null,
   const ref = o.key === null ? null : map.refs.get(o.key) ?? null;
   if (ref && (ref.buildId !== buildId || ref.revision !== revision || ref.tag !== o.tag)) return null;
   return { observation: { key: ref?.key ?? null, tag: o.tag, rect: { x:o.rect.x,y:o.rect.y,width:o.rect.width,height:o.rect.height }, viewport: { width:o.viewport.width,height:o.viewport.height,scrollX:o.viewport.scrollX,scrollY:o.viewport.scrollY,dpr:o.viewport.dpr }, computed, box: { margin: String(o.box?.margin ?? "").slice(0, 200), padding: String(o.box?.padding ?? "").slice(0, 200), border: String(o.box?.border ?? "").slice(0, 200) } }, ref };
+}
+
+export function readVisualTree(event: MessageEvent, frame: Window | null, session: string, buildId: string): VisualTreeNode[] | null {
+  const data = event.data;
+  if (!frame || event.source !== frame || data?.type !== "runium-visual-tree" || data.session !== session || data.buildId !== buildId ||
+    !Array.isArray(data.tree) || data.tree.length > 1000) return null;
+  const seen = new Set<string>();
+  const result: VisualTreeNode[] = [];
+  for (const node of data.tree) {
+    if (!node || typeof node.id !== "string" || !/^\d{1,12}$/.test(node.id) || seen.has(node.id) ||
+      !(node.parent === null || typeof node.parent === "string" && seen.has(node.parent)) ||
+      !(node.key === null || typeof node.key === "string" && /^\d{1,8}$/.test(node.key)) ||
+      typeof node.tag !== "string" || !/^[a-z][a-z0-9:-]{0,79}$/.test(node.tag) ||
+      typeof node.label !== "string" || node.label.length > 80) return null;
+    seen.add(node.id);
+    result.push({ id: node.id, parent: node.parent, key: node.key, tag: node.tag, label: node.label });
+  }
+  return result;
 }

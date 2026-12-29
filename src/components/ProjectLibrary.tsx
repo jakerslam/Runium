@@ -423,7 +423,7 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
     })();
   }
   const templateGroups = [
-    { name: "Websites", keys: ["website", "vanilla", "landing", "form", "bootstrap"] },
+    { name: "Websites", keys: ["website", "studioAtlas", "vanilla", "landing", "form", "bootstrap"] },
     { name: "Application starters", keys: ["taskManager", "dashboard", "portfolio"] },
     { name: "Frontend applications", keys: ["reactTypescript", "typescript", "counter", "gridCard"] },
     { name: "Frameworks", keys: ["vueCounter", "svelteCounter", "solidCounter", "preactCounter", "litCounter"] },
