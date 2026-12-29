@@ -17,10 +17,18 @@
   },
   "vercel": {
     "url": "https://runium.vercel.app/",
-    "version": "0.18.0",
-    "commit": "97a3c3149290f194dad1d95e0331eaf6bdd96dfb",
+    "version": "0.21.0",
+    "commit": "85925348bb720d9d8c9e0e9583e9dcfc724e7735",
     "localChangesReported": true,
-    "status": "Older production build; collaboration controls unavailable. GitHub deployment status reported rate limiting."
+    "status": "Production UI and real MCP SDK stdio round trip passed.",
+    "verifiedAt": "2026-12-29T03:08:59.758162+00:00",
+    "checks": [
+      "Associated disposable agent",
+      "Saved instruction",
+      "Paired local companion with browser local-network permission",
+      "Retrieved and acknowledged instruction",
+      "Published response and observed it in owner interface"
+    ]
   },
   "scope": "Disposable browser profile and local companion. Browser local-network permission was explicitly granted."
 }
