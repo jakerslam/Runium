@@ -19,3 +19,11 @@ A bounded capability may complete an advertised workflow, correct a significant 
 Target five genuine recurring external developers. A returning developer completes meaningful development on two separate days in a rolling 30-day observation period. Use voluntary feedback or privacy-conscious evidence; do not collect source or sensitive activity. Internal agents, automation and registrations do not count. No verified external count is recorded yet.
 
 Prepare honest demonstrations of starting without an account, switching views, visual edits and resulting source, Vibe Code, connected agents, Git and coordination. Invite volunteers through appropriate existing channels; avoid unsolicited promotion. Gather feedback through the existing interface or voluntary interviews. At the gate, review usage, friction, project types, integration demand and retention. Reaching five does not automatically authorize expansion.
+
+## Owner-approved cloud and AI exceptions
+
+The Cloud Foundation campaign authorizes opt-in private backup and recovery,
+followed by revision-aware synchronization and history only after verified
+recovery. Built-in free AI research is also authorized. Neither exception
+authorizes paid infrastructure, mandatory accounts, automatic uploads,
+public publishing or broad feature expansion. Keep unverified services disabled.
