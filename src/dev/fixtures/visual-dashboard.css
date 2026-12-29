@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f5f8; color: #202c3b; font: 16px/1.5 system-ui, sans-serif; }
+.dashboard { max-width: 1120px; margin: auto; padding: 28px clamp(20px, 5vw, 64px); }
+.masthead { display: flex; align-items: center; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid #d6dce5; }
+.brand { font-weight: 750; letter-spacing: -.04em; font-size: 23px; color: #355c9a; }
+nav { display: flex; gap: 18px; }
+a { color: #355c9a; text-decoration: none; }
+.intro { padding: 28px 0 18px; }
+.eyebrow { color: #536b87; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 650; }
+h1 { font-size: clamp(32px, 5vw, 58px); line-height: 1.08; margin: 8px 0; letter-spacing: -.05em; }
+p { margin: 6px 0; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+.card, .activity { background: white; border: 1px solid #d6dce5; border-radius: 14px; padding: 20px; }
+h2 { font-size: 16px; margin: 0; }
+.metric { font-size: 34px; font-weight: 700; color: #355c9a; }
+.activity { margin-top: 18px; }
+@media (max-width: 480px) {
+  .masthead { align-items: flex-start; flex-direction: column; gap: 10px; }
+}

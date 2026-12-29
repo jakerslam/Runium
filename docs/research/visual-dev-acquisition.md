@@ -28,3 +28,48 @@ measured larger workloads. PostCSS and parse5 do not calculate the browser
 cascade. No upstream editor code was copied. Outstanding research includes
 CSS Modules, dynamic JSX identity, worker cancellation, and license review of
 any future imported implementation.
+
+## Figma parity research (2026-12-29)
+
+Evidence level: documentation and upstream license inspection only. No hands-on
+Figma, Penpot, Webflow, Framer, Sketch, Inkscape, Pinegrow or Onlook session was
+performed for this review. Product documentation describes advertised behavior;
+it does not establish interaction speed or parity. The existing Runium harness
+and its tests are separate evidence, not a competitor benchmark.
+
+| Reference | Documentation and workflow to investigate | Status |
+| --- | --- | --- |
+| Figma Design | [Auto layout](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma), [layer operations](https://help.figma.com/hc/en-us/articles/26610806345623-Layers-101-Combine-layers), [components](https://help.figma.com/hc/en-us/articles/39635555294743-Components-collection-Components-fundamentals), [variables](https://help.figma.com/hc/en-us/articles/14506821864087-Overview-of-variables-collections-and-modes): arrange nested frames, reuse components, bind modes | Docs reviewed; actual interaction benchmarking pending. FigJam, Slides and Sites are outside the core comparison. |
+| Penpot | [User guide](https://help.penpot.app/user-guide/): inspect flex/grid layouts, components and design tokens | Documentation reference; hands-on pending. |
+| Webflow | [CSS grid](https://help.webflow.com/): responsive styles and layout | Documentation reference; hands-on pending. |
+| Framer | [Help center](https://www.framer.com/help/): responsive stacks and interactions | Documentation reference; hands-on pending. |
+| Sketch | [Documentation](https://www.sketch.com/docs/): symbols, overrides and layout | Documentation reference; hands-on pending. |
+| Inkscape | [Manual](https://inkscape-manuals.readthedocs.io/): nodes, paths and boolean operations | Documentation reference; hands-on pending. |
+| Chrome DevTools | [CSS inspection](https://developer.chrome.com/docs/devtools/css/): authored versus computed style and geometry | Docs reviewed; no privileged debugging integration. |
+| Onlook | [Repository](https://github.com/onlook-dev/onlook): source aware React editing | Repository reference; no working session. |
+| Pinegrow | [Product](https://pinegrow.com/): visual editing of existing web files | Product reference; commercial license, no code acquisition. |
+
+### Graphical primitive decision
+
+Upstream repository licenses inspected via GitHub on 2026-12-29. This is a
+candidate evaluation, not a benchmark or a dependency approval. Check exact
+package versions, transitive notices and measured bundle impact before adoption.
+
+| Candidate | License | Fit and decision |
+| --- | --- | --- |
+| [Paper.js](https://github.com/paperjs/paper.js/blob/main/LICENSE.txt) | MIT | Vector paths, curves and boolean operations; candidate for SVG geometry. Separate derived scene requires explicit SVG serialization and precision tests. Defer until pen/boolean milestone. |
+| [Fabric.js](https://github.com/fabricjs/fabric.js) | MIT | Canvas object transforms and controls; canvas object state would duplicate DOM/source. Reject as general workspace authority. |
+| [Konva](https://github.com/konvajs/konva/blob/master/LICENSE) | MIT | Canvas scene graph and transforms; potential overlay rendering, but DOM geometry and accessibility require separate handling. Defer. |
+| [SVG.js](https://github.com/svgdotjs/svg.js/blob/master/LICENSE.txt) | MIT | SVG DOM manipulation helpers; does not provide a full vector editor. Evaluate for authored SVG operations. |
+| [Moveable](https://github.com/daybrush/moveable) | MIT | DOM transform handles; promising for pointer feedback, but mutations must remain temporary and commits layout aware. Prototype before adoption. |
+| [Selecto](https://github.com/daybrush/selecto) | MIT | Marquee selection; candidate for selection geometry, with iframe coordinate and keyboard alternatives to validate. |
+| [dnd-kit](https://github.com/clauderic/dnd-kit) | MIT | Accessible sortable interactions; candidate for layer reorder, subject to source-valid reparenting. |
+| [Bezier.js](https://github.com/Pomax/bezierjs) | MIT | Curve mathematics, not a complete path boolean engine. Evaluate alongside Paper.js. |
+
+No new graphics dependency is selected in this review. Existing DOM geometry,
+parse5 and PostCSS remain the source-native foundation. For each prototype,
+compare production bundle delta, pointer frame timing, keyboard equivalents,
+browser support, undo and source round-trip against a dependency-free baseline.
+Avoid persisting a canvas scene as a second source of truth. Browser rendering
+and source parsing solve different problems; neither implies cascade provenance
+or safe mapping for generated components.

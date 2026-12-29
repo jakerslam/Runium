@@ -102,3 +102,39 @@ HTML mapping is limited to 500,000 UTF-16 units and 5,000 elements. Preview
 messages contain bounded geometry and style fields, not host storage or
 conversation data. Native execution remains unchanged. Future native previews
 need a separate threat model and authorization review.
+
+## Experimental design workspace
+
+The development-only `/__visual-dev/workspace` route opens the same local project
+authority as Pro Dev. The library's project details provide a development-only
+entry point. Production builds do not expose the workspace. Public activation
+requires the separate owner and security acceptance described in the parity
+roadmap.
+
+The canvas is a transformed host surface containing an opaque sandboxed iframe.
+Zoom and pan are editor coordinates and do not change the authored viewport.
+The viewport selector changes the actual iframe width. The bridge reports
+bounded browser geometry and computed styles. The host treats all reports as
+untrusted, resolves source references against the current HTML map, and plans
+each edit against the current project revision. Static HTML is the only editable
+mapping in this milestone. Runtime-generated nodes, SVG internals and JSX remain
+outside this adapter.
+
+Inspector changes write validated inline CSS longhands on selected authored
+elements. Multi-selection plans are combined into one transaction and reject
+overlapping edits. Insertion adds a normal-flow HTML child to supported explicit
+containers. Move uses a CSS transform, preserving document flow, and only
+supports untransformed elements or the workspace's own translation/rotation
+format. Resize writes width or height. Existing complex transforms remain
+read-only for direct manipulation. The browser cascade can override or affect the
+result of inline styles, and computed values do not identify the winning source.
+
+Pointer feedback is temporary. A completed gesture commits one operation after
+revision validation and awaits the shared IndexedDB save. Undo and redo use the
+shared conflict-aware file operation helpers. Other open workspaces are notified
+after the save completes. Selection restoration uses source offset adjustments
+and a fresh mapping. Undo and redo currently clear selection.
+
+This milestone does not implement arbitrary CSS provenance, responsive rule
+editing, constraints, vector path editing, component mapping or collaborative
+editing. The derived geometry is never persisted as a second project document.

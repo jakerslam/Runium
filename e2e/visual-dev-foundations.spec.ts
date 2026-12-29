@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("hidden visual adapter round trips through shared project storage", async ({ page, context }) => {
+test("hidden visual adapter round trips through shared project storage", async ({ page, context }, testInfo) => {
   test.skip(process.env.RUNIUM_PREVIEW === "1", "Harness is excluded from production builds.");
   await page.goto("/__visual-dev");
   await page.getByRole("button", { name: "Create disposable website fixture" }).click();
@@ -9,6 +9,7 @@ test("hidden visual adapter round trips through shared project storage", async (
   await page.getByRole("button", { name: "Enable design mode" }).click();
   await preview.getByRole("heading").click();
   await expect(page.getByText(/h1 · index.html:/)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("foundation-inspector.png") });
   await page.getByLabel("New value").fill("Edited website");
   await page.getByRole("button", { name: "Plan edit" }).click();
   await page.getByRole("button", { name: "Apply and save" }).click();

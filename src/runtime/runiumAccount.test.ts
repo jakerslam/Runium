@@ -44,7 +44,7 @@ describe("optional account identity", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   it("saves an edited Runium name and connects another provider to the verified account", async () => {
     const a = await import("./runiumAccount");
-    const googleUser: User = { ...user("account-a"), identities: [{ id: "g", user_id: "account-a", provider: "google", identity_data: {} }] };
+    const googleUser: User = { ...user("account-a"), identities: [{ identity_id: "g", id: "g", user_id: "account-a", provider: "google", identity_data: {} }] };
     local.setItem(a.ACCOUNT_SESSION_KEY, "{}");
     mocks.getUser.mockResolvedValue({ data: { user: googleUser }, error: null });
     await a.initializeRuniumAccount();
@@ -64,7 +64,7 @@ describe("optional account identity", () => {
     const googleUser: User = {
       ...user("google-account"), email: "ada@example.com",
       user_metadata: { full_name: "Ada Lovelace", name: "Ada Lovelace", picture: "https://lh3.googleusercontent.com/a/photo" },
-      identities: [{ id: "google-id", user_id: "google-account", provider: "google", identity_data: {} }],
+      identities: [{ identity_id: "google-id", id: "google-id", user_id: "google-account", provider: "google", identity_data: {} }],
     };
     const account = a.accountFromUser(googleUser);
     expect(account).toMatchObject({ displayName: "Ada Lovelace", email: "ada@example.com",
@@ -81,7 +81,7 @@ describe("optional account identity", () => {
   it("recovers Google photos from identity data and keeps distinct safe fallbacks", async () => {
     const a = await import("./runiumAccount");
     const googleUser: User = { ...user("google-account"), user_metadata: {}, identities: [{
-      id: "google-id", user_id: "google-account", provider: "google",
+      identity_id: "google-id", id: "google-id", user_id: "google-account", provider: "google",
       identity_data: { picture: "https://lh3.googleusercontent.com/a/photo" },
     }] };
     expect(a.accountFromUser(googleUser)).toMatchObject({ avatarUrl: "https://lh3.googleusercontent.com/a/photo",

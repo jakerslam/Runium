@@ -760,6 +760,8 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
         <label>Description<input name="description" defaultValue={state.projects[details.id]?.description ?? ""} /></label>
         <label>Tags<input name="tags" defaultValue={state.projects[details.id]?.tags.join(", ") ?? ""} /></label>
         <label>Collection<input name="collection" defaultValue={state.projects[details.id]?.collection ?? ""} /></label>
+        {import.meta.env.DEV &&
+          <a href={`/__visual-dev/workspace?project=${encodeURIComponent(details.id)}`}>Open experimental Visual Dev</a>}
         <button className="home-new" type="submit">Save details</button>
       </form>
     </dialog>}
