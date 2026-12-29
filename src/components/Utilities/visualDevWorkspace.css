@@ -102,3 +102,4 @@
 .vd-resize-handle.corner { right:-5px; bottom:-5px; cursor:nwse-resize; }
 .vd-field-grid .vd-field { flex-wrap:nowrap; }
 .vd-field-grid .vd-field input, .vd-field-grid .vd-field select { flex:1; width:0; }
+.vd-resize-handle { background:#fff; border-color:#93601f; }

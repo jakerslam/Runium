@@ -53,3 +53,9 @@ Also captured [dark desktop](evidence/visual-dev-core/studio-atlas-dark.png) and
 The prior text flow required Apply followed by a confirmation; a deterministic HTML text edit now requires Apply only. Shared JSX and CSS and structural changes still disclose impact and require confirmation. The Studio Atlas browser test covers selecting a heading, editing, saving, reloading and interacting with the preview. The React test covers source editing, interaction and reload. Source tests cover atomic selection, dimensions, SVG, grouping and explicit media rules. Full professional design assignment timing and independent assistive technology testing remain outstanding.
 
 Baseline reconciliation: main advanced to `6ba49f9` (#273) during implementation. Its Visual Dev and account changes were retained when rebasing.
+
+## Final visual review
+
+The independent reviewer compared the rendered variants and selected compact rows. The first dark review identified low contrast in inactive mode labels and small canvas space at 1024 px. The final [dark desktop](evidence/visual-dev-core/studio-atlas-dark.png) and [dark narrow](evidence/visual-dev-core/studio-atlas-dark-narrow.png) captures were reviewed again: labels and resize handles were legible, and collapsing panels raised fit scale from 39% to 70%. A browser regression covers corner resizing and reopening the panels. Static images do not establish keyboard or assistive technology behavior.
+
+Earlier acquisition work is recorded in [the research register](../research/visual-dev-acquisition.md). The current adapter deliberately keeps browser geometry and authored source authoritative.

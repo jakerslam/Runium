@@ -209,3 +209,26 @@ test("multi selection applies one source transaction", async ({ page }) => {
   await page.getByRole("button", { name: "Apply source edit" }).click();
   await expect(workspace.getByRole("status")).toContainText("Source change saved.");
 });
+
+test("corner resize saves once and narrow windows collapse side panels", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const canvas = page.frameLocator('iframe[title="Visual Dev canvas"]');
+  await canvas.getByRole("heading", { name: "Counter" }).click({ timeout: 60000 });
+  const corner = workspace.getByRole("button", { name: "Resize corner" });
+  const box = await corner.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + 25, box!.y + 20, { steps: 5 });
+  await page.mouse.up();
+  await workspace.getByRole("button", { name: "Apply and save" }).click();
+  await expect(workspace.getByRole("status")).toContainText("Source change saved.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(workspace.getByRole("button", { name: "Expand Layers" })).toBeVisible();
+  await expect(workspace.getByRole("button", { name: "Expand Properties" })).toBeVisible();
+  await workspace.getByRole("button", { name: "Expand Properties" }).click();
+  await expect(workspace.getByRole("button", { name: "Collapse Properties" })).toBeVisible();
+});

@@ -73,6 +73,16 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [available, setAvailable] = useState(700);
   const [layout, setLayout] = useState<[number, number]>(() => readLayout(project.id));
   const [collapsed, setCollapsed] = useState<[boolean, boolean]>(() => [window.innerWidth < 1100, window.innerWidth < 1100]);
+  const desktopPanels = useRef<[boolean, boolean]>([false, false]);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 1099px)");
+    const change = () => setCollapsed(previous => {
+      if (narrow.matches) { desktopPanels.current = previous; return [true, true]; }
+      return desktopPanels.current;
+    });
+    narrow.addEventListener("change", change);
+    return () => narrow.removeEventListener("change", change);
+  }, []);
   const [renderedTree, setRenderedTree] = useState<VisualTreeNode[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [property, setProperty] = useState<string>("font-size");
