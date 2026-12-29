@@ -10,7 +10,7 @@ import { readVisualObservation, readVisualTree, visualBridgeScript, type VisualO
 import { planVisualEdit, visualStyleRules, type VisualRequest, type VisualOperation } from "../../runtime/visualDev/operations";
 import { visualComputedKey } from "../../runtime/visualDev/properties";
 import { VisualTransaction } from "../../runtime/visualDev/transaction";
-import { planVisualAlignment, planVisualBatch, planVisualGroup, planVisualPaste } from "../../runtime/visualDev/batch";
+import { planVisualAlignment, planVisualBatch, planVisualGroup, planVisualPaste, planVisualDimensions } from "../../runtime/visualDev/batch";
 import { VisualInspector } from "./VisualInspector";
 import "./visualDevWorkspace.css";
 
@@ -97,6 +97,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const mapRef = useRef<Mapping | null>(null);
   const modeRef = useRef(mode);
   const resizeElement = useRef<{ axis: "width" | "height"; start: number; size: number; value: number } | null>(null);
+  const cornerDrag = useRef<{ x: number; y: number; width: number; height: number; nextWidth: number; nextHeight: number } | null>(null);
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const urls = useRef<string[]>([]);
   const fail = (error: unknown) => setNotice(error instanceof Error ? error.message : String(error));
@@ -269,7 +270,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       return (file?.name ?? edit.fileId) + ":" + line + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
     }).join("\n\n");
     const simple = selections.length === 1 && !selection?.ref?.syntax &&
-      ["Visual inline edit", "Visual text edit", "Visual attribute edit"].includes(operation.description);
+      ["Visual inline edit", "Visual text edit", "Visual attribute edit", "Visual dimensions edit"].includes(operation.description);
     if (!simple && !await studioConfirm(summary, "Apply source edit")) return;
     await checkpoint();
     await transaction.current.commit(async () => getProject(), persist);
@@ -293,7 +294,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     cancel(); setKind(next);
     if (next === "text" && selection?.ref?.text) {
       const range = selection.ref.text;
-      const raw = page?.content.slice(range.start, range.end) ?? "";
+      const raw = project.files.find(f => f.id === selection.ref?.fileId)?.content.slice(range.start, range.end) ?? "";
       setValue(new DOMParser().parseFromString(raw, "text/html").body.textContent ?? "");
     } else if (next === "css") { setRuleIndex(0); setSharedRule(false); setValue(rules[0]?.value ?? ""); }
     else if (next === "attribute") setValue(selection?.ref?.attributeValues[attribute] ?? "");
@@ -438,6 +439,12 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     width: Math.max(...selections.map(s => s.observation.rect.x + s.observation.rect.width)) - Math.min(...selections.map(s => s.observation.rect.x)),
     height: Math.max(...selections.map(s => s.observation.rect.y + s.observation.rect.height)) - Math.min(...selections.map(s => s.observation.rect.y)),
   } : null;
+  const distance = selections.length === 2 ? (() => {
+    const a = selections[0]!.observation.rect, b = selections[1]!.observation.rect;
+    const x = Math.max(a.x, b.x) - Math.min(a.x + a.width, b.x + b.width);
+    const y = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
+    return x >= 0 ? "Horizontal gap " + Math.round(x) + "px" : y >= 0 ? "Vertical gap " + Math.round(y) + "px" : "";
+  })() : "";
   const sourceText = selection?.ref?.text ? project.files.find(f => f.id === selection.ref?.fileId)?.content
     .slice(selection.ref.text.start, selection.ref.text.end) : undefined;
   const resizeHandle = (axis: "width" | "height") => <button type="button" className={"vd-resize-handle " + axis} aria-label={"Resize " + axis}
@@ -481,6 +488,36 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         setNotice("Resize preview ready. Apply to save the source change.");
       });
     }} />;
+  const cornerHandle = () => <button type="button" className="vd-resize-handle corner" aria-label="Resize corner" disabled={busy}
+    onPointerDown={event => {
+      if (!selection?.ref) return;
+      const source = project.files.find(f => f.id === selection.ref?.fileId)?.content ?? "";
+      const range = selection.ref.attributes.style;
+      const authored = range ? source.slice(range.start, range.end) : "";
+      const responsive = /(?:width|height)\s*[:=]\s*[^;,}]*?(?:%|\b(?:rem|em|vw|vh|fr|auto|content|clamp|calc)\b)/i.test(authored) ||
+        rules.some(r => ["width", "height"].includes(r.property) && /%|rem|em|vw|vh|fr|auto|content|clamp|calc/i.test(r.value));
+      if (responsive) { setNotice("Use the inspector to change responsive dimensions."); return; }
+      event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); cancel();
+      const width = parseFloat(selection.observation.computed.width ?? "") || selection.observation.rect.width;
+      const height = parseFloat(selection.observation.computed.height ?? "") || selection.observation.rect.height;
+      cornerDrag.current = { x: event.clientX, y: event.clientY, width, height, nextWidth: width, nextHeight: height };
+    }}
+    onPointerMove={event => {
+      const d = cornerDrag.current; if (!d || !selection?.ref) return;
+      d.nextWidth = Math.max(1, Math.round(d.width + (event.clientX - d.x) / scale));
+      d.nextHeight = Math.max(1, Math.round(event.shiftKey ? d.nextWidth * d.height / d.width : d.height + (event.clientY - d.y) / scale));
+      send("runium-visual-try", { key: selection.ref.key, request: { kind: "dimensions", width: d.nextWidth + "px", height: d.nextHeight + "px" } });
+    }}
+    onPointerUp={() => {
+      const d = cornerDrag.current; cornerDrag.current = null;
+      if (!d || !selection?.ref) return;
+      const ref = selection.ref;
+      run(async () => {
+        const op = await planVisualDimensions(getProject(), ref, d.nextWidth + "px", d.nextHeight + "px");
+        transaction.current.begin(op); setOperation(op); setPlanned(true); setNotice("Resize preview ready. Apply to save.");
+      });
+    }}
+    onPointerCancel={() => { cornerDrag.current = null; cancel(); }} />;
   const overlay = (r: VisualObservation["rect"], selected: boolean) => <div className={"vd-overlay " + (selected ? "selected" : "")} aria-hidden={selected ? undefined : true} style={{ left: r.x, top: r.y, width: r.width, height: r.height }}>
     {selected && selection?.ref && <>{resizeHandle("width")}{resizeHandle("height")}</>}
   </div>;
@@ -525,7 +562,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
               {mode === "select" && guides.map(g => <div key={g.axis} className="vd-guide" style={g.axis === "x" ? { left: g.at, top: 0, height, width: 1 } : { top: g.at, left: 0, width, height: 1 }} />)}
               {mode === "select" && hover && overlay(hover.rect, false)}
               {mode === "select" && selections.map((s, i) => <div key={s.observation.instanceId ?? i} className="vd-overlay selected" style={{ left: s.observation.rect.x, top: s.observation.rect.y, width: s.observation.rect.width, height: s.observation.rect.height }}>
-                {selections.length === 1 && s.ref && <>{resizeHandle("width")}{resizeHandle("height")}</>}
+                {selections.length === 1 && s.ref && <>{resizeHandle("width")}{resizeHandle("height")}{cornerHandle()}</>}
               </div>)}
               {mode === "select" && bounds && <div className="vd-overlay vd-bounds" style={{ left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }} />}
               {mode === "pan" && <div className="vd-pan" onPointerDown={e => { const c = canvas.current!; pan.current = { x:e.clientX, y:e.clientY, left:c.scrollLeft, top:c.scrollTop }; e.currentTarget.setPointerCapture(e.pointerId); }}
@@ -617,6 +654,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         </fieldset></div>}
       </aside>
     </div>
-    <footer className="vd-status" role="status"><span>{selections.length > 1 ? selections.length + " selected" : selection ? selection.observation.tag : "No selection"}</span><span>{customViewport ? "Custom" : viewport} · {Math.round(scale * 100)}%</span><span>{notice || "Local source"}</span></footer>
+    <footer className="vd-status" role="status"><span>{selections.length > 1 ? selections.length + " selected" : selection ? selection.observation.tag : "No selection"}</span><span>{bounds || selection?.observation.rect ? Math.round((bounds ?? selection!.observation.rect).width) + " × " + Math.round((bounds ?? selection!.observation.rect).height) + "px" : ""}</span>
+      {distance && <span>{distance}</span>}<span>{customViewport ? "Custom" : viewport} · {Math.round(scale * 100)}%</span><span>{notice || "Local source"}</span></footer>
   </section>;
 }

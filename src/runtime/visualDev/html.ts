@@ -38,7 +38,8 @@ export function mapVisualHtml(source: string, context: Pick<VisualRef, "projectI
       if (refs.size >= 5000) throw new Error("HTML exceeds visual element limit.");
       const key = String(loc.startTag.startOffset);
       if (refs.has(key)) throw new Error("Reconstructed HTML elements have ambiguous source locations.");
-      const ref: VisualRef = { ...context, ...(svg ? { syntax: "svg" as const } : {}), key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, endTagStart: loc.endTag?.startOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
+      const ref: VisualRef = { projectId: context.projectId, fileId: context.fileId, path: context.path,
+        revision: context.revision, buildId: context.buildId, ...(svg ? { syntax: "svg" as const } : {}), key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, endTagStart: loc.endTag?.startOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
         attributes: Object.fromEntries(Object.entries(loc.attrs ?? {}).map(([name, range]) => [node.attrs.find(attr => attr.name.toLowerCase() === name.toLowerCase())?.name ?? name, { start: range.startOffset, end: range.endOffset }])),
         parent: parent?.key, children: [] };
       const children = node.childNodes;

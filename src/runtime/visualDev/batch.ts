@@ -105,3 +105,26 @@ export async function planVisualPaste(project: SandboxProject, source: VisualRef
   return { id: crypto.randomUUID(), projectId: project.id, baseRevision: revision, origin: "visual-dev",
     description: "Paste authored element", edits: [edit], impact: "Adds a sibling with its original attributes. IDs and event behavior may be duplicated." };
 }
+
+/** Plan two dimensions as one source transaction, remapping after the first edit. */
+export async function planVisualDimensions(project: SandboxProject, ref: VisualRef, width: string, height: string): Promise<VisualOperation> {
+  const first = await planVisualEdit(project, ref, { kind: "inline", property: "width", value: width });
+  const intermediate = applyVisualEdits(project, first.edits);
+  const file = intermediate.files.find(f => f.id === ref.fileId)!;
+  const revision = await studioProjectRevisionId(intermediate);
+  let nextRef: VisualRef | undefined;
+  if (ref.syntax === "jsx") {
+    const { mapVisualJsx } = await import("./jsx");
+    nextRef = [...mapVisualJsx(file.content, ref.path, ref.fileId, { ...ref, revision }, Number(ref.key)).entries.values()]
+      .find(e => e.ref.start === ref.start)?.ref;
+  } else nextRef = [...mapVisualHtml(file.content, { ...ref, revision }).refs.values()].find(r => r.start === ref.start);
+  if (!nextRef) throw new Error("Selection could not be remapped.");
+  const second = await planVisualEdit(intermediate, nextRef, { kind: "inline", property: "height", value: height });
+  const final = applyVisualEdits(intermediate, second.edits).files.find(f => f.id === ref.fileId)!.content;
+  const before = project.files.find(f => f.id === ref.fileId)!.content;
+  let start = 0, end = before.length, tail = final.length;
+  while (start < end && start < tail && before[start] === final[start]) start++;
+  while (end > start && tail > start && before[end - 1] === final[tail - 1]) { end--; tail--; }
+  return { ...first, id: crypto.randomUUID(), description: "Visual dimensions edit",
+    edits: [{ fileId: ref.fileId, start, end, expected: before.slice(start,end), replacement: final.slice(start,tail) }] };
+}

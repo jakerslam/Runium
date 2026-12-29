@@ -99,3 +99,6 @@
   .vd-field-grid { grid-template-columns:1fr; }
 }
 .vd-properties { container-type:inline-size; }
+.vd-resize-handle.corner { right:-5px; bottom:-5px; cursor:nwse-resize; }
+.vd-field-grid .vd-field { flex-wrap:nowrap; }
+.vd-field-grid .vd-field input, .vd-field-grid .vd-field select { flex:1; width:0; }

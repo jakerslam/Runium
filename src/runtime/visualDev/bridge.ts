@@ -67,7 +67,8 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         const el=nodes.get(e.data.id);
         if(el && el.isConnected){reset();selected=el; if(!e.data.extend)selectedSet.clear();
           if(e.data.extend && selectedSet.has(el))selectedSet.delete(el);else selectedSet.add(el);
-          send(el,"runium-visual-selection",!!e.data.extend);}
+          send(el,"runium-visual-selection",!!e.data.extend);
+          if(!selectedSet.has(selected))selected=[...selectedSet].at(-1)||null;}
       }
       if(e.data.type==="runium-visual-select" && enabled){
         const el=originals.get(e.data.key);
@@ -91,6 +92,10 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
             typeof r.value==="string" && r.value.length<=1000){
             const old=el.getAttribute(r.name);el.setAttribute(r.name,r.value);
             restores.push(()=>{if(old===null)el.removeAttribute(r.name);else el.setAttribute(r.name,old);});
+          } else if(r?.kind==="dimensions" && typeof r.width==="string" && typeof r.height==="string" &&
+            CSS.supports("width",r.width) && CSS.supports("height",r.height)){
+            const old=el.getAttribute("style");el.style.width=r.width;el.style.height=r.height;
+            restores.push(()=>{if(old===null)el.removeAttribute("style");else el.setAttribute("style",old);});
           } else if((r?.kind==="css" || r?.kind==="inline") && c.properties.includes(r.property) && typeof r.value==="string" && r.value.length<=150 && CSS.supports(r.property,r.value)){
             const old=el.getAttribute("style");el.style.setProperty(r.property,r.value);
             restores.push(()=>{if(old===null)el.removeAttribute("style");else el.setAttribute("style",old);});
@@ -186,6 +191,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       if(!extend)selectedSet.clear();
       if(extend && selectedSet.has(selected))selectedSet.delete(selected);else selectedSet.add(selected);
       send(selected,"runium-visual-selection",extend);
+      if(!selectedSet.has(selected))selected=[...selectedSet].at(-1)||null;
     },true);
     addEventListener("message",e=>{
       if(e.source!==parent || e.data?.session!==c.session || e.data.buildId!==c.buildId || e.data.type!=="runium-visual-select-all" || !enabled)return;

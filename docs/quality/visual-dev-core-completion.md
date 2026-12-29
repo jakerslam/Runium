@@ -31,3 +31,25 @@ Complex layout, transforms, dynamic expressions, arbitrary selectors and nested 
 - Visual Dev browser suite: 10 passed.
 - File-size ratchet passed.
 - Integrated browser suite and release deployment: see final release evidence when available.
+
+## Design tournament
+
+Rendered Studio Atlas at 1440 × 900 with the same heading selected:
+
+| Direction | Layout / typography section height | Decision |
+| --- | --- | --- |
+| [Stacked](evidence/visual-dev-core/inspector-stacked.png) | 376 / 492 px | Clear, but too much scrolling. |
+| [Two columns](evidence/visual-dev-core/inspector-two-column.png) | 232 / 310 px | Dense, but wrapped labels and values. |
+| [Compact](evidence/visual-dev-core/inspector-compact.png) | 316 / 394 px | Selected: readable values with less scrolling. |
+
+Also captured [dark desktop](evidence/visual-dev-core/studio-atlas-dark.png) and [dark narrow](evidence/visual-dev-core/studio-atlas-dark-narrow.png). The source of truth remains the authored project; screenshots are disposable fixture evidence.
+
+## Performance
+
+[Local measurements](evidence/visual-dev-core/performance.json) cover three Chromium trials at 1440 × 900 against the development server. Canvas readiness was 1.29–1.77 s, selection 51–69 ms, multi-selection 66–68 ms, zoom 14–16 ms, text preview 42–66 ms and persistence acknowledgement 113–130 ms. These wall times include browser automation and are not production guarantees. Mapping was measured at 100, 1,000 and 4,000 elements; JSX mapping at 4,000 was 130 ms in this run. Reproduce with `RUNIUM_BENCH_URL` pointing to a disposable local server and `node scripts/visual-dev-benchmark.mjs`. Larger documents and slower devices need further measurement.
+
+## Interaction cost and acceptance
+
+The prior text flow required Apply followed by a confirmation; a deterministic HTML text edit now requires Apply only. Shared JSX and CSS and structural changes still disclose impact and require confirmation. The Studio Atlas browser test covers selecting a heading, editing, saving, reloading and interacting with the preview. The React test covers source editing, interaction and reload. Source tests cover atomic selection, dimensions, SVG, grouping and explicit media rules. Full professional design assignment timing and independent assistive technology testing remain outstanding.
+
+Baseline reconciliation: main advanced to `6ba49f9` (#273) during implementation. Its Visual Dev and account changes were retained when rebasing.

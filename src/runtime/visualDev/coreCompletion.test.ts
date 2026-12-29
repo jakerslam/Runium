@@ -4,7 +4,7 @@ import { studioProjectRevisionId } from "../codeStudioRevision";
 import { mapVisualHtml } from "./html";
 import { mapVisualJsx } from "./jsx";
 import { applyVisualEdits, planVisualEdit, visualStyleRules } from "./operations";
-import { planVisualBatch, planVisualGroup } from "./batch";
+import { planVisualBatch, planVisualGroup, planVisualDimensions } from "./batch";
 
 async function setup(html: string, css = "") {
   const base = makeProject("Core", "website");
@@ -33,6 +33,14 @@ describe("visual core source ownership", () => {
     const shape = await planVisualEdit(project, main, { kind: "shape", shape: "star" });
     expect(applyVisualEdits(project, shape.edits).files.find(f => f.id === file.id)!.content).toContain("<polygon");
     await expect(planVisualEdit(project, svg, { kind: "svg", name: "onclick", value: "alert(1)" })).rejects.toThrow();
+  });
+  it("commits two dimensions in one source edit", async () => {
+    const { project, file, map } = await setup('<main><p style="width: 20px; height: 30px">A</p></main>');
+    const ref = [...map.refs.values()].find(r => r.tag === "p")!;
+    const op = await planVisualDimensions(project, ref, "40px", "50px");
+    const content = applyVisualEdits(project, op.edits).files.find(f => f.id === file.id)!.content;
+    expect(content).toContain("width: 40px; height: 50px");
+    expect(op.edits).toHaveLength(1);
   });
   it("maps JSX literals, preserves expressions and rejects dynamic styles", async () => {
     const { project, revision } = await setup("<main></main>");
