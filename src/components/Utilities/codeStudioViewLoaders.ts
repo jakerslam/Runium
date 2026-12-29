@@ -4,3 +4,6 @@ export const loadVibeWorkspace = () => import("./CodeStudioVibeWorkspace");
 export function preloadVibeWorkspace() {
   void loadVibeWorkspace().catch(() => undefined);
 }
+
+export const visualDevEnabled = import.meta.env.VITE_VISUAL_DEV_ENABLED === "true";
+export const loadVisualDevWorkspace = () => import("./VisualDevWorkspace");

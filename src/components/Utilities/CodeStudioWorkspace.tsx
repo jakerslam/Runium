@@ -25,7 +25,6 @@ import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import { ProDevCommands } from "./ProDevCommands";
 import { CodeStudioPreviewSize, CodeStudioProjectControls } from "./CodeStudioProjectControls";
-
 import { studioPreviewCss } from "./codeStudioPreviewAssets";
 import { undoStudioFileOperation, type StudioFileUndo } from "./codeStudioUndo";
 import { prepareStudioLanguageReview } from "./codeStudioLanguageEdits";
@@ -84,7 +83,9 @@ import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import { runMcpStudioGit } from "./mcpStudioGit";
 import type { StudioBuildGraph } from "./codePlaygroundCompiler";
 import { studioStackFrames } from "../../runtime/codeStudioStack";
-import { loadVibeWorkspace } from "./codeStudioViewLoaders";
+import { loadVibeWorkspace, loadVisualDevWorkspace, visualDevEnabled } from "./codeStudioViewLoaders";
+import { visualDevWorkspaceBindings } from "./visualDevWorkspaceBindings";
+const VisualDevWorkspace = lazy(loadVisualDevWorkspace);
 const CodeStudioPlayground = lazy(() => import("./CodeStudioPlayground").then(m => ({ default: m.CodeStudioPlayground })));
 const CodeStudioVibeWorkspace = lazy(() => loadVibeWorkspace().then(m => ({ default: m.CodeStudioVibeWorkspace })));
 const CodeStudioGitPanel = lazy(() => import("./CodeStudioGitPanel").then(m => ({ default: m.CodeStudioGitPanel })));
@@ -268,9 +269,10 @@ export function CodeStudioWorkspace() {
   const [autoRun, setAutoRun] = useState(true);
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
+  const [visualMode, setVisualMode] = useState(false), [visualVisited, setVisualVisited] = useState(false);
   const [vibeVisited, setVibeVisited] = useState(false);
   useEffect(() => { if (vibeMode) setVibeVisited(true); }, [vibeMode]);
-  useEffect(() => { setFeedbackView(vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode]);
+  useEffect(() => { setFeedbackView(visualMode ? "Visual Dev" : vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode, visualMode]);
   const [vibeStatus, setVibeStatus] = useState("Preview · workspace ready");
   const [defaultSimple, setDefaultSimpleState] = useState(false);
   const [advancedOnSmallScreens, setAdvancedOnSmallScreens] = useState(false);
@@ -328,8 +330,10 @@ export function CodeStudioWorkspace() {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  useEffect(() => { setVisualMode(false); setVisualVisited(false); }, [activeProjectId, phoneViewport]);
   const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
     handoffProjectRef.current = null;
+    setVisualMode(false);
     setPlaygroundModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
       try { localStorage.setItem("runium:view:" + activeProjectId, next ? "simple" : "advanced"); } catch { /* optional preference */ }
@@ -338,6 +342,7 @@ export function CodeStudioWorkspace() {
   };
   const setVibeMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
     handoffProjectRef.current = null;
+    if (value === true) setVisualMode(false);
     setVibeModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
       try { if (next) localStorage.setItem("runium:view:" + activeProjectId, "vibe"); else if (localStorage.getItem("runium:view:" + activeProjectId) === "vibe") localStorage.setItem("runium:view:" + activeProjectId, playgroundMode ? "simple" : "advanced"); } catch { /* optional preference */ }
@@ -1052,7 +1057,6 @@ export function CodeStudioWorkspace() {
     return () => { cancelledStyleUpdate = true; clearTimeout(t); };
   }, [activeProject, autoRun, pendingShared, debounceMs, previewStopped, sessionToken]);
   const previewProject = runProject ?? activeProject;
-
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -1129,7 +1133,6 @@ export function CodeStudioWorkspace() {
     })();
     return () => { cancelled = true; controller.abort(); };
   }, [previewProject, runKey, sessionToken, refreshExecutions, setPreviewStopped, recordPreviewFailure]);
-
   useEffect(() => {
     if (previewStopped || !srcDoc || srcDoc === "about:blank") return;
     runtimeLimitRef.current = window.setTimeout(() => {
@@ -1138,13 +1141,11 @@ export function CodeStudioWorkspace() {
     }, executionHistory.current.remainingMs(executionId.current));
     return () => { if (runtimeLimitRef.current !== null) window.clearTimeout(runtimeLimitRef.current); };
   }, [runKey, srcDoc, previewStopped]);
-
   useEffect(() => {
     return () => {
       blobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [blobUrls]);
-
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
   const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
@@ -1201,7 +1202,6 @@ export function CodeStudioWorkspace() {
     editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
-
   useRestoreWorkspaceEditor(vibeMode ? "vibe" : playgroundMode ? "simple" : "pro", activeProjectId, () => {
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
     const fileId = activeEditorFileIdRef.current;
@@ -1443,7 +1443,6 @@ export function CodeStudioWorkspace() {
       setRunKey(key => key + 1);
     } catch { setSaveState("error"); }
   };
-
   const restoreSnapshot = async (snapshot: SandboxSnapshot) => {
     const full = await loadProjectBodies(activeProject.id);
     const currentFiles = new Map(full.files.map(file => [file.name, file.content]));
@@ -1464,7 +1463,6 @@ export function CodeStudioWorkspace() {
       setShowHistory(false);
     }).catch(() => setSaveState("error"));
   };
-
   const addFileWithPath = (rawPath: string) => {
     const trimmed = rawPath.trim();
     if (!trimmed || trimmed.endsWith("/")) return;
@@ -1478,7 +1476,6 @@ export function CodeStudioWorkspace() {
     setCollapsedExplorerSections({});
     openFile(next.files.find(file => file.name === name)!.id);
   };
-
   const commitNewFile = () => {
     const trimmed = newFileName.trim();
     if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
@@ -2711,7 +2708,7 @@ export function CodeStudioWorkspace() {
   };
   const runVibeCodeMode = createVibeCodeMode(mcpHost, activeProject.id, () => agentRuntimeRef.current.activeProjectId === activeProject.id);
   return (
-    <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
+    <div className="cp-ide" data-theme={resolvedThemes.app} data-workspace-mode={visualMode ? "visual" : vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"}>
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       {(saveState === "error" || storageUnavailable) && <div className="cp-toolbar" role="alert">
         <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : saveError || "Changes could not be saved locally."}</span>
@@ -2803,7 +2800,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls ensureProjectSource={activeProject.files.some(file => file.unloaded) ? () => loadProjectBodies(activeProject.id) : undefined} onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls visualAvailable={visualDevEnabled && !phoneViewport} visualMode={visualMode} onVisual={() => { void loadProjectBodies(activeProject.id).then(() => { setVibeMode(false); setVisualVisited(true); setVisualMode(true); }).catch(error => setLectureDemoStatus(String(error))); }} ensureProjectSource={activeProject.files.some(file => file.unloaded) ? () => loadProjectBodies(activeProject.id) : undefined} onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void (async () => {
           if (!await flushLocal()) throw new Error("Save your changes before backing up.");
           const full = await loadSandboxProjects() ?? [];
@@ -2833,7 +2830,8 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={mcpHost} />
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {(visualMode || visualVisited) && visualDevEnabled && <div style={{ display: visualMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><Suspense fallback={<RuniumSpinner fullHeight label="Loading Visual Dev…" />}><VisualDevWorkspace key={activeProject.id} project={activeProject} {...visualDevWorkspaceBindings({ projects: projectsRef, setProjects, flush: flushLocal, projectId: activeProject.id })} openSource={(id, offset) => { selectFile(id); setSearchSelection({ fileId: id, from: offset, to: offset, id: Date.now() }); setPlaygroundMode(false); }} checkpoint={() => saveSnapshot("Before Visual Dev edit", "Visual source change")} /></Suspense></div>}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && !visualMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         error={previewError} onDismissError={() => setPreviewError("")}

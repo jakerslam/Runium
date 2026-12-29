@@ -28,3 +28,16 @@ measured larger workloads. PostCSS and parse5 do not calculate the browser
 cascade. No upstream editor code was copied. Outstanding research includes
 CSS Modules, dynamic JSX identity, worker cancellation, and license review of
 any future imported implementation.
+
+## Integrated workspace references
+
+| Reference | Runium decision |
+| --- | --- |
+| [Figma layers](https://help.figma.com/hc/en-us/articles/26584819173271-Layers-101-Get-started-with-layers) | Use a source tree and contextual properties with selection on the canvas. |
+| [Webflow style inheritance](https://help.webflow.com/hc/en-us/articles/33961406388243-Style-first-last-odd-even-items-in-your-CMS) | Show explicit matching rules and warn about shared changes. Cascade ownership remains limited. |
+| [Framer preview](https://www.framer.com/help/articles/how-to-preview-your-site/) | Offer viewport sizes and a separate interaction mode. |
+| [Onlook](https://docs.onlook.com/start/welcome) | Keep authored source as the document and use bounded source operations. |
+| [Pinegrow](https://pinegrow.com/) | Support visual editing alongside ordinary HTML and CSS source. |
+| [Chrome DevTools CSS](https://developer.chrome.com/docs/devtools/css/reference) | Distinguish computed observations from authored declarations. |
+
+The workspace uses the existing browser geometry APIs, parse5 and PostCSS. No additional editor framework or third party source was incorporated. The existing parser licenses and future adapter requirements are described above. The rendered panel comparison and current capability limits are recorded in the [implementation report](../quality/visual-dev-implementation.md).

@@ -1,6 +1,6 @@
 export const feedbackCategories = ["bug", "suggestion", "general"] as const;
 export type FeedbackCategory = typeof feedbackCategories[number];
-export const feedbackViews = ["Simple Dev", "Pro Dev", "Vibe Code", "Projects", "Workspace"] as const;
+export const feedbackViews = ["Simple Dev", "Pro Dev", "Vibe Code", "Visual Dev", "Projects", "Workspace"] as const;
 export type FeedbackView = typeof feedbackViews[number];
 export const feedbackErrorCodes = ["window-error", "unhandled-rejection"] as const;
 export type FeedbackErrorCode = typeof feedbackErrorCodes[number];

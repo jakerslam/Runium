@@ -1,0 +1,387 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ChevronDown, ChevronRight, Code2, Hand, Monitor, MousePointer2, Redo2, Smartphone, Tablet, Undo2 } from "lucide-react";
+import type { SandboxProject } from "./codePlaygroundHelpers";
+import { buildSandboxedSrcDoc } from "./codePlaygroundHelpers";
+import { compileSandboxProject } from "./codePlaygroundCompiler";
+import { studioConfirm } from "./RuniumDialog";
+import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
+import { mapVisualHtml, type VisualMap, type VisualRef } from "../../runtime/visualDev/html";
+import { readVisualObservation, visualBridgeScript, type VisualObservation } from "../../runtime/visualDev/bridge";
+import { planVisualEdit, visualStyleRules, type VisualRequest, type VisualOperation } from "../../runtime/visualDev/operations";
+import { visualComputedKey } from "../../runtime/visualDev/properties";
+import { VisualTransaction } from "../../runtime/visualDev/transaction";
+import "./visualDevWorkspace.css";
+
+type Props = {
+  project: SandboxProject;
+  getProject: () => SandboxProject;
+  persist: (before: SandboxProject, after: SandboxProject) => Promise<void>;
+  openSource: (id: string, offset: number) => void;
+  checkpoint: () => Promise<unknown>;
+};
+type Mapping = { map: VisualMap; session: string; build: string; revision: string };
+type Selection = { ref: VisualRef | null; observation: VisualObservation };
+const sizes = { Desktop: [1280, 800], Tablet: [768, 1024], Mobile: [390, 844] } as const;
+type Viewport = keyof typeof sizes;
+const fields = [
+  ["color", "Text color"], ["background-color", "Background"], ["font-size", "Font size"],
+  ["font-weight", "Font weight"], ["width", "Width"], ["height", "Height"],
+  ["margin", "Margin"], ["padding", "Padding"], ["gap", "Gap"],
+  ["display", "Display"], ["align-items", "Align items"], ["justify-content", "Justify content"],
+  ["border-radius", "Corner radius"], ["font-family", "Font family"], ["line-height", "Line height"],
+  ["text-align", "Text alignment"], ["border-width", "Border width"], ["border-color", "Border color"],
+  ["border-style", "Border style"], ["flex-direction", "Flex direction"], ["flex-wrap", "Flex wrap"],
+  ["align-self", "Align self"], ["grid-template-columns", "Grid columns"], ["grid-template-rows", "Grid rows"],
+  ["justify-items", "Justify items"], ["position", "Position"], ["top", "Top"], ["left", "Left"], ["opacity", "Opacity"],
+] as const;
+
+function readLayout(id: string): [number, number] {
+  try {
+    const value = JSON.parse(localStorage.getItem("runium:visual-layout:" + id) || "null");
+    if (Array.isArray(value) && value.length === 2 && value.every(n => Number.isFinite(n) && n >= 160 && n <= 360)) return value as [number, number];
+  } catch { /* Use the default panel sizes. */ }
+  return [220, 250];
+}
+
+export default function VisualDevWorkspace({ project, getProject, persist, openSource, checkpoint }: Props) {
+  const pages = useMemo(() => project.files.filter(f => /\.html?$/i.test(f.name) && !f.unloaded && !f.content.startsWith("data:")), [project.files]);
+  const [pageId, setPageId] = useState(() => pages.find(f => f.name === project.previewDocument)?.id ?? pages.find(f => f.name === "index.html")?.id ?? pages[0]?.id ?? "");
+  const page = pages.find(f => f.id === pageId);
+  const [mapping, setMapping] = useState<Mapping | null>(null);
+  const [srcDoc, setSrcDoc] = useState("");
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [hover, setHover] = useState<VisualObservation | null>(null);
+  const [mode, setMode] = useState<"select" | "pan" | "interact">("select");
+  const [viewport, setViewport] = useState<Viewport>("Desktop");
+  const [zoom, setZoom] = useState("fit");
+  const [available, setAvailable] = useState(700);
+  const [layout, setLayout] = useState<[number, number]>(() => readLayout(project.id));
+  const [collapsed, setCollapsed] = useState<[boolean, boolean]>(() => [window.innerWidth < 1100, window.innerWidth < 1100]);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [property, setProperty] = useState<string>("font-size");
+  const [value, setValue] = useState("");
+  const [kind, setKind] = useState<"inline" | "text" | "attribute" | "css">("inline");
+  const [ruleIndex, setRuleIndex] = useState(0);
+  const [sharedRule, setSharedRule] = useState(false);
+  const rules = useMemo(() => selection?.ref ? visualStyleRules(project, selection.ref) : [], [project, selection?.ref]);
+  const [attribute, setAttribute] = useState<"title" | "aria-label" | "class">("title");
+  const [insertTag, setInsertTag] = useState<"p" | "h2" | "section" | "button">("p");
+  const [insertText, setInsertText] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [planned, setPlanned] = useState(false);
+  const [operation, setOperation] = useState<VisualOperation | null>(null);
+  const actionRunning = useRef(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const transaction = useRef(new VisualTransaction());
+  const mapRef = useRef<Mapping | null>(null);
+  const modeRef = useRef(mode);
+  const resizeElement = useRef<{ axis: "width" | "height"; start: number; size: number; value: number } | null>(null);
+  const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const urls = useRef<string[]>([]);
+  const fail = (error: unknown) => setNotice(error instanceof Error ? error.message : String(error));
+  const send = (type: string, extra: Record<string, unknown> = {}) => {
+    const m = mapRef.current;
+    if (m) frame.current?.contentWindow?.postMessage({ type, session: m.session, buildId: m.build, ...extra }, "*");
+  };
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setAvailable(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    mapRef.current = null;
+    setMapping(null); setSrcDoc(""); setSelection(null); setHover(null); setPlanned(false);
+    transaction.current.cancel();
+    if (!page) { setSrcDoc(""); return; }
+    void (async () => {
+      const revision = await studioProjectRevisionId(project);
+      const build = crypto.randomUUID(), session = crypto.randomUUID();
+      const map = mapVisualHtml(page.content, { projectId: project.id, fileId: page.id, path: page.name, revision, buildId: build });
+      const compiled = await compileSandboxProject(project, undefined, controller.signal);
+      if (cancelled) return;
+      const derived = { ...compiled, previewDocument: page.name, files: compiled.files.map(f => f.id === page.id ? { ...f, content: map.instrumented } : f) };
+      const result = buildSandboxedSrcDoc(derived, session);
+      urls.current.forEach(URL.revokeObjectURL); urls.current = result.blobUrls;
+      const next = { map, session, build, revision };
+      mapRef.current = next; setMapping(next); setExpanded(new Set());
+      setSrcDoc(result.srcDoc.replace("<head>", "<head>" + visualBridgeScript(session, build)));
+    })().catch(error => { if (!cancelled) fail(error); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [project, page]);
+  useEffect(() => () => { urls.current.forEach(URL.revokeObjectURL); }, []);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      const m = mapRef.current;
+      if (!m || actionRunning.current) return;
+      const result = readVisualObservation(event, frame.current?.contentWindow ?? null, m.session, m.build, m.map, m.revision);
+      if (!result) return;
+      if (event.data.type === "runium-visual-hover") { setHover(result.observation); return; }
+      setSelection(previous => previous && previous.ref?.key === result.ref?.key ? { ...previous, observation: result.observation } : result);
+      setHover(null);
+      if (event.data.type === "runium-visual-geometry") return;
+      setPlanned(false);
+      transaction.current.cancel(); setNotice("");
+      setKind("inline"); setProperty("font-size");
+      setValue(result.observation.computed.fontSize ?? "");
+      if (result.ref) {
+        setExpanded(old => {
+          const next = new Set(old);
+          let parent = result.ref?.parent;
+          while (parent) { next.add(parent); parent = m.map.refs.get(parent)?.parent; }
+          return next;
+        });
+      }
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+  useEffect(() => {
+    modeRef.current = mode;
+    send("runium-visual-mode", { enabled: mode === "select" });
+    setHover(null);
+    if (mode !== "select") { transaction.current.cancel(); setPlanned(false); send("runium-visual-reset"); }
+  }, [mode, mapping]);
+
+  const request = (): VisualRequest => kind === "text" ? { kind, value } : kind === "attribute"
+    ? { kind, name: attribute, value: value || null } : kind === "css" && rules[ruleIndex]
+      ? { kind, fileId: rules[ruleIndex]!.fileId, selector: rules[ruleIndex]!.selector, property: rules[ruleIndex]!.property, value, acknowledgeShared: sharedRule }
+      : { kind: "inline", property, value };
+  const preview = async () => {
+    if (!selection?.ref) throw new Error("Select an authored element first.");
+    send("runium-visual-reset");
+    const nextRequest = request();
+    const op = await planVisualEdit(getProject(), selection.ref, nextRequest);
+    transaction.current.begin(op); setOperation(op); setPlanned(true);
+    send("runium-visual-try", { key: selection.ref.key, request: nextRequest });
+    setNotice("Preview ready. Apply to save the source change.");
+  };
+  const save = async () => {
+    if (!operation) throw new Error("No source change is ready.");
+    const summary = operation.edits.map(edit => {
+      const file = project.files.find(file => file.id === edit.fileId);
+      const line = file ? file.content.slice(0, edit.start).split("\n").length : 0;
+      return (file?.name ?? edit.fileId) + ":" + line + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
+    }).join("\n\n");
+    if (!await studioConfirm(summary, "Apply source edit")) return;
+    await checkpoint();
+    await transaction.current.commit(async () => getProject(), persist);
+    setPlanned(false); setNotice("Source change saved.");
+  };
+  const reverse = async (direction: "undo" | "redo") => {
+    await transaction.current.reverse(direction, async () => getProject(), persist);
+    setNotice(direction === "undo" ? "Undo saved." : "Redo saved.");
+  };
+  const structure = async (operation: VisualRequest) => {
+    if (!selection?.ref) throw new Error("Select an authored element first.");
+    const op = await planVisualEdit(getProject(), selection.ref, operation);
+    const change = op.edits[0]!;
+    if (!await studioConfirm(op.impact + ". Save this source change?\n\nBefore: " + change.expected + "\nAfter: " + change.replacement, "Apply source change")) return;
+    await checkpoint();
+    transaction.current.begin(op);
+    await transaction.current.commit(async () => getProject(), persist);
+    setPlanned(false); setNotice("Source change saved.");
+  };
+  const changeKind = (next: typeof kind) => {
+    cancel(); setKind(next);
+    if (next === "text" && selection?.ref?.text) {
+      const range = selection.ref.text;
+      const raw = page?.content.slice(range.start, range.end) ?? "";
+      setValue(new DOMParser().parseFromString(raw, "text/html").body.textContent ?? "");
+    } else if (next === "css") { setRuleIndex(0); setSharedRule(false); setValue(rules[0]?.value ?? ""); }
+    else if (next === "attribute") setValue(selection?.ref?.attributeValues[attribute] ?? "");
+    else setValue(selection?.observation.computed[visualComputedKey(property)] ?? "");
+  };
+  const run = (fn: () => Promise<void>) => {
+    if (actionRunning.current) return;
+    actionRunning.current = true; setBusy(true);
+    void fn().catch(fail).finally(() => { actionRunning.current = false; setBusy(false); });
+  };
+  const cancel = () => { transaction.current.cancel(); send("runium-visual-reset"); setPlanned(false); setNotice("Preview cancelled."); };
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !actionRunning.current) {
+        transaction.current.cancel(); send("runium-visual-reset"); setPlanned(false); setNotice("Preview cancelled.");
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const changeMode = (next: typeof mode) => { if (next !== mode) { cancel(); setMode(next); } };
+  const changeLayout = (side: 0 | 1, width: number) => {
+    setLayout(old => {
+      const next: [number, number] = [...old]; next[side] = Math.round(Math.min(360, Math.max(160, width)));
+      try { localStorage.setItem("runium:visual-layout:" + project.id, JSON.stringify(next)); } catch { /* Optional layout preference. */ }
+      return next;
+    });
+  };
+  const resize = (event: ReactPointerEvent<HTMLDivElement>, side: 0 | 1) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const start = event.clientX, initial = layout[side];
+    const target = event.currentTarget;
+    const move = (e: PointerEvent) => changeLayout(side, initial + (e.clientX - start) * (side === 0 ? 1 : -1));
+    const end = () => { target.removeEventListener("pointermove", move); target.removeEventListener("pointerup", end); target.removeEventListener("pointercancel", end); };
+    target.addEventListener("pointermove", move); target.addEventListener("pointerup", end); target.addEventListener("pointercancel", end);
+  };
+  const separator = (side: 0 | 1) => <div className="vd-separator" role="separator" aria-label={side ? "Resize Properties" : "Resize Layers"} aria-orientation="vertical" aria-valuenow={layout[side]} aria-valuemin={160} aria-valuemax={360} tabIndex={0}
+    onPointerDown={e => resize(e, side)} onKeyDown={e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); changeLayout(side, layout[side] + (e.key === "ArrowRight" ? 16 : -16) * (side === 0 ? 1 : -1)); } }} />;
+  const tree = (ref: VisualRef, depth: number): React.ReactNode => <div key={ref.key}>
+    <div className={"vd-tree-row " + (selection?.ref?.key === ref.key ? "selected" : "")} style={{ paddingLeft: 8 + depth * 14 }}>
+      <button type="button" className="vd-tree-toggle" aria-label={(expanded.has(ref.key) ? "Collapse " : "Expand ") + ref.tag} disabled={!ref.children.length} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(ref.key)) next.delete(ref.key); else next.add(ref.key); return next; })}>
+        {ref.children.length ? expanded.has(ref.key) ? <ChevronDown size={14} /> : <ChevronRight size={14} /> : null}
+      </button>
+      <button type="button" className="vd-tree-name" onClick={() => { setMode("select"); send("runium-visual-mode", { enabled: true }); send("runium-visual-select", { key: ref.key }); }}>{ref.tag}{ref.attributeValues.id ? " #" + ref.attributeValues.id : ""}</button>
+    </div>
+    {expanded.has(ref.key) && ref.children.map(key => { const child = mapping?.map.refs.get(key); return child ? tree(child, depth + 1) : null; })}
+  </div>;
+  const [width, height] = sizes[viewport];
+  const scale = zoom === "fit" ? Math.min(1, Math.max(0.1, (available - 48) / width)) : Number(zoom);
+  const rootRefs = mapping ? [...mapping.map.refs.values()].filter(ref => !ref.parent) : [];
+  const rect = selection?.observation.rect;
+  const resizeHandle = (axis: "width" | "height") => <button type="button" className={"vd-resize-handle " + axis} aria-label={"Resize " + axis}
+    disabled={busy} onPointerDown={event => {
+      if (!selection?.ref) return;
+      event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
+      cancel();
+      const size = parseFloat(selection.observation.computed[axis] ?? "") || selection.observation.rect[axis];
+      resizeElement.current = { axis, start: axis === "width" ? event.clientX : event.clientY, size, value: size };
+    }} onPointerMove={event => {
+      const drag = resizeElement.current;
+      if (!drag || drag.axis !== axis || !selection?.ref) return;
+      drag.value = Math.max(1, Math.round(drag.size + ((axis === "width" ? event.clientX : event.clientY) - drag.start) / scale));
+      send("runium-visual-try", { key: selection.ref.key, request: { kind: "inline", property: axis, value: drag.value + "px" } });
+    }} onPointerUp={() => {
+      const drag = resizeElement.current; resizeElement.current = null;
+      if (!drag || !selection?.ref) return;
+      const ref = selection.ref, nextValue = drag.value + "px";
+      run(async () => {
+        const op = await planVisualEdit(getProject(), ref, { kind: "inline", property: axis, value: nextValue });
+        transaction.current.begin(op); setOperation(op); setKind("inline"); setProperty(axis); setValue(nextValue);
+        setPlanned(true); setNotice("Resize preview ready. Apply to save the source change.");
+      });
+    }} onPointerCancel={() => { resizeElement.current = null; cancel(); }}
+    onKeyDown={event => {
+      if (!selection?.ref || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const ref = selection.ref, size = parseFloat(selection.observation.computed[axis] ?? "") || selection.observation.rect[axis];
+      const nextValue = Math.max(1, Math.round(size + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1))) + "px";
+      run(async () => {
+        const op = await planVisualEdit(getProject(), ref, { kind: "inline", property: axis, value: nextValue });
+        transaction.current.begin(op); setOperation(op); setKind("inline"); setProperty(axis); setValue(nextValue); setPlanned(true);
+        send("runium-visual-try", { key: ref.key, request: { kind: "inline", property: axis, value: nextValue } });
+        setNotice("Resize preview ready. Apply to save the source change.");
+      });
+    }} />;
+  const overlay = (r: VisualObservation["rect"], selected: boolean) => <div className={"vd-overlay " + (selected ? "selected" : "")} aria-hidden={selected ? undefined : true} style={{ left: r.x, top: r.y, width: r.width, height: r.height }}>
+    {selected && selection?.ref && <>{resizeHandle("width")}{resizeHandle("height")}</>}
+  </div>;
+
+  return <section className="visual-dev" aria-label="Visual Dev workspace">
+    <header className="vd-toolbar">
+      <div className="vd-tools" role="group" aria-label="Canvas tools">
+        <button type="button" disabled={busy} aria-label="Select" aria-pressed={mode === "select"} onClick={() => changeMode("select")}><MousePointer2 size={17} /></button>
+        <button type="button" disabled={busy} aria-label="Pan" aria-pressed={mode === "pan"} onClick={() => changeMode("pan")}><Hand size={17} /></button>
+        <button type="button" disabled={busy} aria-pressed={mode === "interact"} onClick={() => changeMode("interact")}>Interact</button>
+        <span className="vd-divider" />
+        <button type="button" disabled={busy} aria-label="Undo visual edit" onClick={() => run(() => reverse("undo"))}><Undo2 size={17} /></button>
+        <button type="button" disabled={busy} aria-label="Redo visual edit" onClick={() => run(() => reverse("redo"))}><Redo2 size={17} /></button>
+      </div>
+      <div className="vd-tools" role="group" aria-label="Viewport">
+        {([["Desktop", Monitor], ["Tablet", Tablet], ["Mobile", Smartphone]] as const).map(([name, Icon]) => <button key={name} type="button" aria-label={name} aria-pressed={viewport === name} onClick={() => setViewport(name)}><Icon size={17} /></button>)}
+        <select aria-label="Canvas zoom" value={zoom} onChange={e => setZoom(e.target.value)}><option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+      </div>
+    </header>
+    <div className="vd-body" style={{ gridTemplateColumns: (collapsed[0] ? 36 : layout[0]) + "px 5px minmax(0,1fr) 5px " + (collapsed[1] ? 36 : layout[1]) + "px" }}>
+      <aside className="vd-panel">
+        <header><button type="button" aria-label={collapsed[0] ? "Expand Layers" : "Collapse Layers"} onClick={() => setCollapsed(([a,b]) => [!a,b])}>{collapsed[0] ? "›" : "Layers"}</button></header>
+        {!collapsed[0] && <div className="vd-panel-scroll">
+          {pages.length > 1 && <select aria-label="HTML document" value={pageId} onChange={e => setPageId(e.target.value)}>{pages.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}
+          {rootRefs.map(ref => tree(ref, 0))}
+          {!rootRefs.length && <p>No mapped elements.</p>}
+        </div>}
+      </aside>
+      {separator(0)}
+      <div className="vd-canvas" ref={canvas}>
+        {page ? <div className="vd-stage" style={{ width: width * scale }}>
+          <div className="vd-caption"><span>{page.name}</span><span>{viewport}</span></div>
+          <div style={{ width: width * scale, height: height * scale, overflow: "hidden" }}>
+            <div className="vd-frame-wrap" style={{ width, height, transform: "scale(" + scale + ")" }}>
+              {srcDoc && <iframe title="Visual Dev canvas" ref={frame} sandbox="allow-scripts" srcDoc={srcDoc} onLoad={() => send("runium-visual-mode", { enabled: modeRef.current === "select" })} />}
+              {mode === "select" && hover && overlay(hover.rect, false)}
+              {mode === "select" && rect && overlay(rect, true)}
+              {mode === "pan" && <div className="vd-pan" onPointerDown={e => { const c = canvas.current!; pan.current = { x:e.clientX, y:e.clientY, left:c.scrollLeft, top:c.scrollTop }; e.currentTarget.setPointerCapture(e.pointerId); }}
+                onPointerMove={e => { if (pan.current && canvas.current) { canvas.current.scrollLeft = pan.current.left + pan.current.x - e.clientX; canvas.current.scrollTop = pan.current.top + pan.current.y - e.clientY; } }}
+                onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }} />}
+            </div>
+          </div>
+          <div className="vd-caption vd-dimensions">{width} × {height}</div>
+        </div> : <p>Visual Dev requires an authored HTML document. Open Pro Dev to add one.</p>}
+      </div>
+      {separator(1)}
+      <aside className="vd-panel">
+        <header><button type="button" aria-label={collapsed[1] ? "Expand Properties" : "Collapse Properties"} onClick={() => setCollapsed(([a,b]) => [a,!b])}>{collapsed[1] ? "‹" : "Properties"}</button></header>
+        {!collapsed[1] && <div className="vd-panel-scroll vd-properties"><fieldset disabled={busy}>
+          {selection?.ref ? <>
+            <h3>{selection.ref.tag}</h3><p>{selection.ref.path}</p>
+            <button type="button" onClick={() => openSource(selection.ref!.fileId, selection.ref!.start)}><Code2 size={15} /> View source</button>
+            <hr />
+            <label>Property type<select value={kind} onChange={e => changeKind(e.target.value as typeof kind)}>
+              <option value="inline">Inline style</option><option value="text" disabled={!selection.ref.text}>Static text</option><option value="attribute">Attribute</option><option value="css" disabled={!rules.length}>Stylesheet rule</option>
+            </select></label>
+            {kind === "inline" && <label>Property<select value={property} onChange={e => { cancel(); setProperty(e.target.value); setValue(selection.observation.computed[visualComputedKey(e.target.value)] ?? ""); }}>
+              {fields.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+            </select></label>}
+            {kind === "css" && <><label>Authored rule<select value={ruleIndex} onChange={e => {
+              cancel(); const index = Number(e.target.value); setRuleIndex(index); setValue(rules[index]?.value ?? ""); setSharedRule(false);
+            }}>{rules.map((rule, index) => <option key={index} value={index}>{rule.path} · {rule.selector} · {rule.property}</option>)}</select></label>
+              <p>Changes affect every element matching this rule. The preview shows the selected element.</p>
+              <label className="vd-checkbox"><input type="checkbox" checked={sharedRule} onChange={e => setSharedRule(e.target.checked)} /> Apply to all matches</label></>}
+            {kind === "attribute" && <label>Attribute<select value={attribute} onChange={e => {
+              cancel(); const next = e.target.value as typeof attribute; setAttribute(next); setValue(selection.ref?.attributeValues[next] ?? "");
+            }}><option value="title">Title</option><option value="aria-label">ARIA label</option><option value="class">Class</option></select></label>}
+            <label>{kind === "text" ? "Text" : "Value"}<input value={value} onChange={e => { setValue(e.target.value); if (planned) cancel(); }} /></label>
+            <button type="button" disabled={busy || (kind === "inline" && !value) || (kind === "css" && !sharedRule)} onClick={() => run(preview)}>Preview change</button>
+            {planned && <><div className="vd-actions"><button type="button" disabled={busy} onClick={() => run(save)}>Apply and save</button><button type="button" disabled={busy} onClick={cancel}>Cancel</button></div>
+              {operation && <details><summary>Source change</summary>{operation.edits.map((edit, index) => <div key={index}>
+                <small>{project.files.find(file => file.id === edit.fileId)?.name}</small>
+                <pre>Before: {edit.expected.slice(0, 1000)}{"\n"}After: {edit.replacement.slice(0, 1000)}</pre>
+              </div>)}</details>}</>}
+            <hr /><p>Element actions</p>
+            <div className="vd-structure">
+              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "duplicate" }))}>Duplicate text element</button>
+              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "delete" }))}>Delete element</button>
+              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "move", direction: "up" }))}>Move up</button>
+              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "move", direction: "down" }))}>Move down</button>
+            </div>
+            <details><summary>Insert into container</summary>
+              <label>Element<select value={insertTag} onChange={e => setInsertTag(e.target.value as typeof insertTag)}>
+                {["p", "h2", "section", "button"].map(tag => <option key={tag} value={tag}>{tag}</option>)}
+              </select></label>
+              <label>Content<input value={insertText} onChange={e => setInsertText(e.target.value)} /></label>
+              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "insert", tag: insertTag, text: insertText }))}>Insert element</button>
+            </details>
+            <hr /><p>Computed values</p>
+            {([
+              ["Layout", ["display", "width", "height", "gap", "flex-direction", "align-items", "justify-content", "grid-template-columns"]],
+              ["Spacing", ["margin", "padding"]],
+              ["Typography", ["font-family", "font-size", "font-weight", "line-height", "text-align"]],
+              ["Appearance", ["color", "background-color", "border-color", "border-width", "border-radius", "opacity"]],
+            ] as const).map(([group, properties]) => <details className="vd-property-group" key={group} open={group === "Typography"}>
+              <summary>{group}</summary>
+              {properties.map(id => <button type="button" key={id} className="vd-property-row" onClick={() => {
+                cancel(); setKind("inline"); setProperty(id); setValue(selection.observation.computed[visualComputedKey(id)] ?? "");
+              }}><span>{fields.find(([key]) => key === id)?.[1] ?? id}</span><small>{selection.observation.computed[visualComputedKey(id)] || "—"}</small></button>)}
+            </details>)}
+          </> : <p>{selection ? "This runtime element has no editable source mapping." : "Select an element on the canvas or in Layers."}</p>}
+        </fieldset></div>}
+      </aside>
+    </div>
+    <footer className="vd-status" role="status">{notice || "Visual Dev · Experimental · " + Math.round(scale * 100) + "%"}</footer>
+  </section>;
+}
