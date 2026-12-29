@@ -17,10 +17,13 @@ import {
 } from "../runtime/coordination/model";
 import { evaluateMergeReadiness } from "../runtime/coordination/overlap";
 import { GitHubCoordinationProvider, LocalCoordinationProvider } from "../runtime/coordination/providers";
+import { buildGitHubHandoff, githubRepositoryKey, queueGitHubHandoff } from "../runtime/coordination/githubHandoff";
+import { clearSearchPulls, publishSearchPulls, readSearchPulls, type SearchPull } from "../runtime/coordination/searchPullCache";
 import { CoordinationBoard } from "./coordination/CoordinationBoard";
 import { CoordinationBoardSkeleton } from "./coordination/CoordinationBoardSkeleton";
 import { CoordinationBranchesPanel } from "./coordination/CoordinationBranchesPanel";
 import { CoordinationOverlapsPanel } from "./coordination/CoordinationOverlapsPanel";
+import { CoordinationInsights } from "./coordination/CoordinationInsights";
 import { CoordinationOverview } from "./coordination/CoordinationOverview";
 import { CoordinationTaskDetail } from "./coordination/CoordinationTaskDetail";
 import { CoordinationTaskList } from "./coordination/CoordinationTaskList";
@@ -37,7 +40,7 @@ import {
 } from "../runtime/coordination/taskSelectors";
 import "./developmentCoordination.css";
 
-type CoordTab = "overview" | "tasks" | "branches" | "queue" | "overlaps";
+type CoordTab = "overview" | "tasks" | "branches" | "queue" | "overlaps" | "insights";
 
 const REPO_PREF_KEY = "runium:coordination:repo:v1";
 const TASKS_VIEW_PREF_KEY = "runium:coordination:tasks-view:v1";
@@ -67,7 +70,7 @@ function loadSavedRepo(): string {
   try { return localStorage.getItem(REPO_PREF_KEY) || ""; } catch { return "jakerslam/Runium"; }
 }
 
-export function DevelopmentCoordination({ projects = [] }: { projects?: { id: string; name: string }[] }) {
+export function DevelopmentCoordination({ projects = [] }: { projects?: { id: string; name: string; repository?: string }[] }) {
   const [tab, setTab] = useState<CoordTab>("tasks");
   const [mode, setMode] = useState<"github" | "local">("local");
   const [advanced, setAdvanced] = useState(false);
@@ -79,6 +82,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedTask, setSelectedTask] = useState<DevelopmentTask | null>(null);
+  const [searchPull, setSearchPull] = useState<SearchPull | null>(null);
   const [creating, setCreating] = useState(false);
   const refreshGeneration = useRef(0);
   const [newTitle, setNewTitle] = useState("");
@@ -99,6 +103,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
         if (generation !== refreshGeneration.current) return;
         try { localStorage.setItem(REPO_PREF_KEY, provider.repository); } catch { /* optional */ }
         setSnapshot(next);
+        publishSearchPulls(provider.repository, next.mergeCandidates);
       } else {
         const provider = new LocalCoordinationProvider(localProject);
         const next = await provider.loadSnapshot();
@@ -123,6 +128,48 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
     // GitHub loads only after an explicit request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, localProject]);
+
+  useEffect(() => {
+    const selectFromSearch = () => {
+      const match = /^#\/home\/development\/task\/([^/]+)$/.exec(location.hash);
+      if (!match || !snapshot) return;
+      let id: string;
+      try { id = decodeURIComponent(match[1]!); } catch { return; }
+      const task = snapshot.tasks.find(item => item.id === id);
+      if (task) { setTab("tasks"); setSelectedTask(task); }
+    };
+    selectFromSearch();
+    window.addEventListener("hashchange", selectFromSearch);
+    return () => window.removeEventListener("hashchange", selectFromSearch);
+  }, [snapshot]);
+
+  useEffect(() => {
+    const selectPull = () => {
+      const match = /^#\/home\/development\/pr\/([^/]+)\/(\d+)$/.exec(location.hash);
+      if (!match) { setSearchPull(null); return; }
+      let repository: string | null;
+      try { repository = githubRepositoryKey(decodeURIComponent(match[1]!)); } catch { return; }
+      const pull = readSearchPulls().find(item => item.projectId === repository && item.number === Number(match[2]));
+      setSearchPull(pull ?? null);
+      if (pull) { setRepoInput(pull.projectId); setMode("github"); setTab("queue"); }
+    };
+    selectPull();
+    window.addEventListener("hashchange", selectPull);
+    return () => window.removeEventListener("hashchange", selectPull);
+  }, []);
+
+  const repositoryKey = snapshot?.repository ? githubRepositoryKey(snapshot.repository) : null;
+  const linkedProjects = repositoryKey
+    ? projects.filter(project => project.repository && githubRepositoryKey(project.repository) === repositoryKey)
+    : [];
+  function openPullRequestInVibe(number: number, projectId: string) {
+    const candidate = snapshot?.mergeCandidates.find(item => item.pullRequestNumber === number);
+    if (!candidate || !snapshot?.repository || !linkedProjects.some(project => project.id === projectId)) return;
+    const draft = buildGitHubHandoff(snapshot.repository, candidate);
+    if (!draft) return;
+    queueGitHubHandoff(projectId, draft);
+    location.hash = "/studio/" + encodeURIComponent(projectId);
+  }
 
   async function handleCreateLocalTask(event: React.FormEvent) {
     event.preventDefault();
@@ -242,7 +289,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
               type="button"
               className={mode === "local" ? "active" : ""}
               aria-pressed={mode === "local"}
-              onClick={() => { setMode("local"); setSelectedTask(null); }}
+              onClick={() => { clearSearchPulls(); setSearchPull(null); setMode("local"); setSelectedTask(null); }}
             >
               Local only
             </button>
@@ -281,7 +328,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
             <input
               type="text"
               value={repoInput}
-              onChange={e => setRepoInput(e.target.value)}
+              onChange={e => { setRepoInput(e.target.value); setSearchPull(null); clearSearchPulls(); }}
               placeholder="owner/repository"
               aria-label="GitHub repository"
             />
@@ -323,6 +370,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
             ["branches", "Branches"],
             ["queue", "Merge Queue"],
             ["overlaps", "Overlaps & Hotspots"],
+            ["insights", "Insights"],
           ] as [CoordTab, string][]
         ).map(([id, label]) => (
           <button
@@ -409,6 +457,7 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
 
       <div className="dc-body">
         <div className="dc-main">
+          {tab === "insights" && <CoordinationInsights repository={mode === "github" ? snapshot?.repository : undefined} token={token} />}
           {tab === "overview" && snapshot && (
             <CoordinationOverview
               snapshot={snapshot}
@@ -476,10 +525,17 @@ export function DevelopmentCoordination({ projects = [] }: { projects?: { id: st
               <p className="dc-muted">
                 Readiness is derived from live GitHub mergeability and check-run status. Merging requires repository authorization.
               </p>
-              <CoordinationMergeQueue
+              {searchPull && <p role="status">
+                Search result from the last loaded snapshot: <a href={`https://github.com/${searchPull.projectId}/pull/${searchPull.number}`} target="_blank" rel="noreferrer">
+                  #{searchPull.number} {searchPull.title}
+                </a>. Load the repository to refresh its status.
+              </p>}
+              {mode === "github" && !snapshot ? <p className="dc-empty">Load a repository to inspect its merge queue.</p> : <CoordinationMergeQueue
+                linkedProjects={linkedProjects}
+                onOpenInVibe={openPullRequestInVibe}
                 candidates={snapshot?.mergeCandidates ?? []}
                 advanced={advanced}
-              />
+              />}
               {(snapshot?.deployments ?? []).length > 0 && (
                 <>
                   <h3>Recent deployments</h3>

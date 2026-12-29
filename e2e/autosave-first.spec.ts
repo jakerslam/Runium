@@ -129,6 +129,7 @@ test("local saves do not wait for automatic history hashing", async ({ page }) =
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   const editor = page.getByRole("textbox", { name: "Code editor index.html" }).first();
   await editor.fill("<h1>Saved while history waits</h1>");
+  await expect(page.locator('[data-save-state="saving"]')).toBeVisible();
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.evaluate(() => (window as unknown as { releaseHistoryHashing: () => void }).releaseHistoryHashing());
   await page.reload();

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { List, MessageSquarePlus, Paperclip, X } from "lucide-react";
+import { List, MessageSquarePlus, Upload, X } from "lucide-react";
 import version from "../version.generated.json";
 import { describeBrowser, type FeedbackCategory, type FeedbackErrorCode, type FeedbackView } from "../runtime/feedback";
+import { FEEDBACK_IMAGE_MAX_BYTES, validFeedbackImage } from "../runtime/feedbackImage";
 import "./feedback.css";
 
 let currentView: FeedbackView = "Workspace";
@@ -39,6 +40,10 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
   const [expected, setExpected] = useState("");
   const [actual, setActual] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [validatingImage, setValidatingImage] = useState(false);
+  const imageSelection = useRef(0);
   const [email, setEmail] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [context, setContext] = useState(diagnostics);
@@ -46,6 +51,43 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!screenshot) { setScreenshotPreview(""); return; }
+    const url = URL.createObjectURL(screenshot);
+    setScreenshotPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [screenshot]);
+  useEffect(() => () => { imageSelection.current++; }, []);
+
+  async function attachScreenshot(files: File[]) {
+    const selection = ++imageSelection.current;
+    setValidatingImage(false);
+    if (files.length !== 1) {
+      setError("Attach one PNG or JPEG screenshot at a time.");
+      return;
+    }
+    const file = files[0]!;
+    if (!["image/png", "image/jpeg"].includes(file.type) || file.size > FEEDBACK_IMAGE_MAX_BYTES) {
+      setError("Choose a PNG or JPEG screenshot up to 1 MB.");
+      return;
+    }
+    setValidatingImage(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (selection !== imageSelection.current) return;
+      if (!validFeedbackImage(bytes, file.type)) {
+        setError("The screenshot must be a valid PNG or JPEG up to 8192 pixels per side and 32 megapixels.");
+        return;
+      }
+      setError("");
+      setScreenshot(file);
+    } catch {
+      if (selection === imageSelection.current) setError("Could not read the screenshot.");
+    } finally {
+      if (selection === imageSelection.current) setValidatingImage(false);
+    }
+  }
 
   useEffect(() => {
     const show = () => { setConfirmation(""); setError(""); setContext(diagnostics()); setOpen(true); };
@@ -67,7 +109,7 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || description.trim().length < 3) return;
+    if (busy || validatingImage || description.trim().length < 3) return;
     setBusy(true);
     setError("");
     try {
@@ -115,24 +157,31 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
         if (trigger.current?.getClientRects().length) trigger.current.focus();
         else document.querySelector<HTMLButtonElement>('[aria-label="More actions"]')?.focus();
       }}>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onPaste={event => {
+        const files = Array.from(event.clipboardData.files);
+        if (files.length) { event.preventDefault(); void attachScreenshot(files); }
+      }}>
         <div className="feedback-heading"><h2 id="feedback-title">Send feedback</h2>
           <button type="button" aria-label="Close feedback" disabled={busy} onClick={() => setOpen(false)}><X size={18} /></button></div>
         <fieldset className="feedback-types"><legend className="feedback-sr-only">Feedback type</legend>
           {([["bug", "Report a bug"], ["suggestion", "Suggest an improvement"], ["general", "General feedback"]] as const).map(([value, label]) =>
             <label key={value} className={category === value ? "is-selected" : ""}><input type="radio" name="feedback-category" value={value} checked={category === value} onChange={() => setCategory(value)} /> {label}</label>)}
         </fieldset>
-        <label className="feedback-field"><span className="feedback-sr-only">Description</span>
+        <label className="feedback-field"><span>Description</span>
           <textarea ref={descriptionRef} value={description} onChange={event => setDescription(event.target.value)} required minLength={3} maxLength={4000}
             placeholder={category === "bug" ? "Tell us what happened…" : category === "suggestion" ? "What would you improve?" : "Share your feedback…"} />
         </label>
         <div className="feedback-attachments">
-          <label className="feedback-attach"><Paperclip size={16} aria-hidden="true"/> Attach screenshot
+          <label className={`feedback-attach ${dragging ? "is-dragging" : ""}`}
+            onDragOver={event => { event.preventDefault(); setDragging(true); }}
+            onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+            onDrop={event => { event.preventDefault(); setDragging(false); void attachScreenshot(Array.from(event.dataTransfer.files)); }}>
+            <Upload size={17} aria-hidden="true"/> <span>Attach screenshot</span>
+            <small>Choose a file, paste, or drop an image here</small>
             <input ref={screenshotRef} type="file" accept="image/png,image/jpeg" onChange={e => {
-              const file = e.target.files?.[0] ?? null;
-              if (file && (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1_048_576)) {
-                setError("Choose a PNG or JPEG screenshot up to 1 MB."); e.target.value = ""; setScreenshot(null);
-              } else { setError(""); setScreenshot(file); }
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length) void attachScreenshot(files);
             }} />
           </label>
           <details className="feedback-details"><summary><List size={16} aria-hidden="true"/> Reproduction steps</summary>
@@ -141,8 +190,11 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
             <label className="feedback-field">Actual behavior<textarea maxLength={2000} value={actual} onChange={e => setActual(e.target.value)} /></label>
           </details>
         </div>
-        {screenshot && <div className="feedback-file"><span>{screenshot.name}</span><button type="button" onClick={() => { setScreenshot(null); if (screenshotRef.current) screenshotRef.current.value = ""; }}>Remove screenshot</button></div>}
-        <p className="feedback-note">Screenshots are sent privately. Remove sensitive information before attaching. PNG or JPEG, up to 1 MB.</p>
+        {screenshot && <div className="feedback-file">
+          {screenshotPreview && <img src={screenshotPreview} alt="Attached screenshot preview" />}
+          <span>{screenshot.name}</span><button type="button" onClick={() => { imageSelection.current++; setValidatingImage(false); setScreenshot(null); if (screenshotRef.current) screenshotRef.current.value = ""; }}>Remove screenshot</button>
+        </div>}
+        <p className="feedback-note">Screenshots are sent privately. Remove sensitive information before attaching. One PNG or JPEG, up to 1 MB.</p>
         <details className="feedback-options" open={optionsOpen}><summary onClick={event => { event.preventDefault(); setOptionsOpen(!optionsOpen); }}>Optional contact and diagnostics</summary>
           <label className="feedback-field">Email <span>(optional)</span>
             <input type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
@@ -155,7 +207,7 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
         </details>
         {error && <p role="alert" className="feedback-error">{error}</p>}
         <div className="feedback-footer"><p className="feedback-note">Private feedback. No account required.</p>
-          <button type="submit" className="feedback-submit" disabled={busy || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
+          <button type="submit" className="feedback-submit" disabled={busy || validatingImage || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
         </div>
       </form>
     </dialog>

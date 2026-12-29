@@ -34,6 +34,7 @@ async function start() {
   }) };
 }
 const submission = { category: "bug", description: "Tabs disappear" };
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
 describe("feedback inbox", () => {
   it("accepts only structured, bounded diagnostics and strips unrelated fields", () => {
     expect(validateFeedback({ ...submission, source: "secret" })).toEqual(submission);
@@ -86,7 +87,10 @@ describe("feedback inbox", () => {
       return Response.json(url.includes("/issues?") ? [] : { private: true });
     });
     const app = await start();
-    expect((await app.send({ ...submission, screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } })).status).toBe(201);
+    expect((await app.send({ ...submission, screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } })).status).toBe(400);
+    expect(calls.map(c => c.method)).toEqual(["GET", "GET"]);
+    calls.length = 0;
+    expect((await app.send({ ...submission, screenshot: { mime: "image/png", base64: png } })).status).toBe(201);
     expect(calls.map(c => c.method)).toEqual(["GET", "GET", "PUT", "POST"]);
     expect(calls[2]!.url).toContain("/contents/screenshots/");
     expect(JSON.parse(calls[3]!.body!).body).toContain("/blob/" + "a".repeat(40) + "/screenshots/");

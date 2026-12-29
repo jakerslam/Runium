@@ -16,11 +16,15 @@ function MergeQueueRow({
   index,
   advanced,
   stacked,
+  linkedProjects,
+  onOpenInVibe,
 }: {
   candidate: MergeCandidate;
   index: number;
   advanced: boolean;
   stacked?: boolean;
+  linkedProjects: { id: string; name: string }[];
+  onOpenInVibe: (number: number, projectId: string) => void;
 }) {
   const readiness = evaluateMergeReadiness(candidate);
   const testRemoval = candidate.blockers.find(b => b.id.startsWith("tests-removed"));
@@ -53,6 +57,18 @@ function MergeQueueRow({
           <AlertTriangle size={12} aria-hidden="true" /> {testRemoval.summary}
         </p>
       )}
+      {!!linkedProjects.length && /^[a-f0-9]{40}$/i.test(candidate.headSha) && (
+        <div className="dc-queue-handoff">
+          {linkedProjects.length === 1
+            ? <button type="button" onClick={() => onOpenInVibe(candidate.pullRequestNumber, linkedProjects[0]!.id)}>Review in Vibe Code</button>
+            : <select aria-label={`Review PR #${candidate.pullRequestNumber} in project`} value="" onChange={event => {
+                if (event.target.value) onOpenInVibe(candidate.pullRequestNumber, event.target.value);
+              }}>
+                <option value="">Review in Vibe Code…</option>
+                {linkedProjects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>}
+        </div>
+      )}
       {advanced && (
         <ul className="dc-check-list">
           {readiness.checks.map(check => (
@@ -70,9 +86,13 @@ function MergeQueueRow({
 export function CoordinationMergeQueue({
   candidates,
   advanced,
+  linkedProjects = [],
+  onOpenInVibe = () => undefined,
 }: {
   candidates: MergeCandidate[];
   advanced: boolean;
+  linkedProjects?: { id: string; name: string }[];
+  onOpenInVibe?: (number: number, projectId: string) => void;
 }) {
   const entries = buildMergeQueueEntries(candidates);
   let order = 0;
@@ -87,7 +107,7 @@ export function CoordinationMergeQueue({
         if (entry.kind === "single") {
           order += 1;
           return (
-            <MergeQueueRow key={entry.candidate.id} candidate={entry.candidate} index={order} advanced={advanced} />
+            <MergeQueueRow key={entry.candidate.id} candidate={entry.candidate} index={order} advanced={advanced} linkedProjects={linkedProjects} onOpenInVibe={onOpenInVibe} />
           );
         }
         return (
@@ -104,6 +124,8 @@ export function CoordinationMergeQueue({
                     candidate={member}
                     index={order}
                     advanced={advanced}
+                    linkedProjects={linkedProjects}
+                    onOpenInVibe={onOpenInVibe}
                     stacked
                   />
                 );

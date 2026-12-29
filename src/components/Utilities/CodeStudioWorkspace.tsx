@@ -7,6 +7,7 @@ import { persistGitProject, useConflictChoiceFlush, useLocalProjectPersistence }
 import { applyThemePreferences, loadThemePreferences, saveThemePreferences, THEME_CHANGE_EVENT } from "../../runtime/themePreferences";
 import { assessStudioImport } from "../../runtime/codeStudioImportCompatibility";
 import { recordLibraryActivity } from "../../runtime/projectLibraryModel";
+import { hasWorkspaceVibeIntent } from "../../runtime/workspaceOpenIntent";
 import { useVibeConnections } from "./useVibeConnections";
 import { setFeedbackView } from "../FeedbackDialog";
 import { useDetachedPreview } from "./useDetachedPreview";
@@ -281,6 +282,7 @@ export function CodeStudioWorkspace() {
   const [modeLoaded, setModeLoaded] = useState(false);
   const [resolvedViewProjectId, setResolvedViewProjectId] = useState<string | null>(null);
   const mobileFallbackProjectRef = useRef<string | null>(null);
+  const handoffProjectRef = useRef<string | null>(null);
   const autoSave = true;
   const [formatOnSave, setFormatOnSave] = useState(true);
   const [formatOnPaste, setFormatOnPaste] = useState(true);
@@ -330,6 +332,7 @@ export function CodeStudioWorkspace() {
   }, []);
   useEffect(() => { setVisualMode(false); setVisualVisited(false); }, [activeProjectId, phoneViewport]);
   const setPlaygroundMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
+    handoffProjectRef.current = null;
     setVisualMode(false);
     setPlaygroundModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
@@ -338,6 +341,7 @@ export function CodeStudioWorkspace() {
     });
   };
   const setVibeMode: React.Dispatch<React.SetStateAction<boolean>> = value => {
+    handoffProjectRef.current = null;
     if (value === true) setVisualMode(false);
     setVibeModeState(previous => {
       const next = typeof value === "function" ? value(previous) : value;
@@ -350,7 +354,8 @@ export function CodeStudioWorkspace() {
     const requested = new URLSearchParams(window.location.search).get("workspace");
     let choice: string | null = null;
     try { choice = localStorage.getItem("runium:view:" + activeProjectId); } catch { /* optional preference */ }
-    const selected = requested === "ide" ? "advanced" : requested === "playground" ? "simple" : choice ?? (defaultSimple ? "simple" : "advanced");
+    if (hasWorkspaceVibeIntent(activeProjectId)) handoffProjectRef.current = activeProjectId;
+    const selected = handoffProjectRef.current === activeProjectId ? "vibe" : requested === "ide" ? "advanced" : requested === "playground" ? "simple" : choice ?? (defaultSimple ? "simple" : "advanced");
     if (mobileFallbackProjectRef.current !== activeProjectId) mobileFallbackProjectRef.current = null;
     let available = selected;
     if (selected === "advanced" && phoneViewport && !advancedOnSmallScreens) {
@@ -2167,6 +2172,7 @@ export function CodeStudioWorkspace() {
     onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
     onChange={(value, position) => {
       lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
+      setSaveState("saving");
       updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }));
     }}
     onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}

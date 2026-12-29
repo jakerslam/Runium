@@ -3,6 +3,13 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.22.0 (2026-12-29)
+
+### Features
+
+- add Protheus Labs brand affiliation (fb2832d)
+- add Protheus Labs brand affiliation (8592534)
+
 ## 0.21.0 (2026-12-29)
 
 ### Features

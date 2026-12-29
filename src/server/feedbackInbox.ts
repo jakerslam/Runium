@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { validateFeedback, type FeedbackSubmission } from "../runtime/feedback.js";
+import { validFeedbackImage } from "../runtime/feedbackImage.js";
 
 const REPOSITORY = "jakerslam/runium-beta-feedback";
 const MAX_BYTES = 1_430_000;
@@ -77,10 +78,7 @@ export async function feedbackHandler(req: IncomingMessage, res: ServerResponse)
     if (submission.screenshot) {
       const { mime, base64 } = submission.screenshot;
       const bytes = Buffer.from(base64, "base64");
-      const valid = mime === "image/png"
-        ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-      if (!valid || bytes.length > 1_048_576) { reply(res, 400, { error: "Choose a PNG or JPEG screenshot under 1 MB." }); return; }
+      if (!validFeedbackImage(bytes, mime)) { reply(res, 400, { error: "Choose a valid PNG or JPEG screenshot up to 1 MB and 8192 pixels per side." }); return; }
       const path = `screenshots/${randomUUID()}.${mime === "image/png" ? "png" : "jpg"}`;
       const upload = await request(`${base}/contents/${path}`, {
         method: "PUT", body: JSON.stringify({ message: "Add feedback screenshot", content: base64 }),
