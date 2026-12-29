@@ -4,11 +4,12 @@ import { getGitHubPagesStatus, listGitHubRepositories, loadProjectPublicationHis
 import { createTemplateFromProject } from "../../runtime/codeStudioTemplates";
 import { createWebsiteSitemap } from "../../runtime/websiteSitemap";
 import { RuniumSelect } from "./RuniumSelect";
+import { DevViewIcon } from "../DevViewIcon";
 import { preloadVibeWorkspace } from "./codeStudioViewLoaders";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
+import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, Square, Tablet, Trash2 } from "lucide-react";
 import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
@@ -197,9 +198,9 @@ export function CodeStudioProjectControls(props: Props) {
 
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><Code2 size={16} aria-hidden="true" /><span>Simple Dev</span></button>}
-              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><SquareCode size={16} aria-hidden="true" /><span>Pro Dev</span></button>}
-              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onPointerEnter={preloadVibeWorkspace} onFocus={preloadVibeWorkspace} onClick={() => setVibeMode(true)}><Sparkles size={16} aria-hidden="true" /><span>Vibe Code</span></button>}
+              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><DevViewIcon view="simple" /><span>Simple Dev</span></button>}
+              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><DevViewIcon view="advanced" /><span>Pro Dev</span></button>}
+              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onPointerEnter={preloadVibeWorkspace} onFocus={preloadVibeWorkspace} onClick={() => setVibeMode(true)}><DevViewIcon view="vibe" /><span>Vibe Code</span></button>}
               <div className="rn-view-menu-wrap" ref={viewMenuRef}>
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
                   <Menu size={14} aria-hidden="true" />

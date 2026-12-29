@@ -1,10 +1,12 @@
 import workbenchImage from "../assets/home/pro-workbench.png";
-import { ArrowDownToLine, ArrowRight, Code2, Layers3, Play, Sparkles, SquareCode } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Code2, Layers3, Play } from "lucide-react";
+
+import { DevViewIcon } from "./DevViewIcon";
 
 const environments = [
-  { name: "Simple Dev", description: "Edit web files and see changes in a live preview.", icon: Code2, style: "simple" },
-  { name: "Pro Dev", description: "Work across files with search, diagnostics and a terminal.", icon: SquareCode, style: "pro" },
-  { name: "Vibe Code", description: "Discuss your project with an optional AI connection and review proposed changes.", icon: Sparkles, style: "vibe" },
+  { name: "Simple Dev", description: "Edit web files and see changes in a live preview.", view: "simple", style: "simple" },
+  { name: "Pro Dev", description: "Work across files with search, diagnostics and a terminal.", view: "advanced", style: "pro" },
+  { name: "Vibe Code", description: "Discuss your project with an optional AI connection and review proposed changes.", view: "vibe", style: "vibe" },
 ] as const;
 
 export function HomeWelcome({ onCreate, onImport, onExample }: {
@@ -32,9 +34,9 @@ export function HomeWelcome({ onCreate, onImport, onExample }: {
     </section>
     <section className="home-environments" aria-labelledby="home-environments-title">
       <h2 id="home-environments-title">Three ways to develop</h2>
-      <div className="home-environment-grid">{environments.map(({ name, description, icon: Icon, style }) =>
+      <div className="home-environment-grid">{environments.map(({ name, description, view, style }) =>
         <article className={"home-environment " + style} key={name}>
-          <span className="home-environment-icon"><Icon size={20} aria-hidden="true" /></span>
+          <span className="home-environment-icon"><DevViewIcon view={view} size={20} /></span>
           <h3>{name}</h3><p>{description}</p>
         </article>)}</div>
     </section>

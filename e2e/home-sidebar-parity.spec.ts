@@ -20,7 +20,7 @@ test("Home navigation, template discovery and settings search remain usable", as
   await expect(page.getByRole("region", { name: "About Runium" })).toBeVisible();
   await expect(page.getByRole("region", { name: "About Runium" }).getByText("By Protheus Labs", { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("region", { name: "Local profile" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Device profile" })).toBeVisible();
   await page.goBack();
   await expect(nav).toBeVisible();
 });

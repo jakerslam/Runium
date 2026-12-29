@@ -1,0 +1,4 @@
+[data-view-icon="simple"] { color: var(--rn-mode-simple); }
+[data-view-icon="advanced"] { color: var(--rn-mode-advanced); }
+[data-view-icon="vibe"] { color: var(--rn-mode-vibe); }
+[data-view-icon="visual"] { color: var(--rn-mode-visual); }

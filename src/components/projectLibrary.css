@@ -286,7 +286,7 @@
 .home-environments h2 { margin:0 0 12px; font-size:18px; font-weight:600; }
 .home-environment-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .home-environment { padding:18px; border:1px solid var(--home-line); border-radius:12px; background:var(--home-surface); }
-.home-environment-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:8px; background:color-mix(in srgb,var(--environment-color) 14%,var(--home-surface)); color:var(--environment-color); }
+.home-environment-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:8px; color:var(--environment-color); }
 .home-environment.simple { --environment-color:#299c8c; }
 .home-environment.pro { --environment-color:#5188d8; }
 .home-environment.vibe { --environment-color:#9475df; }
