@@ -165,8 +165,9 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const save = async () => {
     if (!operation) throw new Error("No source change is ready.");
     const summary = operation.edits.map(edit => {
-      const path = project.files.find(file => file.id === edit.fileId)?.name ?? edit.fileId;
-      return path + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
+      const file = project.files.find(file => file.id === edit.fileId);
+      const line = file ? file.content.slice(0, edit.start).split("\n").length : 0;
+      return (file?.name ?? edit.fileId) + ":" + line + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
     }).join("\n\n");
     if (!await studioConfirm(summary, "Apply source edit")) return;
     await checkpoint();
