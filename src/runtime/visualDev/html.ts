@@ -5,7 +5,7 @@ export const MAX_VISUAL_SOURCE = 500_000;
 export type VisualRef = {
   projectId: string; fileId: string; path: string; revision: string; buildId: string;
   key: string; tag: string; start: number; end: number;
-  startTagEnd: number; attributeValues: Record<string, string>; attributes: Record<string, { start: number; end: number }>;
+  startTagEnd: number; endTagStart?: number; attributeValues: Record<string, string>; attributes: Record<string, { start: number; end: number }>;
   parent?: string; children: string[]; text?: { start: number; end: number };
 };
 export type VisualMap = { source: string; refs: Map<string, VisualRef>; instrumented: string };
@@ -33,7 +33,8 @@ export function mapVisualHtml(source: string, context: Pick<VisualRef, "projectI
     if (loc?.startTag && !["html", "head", "body", "title", "meta", "link"].includes(node.tagName)) {
       if (refs.size >= 5000) throw new Error("HTML exceeds visual element limit.");
       const key = String(loc.startTag.startOffset);
-      const ref: VisualRef = { ...context, key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
+      if (refs.has(key)) throw new Error("Reconstructed HTML elements have ambiguous source locations.");
+      const ref: VisualRef = { ...context, key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, endTagStart: loc.endTag?.startOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
         attributes: Object.fromEntries(Object.entries(loc.attrs ?? {}).map(([name, range]) => [name, { start: range.startOffset, end: range.endOffset }])),
         parent: parent?.key, children: [] };
       const children = node.childNodes;
@@ -67,4 +68,25 @@ export function resolveVisualRef(map: VisualMap, key: string, buildId: string, r
   const ref = map.refs.get(key);
   if (!ref || ref.buildId !== buildId || ref.revision !== revision) throw new Error("Visual selection is stale or unmapped.");
   return ref;
+}
+
+/** Accept only an authored stylesheet link resolving inside the project. */
+export function isLinkedVisualStylesheet(html: string, htmlPath: string, cssPath: string): boolean {
+  const root = parse(html);
+  const hasBase = (node: H.Node): boolean => ("tagName" in node && node.tagName === "base" && node.attrs.some(attr => attr.name === "href")) ||
+    ("childNodes" in node && node.childNodes.some(hasBase));
+  if (hasBase(root)) return false;
+  const visit = (node: H.Node): boolean => {
+    if ("tagName" in node && node.tagName === "link") {
+      const attrs = Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value]));
+      if (attrs.rel?.toLowerCase().split(/\s+/).includes("stylesheet") && attrs.href && !attrs.media && !("disabled" in attrs)) {
+        try {
+          const url = new URL(attrs.href, "https://project.invalid/" + htmlPath);
+          if (url.origin === "https://project.invalid" && !url.search && decodeURIComponent(url.pathname.slice(1)) === cssPath) return true;
+        } catch { /* Invalid links cannot establish ownership. */ }
+      }
+    }
+    return "childNodes" in node && node.childNodes.some(visit);
+  };
+  return visit(root);
 }
