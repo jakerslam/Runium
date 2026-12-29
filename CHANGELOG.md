@@ -3,6 +3,37 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.26.0 (2026-12-29)
+
+### Features
+
+- **auth:** unify Runium profiles and linked sign-in (4ea8903)
+- **visual-dev:** add source-native design workspace (543efae)
+- ship Visual Dev workspace and account improvements (6ba49f9)
+- **visual-dev:** complete bounded source editing core (690f3d7)
+- **cloud:** add validated local file inventory and foundation design (36a1163)
+- **cloud:** establish private cloud foundation inventory (6e58cd3)
+
+### Fixes
+
+- align view icons and account acceptance tests (3815c0f)
+
+### Maintenance
+
+- record built-in free AI authorization gate (bf79d67)
+- record provider authorization inquiry (3555fe3)
+
+### Other changes
+
+- # Conflicts: (1d078df)
+- #	docs/architecture/visual-dev-foundations.md (1d078df)
+- #	docs/research/visual-dev-acquisition.md (1d078df)
+- #	e2e/visual-dev-workspace.spec.ts (1d078df)
+- #	src/components/Utilities/CodeStudioProjectControls.tsx (1d078df)
+- #	src/runtime/visualDev/bridge.ts (1d078df)
+- #	src/runtime/visualDev/operations.ts (1d078df)
+- Merge Visual Dev and account release (#273) (6ba49f9)
+
 ## 0.25.0 (2026-12-29)
 
 ### Features
