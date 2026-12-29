@@ -17,3 +17,13 @@ The test-only simulated provider exercises latency, disconnection, expired autho
 ## Limits
 
 The current Studio controller retains native-specific pairing and tool UI. Browser preview inspection and compilation remain browser-specific. Native execution stays private and requires separate authorization. A remote implementation needs a durable operation ledger, explicit cancellation semantics, scoped credentials and preview security review.
+
+## Workspace search, sessions and delivery evidence
+
+Workspace search combines navigation metadata from the project catalog, local coordination tasks, Vibe thread titles, the existing settings index, and the last explicitly loaded GitHub pull request snapshot. It does not search source code or conversation bodies or query remote services. GitHub snapshot metadata is held in memory for this tab; selecting Local only clears it. A result opens its owning surface, where permissions and freshness still apply. The editor retains its own Quick Open and keyboard commands.
+
+The optional Vibe overview groups existing threads by observed generation, interruption, linked task status and pending review. Unclassified threads are Recent. The overview does not create tasks or infer execution from an assignee. Thread and task references remain owned by their existing repositories. GitHub review handoffs require a matching linked local repository and a valid observed head SHA. They prepare a draft in Vibe; no message is sent automatically. The recipient must verify current source against the observed head.
+
+Development Insights explicitly loads closed pull requests for the selected repository. The period covers the last 7, 30 or 90 UTC calendar days including today, across all branches. Merged count uses unique PR numbers with a merge timestamp in the window. Median time to merge is elapsed hours from creation to merge, excluding invalid durations. Daily counts use the UTC merge date. The provider examines at most 500 records sorted by update time; it marks the result partial unless it reaches the end or crosses the window boundary. GitHub rate limits and authorization failures are surfaced. A merge is not evidence of deployment or agent authorship.
+
+Connection categories distinguish hosted models, local models, external coding agents and configured MCP tools. These are existing connection workflows; they do not grant access to a project or add managed third party connectors.

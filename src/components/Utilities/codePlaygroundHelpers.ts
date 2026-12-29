@@ -1,3 +1,4 @@
+import { APPLICATION_STARTERS } from "./applicationStarters";
 import { capturePreviewThumbnail } from "./previewThumbnailCapture";
 import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreviewAssets";
 import { escapeAttribute, playgroundConfig, resourceTags, tailwindRuntimeConfigScript, type PlaygroundConfig } from "./playgroundPipeline";
@@ -58,6 +59,7 @@ export interface SandboxProject {
 const vanillaHtmlTemplate = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>My Project</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n\n  <script src=\"script.js\"></script>\n</body>\n</html>";
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
+  ...APPLICATION_STARTERS,
   scss: {
     label: "SCSS mixins", html: '<div class="tile">SCSS is working</div>',
     css: '$accent: #385caa;\n@mixin card { padding: 2rem; border-radius: 12px; }\n.tile { @include card; background: $accent; color: white; }',

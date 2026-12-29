@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
 test("feedback preserves a failed draft and sends only consented diagnostics", async ({ page }) => {
   const payloads: unknown[] = [];
   await page.route("**/api/feedback", async route => {
@@ -42,12 +43,42 @@ test("feedback includes explicitly attached screenshot and reproduction details"
   await dialog.getByLabel("Expected behavior").fill("Updated preview");
   await dialog.getByLabel("Actual behavior").fill("Old preview");
   await dialog.getByLabel("Attach screenshot").setInputFiles({
-    name: "screen.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64"),
+    name: "screen.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
   });
   await dialog.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByText("Thank you. Your feedback was sent.")).toBeVisible();
   expect(payload).toMatchObject({ reproduction: "Edit HTML and run", expected: "Updated preview",
-    actual: "Old preview", screenshot: { mime: "image/png", base64: "iVBORw0KGgo=" } });
+    actual: "Old preview", screenshot: { mime: "image/png", base64: png } });
+});
+
+test("feedback previews pasted and dropped screenshots and rejects invalid images", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Send feedback" });
+  const description = dialog.getByLabel("Description");
+  await description.fill("Keep this draft");
+  const invalid = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["not an image"], "bad.png", { type: "image/png" }));
+    return data;
+  });
+  await description.evaluate((element, data) => element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, clipboardData: data })), invalid);
+  await expect(dialog.getByRole("alert")).toContainText("valid PNG");
+  const data = await page.evaluateHandle(value => {
+    const data = new DataTransfer();
+    const bytes = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    data.items.add(new File([bytes], "screen.png", { type: "image/png" }));
+    return data;
+  }, png);
+  await description.evaluate((element, transfer) => element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, clipboardData: transfer })), data);
+  await expect(dialog.getByAltText("Attached screenshot preview")).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove screenshot" }).click();
+  await expect(dialog.getByAltText("Attached screenshot preview")).toHaveCount(0);
+  await dialog.getByText("Attach screenshot", { exact: true }).evaluate((element, transfer) =>
+    element.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer })), data);
+  await expect(dialog.getByAltText("Attached screenshot preview")).toBeVisible();
+  await expect(description).toHaveValue("Keep this draft");
 });
 
 test("feedback is available across development views and projects", async ({ page }) => {

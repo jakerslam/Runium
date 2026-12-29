@@ -61,3 +61,21 @@
 
 .feedback-types label { position:relative; }
 .feedback-types input { inset:0; width:100%; height:100%; margin:0; opacity:0; clip-path:none; cursor:pointer; }
+
+.runium-feedback-dialog .feedback-field > span { font-weight: 600; color: var(--rn-text); }
+.feedback-attachments { display: grid; gap: 10px; }
+.feedback-attach {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px dashed var(--rn-border-strong, var(--rn-border));
+  border-radius: 9px;
+  text-align: center;
+}
+.feedback-attach:hover, .feedback-attach.is-dragging { background: var(--rn-surface-hover); }
+.feedback-attach small { color: var(--rn-text-muted); font-size: 12px; }
+.feedback-file { justify-content: flex-start; }
+.feedback-file img { width: 64px; height: 44px; object-fit: contain; border: 1px solid var(--rn-border); border-radius: 5px; }
+.feedback-file span { flex: 1; min-width: 0; }
+.feedback-file button { color: var(--rn-text); border: 1px solid var(--rn-border); background: transparent; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
