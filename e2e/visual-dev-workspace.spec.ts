@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test.skip(process.env.VITE_VISUAL_DEV_ENABLED !== "true", "Visual Dev requires the owner build flag.");
+test.skip(process.env.VITE_VISUAL_DEV_ENABLED === "false", "Visual Dev is disabled for this build.");
 
 test("visual edits persist through source and view changes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
