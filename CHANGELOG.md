@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.21.0 (2026-12-29)
+
+### Features
+
+- **mcp:** propose precise source text replacements (9fda3a8)
+- **mcp:** merge precise source text replacements (d0b8dfe)
+
+### Other changes
+
+- Verified exact-head CI and version-only integrated tree on main 0.20.0; preserve branch protection and existing approval boundaries. (d0b8dfe)
+
 ## 0.20.0 (2026-12-28)
 
 ### Features
