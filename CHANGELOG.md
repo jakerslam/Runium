@@ -3,6 +3,20 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.25.0 (2026-12-29)
+
+### Features
+
+- refine Visual Dev inspector and rendered layers (62374e4)
+- refine Visual Dev inspector and rendered layers (c07cf53)
+
+### Fixes
+
+- enable Visual Dev in the default view selector (6babb17)
+- enable Visual Dev in the view selector (2ccb2d6)
+- use pen tool icon for Visual Dev (f2025ff)
+- use pen tool icon for Visual Dev (e341e3d)
+
 ## 0.24.0 (2026-12-29)
 
 ### Features
