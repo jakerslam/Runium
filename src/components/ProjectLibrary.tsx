@@ -13,7 +13,7 @@ import { readStudioArchive, readStudioUploads } from "./Utilities/codeStudioProj
 import { createWorkspaceBackup, readWorkspaceBackupWithLibrary } from "../runtime/workspaceBackup";
 import { createTemplateFromProject, instantiateProjectFromTemplate, loadCustomTemplates, deleteCustomTemplate, duplicateCustomTemplate, updateCustomTemplate, updateCustomTemplateProject, importCustomTemplates, serializeCustomTemplates } from "../runtime/codeStudioTemplates";
 import { emptyMetadata, LIBRARY_KEY, readLibraryState, reconcileLibraryState, writeLibraryState, projectTechnology, selectLibraryProjects, type LibraryMetadata, type LibraryState } from "../runtime/projectLibraryModel";
-import { AccountSignInDialog } from "./AccountIdentity";
+import { AccountAvatar, AccountSignInDialog } from "./AccountIdentity";
 import { useRuniumAccount, signOutOfRunium } from "../runtime/runiumAccount";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { GithubMark } from "./Utilities/GithubMark";
@@ -512,7 +512,7 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
             <div className="home-profile-menu" role="menu" aria-label="Profile menu">
               <div className="home-profile-menu-head">
                 <span className="home-avatar" aria-hidden="true">
-                  {account.account ? profileInitials(account.account.displayName) : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
+                  {account.account ? <AccountAvatar account={account.account} /> : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
                 </span>
                 <div>
                   <strong>{account.account?.displayName ?? profile.displayName}</strong>
@@ -530,7 +530,7 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
           <FeedbackDialog iconOnly={collapsed} />
           <button type="button" className="home-profile-trigger" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} title={account.account ? `${account.account.displayName} (Runium account)` : `${profile.displayName} (Local profile)`}>
             <span className="home-avatar is-sm" aria-hidden="true">
-              {account.account ? profileInitials(account.account.displayName) : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
+              {account.account ? <AccountAvatar account={account.account} /> : profile.avatarDataUrl ? <img src={profile.avatarDataUrl} alt="" /> : profileInitials(profile.displayName)}
             </span>
             <span className="home-profile-name">{account.account?.displayName ?? profile.displayName}</span>
             <ChevronsUpDown size={14} aria-hidden="true" />

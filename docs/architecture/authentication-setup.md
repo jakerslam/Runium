@@ -12,6 +12,35 @@ Authentication is disabled by default. Local development works without any confi
 
 Google uses standard identity scopes. GitHub requests basic profile access and does not request repository scopes. Repository authorization remains separate. See [Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google), [GitHub setup](https://supabase.com/docs/guides/auth/social-login/auth-github), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) and [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
 
+## Public Runium profiles
+
+Signed-in users can publish a unique Runium username under Settings → Profile.
+Publishing shares the account display name and provider photo, when available, at
+`/@username` relative to the deployment base. Email, provider tokens, local
+profiles and projects are excluded. Changing a username releases the old link.
+The profile is updated from the current account details when the user saves it.
+The first sign-in offers profile setup with the provider name as the initial
+display name. Users choose a Runium username and can edit the display name later.
+Saved Runium profile details are shared across linked sign-in methods.
+
+Supabase automatically links identities with the same verified email. For
+different emails, sign in to the intended account and use **Connect Google** or
+**Connect GitHub** in Settings → Profile. The dedicated project must have manual
+identity linking enabled. A provider already attached to another account cannot
+be merged by this flow. Existing accounts and local projects are never merged
+automatically.
+
+The `runium_profiles` migration enables row-level security and exposes only
+public profile columns for reading. Writes use an authenticated function that
+derives the owner from the session. The unique constraint resolves simultaneous
+claims. Deleting the auth user cascades to their public profile. The app waits
+for the database response before showing a successful save.
+
+Vercel rewrites the profile path to the app. GitHub Pages serves the app through
+its custom `404.html` fallback, so profile requests there can return HTTP 404
+even when the page renders. Pages reads the three `VITE_RUNIUM_AUTH_*` repository
+variables at build time. Enable them only after the verification described above.
+
 ## Operations
 
 If sign-in is unavailable, check the build-time flag, project URL, publishable key, provider enablement and exact redirect allowlist. An interrupted or expired code requires starting sign-in again in the same browser. Check network connectivity and provider rate limits. Do not share callback URLs or session tokens in logs.
