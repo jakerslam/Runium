@@ -19,7 +19,7 @@ An unauthenticated GET to the model list returned 401. The documented fixed anon
 
 ## Clarification request
 
-The following request remains unsent. The support form requires a contact identity and email. Obtain an authorized contact before submitting it.
+Submitted to the operator’s legal support form on 2026-12-29. Reference INQ-000195. Await written clarification before enabling inference. The request was as follows.
 
 > Runium is a development environment. May we use one FreeAI API token server-side to provide bounded, no-charge inference to authenticated Runium users, including commercial use, automated coding tasks and delivery of generated output? Which FreeAI and Cheaper Inference terms apply? Is written authorization or a partner agreement required? Please clarify quotas, concurrency, retention, training, upstream routing and whether free-only usage can be guaranteed without paid fallback.
 

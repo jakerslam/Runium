@@ -2,7 +2,7 @@
 
 ## Status
 
-Blocked on provider authorization. See the [research report](../research/built-in-free-ai.md) for the operator terms and clarification request. No built-in inference route or UI has been activated.
+Blocked on provider authorization. The operator received inquiry INQ-000195 on 2026-12-29. See the [research report](../research/built-in-free-ai.md) for the operator terms and clarification request. No built-in inference route or UI has been activated.
 
 ## Verification
 
