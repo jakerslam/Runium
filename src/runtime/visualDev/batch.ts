@@ -126,5 +126,6 @@ export async function planVisualDimensions(project: SandboxProject, ref: VisualR
   while (start < end && start < tail && before[start] === final[start]) start++;
   while (end > start && tail > start && before[end - 1] === final[tail - 1]) { end--; tail--; }
   return { ...first, id: crypto.randomUUID(), description: "Visual dimensions edit",
+    impact: "Sets inline dimensions. This may override responsive styles from the cascade.",
     edits: [{ fileId: ref.fileId, start, end, expected: before.slice(start,end), replacement: final.slice(start,tail) }] };
 }

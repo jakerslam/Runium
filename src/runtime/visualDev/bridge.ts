@@ -77,7 +77,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       if(e.data.type==="runium-visual-try" && enabled && (selected instanceof HTMLElement || selected instanceof SVGElement) && selected.getAttribute(c.attr)===e.data.key){
         reset(); const r=e.data.request;
         const ids=Array.isArray(e.data.instanceIds) ? e.data.instanceIds.slice(0,50) : [];
-        const elements=ids.length ? ids.map(id=>nodes.get(id)).filter(el=>el && selectedSet.has(el) && el.getAttribute(c.attr)) : [selected];
+        const elements=ids.length ? [...selectedSet].filter(el=>el.isConnected && ids.includes(instanceId(el)) && el.getAttribute(c.attr)) : [selected];
         const restores=[];
         for(const el of elements){
           if(!(el instanceof HTMLElement || el instanceof SVGElement))continue;

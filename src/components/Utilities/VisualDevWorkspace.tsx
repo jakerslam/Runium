@@ -280,8 +280,8 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       return (file?.name ?? edit.fileId) + ":" + line + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
     }).join("\n\n");
     const simple = selections.length === 1 && !selection?.ref?.syntax &&
-      ["Visual inline edit", "Visual text edit", "Visual attribute edit", "Visual dimensions edit"].includes(operation.description);
-    if (!simple && !await studioConfirm(summary, "Apply source edit")) return;
+      ["Visual inline edit", "Visual text edit", "Visual attribute edit"].includes(operation.description);
+    if (!simple && !await studioConfirm(operation.impact + "\n\n" + summary, "Apply source edit")) return;
     await checkpoint();
     await transaction.current.commit(async () => getProject(), persist);
     setPlanned(false); setNotice("Source change saved.");
@@ -464,7 +464,8 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       const authored = selection.ref.attributes.style;
       const inline = authored ? source.slice(authored.start, authored.end) : "";
       const dimension = new RegExp(axis + "\\s*[:=]\\s*[^;,}]+", "i").exec(inline)?.[0] ?? "";
-      if (dimension && /%|(?:rem|em|vw|vh|fr)\b|auto|content|clamp|calc/i.test(dimension) || selection.observation.computed[axis] === "auto") {
+      if (dimension && /%|(?:rem|em|vw|vh|fr)\b|auto|content|clamp|calc/i.test(dimension) ||
+        rules.some(r => r.property === axis && /%|rem|em|vw|vh|fr|auto|content|clamp|calc/i.test(r.value)) || selection.observation.computed[axis] === "auto") {
         setNotice("Use the inspector to change responsive or intrinsic dimensions."); return;
       }
       event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
@@ -482,7 +483,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       const ref = selection.ref, nextValue = drag.value + "px";
       run(async () => {
         const op = await planVisualEdit(getProject(), ref, { kind: "inline", property: axis, value: nextValue });
-        transaction.current.begin(op); setOperation(op); setKind("inline"); setProperty(axis); setValue(nextValue);
+        transaction.current.begin({ ...op, description: "Visual resize edit", impact: "Sets an inline dimension and may override responsive styles." }); setOperation({ ...op, description: "Visual resize edit", impact: "Sets an inline dimension and may override responsive styles." }); setKind("inline"); setProperty(axis); setValue(nextValue);
         setPlanned(true); setNotice("Resize preview ready. Apply to save the source change.");
       });
     }} onPointerCancel={() => { resizeElement.current = null; cancel(); }}
@@ -493,7 +494,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       const nextValue = Math.max(1, Math.round(size + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1))) + "px";
       run(async () => {
         const op = await planVisualEdit(getProject(), ref, { kind: "inline", property: axis, value: nextValue });
-        transaction.current.begin(op); setOperation(op); setKind("inline"); setProperty(axis); setValue(nextValue); setPlanned(true);
+        transaction.current.begin({ ...op, description: "Visual resize edit", impact: "Sets an inline dimension and may override responsive styles." }); setOperation({ ...op, description: "Visual resize edit", impact: "Sets an inline dimension and may override responsive styles." }); setKind("inline"); setProperty(axis); setValue(nextValue); setPlanned(true);
         send("runium-visual-try", { key: ref.key, request: { kind: "inline", property: axis, value: nextValue } });
         setNotice("Resize preview ready. Apply to save the source change.");
       });
@@ -525,6 +526,21 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       run(async () => {
         const op = await planVisualDimensions(getProject(), ref, d.nextWidth + "px", d.nextHeight + "px");
         transaction.current.begin(op); setOperation(op); setPlanned(true); setNotice("Resize preview ready. Apply to save.");
+      });
+    }}
+    onKeyDown={event => {
+      if (!selection?.ref || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const ref = selection.ref, step = event.shiftKey ? 10 : event.altKey ? 0.5 : 1;
+      const w = parseFloat(selection.observation.computed.width ?? "") || selection.observation.rect.width;
+      const h = parseFloat(selection.observation.computed.height ?? "") || selection.observation.rect.height;
+      const width = Math.max(1, w + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0)) + "px";
+      const height = Math.max(1, h + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0)) + "px";
+      run(async () => {
+        const op = await planVisualDimensions(getProject(), ref, width, height);
+        transaction.current.begin(op); setOperation(op); setPlanned(true);
+        send("runium-visual-try", { key: ref.key, request: { kind: "dimensions", width, height } });
+        setNotice("Resize preview ready. Apply to save.");
       });
     }}
     onPointerCancel={() => { cornerDrag.current = null; cancel(); }} />;

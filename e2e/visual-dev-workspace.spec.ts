@@ -225,6 +225,7 @@ test("corner resize saves once and narrow windows collapse side panels", async (
   await page.mouse.move(box!.x + 25, box!.y + 20, { steps: 5 });
   await page.mouse.up();
   await workspace.getByRole("button", { name: "Apply and save" }).click();
+  await page.getByRole("button", { name: "Apply source edit" }).click();
   await expect(workspace.getByRole("status")).toContainText("Source change saved.");
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(workspace.getByRole("button", { name: "Expand Layers" })).toBeVisible();
