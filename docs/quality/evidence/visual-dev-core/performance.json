@@ -1,0 +1,47 @@
+1:02:03 PM [vite] (client) Re-optimizing dependencies because vite config has changed
+{
+  "environment": "Local Chromium, 1440x900, development server",
+  "trials": [
+    {
+      "canvasReadyMs": 1358.8,
+      "selectionMs": 69.1,
+      "multiSelectionMs": 66.3,
+      "zoomMs": 15.4,
+      "propertyPreviewMs": 65.9,
+      "persistenceMs": 129.5
+    },
+    {
+      "canvasReadyMs": 1774.2,
+      "selectionMs": 50.9,
+      "multiSelectionMs": 66.3,
+      "zoomMs": 14.6,
+      "propertyPreviewMs": 42.2,
+      "persistenceMs": 114
+    },
+    {
+      "canvasReadyMs": 1286.7,
+      "selectionMs": 68.2,
+      "multiSelectionMs": 67.7,
+      "zoomMs": 14.3,
+      "propertyPreviewMs": 43.5,
+      "persistenceMs": 112.5
+    }
+  ],
+  "mapping": [
+    {
+      "elements": 100,
+      "htmlMs": 5.3,
+      "jsxMs": 13.9
+    },
+    {
+      "elements": 1000,
+      "htmlMs": 10.2,
+      "jsxMs": 15.9
+    },
+    {
+      "elements": 4000,
+      "htmlMs": 21.3,
+      "jsxMs": 130.1
+    }
+  ]
+}

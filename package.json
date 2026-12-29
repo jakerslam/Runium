@@ -22,7 +22,9 @@
   "dependencies": {
     "@ai-sdk/openai": "4.0.143",
     "@astral-sh/ruff-wasm-web": "0.17.8",
+    "@babel/parser": "7.29.21",
     "@babel/standalone": "^8.1.9",
+    "@babel/types": "7.29.20",
     "@cfworker/json-schema": "4.2.0",
     "@cloudflare/codemode": "0.5.11",
     "@codemirror/autocomplete": "^6.20.4",

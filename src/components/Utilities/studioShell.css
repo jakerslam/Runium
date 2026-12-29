@@ -166,3 +166,7 @@
 }
 
 .rn-mode-switch button[data-view="visual"] svg { color:#c99140; }
+
+.cp-ide[data-theme="dark"] .rn-mode-switch button:not([aria-pressed="true"]) {
+  color:var(--rn-text-secondary);
+}

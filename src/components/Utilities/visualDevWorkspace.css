@@ -88,3 +88,18 @@
 .vd-status { display:flex; gap:14px; align-items:center; }
 .vd-status span:last-child { margin-left:auto; }
 .vd-field span, .vd-inspector-note { color:var(--rn-text); }
+.vd-bounds { outline:1px dashed var(--vd-accent); }
+.vd-field-label { touch-action:none; cursor:ew-resize; }
+.vd-tools input[type="number"] { width:64px; }
+.vd-guide { position:absolute; background:var(--vd-accent); pointer-events:none; }
+.vd-field input { min-width:0; font-variant-numeric:tabular-nums; }
+.vd-field-grid .vd-field { flex-wrap:wrap; }
+.vd-field-grid .vd-field input, .vd-field-grid .vd-field select { min-width:0; }
+@container (max-width: 240px) {
+  .vd-field-grid { grid-template-columns:1fr; }
+}
+.vd-properties { container-type:inline-size; }
+.vd-resize-handle.corner { right:-5px; bottom:-5px; cursor:nwse-resize; }
+.vd-field-grid .vd-field { flex-wrap:nowrap; }
+.vd-field-grid .vd-field input, .vd-field-grid .vd-field select { flex:1; width:0; }
+.vd-resize-handle { background:#fff; border-color:#93601f; }
