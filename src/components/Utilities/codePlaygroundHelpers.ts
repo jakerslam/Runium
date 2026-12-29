@@ -1,3 +1,4 @@
+import { visualDevWebsite } from "./visualDevWebsite";
 import { APPLICATION_STARTERS } from "./applicationStarters";
 import { capturePreviewThumbnail } from "./previewThumbnailCapture";
 import { createStudioAssetResolver, studioPreviewCss } from "./codeStudioPreviewAssets";
@@ -60,6 +61,7 @@ const vanillaHtmlTemplate = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <met
 
 export const PRESETS: Record<string, { label: string; description?: string; html: string; css: string; js: string; packages?: string[]; files?: IdeFile[]; entryFile?: string; playground?: Partial<PlaygroundConfig> }> = {
   ...APPLICATION_STARTERS,
+  studioAtlas: visualDevWebsite,
   scss: {
     label: "SCSS mixins", html: '<div class="tile">SCSS is working</div>',
     css: '$accent: #385caa;\n@mixin card { padding: 2rem; border-radius: 12px; }\n.tile { @include card; background: $accent; color: white; }',

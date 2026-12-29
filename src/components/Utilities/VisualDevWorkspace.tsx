@@ -6,10 +6,11 @@ import { compileSandboxProject } from "./codePlaygroundCompiler";
 import { studioConfirm } from "./RuniumDialog";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import { mapVisualHtml, type VisualMap, type VisualRef } from "../../runtime/visualDev/html";
-import { readVisualObservation, visualBridgeScript, type VisualObservation } from "../../runtime/visualDev/bridge";
+import { readVisualObservation, readVisualTree, visualBridgeScript, type VisualObservation, type VisualTreeNode } from "../../runtime/visualDev/bridge";
 import { planVisualEdit, visualStyleRules, type VisualRequest, type VisualOperation } from "../../runtime/visualDev/operations";
 import { visualComputedKey } from "../../runtime/visualDev/properties";
 import { VisualTransaction } from "../../runtime/visualDev/transaction";
+import { VisualInspector } from "./VisualInspector";
 import "./visualDevWorkspace.css";
 
 type Props = {
@@ -57,6 +58,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [available, setAvailable] = useState(700);
   const [layout, setLayout] = useState<[number, number]>(() => readLayout(project.id));
   const [collapsed, setCollapsed] = useState<[boolean, boolean]>(() => [window.innerWidth < 1100, window.innerWidth < 1100]);
+  const [renderedTree, setRenderedTree] = useState<VisualTreeNode[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [property, setProperty] = useState<string>("font-size");
   const [value, setValue] = useState("");
@@ -97,7 +99,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     let cancelled = false;
     const controller = new AbortController();
     mapRef.current = null;
-    setMapping(null); setSrcDoc(""); setSelection(null); setHover(null); setPlanned(false);
+    setMapping(null); setRenderedTree([]); setSrcDoc(""); setSelection(null); setHover(null); setPlanned(false);
     transaction.current.cancel();
     if (!page) { setSrcDoc(""); return; }
     void (async () => {
@@ -120,6 +122,15 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     const receive = (event: MessageEvent) => {
       const m = mapRef.current;
       if (!m || actionRunning.current) return;
+      if (event.source === frame.current?.contentWindow && event.data?.type === "runium-visual-shortcut" &&
+        event.data.session === m.session && event.data.buildId === m.build &&
+        ["Delete", "Backspace", "d", "D", "ArrowUp", "ArrowDown"].includes(event.data.key)) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: event.data.key, metaKey: event.data.metaKey === true,
+          ctrlKey: event.data.ctrlKey === true, altKey: event.data.altKey === true, cancelable: true }));
+        return;
+      }
+      const tree = readVisualTree(event, frame.current?.contentWindow ?? null, m.session, m.build);
+      if (tree) { setRenderedTree(tree); return; }
       const result = readVisualObservation(event, frame.current?.contentWindow ?? null, m.session, m.build, m.map, m.revision);
       if (!result) return;
       if (event.data.type === "runium-visual-hover") { setHover(result.observation); return; }
@@ -162,6 +173,17 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     send("runium-visual-try", { key: selection.ref.key, request: nextRequest });
     setNotice("Preview ready. Apply to save the source change.");
   };
+  const previewInspector = (nextRequest: VisualRequest) => run(async () => {
+    if (!selection?.ref) throw new Error("Select an authored element first.");
+    const op = await planVisualEdit(getProject(), selection.ref, nextRequest);
+    send("runium-visual-reset");
+    transaction.current.begin(op); setOperation(op); setKind(nextRequest.kind === "text" ? "text" : "inline");
+    if (nextRequest.kind === "inline") { setProperty(nextRequest.property); setValue(nextRequest.value); }
+    else if (nextRequest.kind === "text") setValue(nextRequest.value);
+    setPlanned(true);
+    send("runium-visual-try", { key: selection.ref.key, request: nextRequest });
+    setNotice("Preview ready. Apply to save the source change.");
+  });
   const save = async () => {
     if (!operation) throw new Error("No source change is ready.");
     const summary = operation.edits.map(edit => {
@@ -213,6 +235,30 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  useEffect(() => {
+    if (!selection?.ref || !renderedTree.length) return;
+    const node = renderedTree.find(item => item.key === selection.ref?.key);
+    if (!node) return;
+    setExpanded(old => {
+      const next = new Set(old);
+      let parent = node.parent;
+      while (parent) { next.add("node:" + parent); parent = renderedTree.find(item => item.id === parent)?.parent ?? null; }
+      return next;
+    });
+  }, [selection?.ref?.key, renderedTree]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!selection?.ref || busy || (event.target instanceof HTMLElement && (event.target.matches("input, textarea, select") || event.target.isContentEditable))) return;
+      let action: VisualRequest | null = null;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "d") action = { kind: "duplicate" };
+      else if (event.key === "Delete" || event.key === "Backspace") action = { kind: "delete" };
+      else if (event.altKey && event.key === "ArrowUp") action = { kind: "move", direction: "up" };
+      else if (event.altKey && event.key === "ArrowDown") action = { kind: "move", direction: "down" };
+      if (action) { event.preventDefault(); const operation = action; run(() => structure(operation)); }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
   const changeMode = (next: typeof mode) => { if (next !== mode) { cancel(); setMode(next); } };
   const changeLayout = (side: 0 | 1, width: number) => {
     setLayout(old => {
@@ -240,6 +286,23 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     </div>
     {expanded.has(ref.key) && ref.children.map(key => { const child = mapping?.map.refs.get(key); return child ? tree(child, depth + 1) : null; })}
   </div>;
+  const renderedRow = (node: VisualTreeNode, depth: number): React.ReactNode => {
+    const children = renderedTree.filter(item => item.parent === node.id);
+    const expansionKey = "node:" + node.id;
+    return <div key={node.id}>
+      <div className={"vd-tree-row " + (node.key && selection?.ref?.key === node.key ? "selected" : "")} style={{ paddingLeft: 8 + depth * 14 }}>
+        <button type="button" className="vd-tree-toggle" disabled={!children.length} aria-label={(expanded.has(expansionKey) ? "Collapse " : "Expand ") + node.tag}
+          onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(expansionKey)) next.delete(expansionKey); else next.add(expansionKey); return next; })}>
+          {children.length > 0 && (expanded.has(expansionKey) ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
+        </button>
+        <button type="button" className="vd-tree-name" title={node.key ? "Authored element" : "Runtime element · read only"}
+          onClick={() => { setMode("select"); send("runium-visual-mode", { enabled: true }); send("runium-visual-select-node", { id: node.id }); }}>
+          {node.tag}{node.label ? " " + node.label : ""}{!node.key && <small> · Read only</small>}
+        </button>
+      </div>
+      {expanded.has(expansionKey) && children.map(child => renderedRow(child, depth + 1))}
+    </div>;
+  };
   const [width, height] = sizes[viewport];
   const scale = zoom === "fit" ? Math.min(1, Math.max(0.1, (available - 48) / width)) : Number(zoom);
   const rootRefs = mapping ? [...mapping.map.refs.values()].filter(ref => !ref.parent) : [];
@@ -285,9 +348,9 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   return <section className="visual-dev" aria-label="Visual Dev workspace">
     <header className="vd-toolbar">
       <div className="vd-tools" role="group" aria-label="Canvas tools">
-        <button type="button" disabled={busy} aria-label="Select" aria-pressed={mode === "select"} onClick={() => changeMode("select")}><MousePointer2 size={17} /></button>
-        <button type="button" disabled={busy} aria-label="Pan" aria-pressed={mode === "pan"} onClick={() => changeMode("pan")}><Hand size={17} /></button>
-        <button type="button" disabled={busy} aria-pressed={mode === "interact"} onClick={() => changeMode("interact")}>Interact</button>
+        <button type="button" disabled={busy} aria-label="Select" title="Select" aria-pressed={mode === "select"} onClick={() => changeMode("select")}><MousePointer2 size={17} /></button>
+        <button type="button" disabled={busy} aria-label="Pan" title="Pan" aria-pressed={mode === "pan"} onClick={() => changeMode("pan")}><Hand size={17} /></button>
+        <button type="button" disabled={busy} aria-pressed={mode === "interact"} aria-label="Interact" title="Interact" onClick={() => changeMode("interact")}><Code2 size={17} /></button>
         <span className="vd-divider" />
         <button type="button" disabled={busy} aria-label="Undo visual edit" onClick={() => run(() => reverse("undo"))}><Undo2 size={17} /></button>
         <button type="button" disabled={busy} aria-label="Redo visual edit" onClick={() => run(() => reverse("redo"))}><Redo2 size={17} /></button>
@@ -302,7 +365,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         <header><button type="button" aria-label={collapsed[0] ? "Expand Layers" : "Collapse Layers"} onClick={() => setCollapsed(([a,b]) => [!a,b])}>{collapsed[0] ? "›" : "Layers"}</button></header>
         {!collapsed[0] && <div className="vd-panel-scroll">
           {pages.length > 1 && <select aria-label="HTML document" value={pageId} onChange={e => setPageId(e.target.value)}>{pages.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}
-          {rootRefs.map(ref => tree(ref, 0))}
+          {renderedTree.length ? renderedTree.filter(node => !node.parent).map(node => renderedRow(node, 0)) : rootRefs.map(ref => tree(ref, 0))}
           {!rootRefs.length && <p>No mapped elements.</p>}
         </div>}
       </aside>
@@ -328,9 +391,13 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         <header><button type="button" aria-label={collapsed[1] ? "Expand Properties" : "Collapse Properties"} onClick={() => setCollapsed(([a,b]) => [a,!b])}>{collapsed[1] ? "‹" : "Properties"}</button></header>
         {!collapsed[1] && <div className="vd-panel-scroll vd-properties"><fieldset disabled={busy}>
           {selection?.ref ? <>
-            <h3>{selection.ref.tag}</h3><p>{selection.ref.path}</p>
-            <button type="button" onClick={() => openSource(selection.ref!.fileId, selection.ref!.start)}><Code2 size={15} /> View source</button>
-            <hr />
+            <VisualInspector key={selection.ref.key} element={selection.ref} observation={selection.observation} busy={busy}
+              text={selection.ref.text && page ? new DOMParser().parseFromString(page.content.slice(selection.ref.text.start, selection.ref.text.end), "text/html").body.textContent ?? "" : undefined}
+              onTextPreview={value => previewInspector({ kind: "text", value })}
+              onPreview={(property, value) => previewInspector({ kind: "inline", property, value })} onSource={() => openSource(selection.ref!.fileId, selection.ref!.start)}
+              onAction={action => run(() => structure(action === "up" || action === "down" ? { kind: "move", direction: action } : { kind: action }))} />
+            {planned && <div className="vd-actions"><button type="button" disabled={busy} onClick={() => run(save)}>Apply and save</button><button type="button" disabled={busy} onClick={cancel}>Cancel</button></div>}
+            <details className="vd-advanced"><summary>Source and text editing</summary>
             <label>Property type<select value={kind} onChange={e => changeKind(e.target.value as typeof kind)}>
               <option value="inline">Inline style</option><option value="text" disabled={!selection.ref.text}>Static text</option><option value="attribute">Attribute</option><option value="css" disabled={!rules.length}>Stylesheet rule</option>
             </select></label>
@@ -347,41 +414,23 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
             }}><option value="title">Title</option><option value="aria-label">ARIA label</option><option value="class">Class</option></select></label>}
             <label>{kind === "text" ? "Text" : "Value"}<input value={value} onChange={e => { setValue(e.target.value); if (planned) cancel(); }} /></label>
             <button type="button" disabled={busy || (kind === "inline" && !value) || (kind === "css" && !sharedRule)} onClick={() => run(preview)}>Preview change</button>
-            {planned && <><div className="vd-actions"><button type="button" disabled={busy} onClick={() => run(save)}>Apply and save</button><button type="button" disabled={busy} onClick={cancel}>Cancel</button></div>
-              {operation && <details><summary>Source change</summary>{operation.edits.map((edit, index) => <div key={index}>
+            {planned && operation && <details><summary>Source change</summary>{operation.edits.map((edit, index) => <div key={index}>
                 <small>{project.files.find(file => file.id === edit.fileId)?.name}</small>
                 <pre>Before: {edit.expected.slice(0, 1000)}{"\n"}After: {edit.replacement.slice(0, 1000)}</pre>
-              </div>)}</details>}</>}
-            <hr /><p>Element actions</p>
-            <div className="vd-structure">
-              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "duplicate" }))}>Duplicate text element</button>
-              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "delete" }))}>Delete element</button>
-              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "move", direction: "up" }))}>Move up</button>
-              <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "move", direction: "down" }))}>Move down</button>
-            </div>
-            <details><summary>Insert into container</summary>
+              </div>)}</details>}
+            </details>
+            <details className="vd-advanced"><summary>Insert into container</summary>
+
               <label>Element<select value={insertTag} onChange={e => setInsertTag(e.target.value as typeof insertTag)}>
                 {["p", "h2", "section", "button"].map(tag => <option key={tag} value={tag}>{tag}</option>)}
               </select></label>
               <label>Content<input value={insertText} onChange={e => setInsertText(e.target.value)} /></label>
               <button type="button" disabled={busy} onClick={() => run(() => structure({ kind: "insert", tag: insertTag, text: insertText }))}>Insert element</button>
             </details>
-            <hr /><p>Computed values</p>
-            {([
-              ["Layout", ["display", "width", "height", "gap", "flex-direction", "align-items", "justify-content", "grid-template-columns"]],
-              ["Spacing", ["margin", "padding"]],
-              ["Typography", ["font-family", "font-size", "font-weight", "line-height", "text-align"]],
-              ["Appearance", ["color", "background-color", "border-color", "border-width", "border-radius", "opacity"]],
-            ] as const).map(([group, properties]) => <details className="vd-property-group" key={group} open={group === "Typography"}>
-              <summary>{group}</summary>
-              {properties.map(id => <button type="button" key={id} className="vd-property-row" onClick={() => {
-                cancel(); setKind("inline"); setProperty(id); setValue(selection.observation.computed[visualComputedKey(id)] ?? "");
-              }}><span>{fields.find(([key]) => key === id)?.[1] ?? id}</span><small>{selection.observation.computed[visualComputedKey(id)] || "—"}</small></button>)}
-            </details>)}
           </> : <p>{selection ? "This runtime element has no editable source mapping." : "Select an element on the canvas or in Layers."}</p>}
         </fieldset></div>}
       </aside>
     </div>
-    <footer className="vd-status" role="status">{notice || "Visual Dev · Experimental · " + Math.round(scale * 100) + "%"}</footer>
+    <footer className="vd-status" role="status"><span>{selection ? selection.observation.tag : "No selection"}</span><span>{viewport} · {Math.round(scale * 100)}%</span><span>{notice || "Local source"}</span></footer>
   </section>;
 }

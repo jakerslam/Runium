@@ -2856,11 +2856,11 @@ export function CodeStudioWorkspace() {
         activityItems={CODE_STUDIO_ACTIVITY_ITEMS}
         toolbarActions={<ProDevCommands onWorkflows={() => setShowWorkflows("workflows")} onQuickOpen={openQuickOpen} />}
       /></Suspense>)}</Suspense>
-      <footer className={vibeMode ? "cp-statusbar cp-statusbar-vibe" : "cp-statusbar"}>
+      {!visualMode && <footer className={vibeMode ? "cp-statusbar cp-statusbar-vibe" : "cp-statusbar"}>
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
         <span>{vibeMode ? vibeStatus : "Ln " + cursor.ln + ", Col " + cursor.col + " · Spaces: 2 · UTF-8 · " + activeFile.lang.toUpperCase()}</span>
-      </footer>
+      </footer>}
     </div>
   );
 }
