@@ -1057,7 +1057,6 @@ export function CodeStudioWorkspace() {
     return () => { cancelledStyleUpdate = true; clearTimeout(t); };
   }, [activeProject, autoRun, pendingShared, debounceMs, previewStopped, sessionToken]);
   const previewProject = runProject ?? activeProject;
-
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -1134,7 +1133,6 @@ export function CodeStudioWorkspace() {
     })();
     return () => { cancelled = true; controller.abort(); };
   }, [previewProject, runKey, sessionToken, refreshExecutions, setPreviewStopped, recordPreviewFailure]);
-
   useEffect(() => {
     if (previewStopped || !srcDoc || srcDoc === "about:blank") return;
     runtimeLimitRef.current = window.setTimeout(() => {
@@ -1143,13 +1141,11 @@ export function CodeStudioWorkspace() {
     }, executionHistory.current.remainingMs(executionId.current));
     return () => { if (runtimeLimitRef.current !== null) window.clearTimeout(runtimeLimitRef.current); };
   }, [runKey, srcDoc, previewStopped]);
-
   useEffect(() => {
     return () => {
       blobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [blobUrls]);
-
   useEffect(() => () => { readOnlySharePreview?.blobUrls.forEach((url) => URL.revokeObjectURL(url)); }, [readOnlySharePreview]);
   const registerEditor = useCallback((instanceId: string, fileId: string) => {
     editorInstancesRef.current.add(instanceId);
@@ -1206,7 +1202,6 @@ export function CodeStudioWorkspace() {
     editorActiveFileIdsRef.current.set(instanceId, fileId);
     selectFile(fileId);
   }, [activeProjectId]);
-
   useRestoreWorkspaceEditor(vibeMode ? "vibe" : playgroundMode ? "simple" : "pro", activeProjectId, () => {
     const targetInstanceId = activeEditorInstanceRef.current ?? editorInstancesRef.current.values().next().value;
     const fileId = activeEditorFileIdRef.current;
@@ -1448,7 +1443,6 @@ export function CodeStudioWorkspace() {
       setRunKey(key => key + 1);
     } catch { setSaveState("error"); }
   };
-
   const restoreSnapshot = async (snapshot: SandboxSnapshot) => {
     const full = await loadProjectBodies(activeProject.id);
     const currentFiles = new Map(full.files.map(file => [file.name, file.content]));
@@ -1469,7 +1463,6 @@ export function CodeStudioWorkspace() {
       setShowHistory(false);
     }).catch(() => setSaveState("error"));
   };
-
   const addFileWithPath = (rawPath: string) => {
     const trimmed = rawPath.trim();
     if (!trimmed || trimmed.endsWith("/")) return;
@@ -1483,7 +1476,6 @@ export function CodeStudioWorkspace() {
     setCollapsedExplorerSections({});
     openFile(next.files.find(file => file.name === name)!.id);
   };
-
   const commitNewFile = () => {
     const trimmed = newFileName.trim();
     if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
