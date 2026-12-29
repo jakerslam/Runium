@@ -219,6 +219,9 @@ export function CodeStudioProjectControls(props: Props) {
                         </button>
                       );
                     })}
+                    {props.visualAvailable && <button type="button" role="menuitem" onClick={() => { setViewMenuOpen(false); props.onVisual?.(); }}>
+                      <DevViewIcon view="visual" /><span>Open Visual Dev</span>
+                    </button>}
                   </div>
                 )}
               </div>
