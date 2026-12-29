@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.23.0 (2026-12-29)
+
+### Features
+
+- refine workspace discovery and development coordination (fe46968)
+- refine workspace discovery and development coordination (850ed3d)
+
+### Maintenance
+
+- **collaboration:** record Vercel production verification (#268) (c8ca989)
+
 ## 0.22.0 (2026-12-29)
 
 ### Features
