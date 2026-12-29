@@ -18,7 +18,6 @@ test("visual edits persist through source and view changes", async ({ page }) =>
   await workspace.getByRole("button", { name: "Preview change" }).click();
   await expect(canvas.getByRole("heading", { name: "Visual counter" })).toBeVisible();
   await workspace.getByRole("button", { name: "Apply and save" }).click();
-  await page.getByRole("button", { name: "Apply source edit" }).click();
   await expect(workspace.getByRole("status")).toContainText("Source change saved.");
   await expect(canvas.getByRole("heading", { name: "Visual counter" })).toBeVisible();
   await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
@@ -158,7 +157,6 @@ test("Studio Atlas supports contextual edits and retains source after reload", a
   await text.press("Enter");
   await expect(canvas.getByRole("heading", { name: "Spaces for everyday life." })).toBeVisible();
   await workspace.getByRole("button", { name: "Apply and save" }).click();
-  await page.getByRole("button", { name: "Apply source edit" }).click();
   await expect(workspace.getByRole("status")).toContainText("Source change saved.");
   await page.reload();
   await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
@@ -167,4 +165,47 @@ test("Studio Atlas supports contextual edits and retains source after reload", a
   await canvas.getByRole("button", { name: "Public" }).click();
   await expect(canvas.getByRole("heading", { name: "North Library" })).toBeVisible();
   await expect(canvas.getByRole("heading", { name: "Courtyard House" })).toBeHidden();
+});
+
+test("React visual source edits preserve interaction and persist", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByRole("textbox", { name: "Project name" }).fill("React visual core");
+  await dialog.getByRole("combobox", { name: "Starting template" }).selectOption({ label: "React + TypeScript" });
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const canvas = page.frameLocator('iframe[title="Visual Dev canvas"]');
+  await canvas.getByRole("heading", { name: "React + TypeScript" }).click({ timeout: 60000 });
+  await workspace.getByRole("textbox", { name: "Element text" }).fill("React visual");
+  await workspace.getByRole("textbox", { name: "Element text" }).press("Enter");
+  await workspace.getByRole("button", { name: "Apply and save" }).click();
+  await page.getByRole("button", { name: "Apply source edit" }).click();
+  await expect(canvas.getByRole("heading", { name: "React visual" })).toBeVisible();
+  await workspace.getByRole("button", { name: "Interact", exact: true }).click();
+  await canvas.getByRole("button", { name: "Count: 0" }).click();
+  await expect(canvas.getByRole("button", { name: "Count: 1" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  await expect(canvas.getByRole("heading", { name: "React visual" })).toBeVisible({ timeout: 60000 });
+});
+
+test("multi selection applies one source transaction", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const canvas = page.frameLocator('iframe[title="Visual Dev canvas"]');
+  await canvas.getByRole("heading", { name: "Counter" }).click({ timeout: 60000 });
+  await canvas.locator("#inc").click({ modifiers: ["Shift"] });
+  await expect(workspace.getByText("2 elements", { exact: true })).toBeVisible();
+  const opacity = workspace.getByText("Effects", { exact: true });
+  await opacity.click();
+  await workspace.getByRole("textbox", { name: "Opacity" }).fill("0.8");
+  await workspace.getByRole("textbox", { name: "Opacity" }).press("Enter");
+  await workspace.getByRole("button", { name: "Apply and save" }).click();
+  await page.getByRole("button", { name: "Apply source edit" }).click();
+  await expect(workspace.getByRole("status")).toContainText("Source change saved.");
 });

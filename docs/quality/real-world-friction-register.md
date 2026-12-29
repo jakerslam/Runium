@@ -337,3 +337,14 @@ PR #82 merged as `b7466ac`. Its release and layout workflows passed. On the GitH
 - **Cause:** A pending automatic build could replace the manually started iframe with the same source, losing input state.
 - **Correction:** Skip the redundant build and disregard automatic updates superseded by a manual run. Preserve newer editor changes when React commits an earlier keystroke.
 - **Coverage:** The dashboard replay checks document and filter continuity across the debounce window; the editor continuity replay checks the edit before and after switching files.
+
+## Visual core campaign — inspector density and identity
+
+- **Project / workflow:** Studio Atlas, Visual Dev selection and inspector; React template, shared JSX editing.
+- **Expected:** Clear values, stable selection per rendered instance, and Escape cancellation.
+- **Observed:** Independent review found crowded values, shared JSX keys conflating instances, and a cancellation race. SVG viewBox edits could duplicate an attribute.
+- **Severity / frequency:** P2 inspector and selection friction; P1 for ambiguous source transformations. Observed in review, not measured in production.
+- **Reproduction:** Select repeated JSX instances with Shift; edit an SVG viewBox; press Escape after typing into a numeric field.
+- **Workaround:** Use source editing for ambiguous changes.
+- **Correction:** Track runtime instance IDs separately from source references, normalize SVG attribute locations, guard cancelled input, round displayed numeric precision.
+- **Verification:** Core source regressions and Visual Dev browser tests; independent screenshot review found improved legibility with a remaining density tradeoff. See [campaign report](visual-dev-core-completion.md).

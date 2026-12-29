@@ -3,6 +3,7 @@ import { parse, type DefaultTreeAdapterTypes as H } from "parse5";
 export const VISUAL_ATTRIBUTE = "data-runium-visual-ref";
 export const MAX_VISUAL_SOURCE = 500_000;
 export type VisualRef = {
+  syntax?: "jsx" | "svg";
   projectId: string; fileId: string; path: string; revision: string; buildId: string;
   key: string; tag: string; start: number; end: number;
   startTagEnd: number; endTagStart?: number; attributeValues: Record<string, string>; attributes: Record<string, { start: number; end: number }>;
@@ -27,15 +28,18 @@ export function mapVisualHtml(source: string, context: Pick<VisualRef, "projectI
     }
     const loc = node.sourceCodeLocation;
     // Browser-created nodes, foreign content and executable text are never editable.
-    if (node.namespaceURI !== "http://www.w3.org/1999/xhtml" || ["script", "style", "template", "noscript", "iframe"].includes(node.tagName)) return;
+    const svg = node.namespaceURI === "http://www.w3.org/2000/svg";
+    if ((node.namespaceURI !== "http://www.w3.org/1999/xhtml" && !svg) ||
+      (svg && !["svg", "g", "rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text"].includes(node.tagName)) ||
+      ["script", "style", "template", "noscript", "iframe"].includes(node.tagName)) return;
     if (node.attrs.some(attr => attr.name === VISUAL_ATTRIBUTE)) throw new Error("Visual instrumentation attribute collision.");
     let current = parent;
     if (loc?.startTag && !["html", "head", "body", "title", "meta", "link"].includes(node.tagName)) {
       if (refs.size >= 5000) throw new Error("HTML exceeds visual element limit.");
       const key = String(loc.startTag.startOffset);
       if (refs.has(key)) throw new Error("Reconstructed HTML elements have ambiguous source locations.");
-      const ref: VisualRef = { ...context, key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, endTagStart: loc.endTag?.startOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
-        attributes: Object.fromEntries(Object.entries(loc.attrs ?? {}).map(([name, range]) => [name, { start: range.startOffset, end: range.endOffset }])),
+      const ref: VisualRef = { ...context, ...(svg ? { syntax: "svg" as const } : {}), key, tag: node.tagName, start: loc.startOffset, end: loc.endOffset, startTagEnd: loc.startTag.endOffset, endTagStart: loc.endTag?.startOffset, attributeValues: Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])),
+        attributes: Object.fromEntries(Object.entries(loc.attrs ?? {}).map(([name, range]) => [node.attrs.find(attr => attr.name.toLowerCase() === name.toLowerCase())?.name ?? name, { start: range.startOffset, end: range.endOffset }])),
         parent: parent?.key, children: [] };
       const children = node.childNodes;
       if (loc.endTag && children.length === 1 && "value" in children[0]! && children[0].nodeName === "#text") {

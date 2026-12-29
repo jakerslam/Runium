@@ -10,11 +10,13 @@ export type VisualRequest =
   | { kind: "text"; value: string }
   | { kind: "attribute"; name: "title" | "aria-label" | "class"; value: string | null }
   | { kind: "inline"; property: string; value: string }
+  | { kind: "svg"; name: string; value: string }
+  | { kind: "shape"; shape: "rectangle" | "rounded" | "ellipse" | "circle" | "line" | "arrow" | "polygon" | "star" | "text" }
   | { kind: "duplicate" }
   | { kind: "delete" }
   | { kind: "move"; direction: "up" | "down" }
   | { kind: "insert"; tag: "p" | "h2" | "section" | "button" | "rectangle" | "ellipse"; text: string }
-  | { kind: "css"; fileId: string; selector: string; property: string; value: string; acknowledgeShared: boolean };
+  | { kind: "css"; fileId: string; selector: string; property: string; value: string; acknowledgeShared: boolean; media?: string };
 
 const properties = new Set<string>(visualProperties);
 function edit(fileId: string, source: string, start: number, end: number, replacement: string): SourceEdit {
@@ -49,23 +51,85 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
   const revision = await studioProjectRevisionId(project);
   if (ref.projectId !== project.id || ref.revision !== revision) throw new Error("Project revision changed; select the element again.");
   const file = project.files.find(f => f.id === ref.fileId && f.name === ref.path && !f.unloaded);
-  if (!file || !/\.html?$/i.test(file.name)) throw new Error("HTML source is unavailable.");
+  if (!file) throw new Error("Source is unavailable.");
+  if (ref.syntax === "jsx") {
+    const { planJsxEdit } = await import("./jsx");
+    const edits = planJsxEdit(file.content, ref, request);
+    const candidate = applyVisualEdits(project, edits);
+    const { mapVisualJsx } = await import("./jsx");
+    mapVisualJsx(candidate.files.find(f => f.id === file.id)!.content, ref.path, ref.fileId, ref, Number(ref.key));
+    return { id: crypto.randomUUID(), projectId: project.id, baseRevision: revision, origin: "visual-dev",
+      description: "Visual JSX " + request.kind + " edit", edits, impact: "Edits the JSX definition and all of its rendered instances" };
+  }
+  if (!/\.(?:html?|svg)$/i.test(file.name)) throw new Error("HTML or SVG source is unavailable.");
   const map = mapVisualHtml(file.content, ref);
   const target = resolveVisualRef(map, ref.key, ref.buildId, revision);
   const source = file.content;
   let changes: SourceEdit[] = [], impact = "Selected element";
-  if (request.kind === "text") {
+  if (request.kind === "svg") {
+    const allowed: Record<string, readonly string[]> = {
+      text: ["x", "y", "fill", "stroke", "stroke-width", "opacity", "transform", "font-size"],
+      svg: ["width", "height", "viewBox"], g: ["transform"], rect: ["x", "y", "width", "height", "rx", "ry", "fill", "stroke", "stroke-width", "opacity", "transform"],
+      circle: ["cx", "cy", "r", "fill", "stroke", "stroke-width", "opacity", "transform"],
+      ellipse: ["cx", "cy", "rx", "ry", "fill", "stroke", "stroke-width", "opacity", "transform"],
+      line: ["x1", "y1", "x2", "y2", "stroke", "stroke-width", "opacity", "transform"],
+      polygon: ["points", "fill", "stroke", "stroke-width", "opacity", "transform"],
+      polyline: ["points", "fill", "stroke", "stroke-width", "opacity", "transform"],
+      path: ["d", "fill", "stroke", "stroke-width", "opacity", "transform"],
+    };
+    if (target.syntax !== "svg" || !allowed[target.tag]?.includes(request.name) || request.value.length > 1000 ||
+      !(["fill", "stroke"].includes(request.name) ? /^(?:none|#[0-9a-f]{3,8}|[a-z]+)$/i :
+        request.name === "transform" ? /^\s*(?:(?:translate|rotate|scale|matrix)\([\d., +\-]+\)\s*)+$/ :
+        request.name === "d" ? /^[MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/ : /^[\d., +\-]+$/).test(request.value))
+      throw new Error("Unsupported SVG attribute or value.");
+    const attr = target.attributes[request.name];
+    if (attr) changes = [edit(file.id, source, attr.start, attr.end, request.name + '="' + request.value + '"')];
+    else {
+      const pos = target.startTagEnd - (source.slice(target.startTagEnd - 2, target.startTagEnd) === "/>" ? 2 : 1);
+      changes = [edit(file.id, source, pos, pos, " " + request.name + '="' + request.value + '"')];
+    }
+  } else if (request.kind === "shape") {
+    const svgContainer = target.syntax === "svg" && ["svg", "g"].includes(target.tag);
+    if ((!svgContainer && (target.syntax === "svg" || !["div", "main", "section", "article", "aside", "header", "footer", "nav"].includes(target.tag))) || target.endTagStart === undefined)
+      throw new Error("Select an authored HTML container or SVG group to insert a shape.");
+    const shapes = {
+      rectangle: '<rect x="4" y="4" width="112" height="72" fill="#c99140"/>',
+      rounded: '<rect x="4" y="4" width="112" height="72" rx="12" fill="#c99140"/>',
+      ellipse: '<ellipse cx="60" cy="40" rx="56" ry="36" fill="#c99140"/>',
+      circle: '<circle cx="60" cy="40" r="36" fill="#c99140"/>',
+      line: '<line x1="4" y1="40" x2="116" y2="40" stroke="#c99140" stroke-width="3"/>',
+      arrow: '<path d="M4 40 H108 M96 28 L108 40 L96 52" fill="none" stroke="#c99140" stroke-width="3"/>',
+      polygon: '<polygon points="60,4 116,76 4,76" fill="#c99140"/>',
+      star: '<polygon points="60,4 72,28 100,32 80,50 85,76 60,62 35,76 40,50 20,32 48,28" fill="#c99140"/>',
+      text: '<text x="8" y="48" fill="#c99140" font-size="24">Text</text>',
+    };
+    if (!(request.shape in shapes)) throw new Error("Unsupported shape.");
+    const shape = svgContainer ? shapes[request.shape] : '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">' + shapes[request.shape] + "</svg>";
+    changes = [edit(file.id, source, target.endTagStart, target.endTagStart, shape)];
+    impact = "Inserts an SVG shape into the selected container";
+  } else if (request.kind === "text") {
     if (!target.text || request.value.length > 10000) throw new Error("Only simple static text can be edited.");
     changes = [edit(file.id, source, target.text.start, target.text.end, escapeText(request.value))];
   } else if (request.kind === "duplicate") {
+    if (target.syntax === "svg" && target.tag !== "svg") {
+      const fragment = source.slice(target.start, target.end);
+      if (/\bid\s*=/i.test(fragment) || fragment.length > 10000) throw new Error("Cannot duplicate this SVG element.");
+      changes = [edit(file.id, source, target.end, target.end, fragment)];
+      impact = "Duplicates an SVG element";
+    } else {
     if (target.children.length || !target.text || target.end <= target.start) throw new Error("Only simple text elements can be duplicated.");
     const fragment = source.slice(target.start, target.end);
     if (/\bid\s*=/i.test(fragment)) throw new Error("Cannot duplicate an element with an ID.");
     changes = [edit(file.id, source, target.end, target.end, fragment)];
     impact = "Adds a sibling; event and selector behavior may change";
+    }
   } else if (request.kind === "delete" || request.kind === "move" || request.kind === "insert") {
     const fragment = source.slice(target.start, target.end);
     if (fragment.length > 10000) throw new Error("This element exceeds the structural edit limit.");
+    if (target.syntax === "svg" && request.kind === "delete" && /\/>$/.test(fragment)) {
+      changes = [edit(file.id, source, target.start, target.end, "")];
+      impact = "Removes an SVG element";
+    } else {
     if (target.endTagStart === undefined || !/^[a-z][a-z0-9-]*$/.test(target.tag) || !new RegExp("</" + target.tag + "\\s*>$", "i").test(fragment) || /<(?:script|style|iframe|template)\b/i.test(fragment))
       throw new Error("This element has no safe explicit closing tag or contains executable content.");
     if (request.kind === "delete") {
@@ -95,6 +159,7 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
       changes = [edit(file.id, source, first.start, last.end, source.slice(last.start, last.end) + gap + source.slice(first.start, first.end))];
       impact = "Reorders adjacent authored siblings";
     }
+    }
   } else if (request.kind === "inline") {
     if (!properties.has(request.property) || !request.value || request.value.length > 150 ||
       /[;{}<>"'&]|\/\*/.test(request.value) || /var\s*\(/i.test(request.value) ||
@@ -114,7 +179,7 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
       const start = range.start + match[1]!.length + 1;
       const decl = declarations[0];
       if (decl?.type === "decl") {
-        if (decl.important || !decl.source?.start || !decl.source.end) throw new Error("Complex inline declaration is unsupported.");
+        if (decl.important || /var\s*\(/i.test(decl.value) || !decl.source?.start || !decl.source.end) throw new Error("Complex inline declaration is unsupported.");
         const offset = decl.source.start.offset!;
         const rawDecl = body.slice(offset, decl.source.end.offset!);
         const parts = /^([\w-]+\s*:\s*)([^;]*?)(\s*;?\s*)$/.exec(rawDecl);
@@ -158,7 +223,10 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
     if (!matches) throw new Error("Selected source does not match the requested selector.");
     const root = postcss.parse(css.content);
     const rules: import("postcss").Rule[] = [];
-    root.walkRules(rule => { if (rule.selector === request.selector && rule.parent?.type === "root") rules.push(rule); });
+    root.walkRules(rule => {
+      const media = rule.parent?.type === "atrule" && rule.parent.name === "media" && rule.parent.parent?.type === "root" ? rule.parent.params : undefined;
+      if (rule.selector === request.selector && (request.media ? media === request.media : rule.parent?.type === "root")) rules.push(rule);
+    });
     if (rules.length !== 1) throw new Error("Rule is ambiguous or conditional.");
     const declarations = rules[0]!.nodes.filter(n => n.type === "decl" && n.prop === request.property);
     if (declarations.length !== 1 || declarations[0]!.type !== "decl") throw new Error("Declaration is ambiguous or missing.");
@@ -179,7 +247,7 @@ export async function planVisualEdit(project: SandboxProject, ref: VisualRef, re
   return { id: crypto.randomUUID(), projectId: project.id, baseRevision: revision, origin: "visual-dev", description: `Visual ${request.kind} edit`, edits: changes, impact };
 }
 
-export type VisualStyleRule = { fileId: string; path: string; selector: string; property: string; value: string };
+export type VisualStyleRule = { fileId: string; path: string; selector: string; property: string; value: string; media?: string };
 
 /** Lists explicit rules matching the authored element. Computed values may differ. */
 export function visualStyleRules(project: SandboxProject, ref: VisualRef): VisualStyleRule[] {
@@ -191,17 +259,20 @@ export function visualStyleRules(project: SandboxProject, ref: VisualRef): Visua
     try {
       const root = postcss.parse(file.content);
       const counts = new Map<string, number>();
-      root.walkRules(rule => { if (rule.parent?.type === "root") counts.set(rule.selector, (counts.get(rule.selector) ?? 0) + 1); });
+      const scope = (rule: import("postcss").Rule) => rule.parent?.type === "root" ? "" :
+        rule.parent?.type === "atrule" && rule.parent.name === "media" && rule.parent.parent?.type === "root" ? rule.parent.params : null;
+      root.walkRules(rule => { const media = scope(rule); if (media !== null) { const key = media + "|" + rule.selector; counts.set(key, (counts.get(key) ?? 0) + 1); } });
       root.walkRules(rule => {
         const selector = rule.selector;
-        if (rule.parent?.type !== "root" || counts.get(selector) !== 1 || !/^(?:#[\w-]+|\.[\w-]+|[a-z][\w-]*)$/.test(selector)) return;
+        const media = scope(rule);
+        if (media === null || counts.get(media + "|" + selector) !== 1 || !/^(?:#[\w-]+|\.[\w-]+|[a-z][\w-]*)$/.test(selector)) return;
         const matches = selector[0] === "#" ? ref.attributeValues.id === selector.slice(1)
           : selector[0] === "." ? (ref.attributeValues.class ?? "").split(/\s+/).includes(selector.slice(1)) : ref.tag === selector;
         if (!matches) return;
         const declarations = rule.nodes.filter(n => n.type === "decl");
         for (const decl of declarations) {
           if (decl.type !== "decl" || decl.important || !properties.has(decl.prop) || declarations.filter(d => d.type === "decl" && d.prop === decl.prop).length !== 1) continue;
-          result.push({ fileId: file.id, path: file.name, selector, property: decl.prop, value: decl.value });
+          result.push({ fileId: file.id, path: file.name, selector, property: decl.prop, value: decl.value, ...(media ? { media } : {}) });
         }
       });
     } catch { /* Invalid stylesheets remain available in source view. */ }

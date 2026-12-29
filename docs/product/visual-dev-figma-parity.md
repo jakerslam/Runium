@@ -110,3 +110,19 @@ images from rendered evidence. Independent visual and technical review and
 security acceptance are required before public activation. Record evidence in
 [quality](../quality/visual-dev-figma-parity.md). Keep the experimental gate
 until owner approval.
+
+## Core campaign update
+
+Visual Dev edits shared authored source. It is not a separate document model. The browser preview is sandboxed and instrumentation is derived only.
+
+| Area | Initial scope | Deferred |
+| --- | --- | --- |
+| Figma core | Canvas and layers selection, modifier selection, marquee, source navigation, contextual inspector, undo/redo | Full Figma parity, collaborative cursors |
+| Professional layout | CSS flex and grid properties, sizing and spacing, viewport presets and custom dimensions, explicit simple media rules | Full constraint solver, arbitrary responsive cascade editing |
+| Vector | Inline or standalone SVG, bounded primitives and attribute edits, duplication and deletion | Pen, Bézier editing, boolean operations |
+| Design systems | Inspect authored simple linked CSS rules with shared impact disclosure | Token management, comprehensive cascade and component libraries |
+| Framework development | Bounded native JSX text, literal attributes and inline styles; shared definitions require confirmation | Arbitrary expressions, CSS Modules, Tailwind utilities and structural JSX edits |
+| Interactive design | Preview interaction mode | Prototyping and animation timelines |
+| Collaboration | Shared project source and existing Git/agent boundaries | Multiplayer infrastructure |
+
+Unknown runtime elements and dynamic JSX remain read only. Position alignment is limited to compatible positioned siblings with no existing translate; normal flow movement is limited to adjacent authored siblings. Grouping creates an actual HTML div and can change layout or semantics. Shared CSS and JSX definition edits can affect multiple instances. Preview rebuilds may reset application state.

@@ -42,3 +42,29 @@ Runium is **not yet ready to declare Private Beta** until:
 1. The P0 edit → immediate Run → preview DOM Playwright matrix passes on `main`.
 2. Supabase Stages 2–3 are implemented and verified (deterministic CI + optional live test).
 3. At least one independent developer completes the Create → Edit → Run → Observe → Save → Reopen loop without assistance.
+
+## Core freeze review — 2026-12-29
+
+The historical register above is retained as evidence of its original snapshot. The current review below distinguishes automated coverage from independent production evidence.
+
+| Area | Evidence / remaining gap |
+| --- | --- |
+| Simple Dev | Existing cross-view and browser regression coverage; independent first-use observation pending. |
+| Pro Dev | Editor, terminal and Git regression coverage; real large repositories remain a dogfood priority. |
+| Vibe Code | Existing connection and proposal tests; live provider variability remains. |
+| Visual Dev | Source and browser core tests; bounded JSX, SVG and layout edits. Independent rendered review covered light desktop only. |
+| Home | Library, navigation and onboarding browser coverage; external activation unmeasured. |
+| Development Coordination | Assignment and integration tests; recurring real team usage unmeasured. |
+| MCP | Permission and interoperability tests; external agent adoption unmeasured. |
+| Agent Collaboration | Authorization and proposals covered; independent workflow acceptance pending. |
+| Authentication | Optional identity and isolation coverage; production owner configuration remains separate. |
+| Git | Durability and conflict tests; monitor recovery in real repositories. |
+| Runtime | Browser compiler coverage; native execution remains private. |
+| Persistence | Revision and recovery tests; continue cross-tab and failure review. |
+| Performance | Measurements depend on document size and hardware; maintain representative baselines. |
+| Accessibility | Automated checks cover representative views; manual assistive technology review remains. |
+| Security | Sandbox and permissions tested; independent security review remains ongoing. |
+| Onboarding | Creation and import workflows covered; genuine first-session evidence pending. |
+| Retention | No verified recurring external users recorded; target five within a 30-day observation period. |
+
+See [feature freeze](../product/feature-freeze.md) and [Visual Dev completion](visual-dev-core-completion.md).
