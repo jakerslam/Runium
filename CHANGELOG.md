@@ -3,6 +3,26 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.24.0 (2026-12-29)
+
+### Features
+
+- integrate gated source-native Visual Dev workspace (6811d15)
+- integrate gated source-native Visual Dev workspace (f1899bd)
+
+### Fixes
+
+- include source location in visual edit confirmation (ee981f1)
+- keep integrated workspace within source size limit (f6838ee)
+
+### Maintenance
+
+- record Visual Dev verification results (a696f88)
+
+### Other changes
+
+- merge: sync Visual Dev with main (f9aa25d)
+
 ## 0.23.0 (2026-12-29)
 
 ### Features
