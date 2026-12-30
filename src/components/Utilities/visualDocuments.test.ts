@@ -26,7 +26,7 @@ describe("Visual Dev document discovery", () => {
   it("renders the application before SVG assets when there is no HTML entry", () => {
     const base = makeProject("App", "website");
     const project = { ...base, entryFile: "src/main.tsx", previewDocument: undefined, files: [
-      { id: "logo", name: "logo.svg", lang: "text" as const, content: "<svg></svg>" },
+      { id: "logo", name: "logo.svg", lang: "js" as const, content: "<svg></svg>" },
       { id: "main", name: "src/main.tsx", lang: "js" as const, content: "" },
     ] };
     expect(visualDocuments(project)[0]?.content).toContain("./src/main.tsx");
