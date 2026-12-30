@@ -85,3 +85,24 @@ new dependency was adopted. Work is tracked in
 RUN-19 through RUN-25. The bounded work completes the existing Visual Dev
 workflow under the feature freeze; advanced vector editing and collaboration
 remain deferred.
+
+## Release follow-up
+
+The initial canvas work shipped in 0.27.0. Follow-up changes align the initial
+document with the shared preview, recover the preferred document after
+hydration, and keep SVG assets from displacing a source application. Frame,
+Text and Rectangle tools now support direct placement on an empty HTML canvas.
+Frame creates a padded semantic section in normal document flow.
+
+The browser assignment creates a header, navigation, hero, feature grid,
+footer and dashboard card, switches to mobile and verifies the saved result
+after reload. See [frame placement](evidence/visual-dev-canvas/frame-placement.png)
+and [mobile assignment](evidence/visual-dev-canvas/design-assignment-mobile.png).
+The assignment uses disposable local projects. It does not verify an external
+AI provider or a live Git push.
+
+The focused browser suite passed 17 tests before the added assignment, which
+also passed on its own. The full unit suite passed 669 tests with one skipped.
+The production build and TypeScript checks passed. Independent professional
+visual and technical reviews remain outstanding. The original reported project
+and full responsive breakpoint editing remain unverified.

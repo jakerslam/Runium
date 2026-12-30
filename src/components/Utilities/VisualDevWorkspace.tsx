@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronDown, ChevronRight, Code2, Hand, Monitor, MousePointer2, Plus, Redo2, Scan, Smartphone, Tablet, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, Frame, Hand, Monitor, MousePointer2, Plus, Redo2, Scan, Smartphone, Square, Tablet, Type, Undo2 } from "lucide-react";
 import { planVisualCreation, planVisualDocument, visualElements, type Placement, type VisualElement } from "../../runtime/visualDev/creation";
 import { planVisualSource } from "../../runtime/visualDev/source";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { buildSandboxedSrcDoc } from "./codePlaygroundHelpers";
+import { visualDocuments } from "./visualDocuments";
 import { compileSandboxProject } from "./codePlaygroundCompiler";
 import { studioConfirm } from "./RuniumDialog";
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
@@ -58,32 +59,13 @@ function readSourceDraft(id: string): SourceDraft | null {
 }
 
 export default function VisualDevWorkspace({ project, getProject, persist, openSource, checkpoint }: Props) {
-  const pages = useMemo(() => {
-    const html = project.files.filter(f => /\.(?:html?|svg)$/i.test(f.name) && !f.unloaded && !f.content.startsWith("data:"))
-      .sort((a,b) => Number(/\.svg$/i.test(a.name)) - Number(/\.svg$/i.test(b.name)));
-    if (html.length) {
-      const preferred = html.find(f => f.name === project.previewDocument)
-        ?? html.find(f => [...f.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].some(match => {
-          try {
-            const url = new URL(match[1]!, "https://project.invalid/" + f.name);
-            return url.origin === "https://project.invalid" && decodeURIComponent(url.pathname.slice(1)) === project.entryFile;
-          } catch { return false; }
-        }))
-        ?? html.find(f => f.name === "index.html") ?? html[0];
-      return [preferred!, ...html.filter(f => f.id !== preferred!.id)];
-    }
-    const entry = project.files.find(f => !f.unloaded && /\.[jt]sx$/i.test(f.name) &&
-      (f.name === project.entryFile || /(?:^|\/)(?:main|index|app)\.[jt]sx$/i.test(f.name)));
-    if (!entry || project.files.some(f => f.name === "__runium_visual_preview__.html")) return html;
-    const src = entry.name.split("/").map(encodeURIComponent).join("/");
-    return [{ id: "__runium_visual_document__", name: "__runium_visual_preview__.html", lang: "html" as const,
-      content: '<!doctype html><html><head></head><body><div id="root"></div><script type="module" src="./' + src + '"></script></body></html>' }];
-  }, [project.files, project.entryFile, project.previewDocument]);
-  const [pageId, setPageId] = useState(() => pages.find(f => f.name === project.previewDocument)?.id ?? pages.find(f => f.name === "index.html")?.id ?? pages[0]?.id ?? "");
+  const pages = useMemo(() => visualDocuments(project), [project.files, project.entryFile, project.previewDocument]);
+  const [chosenPage, setChosenPage] = useState<{ projectId: string; id: string } | null>(null);
+  const pageId = chosenPage?.projectId === project.id && pages.some(f => f.id === chosenPage.id)
+    ? chosenPage.id : pages[0]?.id ?? "";
+  const setPageId = (id: string) => setChosenPage({ projectId: project.id, id });
   const page = pages.find(f => f.id === pageId);
-  useEffect(() => {
-    if (!pages.some(f => f.id === pageId)) setPageId(pages[0]?.id ?? "");
-  }, [pages, pageId]);
+  useEffect(() => { setChosenPage(null); }, [project.id, project.previewDocument]);
   const [mapping, setMapping] = useState<Mapping | null>(null);
   const [srcDoc, setSrcDoc] = useState("");
   const [selections, setSelections] = useState<Selection[]>([]);
@@ -167,11 +149,14 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [operation, setOperation] = useState<VisualOperation | null>(null);
   const actionRunning = useRef(false);
   const armedCreation = useRef<{ element: VisualElement; text: string; url: string } | null>(null);
+  const [placingTool, setPlacingTool] = useState<VisualElement | null>(null);
   const clipboard = useRef<VisualRef | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const transaction = useRef(new VisualTransaction());
   const mapRef = useRef<Mapping | null>(null);
+  const pageRef = useRef(page);
+  pageRef.current = page;
   const modeRef = useRef(mode);
   const resizeElement = useRef<{ axis: "width" | "height"; start: number; size: number; value: number } | null>(null);
   const cornerDrag = useRef<{ x: number; y: number; width: number; height: number; nextWidth: number; nextHeight: number } | null>(null);
@@ -194,7 +179,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     let cancelled = false;
     const controller = new AbortController();
     mapRef.current = null;
-    armedCreation.current = null; setPlacementBox(null);
+    armedCreation.current = null; setPlacingTool(null); setPlacementBox(null);
     setMapping(null); setRenderedTree([]); setSrcDoc(""); setSelections([]); setHover(null); setPlanned(false);
     setCanvasStatus("preparing"); setPreviewError(""); setMappingWarning(""); setDiagnosticSource(null);
     transaction.current.cancel();
@@ -275,15 +260,17 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         }
         if (event.data.type === "runium-visual-placement") {
           const draft = armedCreation.current;
-          armedCreation.current = null; setPlacementBox(null);
+          armedCreation.current = null; setPlacingTool(null); setPlacementBox(null);
           const ref = typeof event.data.key === "string" ? m.map.refs.get(event.data.key) : null;
-          if (!draft || !ref || ref.syntax === "svg") { setNotice("Choose an authored HTML or JSX element."); return; }
+          const currentPage = pageRef.current;
+          const root = event.data.key === null && !!currentPage && /\.html?$/i.test(currentPage.name) && currentPage.id !== "__runium_visual_document__";
+          if (!draft || (!ref && !root) || ref?.syntax === "svg") { setNotice("Choose an authored HTML or JSX element."); return; }
           const size = event.data.size;
           const sized = ["container", "section", "stack", "grid", "rectangle", "ellipse", "line", "card"].includes(draft.element) &&
             size && Number.isFinite(size.width) && Number.isFinite(size.height) ? { width: size.width, height: size.height } : undefined;
           run(async () => {
-            const inside = ["div", "main", "section", "article", "aside", "header", "footer", "nav"].includes(ref.tag) && ref.endTagStart !== undefined;
-            const op = await planVisualCreation(getProject(), ref.fileId, ref, inside ? "inside" : "after", draft.element, draft.text, draft.url, sized);
+            const inside = !!ref && ["div", "main", "section", "article", "aside", "header", "footer", "nav"].includes(ref.tag) && ref.endTagStart !== undefined;
+            const op = await planVisualCreation(getProject(), ref?.fileId ?? currentPage!.id, ref ?? null, root ? "root" : inside ? "inside" : "after", draft.element, draft.text, draft.url, sized);
             if (!await studioConfirm(op.impact + ". Save this source change?", "Insert element")) return;
             await checkpoint(); transaction.current.begin(op); await transaction.current.commit(async () => getProject(), persist);
             setNotice("Element saved.");
@@ -491,7 +478,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !actionRunning.current) {
         if (armedCreation.current) {
-          armedCreation.current = null; setPlacementBox(null); send("runium-visual-place", { enabled: false });
+          armedCreation.current = null; setPlacingTool(null); setPlacementBox(null); send("runium-visual-place", { enabled: false });
           setNotice("Placement cancelled."); return;
         }
         if (event.target instanceof HTMLElement && event.target.matches("input, textarea, select")) return;
@@ -576,9 +563,16 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     window.addEventListener("runium-visual-host-drag", drag);
     return () => window.removeEventListener("runium-visual-host-drag", drag);
   });
+  const armTool = (tool: VisualElement, text = "", url = "") => {
+    changeMode("select");
+    armedCreation.current = { element: tool, text, url };
+    setPlacingTool(tool); setInsertOpen(false);
+    send("runium-visual-place", { enabled: true });
+    setNotice("Click to place, or drag to size a container or shape. Escape cancels.");
+  };
   const changeMode = (next: typeof mode) => {
-    if (next !== "select" && armedCreation.current) {
-      armedCreation.current = null; setPlacementBox(null); send("runium-visual-place", { enabled: false });
+    if (armedCreation.current) {
+      armedCreation.current = null; setPlacingTool(null); setPlacementBox(null); send("runium-visual-place", { enabled: false });
     }
     if (next !== mode) { cancel(); setMode(next); }
   };
@@ -808,6 +802,11 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         <button type="button" disabled={busy} aria-label="Select" title="Select" aria-pressed={mode === "select"} onClick={() => changeMode("select")}><MousePointer2 size={17} /></button>
         <button type="button" disabled={busy} aria-label="Pan" title="Pan" aria-pressed={mode === "pan"} onClick={() => changeMode("pan")}><Hand size={17} /></button>
         <button type="button" disabled={busy} aria-pressed={mode === "interact"} aria-label="Interact" title="Interact" onClick={() => changeMode("interact")}><Code2 size={17} /></button>
+        <span className="vd-divider" />
+        {([[ "section", "Frame", Frame ], ["heading", "Text", Type ], ["rectangle", "Rectangle", Square ]] as const).map(([tool, label, Icon]) =>
+          <button key={tool} type="button" disabled={busy || !page || canvasStatus !== "ready" || (page.id === "__runium_visual_document__" && !selection?.ref)}
+            aria-label={label + " tool"} title={label + " tool"} aria-pressed={placingTool === tool}
+            onClick={() => placingTool === tool ? changeMode("select") : armTool(tool)}><Icon size={17} /></button>)}
         <button type="button" aria-label="Show object outlines" title="Show object outlines" aria-pressed={outlines}
           disabled={mode !== "select"} onClick={() => setOutlines(!outlines)}><Scan size={17} /></button>
         <div className="vd-insert-anchor">
@@ -829,9 +828,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
             {(element === "image" || element === "link") && <label>URL or project path<input value={elementUrl} onChange={e => setElementUrl(e.target.value)} placeholder={element === "image" ? "image.png" : "https://"} /></label>}
             <button type="button" disabled={busy || !page || (placement === "root" ? !/\.html?$/i.test(page.name) || page.id === "__runium_visual_document__" : !selection?.ref || selection.ref.syntax === "svg")} onClick={() => run(() => create())}>Insert and save</button>
             <button type="button" disabled={busy || !page || emptyDocument} onClick={() => {
-              armedCreation.current = { element, text: insertText, url: elementUrl };
-              setInsertOpen(false); changeMode("select"); send("runium-visual-place", { enabled: true });
-              setNotice("Click to place, or drag to size a container or shape. Escape cancels.");
+              armTool(element, insertText, elementUrl);
             }}>Place on canvas</button>
             <button type="button" onClick={() => setInsertOpen(false)}>Close</button>
             {page?.id === "__runium_visual_document__" && <small>Select an authored JSX container to insert into the application.</small>}
@@ -892,11 +889,14 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
                 send("runium-visual-mode", { enabled: modeRef.current === "select" });
                 send("runium-visual-outlines", { enabled: outlines && modeRef.current === "select" });
               }} />}
-              {canvasStatus === "ready" && emptyDocument && <div className="vd-empty-canvas">
+              {canvasStatus === "ready" && emptyDocument && !placingTool && <div className="vd-empty-canvas">
                 <strong>Start designing</strong><p>Insert an element into this document to begin.</p>
                 <button type="button" onClick={() => { setPlacement("root"); setInsertOpen(true); }}>Insert element</button>
               </div>}
               {mode === "select" && guides.map(g => <div key={g.axis} className="vd-guide" style={g.axis === "x" ? { left: g.at, top: 0, height, width: 1 } : { top: g.at, left: 0, width, height: 1 }} />)}
+              {placingTool && <div className="vd-placement-hint" aria-hidden="true">
+                Click to place {visualElements.find(([id]) => id === placingTool)?.[1]} · Esc to cancel
+              </div>}
               {placementBox && <div className="vd-overlay selected" style={{ left: placementBox.x, top: placementBox.y, width: placementBox.width, height: placementBox.height }} />}
               {mode === "select" && hover && overlay(hover.rect, false)}
               {mode === "select" && selections.map((s, i) => <div key={s.observation.instanceId ?? i} className="vd-overlay selected" style={{ left: s.observation.rect.x, top: s.observation.rect.y, width: s.observation.rect.width, height: s.observation.rect.height }}>

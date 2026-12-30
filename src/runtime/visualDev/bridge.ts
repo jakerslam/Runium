@@ -175,8 +175,9 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       if(!enabled || !e.isTrusted || e.button!==0 || !(e.target instanceof Element))return;
       if(placing){
         const el=e.target.closest("["+c.attr+"]"), key=el?.getAttribute(c.attr);
-        if(!key || invalid.has(key) || !(originals.get(key)===el || shared.has(key)))return;
-        e.preventDefault();placementGesture={x:e.clientX,y:e.clientY,key};return;
+        if(!key && e.target!==document.body && e.target!==document.documentElement)return;
+        if(key && (invalid.has(key) || !(originals.get(key)===el || shared.has(key))))return;
+        e.preventDefault();placementGesture={x:e.clientX,y:e.clientY,key:key||null};return;
       }
       gesture={x:e.clientX,y:e.clientY,el:e.target,rect:e.target.getBoundingClientRect(),marquee:e.shiftKey, moved:false};
     },true);

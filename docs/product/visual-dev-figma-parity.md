@@ -146,3 +146,10 @@ reordering. Browser evidence includes local light and dark layouts and a
 mobile viewport. The original reported project, independent review and
 deployed verification remain open. Drag sizing, general reparenting,
 responsive comparisons and professional parity remain unverified.
+
+The release follow-up adds direct Frame, Text and Rectangle placement on empty
+HTML canvases and corrects initial document selection when an application
+contains SVG assets. A browser assignment builds a landing page and dashboard
+card, checks mobile rendering and reloads the saved project. General frame
+reparenting, full breakpoint editing and independent professional review
+remain open. See the [quality record](../quality/visual-dev-canvas-creation.md).

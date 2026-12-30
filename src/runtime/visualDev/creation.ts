@@ -31,7 +31,7 @@ export function elementSource(type: VisualElement, text = "", url = ""): string 
   };
   switch (type) {
     case "container": return "<div></div>";
-    case "section": return "<section></section>";
+    case "section": return '<section style="min-height: 120px; padding: 24px;"></section>';
     case "header": return '<header style="padding: 16px 24px;"></header>';
     case "stack": return '<div style="display: flex; flex-direction: column; gap: 16px;"></div>';
     case "grid": return '<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;"></div>';

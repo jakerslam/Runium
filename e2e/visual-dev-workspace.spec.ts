@@ -390,3 +390,65 @@ test("inspect objects and edit their source beside the canvas", async ({ page },
   await workspace.getByRole("button", { name: "Select parent" }).click();
   await expect(workspace.getByRole("button", { name: "Reveal on canvas" })).toBeVisible();
 });
+
+test("creation tools place content on an empty canvas and cancel cleanly", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await dismissHomeInvitation(page);
+  await page.getByRole("button", { name: "New project", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByRole("textbox", { name: "Project name" }).fill("Canvas tools study");
+  await dialog.getByRole("combobox", { name: "Starting template" }).selectOption({ label: "Blank HTML / CSS / JavaScript" });
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const canvas = page.frameLocator('iframe[title="Visual Dev canvas"]');
+  await expect(workspace.getByText("Start designing", { exact: true })).toBeVisible();
+  await workspace.getByRole("button", { name: "Frame tool", exact: true }).click();
+  await page.screenshot({ path: testInfo.outputPath("frame-placement.png") });
+  await expect(workspace.getByRole("button", { name: "Frame tool", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await workspace.getByRole("button", { name: "Frame tool", exact: true }).click();
+  await expect(workspace.getByText("Start designing", { exact: true })).toBeVisible();
+  await workspace.getByRole("button", { name: "Frame tool", exact: true }).click();
+  await canvas.locator("html").click({ position: { x: 20, y: 20 } });
+  await page.getByRole("button", { name: "Insert element", exact: true }).last().click();
+  await expect(canvas.locator("section")).toBeAttached();
+  await workspace.getByRole("button", { name: "Text tool", exact: true }).click();
+  await canvas.locator("section").click({ position: { x: 20, y: 20 } });
+  await page.getByRole("button", { name: "Insert element", exact: true }).last().click();
+  await expect(canvas.getByRole("heading", { name: "Heading" })).toBeVisible();
+  await workspace.getByRole("button", { name: "Rectangle tool", exact: true }).click();
+  await canvas.getByRole("heading", { name: "Heading" }).press("Escape");
+  await expect(workspace.getByRole("button", { name: "Rectangle tool", exact: true })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("design a landing page and dashboard from an empty document", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await dismissHomeInvitation(page);
+  await page.getByRole("button", { name: "New project", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByRole("textbox", { name: "Project name" }).fill("Design assignment");
+  await dialog.getByRole("combobox", { name: "Starting template" }).selectOption({ label: "Blank HTML / CSS / JavaScript" });
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Visual Dev workspace" });
+  const canvas = page.frameLocator('iframe[title="Visual Dev canvas"]');
+  await expect(workspace.getByText("Start designing", { exact: true })).toBeVisible();
+  for (const [element, label] of [["header", ""], ["navigation", "Home"], ["hero", "Studio landing"], ["feature-grid", ""], ["footer", "Contact us"], ["section", ""], ["card", "Dashboard overview"]] as const) {
+    await workspace.getByRole("button", { name: "Insert", exact: true }).click();
+    await workspace.getByRole("combobox", { name: "Element", exact: true }).selectOption(element);
+    await workspace.getByLabel("Text or label (optional)").fill(label);
+    await workspace.getByRole("button", { name: "Insert and save" }).click();
+    await page.getByRole("button", { name: "Insert element", exact: true }).last().click();
+    await expect(workspace.getByRole("status")).toContainText("Element saved.");
+  }
+  await expect(canvas.getByRole("heading", { name: "Studio landing" })).toBeVisible();
+  await expect(canvas.getByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+  await workspace.getByRole("button", { name: "Mobile", exact: true }).click();
+  await expect(canvas.getByRole("heading", { name: "Studio landing" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("design-assignment-mobile.png") });
+  await page.reload();
+  await dismissHomeInvitation(page);
+  await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
+  await expect(canvas.getByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+});
