@@ -53,7 +53,7 @@ Independent source review accepted the migration with the older-client race docu
 
 ## Replay and release feedback
 
-At a 1024 × 768 viewport, opening Properties reduced the canvas from 942px to 728px at `59f3463`. At `4b034e8`, it remained 952px wide. One local Chromium interaction took 68ms before and 49ms after, including automation overhead. These single samples do not establish a latency improvement. See [before](evidence/professional-maturity/visual-before.png) and [after](evidence/professional-maturity/visual-after.png).
+At a 1024 × 768 viewport, opening Properties reduced the canvas from 942px to 728px at `59f3463`. The corrected overlay keeps it 952px wide. The first overlay revision clipped the panel because it remained assigned to a grid column. The fix resets that assignment and tests the panel width and position. One local Chromium interaction took 68ms before and 49ms after, including automation overhead. These single samples do not establish a latency improvement. See [before](evidence/professional-maturity/visual-before.png) and [corrected after](evidence/professional-maturity/visual-after.png).
 
 The production build benchmark at `4b034e8` measured 15 view switches, median 43.8ms and maximum 62.4ms, with a 2000-line paste reaching preview in 865.7ms. The script reports browser timing limitations. Vercel production at `4b034e8` returned HTTP 200, switched all four views and retained the 952px canvas without page errors.
 

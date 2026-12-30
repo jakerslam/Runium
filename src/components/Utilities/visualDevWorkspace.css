@@ -20,7 +20,7 @@
   .vd-layers { grid-column:1; }
   .vd-inspector { grid-column:3; }
   .vd-body > .vd-panel[data-collapsed="false"] {
-    position:absolute; top:0; bottom:0; width:min(260px, 44%);
+    position:absolute; grid-column:auto; grid-row:auto; top:0; bottom:0; width:min(260px, 44%);
     border:1px solid var(--rn-border); z-index:3;
   }
   .vd-layers[data-collapsed="false"] { left:0; }
