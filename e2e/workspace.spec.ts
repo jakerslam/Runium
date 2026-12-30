@@ -72,6 +72,30 @@ test("phone view falls back without replacing the saved desktop view and ignores
   await expect(advanced).toBeVisible();
 });
 
+test("view customization lists available views even when hidden from the toolbar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/workspace");
+  const header = page.locator(".rn-project-header");
+  const customize = header.getByRole("button", { name: "Customize visible views" });
+  await customize.click();
+  const menu = page.getByRole("menu", { name: "Visible workspace views" });
+  const vibe = menu.getByRole("menuitemcheckbox", { name: "Vibe Code" });
+  if (await vibe.getAttribute("aria-checked") === "true") await vibe.click();
+  await expect(vibe).toHaveAttribute("aria-checked", "false");
+  await expect(header.getByRole("button", { name: "Vibe Code", exact: true })).toHaveCount(0);
+  await vibe.click();
+  await expect(vibe).toHaveAttribute("aria-checked", "true");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Pro Dev" })).toHaveCount(0);
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Visual Dev" })).toHaveCount(0);
+  await header.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("region", { name: "Project options" }).getByRole("button", { name: "Project settings", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Allow Pro Dev on phone-sized screens" }).check();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await customize.click();
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Pro Dev" })).toBeVisible();
+});
+
 test("small screen Pro Dev override is accessible and persists", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");

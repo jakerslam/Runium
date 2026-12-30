@@ -2800,7 +2800,7 @@ export function CodeStudioWorkspace() {
           setLectureDemoStatus(`Imported ${copies.length} projects as copies.`);
         }).catch((error: unknown) => setLectureDemoStatus(error instanceof Error ? error.message : "Workspace import failed."));
       }} />
-      <CodeStudioProjectControls visualAvailable={visualDevEnabled && !phoneViewport} visualMode={visualMode} onVisual={() => { void loadProjectBodies(activeProject.id).then(() => { setVibeMode(false); setVisualVisited(true); setVisualMode(true); }).catch(error => setLectureDemoStatus(String(error))); }} ensureProjectSource={activeProject.files.some(file => file.unloaded) ? () => loadProjectBodies(activeProject.id) : undefined} onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
+      <CodeStudioProjectControls phoneViewport={phoneViewport} visualAvailable={visualDevEnabled && !phoneViewport} visualMode={visualMode} onVisual={() => { void loadProjectBodies(activeProject.id).then(() => { setVibeMode(false); setVisualVisited(true); setVisualMode(true); }).catch(error => setLectureDemoStatus(String(error))); }} ensureProjectSource={activeProject.files.some(file => file.unloaded) ? () => loadProjectBodies(activeProject.id) : undefined} onGuide={() => setShowGuide(true)} onWorkflows={() => setShowWorkflows("workflows")} saveLabel={saveLabel} onImportWorkspace={() => workspaceImportRef.current?.click()} onBackupWorkspace={() => {
         void (async () => {
           if (!await flushLocal()) throw new Error("Save your changes before backing up.");
           const full = await loadSandboxProjects() ?? [];

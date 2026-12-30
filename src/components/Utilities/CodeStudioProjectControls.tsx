@@ -34,6 +34,7 @@ interface Props {
   ensureProjectSource?: () => Promise<unknown>;
   defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
   advancedOnSmallScreens: boolean; setAdvancedOnSmallScreens: Setter<boolean>;
+  phoneViewport: boolean;
   playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
   vibeMode: boolean; setVibeMode: Setter<boolean>;
   visualAvailable?: boolean; visualMode?: boolean; onVisual?: () => void;
@@ -113,7 +114,11 @@ export function CodeStudioProjectControls(props: Props) {
     return () => document.removeEventListener("pointerdown", dismissOutside);
   }, [showProjectMenu, showPublish, setShowProjectMenu]);
   const [viewPrefs, setViewPrefs] = React.useState<DeveloperViewPreferences>(loadViewPreferences);
-  const availableViews = DEVELOPMENT_VIEWS.filter(view => view.id !== "visual" || props.visualAvailable);
+  const availableViews = DEVELOPMENT_VIEWS.filter(view => {
+    if (view.id === "visual") return props.visualAvailable;
+    if (view.id === "advanced") return !props.phoneViewport || props.advancedOnSmallScreens;
+    return true;
+  });
   const visibleViews = availableViews.filter(view => viewPrefs.visibleViews.includes(view.id));
   const displayedViews = visibleViews.length ? visibleViews : availableViews.filter(view => view.id === "simple");
   const [viewMenuOpen, setViewMenuOpen] = React.useState(false);
