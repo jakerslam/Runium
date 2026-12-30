@@ -1,6 +1,12 @@
 import { DEFAULT_THEME_PREFERENCES, loadThemePreferences, saveThemePreferences, type ThemePreferences } from "./themePreferences";
 
-export type DevViewId = "simple" | "advanced" | "vibe";
+export const DEVELOPMENT_VIEWS = [
+  { id: "simple", label: "Simple Dev" },
+  { id: "advanced", label: "Pro Dev" },
+  { id: "vibe", label: "Vibe Code" },
+  { id: "visual", label: "Visual Dev" },
+] as const;
+export type DevViewId = typeof DEVELOPMENT_VIEWS[number]["id"];
 
 export interface LocalProfile {
   version: 1;
@@ -36,7 +42,7 @@ export const VIEWS_KEY = "runium:dev-views:v1";
 export const GIT_IDENTITY_KEY = "runium:git-identity:v1";
 export const MAX_AVATAR_BYTES = 256 * 1024; // 256 KB
 
-const ALL_VIEWS: DevViewId[] = ["simple", "advanced", "vibe"];
+const ALL_VIEWS: DevViewId[] = DEVELOPMENT_VIEWS.map(view => view.id);
 
 function createLocalId(): string {
   try {
@@ -95,9 +101,9 @@ export function loadViewPreferences(): DeveloperViewPreferences {
   try {
     const raw = localStorage.getItem(VIEWS_KEY);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<DeveloperViewPreferences>;
+    const parsed = JSON.parse(raw) as Partial<DeveloperViewPreferences> & { viewsVersion?: number };
     const valid = Array.isArray(parsed.visibleViews)
-      ? ALL_VIEWS.filter(v => parsed.visibleViews!.includes(v))
+      ? ALL_VIEWS.filter(v => parsed.visibleViews!.includes(v) || (v === "visual" && parsed.viewsVersion !== 2))
       : [...ALL_VIEWS];
     const visibleViews = valid.length > 0 ? valid : [...ALL_VIEWS];
     const defaultView = parsed.defaultView && visibleViews.includes(parsed.defaultView)
@@ -114,7 +120,7 @@ export function saveViewPreferences(prefs: DeveloperViewPreferences): DeveloperV
   const visibleViews = valid.length > 0 ? valid : ["advanced" as DevViewId];
   const defaultView = visibleViews.includes(prefs.defaultView) ? prefs.defaultView : visibleViews[0]!;
   const normalized = { visibleViews, defaultView };
-  try { localStorage.setItem(VIEWS_KEY, JSON.stringify(normalized)); } catch { /* optional */ }
+  try { localStorage.setItem(VIEWS_KEY, JSON.stringify({ ...normalized, viewsVersion: 2 })); } catch { /* optional */ }
   return normalized;
 }
 

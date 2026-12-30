@@ -7,6 +7,7 @@ import { Check, Copy, Download, Folder, Info, Plug, SlidersHorizontal, Upload, U
 import type { AppAppearance, SurfaceThemeOverride, ThemePreferences } from "../runtime/themePreferences";
 import {
   applyImportedProfileBundle,
+  DEVELOPMENT_VIEWS,
   exportProfileBundle,
   loadGitIdentity,
   loadViewPreferences,
@@ -48,11 +49,7 @@ export const SETTINGS_TABS: [SettingsTab, string][] = [
   ["application", "Application"],
 ];
 
-const VIEW_LABELS: [DevViewId, string][] = [
-  ["simple", "Simple Dev"],
-  ["advanced", "Pro Dev"],
-  ["vibe", "Vibe Code"],
-];
+const VIEW_LABELS = DEVELOPMENT_VIEWS.map(({ id, label }) => [id, label] as const);
 
 export function SettingsPage({
   tab,
