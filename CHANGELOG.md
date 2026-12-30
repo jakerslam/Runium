@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.27.0 (2026-12-30)
+
+### Features
+
+- **auth:** invite sign-in on home without blocking local work (4ef3d1f)
+- **visual:** add canvas creation and source inspection (6b0e4c1)
+
+### Fixes
+
+- **views:** share workspace view definitions with dropdown (8c80c2c)
+
 ## 0.26.1 (2026-12-30)
 
 ### Fixes
