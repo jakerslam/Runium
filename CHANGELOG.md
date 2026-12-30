@@ -3,6 +3,20 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.26.1 (2026-12-30)
+
+### Fixes
+
+- fortify project migration and narrow visual workspace (4b034e8)
+- preserve typed source in legacy project migrations (76d0f36)
+- keep narrow visual panels within the workspace (315e549)
+
+### Other changes
+
+- Document router acquisition, provider evidence and release gates (bc587dd)
+- Show default art for blank previews and open Visual Dev from views menu (5215dee)
+- Improve Visual Dev layout editing and recover failed saves (59f3463)
+
 ## 0.26.0 (2026-12-29)
 
 ### Features
