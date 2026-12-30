@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { HardDrive, X } from "lucide-react";
 import { GoogleMark } from "./Utilities/GoogleMark";
 import { GithubMark } from "./Utilities/GithubMark";
 import { profileInitials, type LocalProfile } from "../runtime/localProfile";
@@ -23,27 +23,38 @@ function AccountAvatarImage({ account }: { account: RuniumAccount }) {
     : <>{profileInitials(account.displayName)}</>;
 }
 
-export function AccountSignInDialog({ onClose }: { onClose: () => void }) {
+export function HomeAccountInvitation({ onDismiss }: { onDismiss: () => void }) {
+  const account = useRuniumAccount();
+  useEffect(() => { if (account.status === "verified") onDismiss(); }, [account.status, onDismiss]);
+  if (account.status === "loading" || account.status === "verified") return null;
+  return <AccountSignInDialog welcome onClose={onDismiss} />;
+}
+
+export function AccountSignInDialog({ onClose, welcome = false }: { onClose: () => void; welcome?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const account = useRuniumAccount();
   useEffect(() => {
     const dialog = ref.current;
     const previous = document.activeElement as HTMLElement | null;
     dialog?.showModal();
+    dialog?.querySelector<HTMLButtonElement>("[data-initial-focus]")?.focus();
     return () => { dialog?.close(); previous?.focus(); };
   }, []);
-  return <dialog ref={ref} className="account-dialog" aria-labelledby="account-dialog-title" onCancel={onClose}>
+  return <dialog ref={ref} className="account-dialog" aria-labelledby="account-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="account-dialog-header">
-      <h2 id="account-dialog-title">Sign in to Runium</h2>
+      <div className="account-dialog-brand"><strong>Runium</strong><span>By Protheus Labs</span></div>
       <button type="button" className="account-close" aria-label="Close sign-in" onClick={onClose}><X size={18} /></button>
     </div>
-    <p className="account-dialog-description">Choose a provider to continue. Your projects stay on this device.</p>
+    <h2 id="account-dialog-title">{welcome ? "Welcome to Runium" : "Sign in to Runium"}</h2>
+    <p className="account-dialog-description">Sign in or create an account to get started.</p>
     {runiumAccountConfigured ? <div className="account-provider-buttons">
-      <button type="button" disabled={account.status === "signing-in"} onClick={() => void signInToRunium("google")}><GoogleMark /><span>Continue with Google</span></button>
+      <button type="button" data-initial-focus disabled={account.status === "signing-in"} onClick={() => void signInToRunium("google")}><GoogleMark /><span>Continue with Google</span></button>
       <button type="button" disabled={account.status === "signing-in"} onClick={() => void signInToRunium("github")}><GithubMark size={20} /><span>Continue with GitHub</span></button>
     </div> : <p role="status" className="account-dialog-notice">Sign-in is unavailable on this deployment. You can still use Runium locally.</p>}
     {(account.status === "error" || account.status === "signing-in") && <p role="status">{account.message}</p>}
-    <button type="button" className="account-local-button" onClick={onClose}>Continue locally</button>
+    <div className="account-dialog-local"><button type="button" data-initial-focus={!runiumAccountConfigured || undefined} className="account-local-button" onClick={onClose}>Continue locally</button>
+      <p className="account-storage-disclosure"><HardDrive size={16} aria-hidden="true" /><span>For now, your projects are stored locally in this browser on your device. Clearing browser data may delete your projects. We recommend exporting important projects to keep a backup.</span></p>
+    </div>
   </dialog>;
 }
 

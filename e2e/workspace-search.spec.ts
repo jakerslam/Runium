@@ -1,7 +1,9 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("workspace search supports keyboard navigation and restores focus", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "Search workspace" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog", { name: "Search workspace" });
@@ -19,6 +21,7 @@ test("workspace search supports keyboard navigation and restores focus", async (
 test("workspace search explains empty results at narrow widths", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "Toggle navigation" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog", { name: "Search workspace" });
@@ -30,6 +33,7 @@ test("workspace search explains empty results at narrow widths", async ({ page }
 
 test("workspace search opens project creation and a specific setting", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "Search workspace" })).toBeVisible();
   await page.getByRole("button", { name: "Search workspace" }).click();
   let dialog = page.getByRole("dialog", { name: "Search workspace" });
@@ -48,6 +52,7 @@ test("workspace search opens project creation and a specific setting", async ({ 
 
 test("workspace search leaves editor shortcuts alone", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "Search workspace" })).toBeVisible();
   await page.evaluate(() => {
     const editor = document.createElement("div");
@@ -64,6 +69,7 @@ test("workspace search leaves editor shortcuts alone", async ({ page }) => {
 
 test("closing search restores the trigger focus", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   const trigger = page.getByRole("button", { name: "Search workspace" });
   await trigger.click();
   await page.getByRole("button", { name: "Close search" }).click();

@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -6,6 +7,7 @@ test("public GitHub import exposes repository actions in Source Control", async 
   test.skip(!process.env.RUNIUM_LIVE_GITHUB, "Requires access to public GitHub Git transport");
   test.setTimeout(90_000);
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
   const evidence = process.env.RUNIUM_GITHUB_EVIDENCE_DIR;
   if (evidence) {

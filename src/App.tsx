@@ -11,6 +11,11 @@ const ProjectLibrary = lazy(() => import("./components/ProjectLibrary").then(m =
 const CodeStudioEmbed = lazy(() => import("./components/Utilities/CodeStudioEmbed").then(m => ({ default: m.CodeStudioEmbed })));
 const PublicProfile = lazy(() => import("./components/PublicProfile").then(m => ({ default: m.PublicProfile })));
 const AccountOnboarding = lazy(() => import("./components/AccountOnboarding").then(m => ({ default: m.AccountOnboarding })));
+const HomeAccountInvitation = lazy(() => import("./components/AccountIdentity").then(m => ({ default: m.HomeAccountInvitation })));
+function isInitialHomeEntry() {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return location.pathname.replace(/\/$/, "") === base && (!location.hash || location.hash === "#/home/overview");
+}
 function route() {
   const hash = location.hash;
   const studio = /^#\/studio\/([^/]+)$/.exec(hash);
@@ -34,6 +39,7 @@ function canonicalizeHome() {
 }
 export default function App() {
   const [current, setCurrent] = useState(route);
+  const [inviteAccount, setInviteAccount] = useState(isInitialHomeEntry);
   const previousUrl = useRef(location.href);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => { activateStudioRoute(current.studio); }, []);
@@ -48,7 +54,10 @@ export default function App() {
     return () => mq.removeEventListener("change", apply);
   }, []);
   useEffect(() => {
-    const change = async () => {
+    const change = async (event: HashChangeEvent) => {
+      // Only the initial home entry invites sign-in. Internal navigation never reopens it.
+      // OAuth location cleanup dispatches a synthetic event, which is not navigation.
+      if (event.isTrusted) setInviteAccount(false);
       const next = route();
       if (!current.home && !current.embed && current.studio && (next.home || next.studio !== current.studio)) {
         let handled = false;
@@ -76,6 +85,7 @@ export default function App() {
     <Suspense fallback={<RuniumSpinner fullHeight label="Loading Runium…" />}>{current.publicHandle !== null ? <PublicProfile username={current.publicHandle} /> : current.home ? <ProjectLibrary onSearchWorkspace={() => setSearchOpen(true)} /> : current.embed ? <CodeStudioEmbed /> : <Workspace key={current.studio || "legacy"} />}</Suspense>
     {!current.embed && current.publicHandle === null && <WorkspaceSearchHost open={searchOpen} setOpen={setSearchOpen} currentProjectId={current.studio || undefined} />}
     {current.home && current.publicHandle === null && <Suspense fallback={null}><AccountOnboarding /></Suspense>}
+    {current.home && inviteAccount && <Suspense fallback={null}><HomeAccountInvitation onDismiss={() => setInviteAccount(false)} /></Suspense>}
     <RuniumDialogHost />
   </main>;
 }

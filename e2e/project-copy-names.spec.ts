@@ -1,7 +1,9 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("repeated library duplication gives projects distinct names", async ({ page }) => {
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("Project name").fill("Site");
   await page.getByRole("button", { name: "Create project", exact: true }).last().click();
@@ -13,5 +15,6 @@ test("repeated library duplication gives projects distinct names", async ({ page
     await expect(page.getByRole("button", { name: "Open " + name, exact: true })).toBeVisible();
   }
   await page.reload();
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "Open Site (Copy 2)", exact: true })).toBeVisible();
 });

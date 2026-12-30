@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -41,6 +42,7 @@ test("reload releases the workspace and permits fresh pairing without restarting
       return Boolean(code);
     }).toBe(true);
     await page.goto("/");
+    await dismissHomeInvitation(page);
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await page.getByLabel("Project name").fill("Disposable reconnect test");
     await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
@@ -48,6 +50,7 @@ test("reload releases the workspace and permits fresh pairing without restarting
     const token = await connect(code);
     const reloadStarted = Date.now();
     await page.reload();
+    await dismissHomeInvitation(page);
     await expect.poll(async () => (await session()).code).not.toBe("");
     const releasedAfterMs = Date.now() - reloadStarted;
     const fresh = (await session()).code;

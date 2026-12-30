@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { test, expect, type Page } from "@playwright/test";
 
 async function seed(page: Page) {
@@ -22,6 +23,7 @@ test("library organizes, searches, switches layouts, and restores trash", async 
   await page.getByRole("searchbox", { name: "Search projects" }).fill("");
   await page.getByRole("button", { name: "List view" }).click();
   await page.reload();
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Actions for Portfolio" }).click();
   await page.getByRole("button", { name: "Add to favorites" }).click();
@@ -40,6 +42,7 @@ test("library organizes, searches, switches layouts, and restores trash", async 
 });
 test("create and reopen project from Home", async ({ page }) => {
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("Project name").fill("Python example");
   await page.getByLabel("Starting template").selectOption("python");

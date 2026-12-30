@@ -1,8 +1,10 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 test("Home helps a new user create a project, resume it, import and find templates", async ({ page }) => {
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await expect(page.getByRole("heading", { name: "One workspace. Multiple ways to build." })).toBeVisible();
   await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Templates" }).click();
   await expect(page.getByRole("heading", { name: "Templates", exact: true })).toBeVisible();
@@ -29,6 +31,7 @@ test("GitHub import is reachable from Home and branch selection is clear", async
     return route.fulfill({ json: { default_branch: "main" }, headers: cors });
   });
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await page.getByRole("navigation", { name: "Home navigation" }).getByRole("button", { name: "Import", exact: true }).click();
   await page.getByRole("button", { name: /GitHub repository/ }).click();
   await expect(page.getByRole("heading", { name: "Import from GitHub" })).toBeVisible();
@@ -58,6 +61,7 @@ test("GitHub import remains usable at narrow and wide viewport widths", async ({
 test("backup round trip preserves source and organization across browser profiles", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Create project", exact: true }).click();
   await page.getByLabel("Project name").fill("Portable website");
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();

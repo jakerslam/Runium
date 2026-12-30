@@ -1,8 +1,10 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("Development Coordination: local task board, overlap detection, Advanced toggle, and reload persistence", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
 
   await page.getByRole("button", { name: "Development", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
@@ -44,6 +46,7 @@ test("Development Coordination: local task board, overlap detection, Advanced to
 
   // Reload and confirm local persistence
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Local only", exact: true }).click();
   await page.getByRole("button", { name: "Tasks", exact: true }).click();
   await expect(page.getByLabel("Task board").getByRole("button", { name: /Command registry integration/ })).toBeVisible();

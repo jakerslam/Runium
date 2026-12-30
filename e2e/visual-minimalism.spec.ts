@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 for (const theme of ["light", "dark"] as const) {
@@ -5,6 +6,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.addInitScript(value => localStorage.setItem("runium:theme:v1", JSON.stringify({ app: value })), theme);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await dismissHomeInvitation(page);
     const nav = page.getByRole("navigation", { name: "Home navigation" });
     await nav.getByRole("button", { name: "Library", exact: true }).click();
     await expect(nav.getByRole("button", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");

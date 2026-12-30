@@ -1,5 +1,7 @@
 .account-dialog {
-  width: min(420px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   box-sizing: border-box;
   padding: 24px;
   border: 1px solid var(--rn-border, #7776);
@@ -10,7 +12,11 @@
 }
 .account-dialog::backdrop { background: #0007; }
 .account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-dialog-brand { display: grid; gap: 2px; }
+.account-dialog-brand strong { font-size: 18px; letter-spacing: -.03em; }
+.account-dialog-brand span { font-size: 12px; color: var(--rn-text-muted); }
 .account-dialog h2 { margin: 0; font-size: 21px; }
+.account-dialog > h2 { margin-top: 24px; }
 .account-dialog p, .account-hint { font-size: 13px; line-height: 1.5; opacity: .8; }
 .account-dialog button, .account-settings button {
   color: inherit;
@@ -28,7 +34,11 @@
 .account-provider-buttons button:not(:disabled):hover { background: var(--rn-surface-hover); }
 .account-dialog button:focus-visible { outline: 2px solid var(--rn-text, #8864ba); outline-offset: 3px; }
 .account-dialog .account-close { border: 0; padding: 5px; display: grid; place-items: center; }
-.account-dialog .account-local-button { width: 100%; margin-top: 8px; border-color: transparent; }
+.account-dialog-local { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rn-border); }
+.account-dialog .account-local-button { width: 100%; border-color: var(--rn-border-strong, var(--rn-border)); font-weight: 500; }
+.account-dialog .account-local-button:hover { background: var(--rn-surface-hover); }
+.account-dialog .account-storage-disclosure { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0 0; color: var(--rn-text-muted, inherit); opacity: 1; }
+.account-storage-disclosure svg { flex: none; margin-top: 2px; }
 .account-dialog .account-dialog-description { margin: 10px 0 18px; color: var(--rn-text-secondary, inherit); opacity: 1; }
 .account-dialog .account-dialog-notice { padding: 12px; background: var(--rn-surface-elevated); border-radius: 9px; opacity: 1; }
 .account-provider-buttons button { background: var(--rn-surface); border-color: var(--rn-border-strong, var(--rn-border)); font-size: 14px; font-weight: 500; }

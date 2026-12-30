@@ -1,8 +1,10 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("Home lifecycle connects templates, imports, organization, tasks, preferences and recovery", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Templates", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search templates" }).fill("Vanilla HTML");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
@@ -51,6 +53,7 @@ test("Home lifecycle connects templates, imports, organization, tasks, preferenc
   await page.getByRole("button", { name: "Actions for Starter site" }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.getByRole("button", { name: "Open Starter site" }).click();
   await expect(page).toHaveURL(/#\/studio\//);

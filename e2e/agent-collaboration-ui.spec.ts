@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
@@ -42,6 +43,7 @@ test("an owner can associate an agent, save an instruction and manage access", a
   await expect(dialog.getByText("Project permissions saved.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close project agents" }).click();
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Agent access" }).click();
   await expect(dialog.getByText("Review the project changes.")).toBeVisible();
   await dialog.getByText("Access and permissions").click();
@@ -52,6 +54,7 @@ test("an owner can associate an agent, save an instruction and manage access", a
 
 test("a local task can link a Runium friction issue without opening it", async ({ page }) => {
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Development", exact: true }).click();
   await page.getByRole("button", { name: "Local only", exact: true }).click();
   await page.getByRole("button", { name: "New task", exact: true }).click();
@@ -64,6 +67,7 @@ test("a local task can link a Runium friction issue without opening it", async (
   await detail.getByRole("button", { name: "Link issue" }).click();
   await expect(detail.getByRole("link", { name: "Runium issue #251" })).toHaveAttribute("href", "https://github.com/jakerslam/Runium/issues/251");
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Local only", exact: true }).click();
   await page.getByRole("button", { name: "Tasks", exact: true }).click();
   await page.getByRole("button", { name: /Verify linked friction/ }).first().click();

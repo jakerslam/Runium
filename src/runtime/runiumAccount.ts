@@ -192,7 +192,7 @@ export function safeAccountReturnHash(hash: string | null): string {
     ? hash : "";
 }
 
-let state: AccountState = { status: "local", account: null, message: "" };
+let state: AccountState = { status: runiumAccountConfigured ? "loading" : "local", account: null, message: "" };
 const savedProfiles = new Map<string, PublicRuniumProfile>();
 const listeners = new Set<() => void>();
 let clientPromise: Promise<SupabaseClient> | undefined;
@@ -264,12 +264,12 @@ async function verifySession() {
 function listenForAccount(sdk: SupabaseClient) {
   if (started) return;
   started = true;
-  sdk.auth.onAuthStateChange(event => {
+  sdk.auth.onAuthStateChange((event, session) => {
     // SDK callbacks hold an auth lock. Verify outside that callback.
     if (event === "SIGNED_OUT") {
       generation++;
       update({ status: "local", account: null, message: "Signed out on this device." });
-    } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
+    } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || (event === "INITIAL_SESSION" && session)) {
       if (event === "SIGNED_IN" && !processingCallback && !signedOut) {
         generation++;
         update({ status: "loading", account: null, message: "Checking account session." });
@@ -304,7 +304,10 @@ async function initializeAccountSession() {
   try { hasSession = Boolean(localStorage.getItem(ACCOUNT_SESSION_KEY)); } catch { /* storage unavailable */ }
   const url = new URL(location.href);
   const callback = url.searchParams.get("runium_auth") === "callback";
-  if (!hasSession && !callback) return;
+  if (!hasSession && !callback) {
+    update({ status: "local", account: null, message: "" });
+    return;
+  }
   let code: string | null = null;
   let failed = false;
   let returnHash = "";

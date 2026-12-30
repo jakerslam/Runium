@@ -1,7 +1,9 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("guest sign-in is optional and local profile remains editable", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await page.getByTitle(/Local profile/).click();
   await page.getByRole("menuitem", { name: "Sign in to Runium" }).click();
   const dialog = page.getByRole("dialog", { name: "Sign in to Runium" });
@@ -20,6 +22,7 @@ test("guest sign-in is optional and local profile remains editable", async ({ pa
   await expect(page.getByRole("region", { name: "Runium account" })).toBeVisible();
   await page.getByLabel(/Display name/).fill("Guest developer");
   await page.reload();
+  await dismissHomeInvitation(page);
   await expect(page.getByLabel(/Display name/)).toHaveValue("Guest developer");
 });
 
@@ -28,6 +31,7 @@ test("sign-in dialog fits narrow light and dark screens", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto("/");
+    await dismissHomeInvitation(page);
     await page.getByRole("button", { name: "Toggle navigation" }).click();
     await page.getByTitle(/Local profile/).click();
     await page.getByRole("menuitem", { name: "Sign in to Runium" }).click();

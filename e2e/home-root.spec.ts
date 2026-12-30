@@ -1,8 +1,10 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect as playwrightExpect, test } from "@playwright/test";
 const expect = playwrightExpect.configure({ timeout: 30_000 });
 
 test("Home is the root and legacy Home links resolve to it", async ({ page }) => {
   await page.goto("/");
+  await dismissHomeInvitation(page);
   const nav = page.getByRole("navigation", { name: "Home navigation" });
   await expect(page.getByRole("heading", { name: "One workspace. Multiple ways to build." })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");

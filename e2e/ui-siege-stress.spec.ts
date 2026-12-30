@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test, type Page } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
@@ -31,6 +32,7 @@ for (let sequence = 0; sequence < 10; sequence++) {
     try {
       await page.setViewportSize({ width: [1024, 1280, 1440, 1920, 2560][sequence % 5], height: sequence % 2 ? 720 : 900 });
       await page.goto("/");
+      await dismissHomeInvitation(page);
       await viewButton("New project").click();
       await viewButton("Create project").last().click();
       await viewButton("Pro Dev").click();
@@ -39,11 +41,13 @@ for (let sequence = 0; sequence < 10; sequence++) {
       if (fixture === 1) {
         await viewButton("Close Editor").click();
         await page.reload();
+        await dismissHomeInvitation(page);
         await viewButton("Pro Dev").click();
       } else if (fixture === 2) {
         await viewButton("Add panel").click();
         await page.getByRole("dialog", { name: "Add a workspace panel" }).getByRole("button", { name: /^Project Search/ }).click();
         await page.reload();
+        await dismissHomeInvitation(page);
         await viewButton("Pro Dev").click();
       }
       for (let step = 0; step < 100; step++) {

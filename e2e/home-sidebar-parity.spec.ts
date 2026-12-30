@@ -1,7 +1,9 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 
 test("Home navigation, template discovery and settings search remain usable", async ({ page }) => {
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   const nav = page.getByRole("navigation", { name: "Home navigation" });
   await nav.getByRole("button", { name: "Templates", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search templates" }).fill("Vanilla HTML");
@@ -28,6 +30,7 @@ test("Home navigation, template discovery and settings search remain usable", as
 test("Phone navigation can open, dismiss and navigate without overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/home/overview");
+  await dismissHomeInvitation(page);
   const toggle = page.getByRole("button", { name: "Toggle navigation" });
   await toggle.click();
   await page.keyboard.press("Escape");

@@ -1,3 +1,4 @@
+import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -46,6 +47,7 @@ test("visual edits persist through source and view changes", async ({ page }) =>
   await expect(workspace.getByRole("status")).toContainText("Undo saved.");
   await expect(canvas.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
   await expect(canvas.getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 60000 });
 });
@@ -93,6 +95,7 @@ test("runtime copies remain read only and keyboard resize can be cancelled", asy
 test("linked styles and structural changes update authored source", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "New project", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Project name" }).fill("Visual source study");
@@ -158,6 +161,7 @@ test("source edits return to Visual Dev through the other views", async ({ page 
 test("Studio Atlas supports contextual edits and retains source after reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "New project", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Project name" }).fill("Atlas visual review");
@@ -175,6 +179,7 @@ test("Studio Atlas supports contextual edits and retains source after reload", a
   await workspace.getByRole("button", { name: "Apply and save" }).click();
   await expect(workspace.getByRole("status")).toContainText("Source change saved.");
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
   await expect(canvas.getByRole("heading", { name: "Spaces for everyday life." })).toBeVisible({ timeout: 60000 });
   await workspace.getByRole("button", { name: "Interact", exact: true }).click();
@@ -186,6 +191,7 @@ test("Studio Atlas supports contextual edits and retains source after reload", a
 test("React visual source edits preserve interaction and persist", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "New project", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Project name" }).fill("React visual core");
@@ -204,6 +210,7 @@ test("React visual source edits preserve interaction and persist", async ({ page
   await canvas.getByRole("button", { name: "Count: 0" }).click();
   await expect(canvas.getByRole("button", { name: "Count: 1" })).toBeVisible();
   await page.reload();
+  await dismissHomeInvitation(page);
   await page.getByRole("button", { name: "Visual Dev", exact: true }).click();
   await expect(canvas.getByRole("heading", { name: "React visual" })).toBeVisible({ timeout: 60000 });
 });
