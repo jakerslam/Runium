@@ -1,4 +1,5 @@
 import type { SandboxProject } from "./codePlaygroundHelpers";
+import { inferLang } from "./codePlaygroundHelpers";
 import { PROJECT_FILES, projectMetadata, putProjectFiles, readProjectFiles, migrateProjectFiles, sameProject, snapshotProject, projectRevision, storedRevision, storedProject, markProjectRevision } from "./projectFileStorage";
 import { SNAPSHOT_FILES, prepareSnapshotFiles, putSnapshotFiles, hydrateSnapshotProject, pruneSnapshotFiles, type SnapshotFiles } from "./projectSnapshotFiles";
 import { ProjectContentCache } from "./projectContentCache";
@@ -292,7 +293,14 @@ export async function importLegacyBackup(value: string, stored: SandboxProject[]
   try { parsed = JSON.parse(value); } catch { throw new Error("Legacy project backup could not be read. It has been preserved."); }
   if (!Array.isArray(parsed) || !parsed.every(isLegacyProject))
     throw new Error("Legacy project backup could not be read. It has been preserved.");
-  const merged = mergeLegacyProjects(stored, parsed);
+  // Older clients stored language names such as ts and json. The current
+  // editor uses three language categories and derives syntax from filenames.
+  const normalized = parsed.map(project => ({
+    ...project,
+    files: project.files.map(file => ["html", "css", "js"].includes(file.lang)
+      ? file : { ...file, lang: inferLang(file.name) }),
+  }));
+  const merged = mergeLegacyProjects(stored, normalized);
   if (merged.length !== stored.length) await storage.save(merged, stored);
   // A marker identifies precisely the imported value. A replacement remains
   // eligible for import, and a failed save never marks the backup as imported.
@@ -311,7 +319,7 @@ function isLegacyProject(value: unknown): value is SandboxProject {
   return typeof project.id === "string" && !!project.id && typeof project.name === "string"
     && Array.isArray(project.packages) && project.packages.every(item => typeof item === "string")
     && Array.isArray(project.files) && project.files.every(file => file && typeof file.id === "string"
-      && !!file.id && typeof file.name === "string" && ["html", "css", "js"].includes(file.lang)
+      && !!file.id && typeof file.name === "string" && ["html", "css", "js", "ts", "tsx", "jsx", "json"].includes(file.lang)
       && typeof file.content === "string" && !file.unloaded)
     && new Set(project.files.map(file => file.id)).size === project.files.length;
 }

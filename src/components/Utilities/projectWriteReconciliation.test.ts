@@ -3,6 +3,19 @@ import { importLegacyBackup, mergeLegacyProjects, reconcileProjectWrites, remove
 import type { SandboxProject } from "./codePlaygroundHelpers";
 const project = (id: string, name: string) => ({ id, name, files: [], packages: [] } as SandboxProject);
 describe("legacy project migration", () => {
+  it("recovers historical TypeScript and JSON source without changing contents", async () => {
+    const legacy = { id: "typed", name: "Typed", packages: [], files: [
+      { id: "source", name: "src/main.ts", lang: "ts", content: "const x: number = 1;" },
+      { id: "config", name: "tsconfig.json", lang: "json", content: '{"strict":true}' },
+    ] };
+    let saved: SandboxProject[] = [];
+    const result = await importLegacyBackup(JSON.stringify([legacy]), [], {
+      isImported: () => false, markImported: () => {},
+      save: async projects => { saved = projects; },
+    });
+    expect(result[0]?.files).toEqual(legacy.files.map(file => ({ ...file, lang: "js" })));
+    expect(saved).toEqual(result);
+  });
   it("removes only the exact imported backup and preserves an observed replacement", () => {
     let value: string | null = "replacement";
     const storage = { getItem: () => value, removeItem: () => { value = null; } };

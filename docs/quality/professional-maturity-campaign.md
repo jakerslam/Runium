@@ -50,3 +50,11 @@ Run type checking, unit tests, the production build and relevant browser suites.
 The clean release worktree passed 658 unit tests with one skipped, 32 browser tests with three optional durability benchmarks skipped, and the engineering health checks. The production build passed with existing bundler warnings about large chunks and browser externalization. TypeScript passed in the build. Browser tests ran with two workers and covered Visual Dev, cross-view navigation, preview failures, persistence and Git durability.
 
 Independent source review accepted the migration with the older-client race documented in the [incident register](durability-incidents.md). Independent UI review found no blocking issue with the narrow panel change. Neither review constitutes an independent professional usability benchmark. A hosted smoke test and exact deployment identity must be checked after publishing.
+
+## Replay and release feedback
+
+At a 1024 × 768 viewport, opening Properties reduced the canvas from 942px to 728px at `59f3463`. At `4b034e8`, it remained 952px wide. One local Chromium interaction took 68ms before and 49ms after, including automation overhead. These single samples do not establish a latency improvement. See [before](evidence/professional-maturity/visual-before.png) and [after](evidence/professional-maturity/visual-after.png).
+
+The production build benchmark at `4b034e8` measured 15 view switches, median 43.8ms and maximum 62.4ms, with a 2000-line paste reaching preview in 865.7ms. The script reports browser timing limitations. Vercel production at `4b034e8` returned HTTP 200, switched all four views and retained the 952px canvas without page errors.
+
+The full browser CI run for `4b034e8` passed 364 tests and skipped 26, but failed four Pro Dev tests. Legacy imports rejected TypeScript and JSON language labels. The follow-up accepts those historical labels and maps them to the current editor categories without changing file contents or names. The affected browser tests and migration tests passed on replay. Full CI for the follow-up is required.
