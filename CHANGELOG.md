@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.27.1 (2026-12-30)
+
+### Fixes
+
+- **visual:** improve document discovery and direct creation tools (4af5895)
+
 ## 0.27.0 (2026-12-30)
 
 ### Features
