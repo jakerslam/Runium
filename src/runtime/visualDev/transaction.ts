@@ -26,7 +26,14 @@ export class VisualTransaction {
       if (!op) throw new Error("No active interaction.");
       const before = await current();
       if (before.id !== op.projectId || await studioProjectRevisionId(before) !== op.baseRevision) throw new Error("Project changed; select again.");
-      const after = applyVisualEdits(before, op.edits);
+      let after: SandboxProject;
+      if (op.createDocument) {
+        const doc = op.createDocument;
+        if (op.edits.length || !/^[a-z][a-z0-9-]*\.html$/.test(doc.name) ||
+          before.files.some(f => f.name.toLowerCase() === doc.name.toLowerCase() || f.id === doc.id) ||
+          before.files.some(f => /\.html?$/i.test(f.name))) throw new Error("A document already exists. Select it instead.");
+        after = { ...before, previewDocument: doc.name, files: [...before.files, { ...doc, lang: "html" }] };
+      } else after = applyVisualEdits(before, op.edits);
       await persist(before, after);
       this.undoStack = [...this.undoStack, { before, after }].slice(-30);
       this.redoStack = []; this.pending = null;

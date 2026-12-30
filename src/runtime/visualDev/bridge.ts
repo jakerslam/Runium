@@ -13,7 +13,7 @@ export type VisualObservation = {
 export function visualBridgeScript(session: string, buildId: string, jsxKeys: string[] = []) {
   const config = JSON.stringify({ session, buildId, attr: VISUAL_ATTRIBUTE, properties: visualProperties, jsxKeys }).replace(/</g, "\\u003c");
   return `<script>(function(){
-    const c=${config}; let enabled=false, selected=null, frame=0, restore=null;
+    const c=${config}; let enabled=false, selected=null, frame=0, restore=null, placing=false, placementGesture=null, outlines=false, outlineStyle=null;
     const originals=new Map(), invalid=new Set(), shared=new Set(c.jsxKeys), selectedSet=new Set();
     const register=el=>{const key=el.getAttribute(c.attr); if(!key)return;
       if(originals.has(key) && originals.get(key)!==el && !shared.has(key))invalid.add(key);
@@ -35,7 +35,9 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         const id=instanceId(el);
         nodes.set(id,el);
         const raw=el.getAttribute(c.attr), key=raw && (originals.get(raw)===el || shared.has(raw)) && !invalid.has(raw) ? raw : null;
-        const label=el.getAttribute("id") ? "#"+el.getAttribute("id") : (el.getAttribute("class")||"").trim().split(/\s+/)[0];
+        const directText=el.childNodes.length===1 && el.firstChild?.nodeType===3 ? (el.textContent||"").trim().replace(/\s+/g," ").slice(0,60) : "";
+        const label=el.getAttribute("aria-label") || (el.getAttribute("id") ? "#"+el.getAttribute("id") :
+          (el.getAttribute("class")||"").trim().split(/\s+/)[0]) || directText;
         tree.push({id,parent,key,tag:el.tagName.toLowerCase().slice(0,80),label:label.slice(0,80)});
         for(const child of el.children)visit(child,id,depth+1);
       };
@@ -59,9 +61,26 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
     };
     addEventListener("message",e=>{if(e.source===parent && e.data?.type==="runium-visual-mode" && e.data.session===c.session && e.data.buildId===c.buildId){
       enabled=e.data.enabled===true; if(!enabled){reset();selected=null;selectedSet.clear();}
+      if(outlineStyle)outlineStyle.disabled=!enabled || !outlines;
     }
       if(e.source!==parent || e.data?.session!==c.session || e.data.buildId!==c.buildId)return;
       if(e.data.type==="runium-visual-reset")reset();
+      if(e.data.type==="runium-visual-outlines"){
+        outlines=e.data.enabled===true;
+        if(!outlineStyle){outlineStyle=document.createElement("style");
+          outlineStyle.textContent="["+c.attr+"]{outline:1px solid rgba(201,145,64,.48)!important;outline-offset:-1px!important}";
+          document.head.append(outlineStyle);}
+        outlineStyle.disabled=!enabled || !outlines;
+      }
+      if(e.data.type==="runium-visual-highlight-node" && enabled){
+        const el=nodes.get(e.data.id);
+        if(el && el.isConnected)send(el,"runium-visual-hover");
+      }
+      if(e.data.type==="runium-visual-reveal-node" && enabled){
+        const el=nodes.get(e.data.id);
+        if(el && el.isConnected){el.scrollIntoView({block:"nearest",inline:"nearest"});send(el,"runium-visual-geometry");}
+      }
+      if(e.data.type==="runium-visual-place"){placing=e.data.enabled===true;placementGesture=null;}
       if(e.data.type==="runium-visual-clear"){reset();selected=null;selectedSet.clear();}
       if(e.data.type==="runium-visual-select-node" && enabled){
         const el=nodes.get(e.data.id);
@@ -107,6 +126,10 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
     });
     document.addEventListener("keydown",e=>{
       if(!enabled || !e.isTrusted || !(e.target instanceof Element) || e.target.matches("input,textarea,select,[contenteditable]"))return;
+      if(placing && e.key==="Escape"){
+        placing=false;placementGesture=null;e.preventDefault();e.stopImmediatePropagation();
+        parent.postMessage({type:"runium-visual-shortcut",session:c.session,buildId:c.buildId,key:"Escape"},"*");return;
+      }
       if(selected && (e.key==="Escape" || ((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="a"))){
         e.preventDefault();e.stopImmediatePropagation();
         if(e.key==="Escape"){reset();selected=null;selectedSet.clear();parent.postMessage({type:"runium-visual-shortcut",session:c.session,buildId:c.buildId,key:"Escape"},"*");}
@@ -150,9 +173,20 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
     const guide=guides=>parent.postMessage({type:"runium-visual-guides",session:c.session,buildId:c.buildId,guides},"*");
     document.addEventListener("pointerdown",e=>{
       if(!enabled || !e.isTrusted || e.button!==0 || !(e.target instanceof Element))return;
+      if(placing){
+        const el=e.target.closest("["+c.attr+"]"), key=el?.getAttribute(c.attr);
+        if(!key || invalid.has(key) || !(originals.get(key)===el || shared.has(key)))return;
+        e.preventDefault();placementGesture={x:e.clientX,y:e.clientY,key};return;
+      }
       gesture={x:e.clientX,y:e.clientY,el:e.target,rect:e.target.getBoundingClientRect(),marquee:e.shiftKey, moved:false};
     },true);
     document.addEventListener("pointermove",e=>{
+      if(placing && placementGesture){
+        const g=placementGesture;
+        parent.postMessage({type:"runium-visual-placement-box",session:c.session,buildId:c.buildId,
+          box:{x:Math.min(g.x,e.clientX),y:Math.min(g.y,e.clientY),width:Math.abs(e.clientX-g.x),height:Math.abs(e.clientY-g.y)}},"*");
+        return;
+      }
       if(!gesture || !enabled)return;
       if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture.moved=true;
       if(gesture.moved && !gesture.marquee && gesture.el===selected && (selected instanceof HTMLElement || selected instanceof SVGElement)){
@@ -165,6 +199,13 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       }
     },true);
     document.addEventListener("pointerup",e=>{
+      if(placing && placementGesture){
+        const g=placementGesture;placementGesture=null;placing=false;suppressClick=true;
+        const width=Math.abs(e.clientX-g.x),height=Math.abs(e.clientY-g.y);
+        parent.postMessage({type:"runium-visual-placement",session:c.session,buildId:c.buildId,key:g.key,
+          size:width>=8 && height>=8 ? {width:Math.round(width),height:Math.round(height)} : null},"*");
+        return;
+      }
       if(!gesture)return; const g=gesture; gesture=null;
       if(!g.moved || !enabled)return;
       suppressClick=true;
@@ -182,7 +223,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         reset();
       }
     },true);
-    document.addEventListener("pointercancel",()=>{gesture=null;reset();guide([]);},true);
+    document.addEventListener("pointercancel",()=>{gesture=null;placementGesture=null;reset();guide([]);},true);
     document.addEventListener("click",e=>{
       if(!enabled || !e.isTrusted)return;
       e.preventDefault();e.stopImmediatePropagation(); if(suppressClick){suppressClick=false;return;}
@@ -192,6 +233,38 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       if(extend && selectedSet.has(selected))selectedSet.delete(selected);else selectedSet.add(selected);
       send(selected,"runium-visual-selection",extend);
       if(!selectedSet.has(selected))selected=[...selectedSet].at(-1)||null;
+    },true);
+    let editing=null;
+    document.addEventListener("dblclick",e=>{
+      if(!enabled || !e.isTrusted || !(e.target instanceof HTMLElement))return;
+      const el=e.target, key=el.getAttribute(c.attr);
+      if(!key || invalid.has(key) || !(originals.get(key)===el || shared.has(key)) ||
+        el.childNodes.length!==1 || el.firstChild?.nodeType!==3 || el.matches("input,textarea,select,button"))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(editing)editing(false);
+      reset(); selected=el;selectedSet.clear();selectedSet.add(el);send(el);
+      const old=el.textContent||"", editable=el.getAttribute("contenteditable");
+      el.setAttribute("contenteditable","plaintext-only");el.focus();
+      const range=document.createRange();range.selectNodeContents(el);
+      const selection=getSelection();selection?.removeAllRanges();selection?.addRange(range);
+      const finish=commit=>{
+        if(editing!==finish)return;
+        editing=null;
+        const value=el.textContent||"";
+        el.textContent=old;
+        if(editable===null)el.removeAttribute("contenteditable");else el.setAttribute("contenteditable",editable);
+        el.removeEventListener("blur",blur);el.removeEventListener("keydown",keyDown,true);
+        if(commit && value!==old && value.length<=10000)parent.postMessage({
+          type:"runium-visual-text",session:c.session,buildId:c.buildId,key,value
+        },"*");
+      };
+      const blur=()=>finish(true);
+      const keyDown=event=>{
+        if(event.key==="Escape" || event.key==="Enter" && !event.shiftKey){
+          event.preventDefault();event.stopImmediatePropagation();finish(event.key==="Enter");el.blur();
+        }
+      };
+      editing=finish;el.addEventListener("blur",blur);el.addEventListener("keydown",keyDown,true);
     },true);
     addEventListener("message",e=>{
       if(e.source!==parent || e.data?.session!==c.session || e.data.buildId!==c.buildId || e.data.type!=="runium-visual-select-all" || !enabled)return;

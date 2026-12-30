@@ -136,3 +136,13 @@ Dev. Multi-selection and bounded JSX editing have implementation evidence in
 that record. The original matrix entries describe the earlier baseline where
 they differ. Dynamic JSX, full constraint solving, vector path editing and
 professional parity benchmarks remain open. No Figma parity score is assigned.
+
+### Canvas and creation campaign
+
+The [canvas campaign record](../quality/visual-dev-canvas-creation.md) covers
+document selection, diagnostics, initial HTML creation, source native
+insertion, direct static text editing, layer search and adjacent HTML
+reordering. Browser evidence includes local light and dark layouts and a
+mobile viewport. The original reported project, independent review and
+deployed verification remain open. Drag sizing, general reparenting,
+responsive comparisons and professional parity remain unverified.

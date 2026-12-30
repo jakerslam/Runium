@@ -5,7 +5,7 @@ import { studioProjectRevisionId } from "../codeStudioRevision";
 import { isLinkedVisualStylesheet, mapVisualHtml, resolveVisualRef, type VisualRef } from "./html";
 
 export type SourceEdit = { fileId: string; start: number; end: number; expected: string; replacement: string };
-export type VisualOperation = { id: string; projectId: string; baseRevision: string; origin: "visual-dev"; description: string; edits: SourceEdit[]; impact: string };
+export type VisualOperation = { id: string; projectId: string; baseRevision: string; origin: "visual-dev"; description: string; edits: SourceEdit[]; impact: string; createDocument?: { id: string; name: string; content: string } };
 export type VisualRequest =
   | { kind: "text"; value: string }
   | { kind: "attribute"; name: "title" | "aria-label" | "class"; value: string | null }
