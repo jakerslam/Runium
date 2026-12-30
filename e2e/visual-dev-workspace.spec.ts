@@ -246,6 +246,11 @@ test("corner resize saves once and narrow windows collapse side panels", async (
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(workspace.getByRole("button", { name: "Expand Layers" })).toBeVisible();
   await expect(workspace.getByRole("button", { name: "Expand Properties" })).toBeVisible();
+  const narrowCanvas = workspace.locator(".vd-canvas");
+  const canvasWidth = (await narrowCanvas.boundingBox())!.width;
   await workspace.getByRole("button", { name: "Expand Properties" }).click();
   await expect(workspace.getByRole("button", { name: "Collapse Properties" })).toBeVisible();
+  expect((await narrowCanvas.boundingBox())!.width).toBe(canvasWidth);
+  await workspace.getByRole("button", { name: "Expand Layers" }).click();
+  expect((await narrowCanvas.boundingBox())!.width).toBe(canvasWidth);
 });

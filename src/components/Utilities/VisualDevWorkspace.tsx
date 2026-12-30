@@ -589,7 +589,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       </div>
     </header>
     <div className="vd-body" style={{ gridTemplateColumns: (collapsed[0] ? 36 : layout[0]) + "px 5px minmax(0,1fr) 5px " + (collapsed[1] ? 36 : layout[1]) + "px" }}>
-      <aside className="vd-panel">
+      <aside className="vd-panel vd-layers" data-collapsed={collapsed[0]}>
         <header><button type="button" aria-label={collapsed[0] ? "Expand Layers" : "Collapse Layers"} onClick={() => setCollapsed(([a,b]) => [!a,b])}>{collapsed[0] ? "›" : "Layers"}</button></header>
         {!collapsed[0] && <div className="vd-panel-scroll">
           {pages.length > 1 && <select aria-label="Project document" value={pageId} onChange={e => setPageId(e.target.value)}>{pages.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}
@@ -619,7 +619,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         </div> : <p>Visual Dev requires an authored HTML document. Open Pro Dev to add one.</p>}
       </div>
       {separator(1)}
-      <aside className="vd-panel">
+      <aside className="vd-panel vd-inspector" data-collapsed={collapsed[1]}>
         <header><button type="button" aria-label={collapsed[1] ? "Expand Properties" : "Collapse Properties"} onClick={() => setCollapsed(([a,b]) => [a,!b])}>{collapsed[1] ? "‹" : "Properties"}</button></header>
         {!collapsed[1] && <div className="vd-panel-scroll vd-properties"><fieldset disabled={busy}>
           {selection?.ref ? <>

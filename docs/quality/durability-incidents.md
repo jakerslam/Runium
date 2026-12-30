@@ -7,6 +7,12 @@
 
 Record the original observation separately from confirmed evidence. Include the build identity, browser, affected data, recovery limitations and retest result for each incident.
 
+## Legacy project backup can reappear
+
+During code review, a legacy local storage backup was found to remain after loading an existing IndexedDB catalog. If the catalog later became empty, loading could import the old projects again. The migration now reconciles divergent copies, awaits the project write, and removes only the unchanged backup after recording its import. Failed writes preserve the backup.
+
+Independent review identified the deletion risk of retaining plaintext backups. Cleanup now uses a browser lock for cooperating clients and compares the backup immediately before removal. Older clients do not take that lock, so a write between comparison and removal remains a limitation. Unit tests cover failure and replacement; a real older-client migration replay remains outstanding.
+
 ## Git initialization failed before persistence
 
 The MCP integration replay found that the durable Git adapter still called

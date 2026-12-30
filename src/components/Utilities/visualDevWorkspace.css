@@ -12,6 +12,20 @@
 .vd-divider { height:20px; border-left:1px solid var(--rn-border); margin:0 4px; }
 .visual-dev select, .visual-dev input { min-width:0; background:var(--rn-surface); border:1px solid var(--rn-border); border-radius:5px; padding:6px; }
 .vd-body { display:grid; flex:1; min-height:0; min-width:0; overflow:hidden; }
+@media (max-width: 1099px) {
+  .vd-body { position:relative; grid-template-columns:36px minmax(0,1fr) 36px !important; }
+  .vd-body > .vd-separator { display:none; }
+  .vd-body > .vd-canvas { grid-column:2; grid-row:1; }
+  .vd-body > .vd-panel { grid-row:1; z-index:2; }
+  .vd-layers { grid-column:1; }
+  .vd-inspector { grid-column:3; }
+  .vd-body > .vd-panel[data-collapsed="false"] {
+    position:absolute; top:0; bottom:0; width:min(260px, 44%);
+    border:1px solid var(--rn-border); z-index:3;
+  }
+  .vd-layers[data-collapsed="false"] { left:0; }
+  .vd-inspector[data-collapsed="false"] { right:0; }
+}
 .vd-panel { min-height:0; min-width:0; display:flex; flex-direction:column; background:var(--rn-surface); }
 .vd-panel header { display:flex; align-items:center; padding:6px; border-bottom:1px solid var(--rn-border); font-weight:600; }
 .vd-panel-scroll { overflow:auto; flex:1; min-height:0; padding:8px 4px; }

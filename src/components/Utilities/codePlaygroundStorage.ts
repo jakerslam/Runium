@@ -14,6 +14,7 @@ const LAZY_FILE_THRESHOLD = 200;
 
 /** Open large projects with metadata and only the initially selected file body. */
 export async function loadStudioProjects(): Promise<SandboxProject[] | null> {
+  await migrateLegacyProjects();
   const catalog = await loadProjectCatalogMetadata();
   if (!catalog.length) return loadSandboxProjects();
   const lastId = localStorage.getItem("lycium.code-studio.active-project.v1");
@@ -112,6 +113,7 @@ export async function loadInitialProjectMetadata(): Promise<SandboxProject | nul
 }
 
 export async function loadLibraryProjects(): Promise<SandboxProject[]> {
+  await migrateLegacyProjects();
   let projects = await loadProjectCatalogMetadata();
   if (!projects.length) projects = (await loadSandboxProjects())?.map(projectSummary) ?? [];
   return projects;
@@ -266,15 +268,99 @@ export async function loadSandboxProjects(): Promise<SandboxProject[] | null> {
       request.onerror = () => reject(request.error);
     });
   } finally { database.close(); }
-  if (Array.isArray(stored) && stored.length) return stored;
-
   const legacyValue = localStorage.getItem(PROJECTS_KEY);
-  if (!legacyValue) return null;
-  const legacyProjects: unknown = JSON.parse(legacyValue);
-  if (!Array.isArray(legacyProjects) || legacyProjects.length === 0) return null;
-  await saveSandboxProjects(legacyProjects as SandboxProject[]);
-  localStorage.removeItem(PROJECTS_KEY);
-  return legacyProjects as SandboxProject[];
+  if (!legacyValue) return stored.length ? stored : null;
+  const merged = await importLegacyBackup(legacyValue, stored, {
+    isImported: key => localStorage.getItem(key) === "1",
+    markImported: key => localStorage.setItem(key, "1"),
+    save: saveSandboxProjects,
+  });
+  return merged.length ? merged : null;
+}
+
+type LegacyImportStorage = {
+  isImported: (key: string) => boolean;
+  markImported: (key: string) => void;
+  save: (projects: SandboxProject[], baseline: SandboxProject[]) => Promise<unknown>;
+};
+
+/** Keep the legacy value intact. Another tab may replace it during the write. */
+export async function importLegacyBackup(value: string, stored: SandboxProject[], storage: LegacyImportStorage): Promise<SandboxProject[]> {
+  const key = await legacyImportKey(value);
+  if (storage.isImported(key)) return stored;
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch { throw new Error("Legacy project backup could not be read. It has been preserved."); }
+  if (!Array.isArray(parsed) || !parsed.every(isLegacyProject))
+    throw new Error("Legacy project backup could not be read. It has been preserved.");
+  const merged = mergeLegacyProjects(stored, parsed);
+  if (merged.length !== stored.length) await storage.save(merged, stored);
+  // A marker identifies precisely the imported value. A replacement remains
+  // eligible for import, and a failed save never marks the backup as imported.
+  storage.markImported(key);
+  return merged;
+}
+
+async function legacyImportKey(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return `runium.legacy-projects-imported.v1:${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function isLegacyProject(value: unknown): value is SandboxProject {
+  if (!value || typeof value !== "object") return false;
+  const project = value as Partial<SandboxProject>;
+  return typeof project.id === "string" && !!project.id && typeof project.name === "string"
+    && Array.isArray(project.packages) && project.packages.every(item => typeof item === "string")
+    && Array.isArray(project.files) && project.files.every(file => file && typeof file.id === "string"
+      && !!file.id && typeof file.name === "string" && ["html", "css", "js"].includes(file.lang)
+      && typeof file.content === "string" && !file.unloaded)
+    && new Set(project.files.map(file => file.id)).size === project.files.length;
+}
+
+/** Preserve divergent legacy copies instead of overwriting the current project. */
+export function mergeLegacyProjects(stored: SandboxProject[], legacy: SandboxProject[]): SandboxProject[] {
+  const merged = [...stored];
+  for (const project of legacy) {
+    const existing = merged.find(item => item.id === project.id);
+    if (!existing) { merged.push(project); continue; }
+    if (sameProject(existing, project)) continue;
+    // A deterministic recovery ID makes retrying a failed migration idempotent.
+    let suffix = 1;
+    let id = `${project.id}-legacy-recovery`;
+    while (merged.some(item => item.id === id && !sameProject(item, { ...project, id, name: `${project.name} (recovered)` }))) {
+      id = `${project.id}-legacy-recovery-${++suffix}`;
+    }
+    if (!merged.some(item => item.id === id)) merged.push({ ...project, id, name: `${project.name} (recovered)` });
+  }
+  return merged;
+}
+
+async function migrateLegacyProjects(): Promise<void> {
+  if (!localStorage.getItem(PROJECTS_KEY)) return;
+  const migrate = async () => {
+    const value = localStorage.getItem(PROJECTS_KEY);
+    if (!value) return;
+    const key = await legacyImportKey(value);
+    if (localStorage.getItem(key) !== "1") await loadSandboxProjects();
+    // The import marker is written only after the project transaction completes.
+    // Old clients do not participate in this lock. Compare immediately before
+    // removal to avoid deleting a replacement observed during the import.
+    if (localStorage.getItem(key) === "1") removeUnchangedLegacyBackup(value, localStorage);
+  };
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    await navigator.locks.request("runium.legacy-project-migration.v1", migrate);
+  } else {
+    // New clients never write the legacy key. Without Web Locks, concurrent
+    // imports remain protected by the project transaction and conflict checks.
+    await migrate();
+  }
+}
+
+/** Compare-before-remove protects cooperating clients. Older clients can still
+ * write between these two localStorage operations because they do not use locks. */
+export function removeUnchangedLegacyBackup(value: string, storage: Pick<Storage, "getItem" | "removeItem">): boolean {
+  if (storage.getItem(PROJECTS_KEY) !== value) return false;
+  storage.removeItem(PROJECTS_KEY);
+  return true;
 }
 
 export function reconcileProjectWrites(existing: SandboxProject[], desired: SandboxProject[], baseline?: SandboxProject[]) {
