@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+main { padding: 12px; max-width: 900px; margin: auto; }
+h1 { font-size: 1.35rem; }
+nav, .choices, .keyboard, .composer, .palette { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+button, select { font: inherit; min-height: 40px; border: 1px solid GrayText; border-radius: 8px; padding: 6px 10px; background: Canvas; color: CanvasText; }
+button[aria-pressed=true] { background: Highlight; color: HighlightText; }
+button:focus-visible, select:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+.editor { border: 1px solid GrayText; border-radius: 10px; overflow: hidden; margin-top: 12px; }
+.host .cm-editor { height: min(42dvh, 360px); }
+.cm-scroller { overflow: auto; }
+.strip { display: flex; gap: 5px; overflow-x: auto; padding: 5px; border-top: 1px solid GrayText; }
+.strip button { flex: none; }
+.keyboard { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px; }
+.keyboard button { padding: 4px; overflow-wrap: anywhere; }
+.composer, .palette { padding: 6px; }
+.key-row { display: flex; gap: 2px; justify-content: center; margin: 3px 0; }
+.key-row button { padding: 2px; min-width: 0; flex: 0 1 10%; }
+.key-row:last-of-type button { flex: 1; }
+.coding-keys { max-height: 55dvh; overflow: auto; padding: 4px; }

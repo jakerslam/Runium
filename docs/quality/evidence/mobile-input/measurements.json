@@ -1,0 +1,122 @@
+[
+  {
+    "candidate": "A",
+    "task": "HTML form",
+    "actions": 7,
+    "milliseconds": 94
+  },
+  {
+    "candidate": "A",
+    "task": "CSS declaration",
+    "actions": 7,
+    "milliseconds": 96
+  },
+  {
+    "candidate": "A",
+    "task": "JavaScript function",
+    "actions": 7,
+    "milliseconds": 76
+  },
+  {
+    "candidate": "A",
+    "task": "Edit and resume typing",
+    "actions": 7,
+    "milliseconds": 83
+  },
+  {
+    "candidate": "B",
+    "task": "HTML form",
+    "actions": 8,
+    "milliseconds": 120
+  },
+  {
+    "candidate": "B",
+    "task": "CSS declaration",
+    "actions": 8,
+    "milliseconds": 115
+  },
+  {
+    "candidate": "B",
+    "task": "JavaScript function",
+    "actions": 8,
+    "milliseconds": 118
+  },
+  {
+    "candidate": "B",
+    "task": "Edit and resume typing",
+    "actions": 8,
+    "milliseconds": 115
+  },
+  {
+    "candidate": "C",
+    "task": "HTML form",
+    "actions": 7,
+    "milliseconds": 89
+  },
+  {
+    "candidate": "C",
+    "task": "CSS declaration",
+    "actions": 7,
+    "milliseconds": 84
+  },
+  {
+    "candidate": "C",
+    "task": "JavaScript function",
+    "actions": 7,
+    "milliseconds": 82
+  },
+  {
+    "candidate": "C",
+    "task": "Edit and resume typing",
+    "actions": 7,
+    "milliseconds": 84
+  },
+  {
+    "candidate": "D",
+    "task": "HTML form",
+    "actions": 7,
+    "milliseconds": 85
+  },
+  {
+    "candidate": "D",
+    "task": "CSS declaration",
+    "actions": 7,
+    "milliseconds": 84
+  },
+  {
+    "candidate": "D",
+    "task": "JavaScript function",
+    "actions": 7,
+    "milliseconds": 82
+  },
+  {
+    "candidate": "D",
+    "task": "Edit and resume typing",
+    "actions": 7,
+    "milliseconds": 70
+  },
+  {
+    "candidate": "E",
+    "task": "HTML form",
+    "actions": 8,
+    "milliseconds": 120
+  },
+  {
+    "candidate": "E",
+    "task": "CSS declaration",
+    "actions": 8,
+    "milliseconds": 115
+  },
+  {
+    "candidate": "E",
+    "task": "JavaScript function",
+    "actions": 8,
+    "milliseconds": 121
+  },
+  {
+    "candidate": "E",
+    "task": "Edit and resume typing",
+    "actions": 8,
+    "milliseconds": 113
+  }
+]
