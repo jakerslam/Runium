@@ -10,7 +10,7 @@ import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
 import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, PenTool, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
-import { loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
+import { DEVELOPMENT_VIEWS, loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
 import { buildIdentityText } from "../../runtime/buildIdentity";
@@ -113,6 +113,9 @@ export function CodeStudioProjectControls(props: Props) {
     return () => document.removeEventListener("pointerdown", dismissOutside);
   }, [showProjectMenu, showPublish, setShowProjectMenu]);
   const [viewPrefs, setViewPrefs] = React.useState<DeveloperViewPreferences>(loadViewPreferences);
+  const availableViews = DEVELOPMENT_VIEWS.filter(view => view.id !== "visual" || props.visualAvailable);
+  const visibleViews = availableViews.filter(view => viewPrefs.visibleViews.includes(view.id));
+  const displayedViews = visibleViews.length ? visibleViews : availableViews.filter(view => view.id === "simple");
   const [viewMenuOpen, setViewMenuOpen] = React.useState(false);
   const viewMenuRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -131,15 +134,16 @@ export function CodeStudioProjectControls(props: Props) {
     };
   }, [viewMenuOpen]);
   const toggleVisibleView = (id: DevViewId) => {
-    const shown = viewPrefs.visibleViews.includes(id);
-    if (shown && viewPrefs.visibleViews.length <= 1) return;
+    const shown = displayedViews.some(view => view.id === id);
+    if (shown && displayedViews.length <= 1) return;
     const visibleViews = shown ? viewPrefs.visibleViews.filter(v => v !== id) : [...viewPrefs.visibleViews, id];
     const next = saveViewPreferences({ visibleViews, defaultView: viewPrefs.defaultView });
     setViewPrefs(next);
-    const active: DevViewId = vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced";
+    const active: DevViewId = props.visualMode ? "visual" : vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced";
     if (!next.visibleViews.includes(active)) {
-      const fallback = next.visibleViews[0]!;
-      if (fallback === "vibe") setVibeMode(true);
+      const fallback = availableViews.find(view => next.visibleViews.includes(view.id))?.id;
+      if (fallback === "visual") props.onVisual?.();
+      else if (fallback === "vibe") setVibeMode(true);
       else { setVibeMode(false); setPlaygroundMode(fallback === "simple"); }
     }
   };
@@ -199,19 +203,24 @@ export function CodeStudioProjectControls(props: Props) {
 
           <div className="rn-project-navigation">
             <div className="cp-segmented rn-mode-switch" data-allow-small-advanced={props.advancedOnSmallScreens} data-active-view={props.visualMode ? "visual" : vibeMode ? "vibe" : playgroundMode ? "simple" : "advanced"} role="group" aria-label="Workspace mode">
-              {viewPrefs.visibleViews.includes("simple") && <button type="button" data-view="simple" aria-label="Simple Dev" title="Simple Dev" className={playgroundMode && !vibeMode && !props.visualMode ? "is-active" : ""} aria-pressed={playgroundMode && !vibeMode && !props.visualMode} onClick={() => { setVibeMode(false); setPlaygroundMode(true); }}><DevViewIcon view="simple" /><span>Simple Dev</span></button>}
-              {viewPrefs.visibleViews.includes("advanced") && <button type="button" data-view="advanced" aria-label="Pro Dev" title="Pro Dev" className={!playgroundMode && !vibeMode && !props.visualMode ? "is-active" : ""} aria-pressed={!playgroundMode && !vibeMode && !props.visualMode} onClick={() => { setVibeMode(false); setPlaygroundMode(false); }}><DevViewIcon view="advanced" /><span>Pro Dev</span></button>}
-              {viewPrefs.visibleViews.includes("vibe") && <button type="button" data-view="vibe" aria-label="Vibe Code" title="Vibe Code" className={vibeMode ? "is-active" : ""} aria-pressed={vibeMode} onPointerEnter={preloadVibeWorkspace} onFocus={preloadVibeWorkspace} onClick={() => setVibeMode(true)}><DevViewIcon view="vibe" /><span>Vibe Code</span></button>}
-              {props.visualAvailable && <button type="button" data-view="visual" aria-label="Visual Dev" title="Visual Dev" className={props.visualMode ? "is-active" : ""} aria-pressed={props.visualMode} onClick={props.onVisual}><DevViewIcon view="visual" /><span>Visual Dev</span></button>}
+              {displayedViews.map(({ id, label }) => {
+                const active = id === "visual" ? !!props.visualMode : id === "vibe" ? vibeMode && !props.visualMode : id === "simple" ? playgroundMode && !vibeMode && !props.visualMode : !playgroundMode && !vibeMode && !props.visualMode;
+                const open = () => {
+                  if (id === "visual") props.onVisual?.();
+                  else if (id === "vibe") setVibeMode(true);
+                  else { setVibeMode(false); setPlaygroundMode(id === "simple"); }
+                };
+                return <button key={id} type="button" data-view={id} aria-label={label} title={label} className={active ? "is-active" : ""} aria-pressed={active} onPointerEnter={id === "vibe" ? preloadVibeWorkspace : undefined} onFocus={id === "vibe" ? preloadVibeWorkspace : undefined} onClick={open}><DevViewIcon view={id} /><span>{label}</span></button>;
+              })}
               <div className="rn-view-menu-wrap" ref={viewMenuRef}>
                 <button type="button" className="rn-view-menu-trigger" aria-label="Customize visible views" title="Customize visible views" aria-expanded={viewMenuOpen} onClick={() => setViewMenuOpen(v => !v)}>
                   <Menu size={14} aria-hidden="true" />
                 </button>
                 {viewMenuOpen && (
                   <div className="rn-toolbar-popover rn-view-menu" role="menu" aria-label="Visible workspace views">
-                    {([["simple", "Simple Dev"], ["advanced", "Pro Dev"], ["vibe", "Vibe Code"]] as [DevViewId, string][]).map(([id, label]) => {
-                      const shown = viewPrefs.visibleViews.includes(id);
-                      const isOnly = shown && viewPrefs.visibleViews.length <= 1;
+                    {availableViews.map(({ id, label }) => {
+                      const shown = displayedViews.some(view => view.id === id);
+                      const isOnly = shown && displayedViews.length <= 1;
                       return (
                         <button key={id} type="button" role="menuitemcheckbox" aria-checked={shown} disabled={isOnly} onClick={() => toggleVisibleView(id)}>
                           <span className="rn-view-check" aria-hidden="true">{shown ? <Check size={13} /> : null}</span>
@@ -219,9 +228,6 @@ export function CodeStudioProjectControls(props: Props) {
                         </button>
                       );
                     })}
-                    {props.visualAvailable && <button type="button" role="menuitem" onClick={() => { setViewMenuOpen(false); props.onVisual?.(); }}>
-                      <DevViewIcon view="visual" /><span>Open Visual Dev</span>
-                    </button>}
                   </div>
                 )}
               </div>

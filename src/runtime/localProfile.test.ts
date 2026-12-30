@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_AVATAR_BYTES,
+  VIEWS_KEY,
   applyImportedProfileBundle,
   exportProfileBundle,
   loadGitIdentity,
@@ -42,6 +43,15 @@ describe("localProfile", () => {
     const saved = saveViewPreferences({ visibleViews: [], defaultView: "simple" });
     expect(saved.visibleViews.length).toBeGreaterThanOrEqual(1);
     expect(saved.visibleViews).toContain(saved.defaultView);
+  });
+
+  it("adds Visual Dev to older preferences and preserves an explicit choice to hide it", () => {
+    localStorage.setItem(VIEWS_KEY, JSON.stringify({ visibleViews: ["advanced", "vibe"], defaultView: "advanced" }));
+    expect(loadViewPreferences().visibleViews).toEqual(["advanced", "vibe", "visual"]);
+    saveViewPreferences({ visibleViews: ["advanced", "vibe"], defaultView: "advanced" });
+    expect(loadViewPreferences().visibleViews).toEqual(["advanced", "vibe"]);
+    saveViewPreferences({ visibleViews: ["visual"], defaultView: "visual" });
+    expect(loadViewPreferences()).toEqual({ visibleViews: ["visual"], defaultView: "visual" });
   });
 
   it("keeps Git identity separate from local profile display name", () => {
