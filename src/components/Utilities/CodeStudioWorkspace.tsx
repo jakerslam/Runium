@@ -2140,6 +2140,7 @@ export function CodeStudioWorkspace() {
   })() : <CodeStudioEditor
     fileId={`${activeProject.id}:file:${file.id}`}
     name={file.name}
+    mobileInput={playgroundMode}
     syntaxName={(() => {
       if (!playgroundMode) return undefined;
       const config = playgroundConfig(activeProject);

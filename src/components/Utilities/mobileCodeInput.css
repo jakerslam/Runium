@@ -1,0 +1,12 @@
+.rn-mobile-code-input { display: none; }
+@media (max-width: 767px) {
+  .cp-codemirror-shell:has(.rn-mobile-code-input) { display: flex; flex-direction: column; }
+  .cp-codemirror-shell:has(.rn-mobile-code-input) > .cp-codemirror { flex: 1 1 0; min-height: 0; }
+  .rn-mobile-code-input { display: block; flex: 0 0 auto; background: var(--rn-surface); border-top: 1px solid var(--rn-border); }
+  .rn-mobile-code-strip { display: flex; gap: 4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .rn-mobile-code-input button { flex: none; min-width: 44px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--rn-border); border-radius: 6px; background: var(--rn-bg); color: var(--rn-text); font: inherit; }
+  .rn-mobile-code-input button[aria-pressed=true] { background: var(--rn-surface-selected); }
+  .rn-mobile-code-input button:focus-visible { outline: 2px solid var(--rn-accent); outline-offset: -2px; }
+  .rn-mobile-code-palette { padding: 4px; max-height: 28dvh; overflow: auto; }
+  .rn-mobile-code-palette > div { display: flex; flex-wrap: wrap; gap: 4px; }
+}

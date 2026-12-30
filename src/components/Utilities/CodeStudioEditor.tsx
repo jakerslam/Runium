@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileCodeInput } from "./MobileCodeInput";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StudioEditorContextMenu, type StudioEditorMenuAction } from "./StudioEditorContextMenu";
 import { clearLocalSuggestion, localCompletionExtension } from "./localCompletionExtension";
@@ -27,6 +28,7 @@ type Props = {
   name: string;
   syntaxName?: string;
   readOnly?: boolean;
+  mobileInput?: boolean;
   value: string;
   fontSize: number;
   wordWrap: boolean;
@@ -149,7 +151,7 @@ function formatEditorDocument(
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, focusRequest, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, mobileInput = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, focusRequest, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -517,5 +519,8 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, v
       viewRef.current?.setTabFocusMode(false); setTabFocus(false);
     }}>Tab: Move focus</button>}
     <div className="cp-codemirror" ref={hostRef} style={{ fontSize }} />
+    {mobileInput && !readOnly && /\.(html?|css|[cm]?[jt]sx?)$/i.test(editorName) && <MobileCodeInput
+      language={/\.html?$/i.test(editorName) ? "html" : /\.css$/i.test(editorName) ? "css" : "js"}
+      getEditor={() => viewRef.current} />}
   </div>;
 }

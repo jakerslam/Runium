@@ -1,5 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { installMobileViewportSizing } from "./runtime/mobileViewport";
+installMobileViewportSizing();
 import { applyThemePreferences, loadThemePreferences } from "./runtime/themePreferences";
 applyThemePreferences(loadThemePreferences());
 const root = createRoot(document.getElementById("root")!);
