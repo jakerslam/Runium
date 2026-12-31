@@ -230,7 +230,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   const hasLocalScript = previewPage && [...previewPage.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
     .some(match => !/^(?:[a-z]+:|\/\/)/i.test(match[1]!));
   const hasInlineModule = previewPage && /<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>/i.test(previewPage.content);
-  if (!explicitEntry && previewPage && !implicitClassicEntry && !conventionalAppEntry && !hasLocalScript && !hasInlineModule) {
+  if (!explicitEntry && (project.previewDocument || !project.playground) && previewPage && !implicitClassicEntry && !conventionalAppEntry && !hasLocalScript && !hasInlineModule) {
     return completeDocumentBuild(project, started, { entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) });
   }
   const jsxMode = config.compilerOptions.jsx;

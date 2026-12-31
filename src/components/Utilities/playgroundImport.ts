@@ -107,5 +107,6 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
   if (!files.some(f => f.lang === "html")) files.unshift({ id: crypto.randomUUID(), name: "index.html", lang: "html", content: "" });
   if (!files.some(f => f.lang === "css")) files.push({ id: crypto.randomUUID(), name: "styles.css", lang: "css", content: "" });
   if (!files.some(f => f.lang === "js" && /\.[cm]?[jt]sx?$/i.test(f.name))) files.push({ id: crypto.randomUUID(), name: "script.js", lang: "js", content: "" });
-  return { id: crypto.randomUUID(), name, files, packages, entryFile, playground: config };
+  return { id: crypto.randomUUID(), name, files, packages, entryFile,
+    ...(html ? { previewDocument: html.name } : {}), playground: config };
 }
