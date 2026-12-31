@@ -10,6 +10,7 @@ test("mobile keeps Simple Dev primary and tablet enables Pro Dev", async ({ page
   await expect(simple).toBeVisible();
   await expect(simple).toHaveAttribute("aria-pressed", "true");
   await expect(advanced).toBeHidden();
+  await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 410 });
   await expect(simple).toHaveAttribute("aria-pressed", "true");
