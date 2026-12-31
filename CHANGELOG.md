@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.28.3 (2026-12-31)
+
+### Fixes
+
+- **mcp:** preserve actionable companion errors (f898c51)
+
 ## 0.28.2 (2026-12-31)
 
 ### Fixes
