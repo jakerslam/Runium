@@ -47,7 +47,9 @@ try {
     }
     const timings = { home: [], library: [], search: [], sort: [], filter: [], layout: [], folder: [], menu: [], scroll: [] };
     for (let i = 0; i < repetitions; i++) {
-      timings.home.push(await timed(async () => { await page.goto(base + "/#/home/overview"); await page.getByRole("heading", { name: /Overview|Your workspace|One workspace/ }).first().waitFor(); }));
+      timings.home.push(await timed(async () => { await page.goto(base + "/#/home/overview"); await page.getByRole("button", { name: "Library", exact: true }).waitFor();
+        const invitation = page.getByRole("dialog", { name: "Welcome to Runium" });
+        if (await invitation.isVisible()) await invitation.getByRole("button", { name: "Continue locally" }).click(); }));
       timings.library.push(await timed(async () => { await page.getByRole("button", { name: "Library", exact: true }).click(); await page.getByRole("heading", { name: "Library", exact: true }).waitFor(); if (count) await page.locator(".home-card").first().waitFor(); }));
       const search = page.getByRole("searchbox", { name: "Search projects" });
       timings.search.push(await timed(async () => { await search.fill("Project 000"); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve))); }));
