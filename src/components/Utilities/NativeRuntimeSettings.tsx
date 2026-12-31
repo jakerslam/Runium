@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Cpu, Globe } from "lucide-react";
 import { recommendProjectRuntime } from "../../runtime/projectRuntimeRecommendation";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -6,7 +6,7 @@ import type { NativeOperation } from "../../runtime/developmentProvider";
 import type { NativeRuntimeController } from "./useNativeRuntime";
 
 export function NativeRuntimeSettings({ runtime: r, project }: { runtime: NativeRuntimeController; project: SandboxProject }) {
-  const recommendation = recommendProjectRuntime(project);
+  const recommendation = useMemo(() => recommendProjectRuntime(project), [project.files]);
   const [native, setNative] = useState(r.active);
   const [code, setCode] = useState("");
   const [approval, setApproval] = useState<NativeOperation | "workspace" | "full-stack" | null>(null);
@@ -18,6 +18,7 @@ export function NativeRuntimeSettings({ runtime: r, project }: { runtime: Native
       <button type="button" aria-pressed={native} disabled={!r.enabled} onClick={() => setNative(true)}><Cpu size={20}/><strong>Native</strong><small>Local development</small></button>
     </div>
     {recommendation.preferred === "local" && <div role="status"><p>Local development may be a better fit for this project.</p>{recommendation.reasons.map(reason => <p key={reason}>{reason}</p>)}<small>Recommendations do not start processes or grant access.</small></div>}
+    {recommendation.preferred === "unknown" && <p role="status">Runtime recommendation unavailable. {recommendation.reasons.join(" ")}</p>}
     {!r.enabled && <p>Native execution is experimental and awaits owner security approval. Browser projects remain available.</p>}
     {native && r.enabled && <>
       <p>Native programs run with your operating-system permissions. Use trusted disposable projects only.</p>

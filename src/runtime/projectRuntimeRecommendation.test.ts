@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommendProjectRuntime } from "./projectRuntimeRecommendation";
+import { MAX_RUNTIME_MANIFEST_CHARACTERS, recommendProjectRuntime } from "./projectRuntimeRecommendation";
 
 const file = (name: string, content = "") => ({ id: name, name, content, lang: "js" as const });
 describe("runtime recommendations", () => {
@@ -14,10 +14,17 @@ describe("runtime recommendations", () => {
     expect(result.reasons[1]).toContain("dev, test");
   });
   it("does not treat malformed manifests or dependencies alone as a reason to run processes", () => {
-    expect(recommendProjectRuntime({ files: [file("package.json", "{")] }).preferred).toBe("browser");
+    expect(recommendProjectRuntime({ files: [file("package.json", "{")] }).preferred).toBe("unknown");
     expect(recommendProjectRuntime({ files: [file("package.json", '{"dependencies":{"react":"19"}}')] }).preferred).toBe("browser");
   });
   it("never parses unloaded source", () => {
-    expect(recommendProjectRuntime({ files: [{ ...file("package.json", '{"scripts":{"dev":"vite"}}'), unloaded: true }] }).preferred).toBe("browser");
+    expect(recommendProjectRuntime({ files: [{ ...file("package.json", '{"scripts":{"dev":"vite"}}'), unloaded: true }] }).preferred).toBe("unknown");
+  });
+  it("bounds manifest inspection without parsing oversized content", () => {
+    const content = " ".repeat(MAX_RUNTIME_MANIFEST_CHARACTERS + 1);
+    expect(recommendProjectRuntime({ files: [file("package.json", content)] })).toMatchObject({ preferred: "unknown", reasons: [expect.stringContaining("limit")] });
+  });
+  it("rejects non-object manifests", () => {
+    expect(recommendProjectRuntime({ files: [file("package.json", "null")] }).preferred).toBe("unknown");
   });
 });

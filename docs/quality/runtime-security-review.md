@@ -6,7 +6,7 @@ Review scope on 2026-12-31 includes provider recommendation commit `0368661` and
 
 The recommendation is advisory. It examines project metadata and cannot authorize execution, start a process or pair the companion. Existing localhost, experimental opt-in, pairing and explicit workspace authorization gates remain responsible for native access. Native processes have the user's OS privileges. The recommendation does not imply a container is installed or that execution is safe.
 
-The initial review found an unbounded manifest parse on each settings render and a misleading Browser recommendation when the manifest was unloaded. Cap manifest inspection, memoize the scan and display an unknown state for unloaded or oversized manifests before relying on it as a durable product signal. Untrusted strings must remain rendered as text. These are robustness issues, not permission bypasses.
+The initial review found an unbounded manifest parse on each settings render and a misleading Browser recommendation when the manifest was unloaded. The follow-up caps inspection at 1,048,576 characters, memoizes by the file array and reports unknown for unloaded, malformed or oversized manifests. Six focused tests and type checking passed. Untrusted strings remain rendered as text. These were robustness issues, not permission bypasses.
 
 ## Large source ZIP
 
