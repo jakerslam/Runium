@@ -70,6 +70,7 @@ import { transferProjectPath, projectPath, createProjectDirectory, writeProjectT
 import { StudioSettingsSearch } from "./StudioSettingsSearch";
 import { useStudioSearchFilters, StudioSearchFilters, StudioSearchResults, StudioReplaceReview } from "./StudioSearchControls";
 import { CODE_STUDIO_CAPABILITIES, MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES } from "./codeStudioCapabilities";
+import { checkStudioPreviewBudget } from "../../runtime/codeStudioPreviewBudget";
 import { analyzeProjectImportsAsync, type ProjectLanguageDiagnostic } from "./codeStudioLanguageIntelligence";
 import { analyzeCodeStudioProject, findCodeStudioDefinition, queryCodeStudioLanguage, lintCodeStudioProject, inspectCodeStudioArchitecture } from "./codeStudioTypecheckClient";
 import { studioLanguageFiles } from "../../runtime/codeStudioBrowserPackages";
@@ -1060,8 +1061,7 @@ export function CodeStudioWorkspace() {
     void (async () => {
       let phase: "prepare" | "compile" = "prepare";
       try {
-        const sourceBytes = previewProject.files.reduce((total, file) => total + (file.content.startsWith("data:") ? Math.ceil(file.content.length * 0.75) : new Blob([file.content]).size), 0);
-        if (sourceBytes > MAX_PREVIEW_SOURCE_BYTES) throw new Error("This preview exceeds the 2 MiB source limit. Remove or split files before running it.");
+        checkStudioPreviewBudget(previewProject);
         const preparedProject = await preparePlaygroundProject(previewProject, { signal: controller.signal });
         phase = "compile";
         const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);

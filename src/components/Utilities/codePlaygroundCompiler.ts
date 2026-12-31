@@ -86,7 +86,9 @@ function cleanPath(path: string) {
 export function selectStudioEntry(project: SandboxProject, explicitEntry?: string) {
   const entries = project.files.filter(file => !file.content.startsWith("data:") && jsLike.test(file.name)
     && Boolean(loaders[file.name.split(".").at(-1)?.toLowerCase() ?? ""]));
-  const previewPage = project.files.find(file => file.name === project.previewDocument && file.lang === "html");
+  const previewPage = project.files.find(file => file.name === project.previewDocument && file.lang === "html")
+    ?? project.files.find(file => file.name === "index.html" && file.lang === "html")
+    ?? project.files.find(file => file.name === "public/index.html" && file.lang === "html");
   const htmlEntry = project.files
     .filter(file => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
     .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
@@ -101,6 +103,8 @@ export function selectStudioEntry(project: SandboxProject, explicitEntry?: strin
     ?? entries.find(file => cleanPath(file.name) === declared)
     ?? entries.find(file => cleanPath(file.name) === cleanPath(project.entryFile ?? ""))
     ?? entries.find(file => ["index.tsx", "index.ts", "index.jsx", "index.js"].includes(cleanPath(file.name)))
+    ?? ["src/main.tsx", "src/main.ts", "src/main.jsx", "src/main.js", "src/index.tsx", "src/index.ts", "src/index.jsx", "src/index.js", "main.tsx", "main.ts", "main.jsx", "main.js"]
+      .map(path => entries.find(file => cleanPath(file.name) === path)).find(Boolean)
     ?? entries[0];
 }
 
@@ -114,9 +118,11 @@ function packageName(specifier: string) {
 
 function packagesFromProject(project: SandboxProject) {
   const report = inspectStudioDependencies(project);
-  const errors = report.errors.filter(error => !error.startsWith("Peer dependency "));
+  // Unsupported declarations matter when imported. Build-only packages in a
+  // monorepo often use workspace protocols and need not enter the browser.
+  const errors = report.errors.filter(error => !error.startsWith("Peer dependency ") && !error.startsWith("Unsupported browser dependency: "));
   if (errors.length) throw new Error(errors.join(" "));
-  return report.packages.map(({ name, requested }) => {
+  return report.packages.filter(pkg => pkg.resolution === "cdn").map(({ name, requested }) => {
     const locked = project.browserPackageLock?.[name];
     return name + (locked?.requested === requested ? "@" + locked.version : requested === "latest" ? "" : "@" + requested);
   });
@@ -214,10 +220,17 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   });
   const entries = sourceFiles.filter((file) => jsLike.test(file.name));
   const config = studioBuildConfig(project);
-  const previewPage = project.files.find(file => file.name === project.previewDocument && file.lang === "html");
+  const previewPage = project.files.find(file => file.name === project.previewDocument && file.lang === "html")
+    ?? project.files.find(file => file.name === "index.html" && file.lang === "html")
+    ?? project.files.find(file => file.name === "public/index.html" && file.lang === "html");
   const implicitClassicEntry = previewPage && project.files.filter(file => file.lang === "html").length === 1
     ? entries.find(file => file.name === (project.entryFile ?? "script.js")) : undefined;
-  if (!explicitEntry && previewPage && !implicitClassicEntry && !/<script\b[^>]*(?:\bsrc=["']([^"']+)["']|\btype\s*=\s*["']module["'])[^>]*>/i.test(previewPage.content)) {
+  const conventionalAppEntry = previewPage?.name === "public/index.html" &&
+    entries.some(file => /^src\/main\.[cm]?[jt]sx?$/i.test(cleanPath(file.name)));
+  const hasLocalScript = previewPage && [...previewPage.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
+    .some(match => !/^(?:[a-z]+:|\/\/)/i.test(match[1]!));
+  const hasInlineModule = previewPage && /<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>/i.test(previewPage.content);
+  if (!explicitEntry && previewPage && !implicitClassicEntry && !conventionalAppEntry && !hasLocalScript && !hasInlineModule) {
     return completeDocumentBuild(project, started, { entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) });
   }
   const jsxMode = config.compilerOptions.jsx;
@@ -280,6 +293,9 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
   }
   const availablePackages = packagesFromProject(project);
   const declaredPackages = new Set(availablePackages.map(packageName));
+  const unsupportedPackages = new Set(inspectStudioDependencies(project).packages
+    .filter(pkg => pkg.resolution === "unsupported").map(pkg => pkg.name));
+  const hasVueFiles = project.files.some(file => /\.vue$/i.test(file.name));
   const external = availablePackages.flatMap((pkg) => {
     const name = packageName(pkg);
     return [name, `${name}/*`];
@@ -333,7 +349,13 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
               : { path: stylesheet, namespace: "lycium-package-css" };
           }
           if (!args.path.startsWith(".") && !args.path.startsWith("/")) {
-            for (const alias of studioAliasPaths(specifier, config)) {
+            const aliases = studioAliasPaths(specifier, config);
+            // Vue CLI commonly maps @/ to src/ without a tsconfig paths entry.
+            // Explicit project mappings take precedence over this fallback.
+            if (!aliases.length && specifier.startsWith("@/") && hasVueFiles) {
+              aliases.push("src/" + specifier.slice(2));
+            }
+            for (const alias of aliases) {
               const found = [alias, ...[...Object.keys(loaders), ...Object.keys(assetLoader), "vue", "svelte", "scss", "sass"].map(ext => alias + "." + ext), alias + "/index.ts", alias + "/index.js"].find(path => filesByPath.has(path));
               if (found) {
                 if (args.kind === "url-token") {
@@ -349,6 +371,7 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
               }
             }
             if (/^https:\/\//i.test(args.path) || declaredPackages.has(packageName(args.path))) return { path: studioCdnUrl(args.path, project) ?? args.path, external: true };
+            if (unsupportedPackages.has(packageName(args.path))) return { errors: [{ text: `Unsupported browser dependency '${args.path}' imported by '${args.importer || entry.name}'. Local workspace and file packages need a browser-compatible source mapping.` }] };
             return { errors: [{ text: `Undeclared browser dependency '${args.path}' imported by '${args.importer || entry.name}'. Add it to package.json or the project packages list.` }] };
           }
           const base = specifier.startsWith("/")
@@ -505,7 +528,7 @@ export default href;`, loader: "js"
     plan: plan.nodes,
     diagnostics: plan.diagnostics,
   };
-  return { ...project, ...(explicitEntry ? { previewDocument: undefined } : {}), compiledDocumentModules: inlineModules.length > 0, packages: availablePackages, entryFile: entry.name, files, sourceMapBase64, buildGraph, buildManifest };
+  return { ...project, ...(explicitEntry ? { previewDocument: undefined } : previewPage ? { previewDocument: previewPage.name } : {}), compiledDocumentModules: inlineModules.length > 0, packages: availablePackages, entryFile: entry.name, files, sourceMapBase64, buildGraph, buildManifest };
 }
 
 export function mapCompiledSourceLocation(

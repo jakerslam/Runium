@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { compileSandboxProject, mapCompiledSourceLocation } from "./codePlaygroundCompiler";
+import { compileSandboxProject, mapCompiledSourceLocation, selectStudioEntry } from "./codePlaygroundCompiler";
 import { buildSandboxedSrcDoc, makeProject, type SandboxProject } from "./codePlaygroundHelpers";
 import * as esbuild from "esbuild-wasm";
 import { buildStudioTestFrame } from "./codeStudioTests";
@@ -9,6 +9,52 @@ import { preparePlaygroundProject } from "./playgroundPipeline";
 vi.mock("esbuild-wasm", async () => {
   const esbuild = await import("esbuild");
   return { ...esbuild, initialize: async () => undefined };
+});
+
+it("selects the root document's entry before scripts from nested documents", () => {
+  const project: SandboxProject = { id: "root-entry", name: "Root", packages: [], files: [
+    { id: "nested", name: "examples/index.html", lang: "html", content: '<script src="./demo.js"></script>' },
+    { id: "demo", name: "examples/demo.js", lang: "js", content: "console.log('demo')" },
+    { id: "root", name: "index.html", lang: "html", content: '<script type="module" src="./src/main.js"></script>' },
+    { id: "main", name: "src/main.js", lang: "js", content: "console.log('app')" },
+  ] };
+  expect(selectStudioEntry(project)?.name).toBe("src/main.js");
+  expect(selectStudioEntry({ ...project, previewDocument: "examples/index.html" })?.name).toBe("examples/demo.js");
+});
+
+it("keeps external script documents independent of unrelated local scripts", async () => {
+  const project: SandboxProject = { id: "external-document", name: "External", packages: [], files: [
+    { id: "html", name: "index.html", lang: "html", content: '<html><body><script src="https://cdn.example/vue.js"></script><script>window.ready = true</script></body></html>' },
+    { id: "tool", name: "tools/build.js", lang: "js", content: "require('fs')" },
+  ] };
+  const result = await compileSandboxProject(project);
+  expect(result.entryFile).toBeUndefined();
+  const preview = buildSandboxedSrcDoc(result, "external-document").srcDoc;
+  expect(preview).toContain("https://cdn.example/vue.js");
+  expect(preview).toContain("window.ready = true");
+  expect(preview).not.toContain("require('fs')");
+});
+
+it("compiles a Vue entry with the conventional src alias and ignores unused workspace dependencies", async () => {
+  const project: SandboxProject = { id: "vue-alias", name: "Vue", packages: [], files: [
+    { id: "html", name: "public/index.html", lang: "html", content: "<div id='app'></div>" },
+    { id: "manifest", name: "package.json", lang: "js", content: '{"dependencies":{"vue":"3.5.0"},"devDependencies":{"local-tool":"workspace:*"}}' },
+    { id: "main", name: "src/main.js", lang: "js", content: "import App from '@/App.vue'; console.log(App)" },
+    { id: "app", name: "src/App.vue", lang: "js", content: "<template><h1>Hello Vue</h1></template>" },
+  ] };
+  const result = await compileSandboxProject(project);
+  expect(result.entryFile).toBe("src/main.js");
+  expect(result.previewDocument).toBe("public/index.html");
+  expect(result.files.find(file => file.id === "main")?.content).toContain("Hello Vue");
+  expect(result.packages.some(pkg => pkg.startsWith("local-tool"))).toBe(false);
+});
+
+it("reports unsupported workspace dependencies when browser source imports them", async () => {
+  const project: SandboxProject = { id: "workspace-import", name: "Workspace", packages: [], files: [
+    { id: "manifest", name: "package.json", lang: "js", content: '{"dependencies":{"local-tool":"workspace:*"}}' },
+    { id: "main", name: "src/main.js", lang: "js", content: "import 'local-tool';" },
+  ] };
+  await expect(compileSandboxProject(project)).rejects.toThrow("Unsupported browser dependency 'local-tool'");
 });
 
 it("compiles the Preact starter from its declared TSX entry", async () => {
