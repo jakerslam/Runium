@@ -29,7 +29,7 @@ iframe{border:0;width:100%;flex:1;min-height:0}
     const message = event.data;
     if (event.source !== frame.contentWindow || message?.source !== 'lycium-playground' ||
         message.token !== previewToken || message.type !== 'storage' || message.projectId !== projectId) return;
-    channel.postMessage({type:'storage', projectId, previewToken, revision:message.revision, values:message.values});
+    channel.postMessage({type:'storage', projectId, previewToken, revision:message.revision, values:message.values, base:message.base});
   });
   const request = () => channel.postMessage({type:'request'});
   let lastContact = Date.now();
@@ -49,7 +49,7 @@ iframe{border:0;width:100%;flex:1;min-height:0}
       status.textContent = 'Live preview · updated ' + new Date().toLocaleTimeString();
     }
     if (message?.type === 'storage-result' && message.previewToken === previewToken) {
-      frame.contentWindow.postMessage({type:'lycium-preview-storage-result', token:previewToken, revision:message.revision, ok:message.ok}, '*');
+      frame.contentWindow.postMessage({type:'lycium-preview-storage-result', token:previewToken, instanceId:previewToken, revision:message.revision, ok:message.ok, conflict:message.conflict}, '*');
       if (!message.ok) status.textContent = 'Preview data could not be saved';
     }
     if (message?.type === 'error') status.textContent = 'Update failed · previous preview retained · ' + String(message.message);

@@ -358,7 +358,7 @@ export function highlightCode(code: string, lang: "html" | "css" | "js"): string
   return out + "\n";
 }
 
-export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string, previewStorage?: { projectId: string; values: Record<string, string> }): { srcDoc: string; blobUrls: string[] } {
+export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string, previewStorage?: { projectId: string; values: Record<string, string>; instanceId: string }): { srcDoc: string; blobUrls: string[] } {
   const config = playgroundConfig(project);
   const lyciumOrigin = typeof window === "undefined" ? "" : window.location.origin;
   const previewBaseUrl = typeof window === "undefined" ? "" : window.location.href;
@@ -452,7 +452,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
           persist() {
             const revision = ++storageRevision;
             pendingValues.set(revision, new Map(values));
-            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, revision, values: Object.fromEntries(values) }, "*");
+            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, instanceId: previewStorage.instanceId, revision, values: Object.fromEntries(values), base: Object.fromEntries(confirmedValues) }, "*");
             return revision;
           }
         };
@@ -481,13 +481,13 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
         }) });
         window.addEventListener("message", event => {
           const result = event.data;
-          if (event.source !== parent || result?.token !== token || result.type !== "lycium-preview-storage-result") return;
+          if (event.source !== parent || result?.token !== token || result.instanceId !== previewStorage.instanceId || result.type !== "lycium-preview-storage-result") return;
           const snapshot = pendingValues.get(result.revision);
           if (!snapshot) return;
           const acknowledgement = acknowledgements.get(result.revision);
           acknowledgements.delete(result.revision);
           if (result.ok) acknowledgement?.resolve();
-          else acknowledgement?.reject(new Error("Preview data could not be saved."));
+          else acknowledgement?.reject(new Error(result.conflict ? "Preview data changed in another window. Reload the preview before saving." : "Preview data could not be saved."));
           if (result.ok && result.revision > confirmedRevision) {
             confirmedValues = snapshot; confirmedRevision = result.revision;
           }

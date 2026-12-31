@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { MAX_STUDIO_PREVIEW_STORAGE_BYTES, readStudioPreviewStorage, writeStudioPreviewStorage } from "./codeStudioPreviewStorage";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { commitStudioPreviewStorage, MAX_STUDIO_PREVIEW_STORAGE_BYTES, readStudioPreviewStorage, writeStudioPreviewStorage } from "./codeStudioPreviewStorage";
 
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -10,6 +10,18 @@ function memoryStorage() {
 }
 
 describe("Code Studio preview storage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("rejects stale previews without overwriting an acknowledged save", async () => {
+    const storage = memoryStorage();
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("navigator", { locks: { request: async (_name: string, callback: () => unknown) => callback() } });
+    await commitStudioPreviewStorage("project", { draft: "first" }, {});
+    await expect(commitStudioPreviewStorage("project", { draft: "stale" }, {})).rejects.toThrow("changed in another window");
+    expect(readStudioPreviewStorage("project", storage)).toEqual({ draft: "first" });
+    await commitStudioPreviewStorage("project", { draft: "updated" }, { draft: "first" });
+    expect(readStudioPreviewStorage("project", storage)).toEqual({ draft: "updated" });
+  });
   it("persists isolated string snapshots by project", () => {
     const storage = memoryStorage();
     writeStudioPreviewStorage("project-a", { count: "2" }, storage);
