@@ -1,3 +1,4 @@
+import { OmniRouteUsage } from "./OmniRouteUsage";
 import { useState } from "react";
 import { BookOpen, Clipboard, Eye, EyeOff, Folder, LockKeyhole, Plug } from "lucide-react";
 import { modes, registry, type ConnectionMode } from "../../../mcp/registry.mjs";
@@ -6,7 +7,7 @@ import { AiBrandMark } from "./AiBrandMark";
 import { RuniumSelect } from "./RuniumSelect";
 import { type VibeConnections } from "./useVibeConnections";
 
-export type ConnectionKind = "local" | "model" | "agent" | "tools";
+export type ConnectionKind = "local" | "model" | "agent" | "tools" | "omniroute";
 export type AgentChoice = "Codex" | "Claude Code" | "Cursor" | "Antigravity" | "Other MCP";
 export const permissionLabels: Record<ConnectionMode, string> = {
   read: "Read only", review: "Review changes", edit: "Workspace editing", development: "Development session",
@@ -107,10 +108,17 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
 export function ProviderPanel({ connection: c, onDone }: { connection: VibeConnections; onDone(): void }) {
   const [showKey, setShowKey] = useState(false);
   const help: Record<VibeProviderId, string> = {
-    openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
+    omniroute: "", openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
     ollama: "https://ollama.com/settings/keys", anthropic: "https://console.anthropic.com/settings/keys",
     openrouter: "https://openrouter.ai/settings/keys",
   };
+  if (c.provider === "omniroute" && !c.connected) return <section className="rn-ai-panel-content">
+    <p>Connect your Runium account to available free routing policies. Provider credentials stay on the server.</p>
+    <button type="button" className="rn-ai-primary" disabled={c.connectionBusy} onClick={() => void c.connectOmniRoute()}>
+      {c.connectionBusy ? "Connecting…" : "Connect Runium account"}
+    </button>
+    {c.connectionError && <p role="alert">{c.connectionError}</p>}
+  </section>;
   return <section className="rn-ai-panel-content">
     {c.connected ? <>
       <label className="rn-ai-label">Model
@@ -123,10 +131,11 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
         const details = model ? describeVibeModel(model) : [];
         return details.length > 0 && <p>{details.join(" · ")}. Runium currently uses text streaming only.</p>;
       })()}
-      <p role="status">Key verified. Model inference has {c.modelVerified ? "been tested" : "not been tested"}.</p>
+      <p role="status">{c.provider === "omniroute" ? "Authenticated routing policies available." : `Key verified. Model inference has ${c.modelVerified ? "been tested" : "not been tested"}.`}</p>
       <button type="button" className="rn-ai-primary" onClick={() => { c.useApi(); onDone(); }}>Use model</button>
+      {c.provider === "omniroute" && <details><summary>View usage and limits</summary><OmniRouteUsage /></details>}
       <details><summary>Connection management</summary><div className="rn-ai-inline">
-        <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>Test model · may incur charges</button>
+        {c.provider !== "omniroute" && <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>Test model · may incur charges</button>}
         <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Disconnect</button>
       </div></details>
     </> : <>

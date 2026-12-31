@@ -1,3 +1,4 @@
+import { handleOmniRoute } from "./omniroute.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -15,7 +16,7 @@ type ProviderAdapter = {
   filterModel: (id: string) => boolean;
 };
 
-const adapters: Record<VibeProviderId, ProviderAdapter> = {
+const adapters: Record<Exclude<VibeProviderId, "omniroute">, ProviderAdapter> = {
   anthropic: {
     id: "anthropic", baseURL: "https://api.anthropic.com/v1",
     createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.anthropic.com/v1", name: "anthropic-compat" }).chat(modelId as never),
@@ -198,7 +199,7 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
 }
 
 function getProvider(value: unknown) {
-  return isVibeProviderId(value) ? adapters[value] : null;
+  return isVibeProviderId(value) && value !== "omniroute" ? adapters[value] : null;
 }
 
 /** BYOK requests use fixed provider hosts and ephemeral request headers; no key is stored by Runium. */
@@ -208,7 +209,8 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
   if (!sameOrigin(req, req.method === "POST")) { json(res, 403, { error: "Cross-origin Vibe Code requests are not permitted." }); return; }
   if (req.method === "GET") {
     json(res, 200, {
-      providers: Object.values(VIBE_PROVIDER_CATALOG).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: "bring-your-own-key" })),
+      providers: Object.values(VIBE_PROVIDER_CATALOG).filter(provider => provider.id !== "omniroute" ||
+        Boolean(process.env.OMNIROUTE_GATEWAY_URL && process.env.OMNIROUTE_RUNIUM_KEY)).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
       keyPersistence: "none",
     });
     return;
@@ -218,6 +220,11 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
   const clientIp = (typeof req.headers["x-forwarded-for"] === "string" ? req.headers["x-forwarded-for"].split(",")[0]?.trim() : req.socket.remoteAddress) || "unknown";
   if (!allowRequest(clientIp)) { res.setHeader("Retry-After", "60"); json(res, 429, { error: "Runium's per-address request limit was reached. Wait a minute and retry." }); return; }
   const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as { action?: unknown; provider?: unknown; model?: unknown; messages?: unknown } : {};
+  if (body.provider === "omniroute") {
+    const omni = body as typeof body & { period?: unknown; timezone?: unknown };
+    await handleOmniRoute(req, res, omni, body.action === "chat" ? parseMessages(body.messages) : null, SYSTEM_PROMPT);
+    return;
+  }
   const adapter = getProvider(body.provider);
   if (!adapter) { json(res, 400, { error: "Choose a supported provider." }); return; }
   const apiKey = getApiKey(req);

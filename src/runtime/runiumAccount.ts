@@ -424,3 +424,11 @@ export function useRuniumAccount() {
   useEffect(() => { void initializeRuniumAccount(); }, []);
   return current;
 }
+
+/** Obtain a current access token for an authenticated server request. Never persist it separately. */
+export async function getRuniumAccessToken(): Promise<string> {
+  const sdk = await client();
+  const { data, error } = await sdk.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error("Sign in to Runium to connect OmniRoute.");
+  return data.session.access_token;
+}

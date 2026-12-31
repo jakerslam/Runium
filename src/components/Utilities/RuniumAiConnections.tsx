@@ -297,7 +297,10 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update agent access."); }
   };
   const chooseKind = (next: ConnectionKind | "home") => {
-    setKind(next); setProviderChosen(false); setAgentStage("choose"); setError("");
+    if (next === "omniroute") {
+      modelConnection.setProvider("omniroute"); setKind("model"); setProviderChosen(true);
+    } else { setKind(next); setProviderChosen(false); }
+    setAgentStage("choose"); setError("");
   };
   const title = kind === "home" ? "Connect to Runium" : kind === "model"
     ? providerChosen ? "Connect " + modelConnection.providerName : "Connect AI"
