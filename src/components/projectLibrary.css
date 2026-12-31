@@ -472,3 +472,23 @@
 .home-settings .home-brand-attribution { margin:0 0 12px; color:var(--home-muted); font-size:13px; font-weight:400 }
 
 .home-personal-greeting { font-size:clamp(24px,3vw,38px); font-weight:650; letter-spacing:-.035em; line-height:1.15; margin:0 0 20px; overflow-wrap:anywhere; }
+
+@media (max-width: 760px) {
+  .runium-home .home-content { padding: 16px 12px max(16px, env(safe-area-inset-bottom)); }
+  .runium-home .home-projects:not(.is-list) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; margin-top: 10px; }
+  .runium-home .home-card .home-card-art { border-radius: 8px 8px 0 0; }
+  .runium-home .home-card-info { padding: 9px 30px 10px 9px; gap: 3px; }
+  .runium-home .home-card-info strong { font-size: 14px; }
+  .runium-home .home-card-info span, .runium-home .home-card-info small { font-size: 11px; }
+  .runium-home .home-card:not(.home-card-list) .home-menu-wrap { bottom: 6px; right: 3px; }
+  .runium-home .home-card:not(.home-card-list) .home-favorite-toggle { top: 4px; right: 4px; }
+  .runium-home .home-card-list .home-card-art { flex-basis: 64px; width: 64px; }
+  .runium-home .home-card-list .home-card-info { padding: 8px 66px 8px 4px; gap: 2px; display: grid; }
+  .runium-home .home-card-list .home-card-info :is(span, small) { display: block; min-width: 0; }
+  .runium-home .home-card-list .home-favorite-toggle { right: 32px; }
+  .runium-home .home-card-list .home-menu-wrap { right: 2px; }
+  .runium-home .home-card-select { opacity: 1; }
+}
+@media (min-width: 360px) and (max-width: 520px) {
+  .runium-home .home-projects:not(.is-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

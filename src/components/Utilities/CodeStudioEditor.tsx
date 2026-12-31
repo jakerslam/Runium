@@ -156,6 +156,24 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, m
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  useEffect(() => {
+    if (!mobileInput) return;
+    let frame = 0;
+    const revealCursor = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const view = viewRef.current;
+        if (view?.hasFocus) view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "nearest", x: "nearest" }) });
+      });
+    };
+    window.addEventListener("runium-mobile-keyboard", revealCursor);
+    window.addEventListener("resize", revealCursor);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("runium-mobile-keyboard", revealCursor);
+      window.removeEventListener("resize", revealCursor);
+    };
+  }, [mobileInput]);
   const pendingValues = useRef<string[]>([]);
   const syncingValue = useRef(false);
   const [tabFocus, setTabFocus] = useState(false);
