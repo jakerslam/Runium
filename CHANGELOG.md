@@ -3,6 +3,19 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.28.2 (2026-12-31)
+
+### Fixes
+
+- **home:** align project card actions (#286) (88847c5)
+- **ai:** validate OmniRoute availability (#289) (45602a4)
+- **preview:** preserve and validate stored snapshots (#287) (59e84e3)
+
+### Maintenance
+
+- verify four-view editing and document release workflow checks (#288) (c01b4a8)
+- **quality:** record pre-launch closure gates (#290) (d239dd2)
+
 ## 0.28.1 (2026-12-31)
 
 ### Fixes
