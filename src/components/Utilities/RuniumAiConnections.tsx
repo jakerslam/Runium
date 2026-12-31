@@ -325,8 +325,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
       <h2 id="rn-ai-title">{kind === "model" && providerChosen && modelConnection.provider === "google" && <GeminiMark />}{title}</h2>
       <button type="button" className="rn-ai-close" aria-label="Close AI Connections" onClick={() => setOpen(false)}><X size={18}/></button>
     </header>
-    <div className="rn-ai-panel">
-      {kind === "home" && <><p>Choose how you want to work.</p>
+    <div className={"rn-ai-panel" + (kind === "home" ? " rn-ai-home-panel" : "")}>
+      {kind === "home" && <>
         {(agentConnected || modelConnection.configuredModels.length > 0 || modelConnection.local.active || connectedTools.length > 0) && <section className="rn-connect-existing">
           <h3>Existing connections</h3>
           {modelConnection.configuredModels.length > 0 && <button type="button" className="rn-connect-row" onClick={() => chooseKind("model")}><span><strong>Hosted models</strong><small>Choose a connected model</small></span></button>}
@@ -334,7 +334,10 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           {agentConnected && <button type="button" className="rn-connect-row" onClick={() => chooseKind("agent")}><span><strong>Workspace paired</strong><small>{project.name} · Manage agent access</small></span></button>}
           {connectedTools.map(tool => <button type="button" key={tool.id} className="rn-connect-row" onClick={() => chooseKind("tools")}><span><strong>{tool.name}</strong><small>{tool.tools.length} tools · Manage connection</small></span></button>)}
         </section>}
-        <ConnectionCategories onSelect={chooseKind}/></>}
+        <section className="rn-connect-available" aria-label="Available connections">
+          <h3>Add a connection</h3>
+          <ConnectionCategories onSelect={chooseKind}/>
+        </section></>}
       {kind === "model" && (providerChosen
         ? <ProviderPanel connection={modelConnection} onDone={() => setOpen(false)}/>
         : <ProviderPicker connection={modelConnection} onSelect={id => { modelConnection.setProvider(id); setProviderChosen(true); }}

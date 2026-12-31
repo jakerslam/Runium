@@ -187,3 +187,21 @@
 .rn-ai-image-mark.is-ollama { background: currentColor; mask-size: contain; mask-position: center; mask-repeat: no-repeat; -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; }
 .cp-ide[data-theme="light"] .rn-ai-mark-light { display: block; }
 .cp-ide[data-theme="light"] .rn-ai-mark-dark { display: none; }
+
+/* Keep the connection chooser readable as a list of actions. */
+.rn-connect-available { display:grid; gap:8px; }
+.rn-connect-available h3, .rn-connect-existing h3 {
+  color:var(--ai-muted); font-size:12px; font-weight:600; letter-spacing:.015em;
+}
+.rn-connect-available .rn-connect-list { gap:0; }
+.rn-connect-available .rn-connect-row {
+  min-height:56px; padding:9px 8px; gap:12px;
+  border:0; border-radius:7px;
+}
+.rn-connect-available .rn-connect-row + .rn-connect-row {
+  border-top:1px solid var(--ai-border); border-top-left-radius:0; border-top-right-radius:0;
+}
+.rn-connect-available .rn-connect-row > svg:first-child { color:var(--ai-muted); }
+.rn-connect-available .rn-connect-row strong { font-size:14px; font-weight:600; }
+.rn-connect-available .rn-connect-row:hover { background:var(--ai-surface); }
+.rn-connect-available .rn-connect-row:focus-visible { outline-offset:-2px; }

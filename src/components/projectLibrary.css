@@ -501,3 +501,28 @@
 @media (min-width: 360px) and (max-width: 520px) {
   .runium-home .home-projects:not(.is-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Settings use one reading column and consistent spacing between sections. */
+.home-settings-page .home-settings-panel { max-width:760px; }
+.home-settings-page .account-settings { display:grid; justify-items:start; gap:8px; }
+.home-settings-page .account-settings > :is(h2,p) { margin:0; }
+.home-settings-page .account-settings > button { margin:0; }
+.home-settings-page .account-settings .account-hint { max-width:64ch; line-height:1.5; }
+.home-settings-page .account-device-profile {
+  margin:22px 0 0; padding-top:16px; border-top:1px solid var(--home-line);
+}
+.home-settings-page .account-device-profile > summary {
+  width:fit-content; padding:4px 0; font-size:17px; font-weight:550;
+}
+.home-settings-page .account-device-profile > .home-settings { padding-top:6px; }
+.home-settings-page .home-setting-row { padding:12px 0; gap:12px; }
+.home-settings-page .home-setting-input { box-sizing:border-box; }
+.home-settings-page .home-settings-actions { gap:8px; }
+.home-settings-page .home-settings-actions button { margin:0; }
+.home-settings-page :is(input,select,button,summary):focus-visible {
+  outline:2px solid var(--home-accent); outline-offset:2px;
+}
+@media(max-width:600px) {
+  .home-settings-page .home-setting-row { display:grid; gap:7px; }
+  .home-settings-page .home-setting-input { width:100%; }
+}

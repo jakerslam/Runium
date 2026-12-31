@@ -55,6 +55,9 @@ for (const entry of corpus) {
       const run = page.getByRole("button", { name: "Run", exact: true });
       await run.click();
       const frame = page.frameLocator('iframe[title="Runium Preview"]');
+      // A visible frame may still belong to the previous project while a build
+      // is in flight. Only a marker from the edited source verifies identity.
+      steps.previewIdentity = "unverified until a source marker is rendered";
       try {
         await frame.locator("body").waitFor({ timeout: 15_000 });
         steps.preview = { bodyText: (await frame.locator("body").innerText()).slice(0, 500) };
@@ -86,6 +89,7 @@ for (const entry of corpus) {
           if (await previewTab.isVisible()) await previewTab.click();
           await frame.getByText("Runium compatibility replay", { exact: true }).waitFor({ timeout: 12_000 });
           steps.editedPreview = "visible";
+          steps.previewIdentity = "verified with edited source marker";
         } catch (error) { steps.editError = String(error).slice(0, 500); }
       } else steps.edit = "no root index.html; manual entry selection needed";
       await page.getByRole("button", { name: "Project Options" }).click();

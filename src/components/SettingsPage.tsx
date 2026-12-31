@@ -151,7 +151,7 @@ export function SettingsPage({
   }
 
   return (
-    <section aria-label="Settings">
+    <section aria-label="Settings" className="home-settings-page">
       <HomePageHeader page="settings" />
       {error && <p role="alert" className="home-alert">{error}</p>}
       {message && <p role="status" className="home-notice">{message}</p>}

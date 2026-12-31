@@ -20,7 +20,10 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   const input = page.getByLabel("Message Runium");
   await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Explain this project" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Explain this project" }).click();
+  await expect(input).toHaveValue(/Explain how this project is structured/);
+  await expect(input).toBeFocused();
+  await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await expect(input).toHaveAttribute("placeholder", "Ask or direct your agent…");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await evidence(page, "01-disconnected");
