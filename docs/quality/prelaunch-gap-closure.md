@@ -53,3 +53,36 @@ All five pull requests passed their browser and other reported checks before
 squash merge. The main-branch release workflow is tracked at
 [run 52929795758](https://github.com/jakerslam/Runium/actions/runs/52929795758).
 The upstream full build remains unverified and public launch remains on hold.
+
+## Runtime compatibility and polish follow-up
+
+The 0.28.3 campaign began from a9579e2, the production alias revision verified
+on 2026-12-31. [Workspace evidence](runtime-compatibility-siege.md) records
+the baseline, visual comparisons and independent browser review. Runtime
+changes and the follow-up replay are in [PR 294](https://github.com/jakerslam/Runium/pull/294).
+
+| ID | Surface | Severity | Reproduction and cause | Resolution and verification | Release status |
+| --- | --- | --- | --- | --- | --- |
+| RC-02 | Source import | P0 | Import a ZIP with nested HTML, then export. DOM serialization changed authored source and removed resource tags. | Preserve source text and UTF-8 BOM, reject invalid UTF-8, read metadata without rewriting. Browser byte comparison and scoped independent review. | Fixed locally, production verification pending |
+| RC-03 | Preview | P1 | Open a multi-document project. An unrelated entry could run. | Prefer the selected document and conventional root entries. Add source/alias/dependency regression tests. | Fixed locally, full application compatibility unverified |
+| RC-04 | Source ZIP | P1 | Export a 3,213-file Runium snapshot. The archive limit raised an unhandled exception. | Explain the limit without altering the project. Browser and unit regression cover limits. Large archive export remains unsupported. | Fixed locally, production verification pending |
+| RC-01 | Corpus | P1 | An existing preview frame could be mistaken for the imported project. | Verify edited source markers and retain unverified observations. | Harness corrected, full functional acceptance open |
+| MOB-01 | Simple Dev | P2 | Touch surface controls measured 30 px high at 390 px. | Increase coarse-pointer targets to 44 px. Browser geometry test passes. | Emulated only |
+| VP-01–03 | Workspace | P2 | Draft preparation, connection action hierarchy and truncated preview errors caused friction. | Add safe draft starters, group connection actions and wrap errors. Browser regressions and light/dark review. | Local verification |
+
+The pinned 24-project offline replay verified three edited preview markers
+after runtime changes, versus two before. No project was fully verified.
+A separate controlled Chromium replay allowed only the pinned Vue CDN request
+for Minimal Notes. The CDN returned HTTP 200 and the edited marker rendered.
+The submit control was clicked, but application state changes were not verified.
+The font request was blocked. This is not a full compatibility certification.
+
+Cloudflare's read-only R2 bucket-list request again returned HTTP 403, code
+10042, asking for R2 to be enabled. No subscription or bucket was created.
+OmniRoute's full upstream build exceeded a bounded 180-second attempt; native
+checks and simulated gateway tests passed previously. Live inference and
+per-user production accounting remain unverified. Keep both optional services
+gated until authorization and security acceptance.
+
+Public launch remains on hold pending production acceptance, full supported
+application workflows, physical-device review and independent security review.

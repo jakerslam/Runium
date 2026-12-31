@@ -1072,6 +1072,11 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>{connecting ? "Connecting AI" : "What are we building?"}</h2></div>
             <p>{connecting ? "Connecting your AI…" : connectionGuidance}</p>
             <button type="button" className="rn-vibe-empty-connect" aria-label="AI Connections" disabled={connecting} onClick={openConversationConnection}><Plug size={16}/>{connecting ? "Connecting…" : "Connect AI"}</button>
+            {!connecting && !prompt.trim() && <small className="rn-vibe-draft-label">Or prepare a draft</small>}
+            {!connecting && !prompt.trim() && <div className="rn-vibe-draft-starters" aria-label="Draft a message">
+              <button type="button" onClick={() => suggestPrompt("Explain how this project is structured and where its main behavior lives.")}><BookOpen size={15}/> Explain this project</button>
+              <button type="button" onClick={() => suggestPrompt("Find a bug in this project. Explain the cause and propose a fix before editing.")}><Bug size={15}/> Investigate a bug</button>
+            </div>}
           </div> : thread.messages.length === 0 ? <div className="rn-vibe-empty">
             <div className="rn-vibe-empty-heading"><Sparkles size={18}/><h2>What are we building?</h2></div>
             <p>Ask about your project or describe a change.</p>

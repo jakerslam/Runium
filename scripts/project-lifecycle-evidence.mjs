@@ -11,6 +11,8 @@ try {
   const page = await context.newPage();
   const shot = name => page.screenshot({ path: output + "/" + name + ".png" });
   await page.goto(base + "/#/home/overview");
+  await page.getByRole("dialog", { name: "Welcome to Runium" })
+    .getByRole("button", { name: "Continue locally" }).click();
   await page.getByRole("heading", { name: /Overview|Your workspace|One workspace/ }).first().waitFor();
   await shot("01-first-home");
   await page.getByRole("button", { name: "Library", exact: true }).click();
@@ -59,7 +61,7 @@ try {
     await shot("07-" + name.toLowerCase());
   }
   await page.getByRole("link", { name: "Runium", exact: true }).first().click();
-  await page.getByRole("heading", { name: "Overview", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Library", exact: true }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Toggle navigation" }).click();
   await shot("08-mobile-navigation");

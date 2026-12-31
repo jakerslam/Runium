@@ -2,7 +2,7 @@
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, FolderTree, Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, CircleAlert, FolderTree, Maximize2, Minimize2, X } from "lucide-react";
 import {
   SIMPLE_DEV_PRESETS,
   addSimpleDevPanel,
@@ -372,7 +372,12 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         }}
         onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(e); }} />}
       {<div hidden={layout === "editors"} className="cs-playground-results">
-        {error && <div className="cs-playground-error" role="alert"><span>{error}</span><button type="button" onClick={() => setConsoleOpen(true)}>Console</button><button type="button" onClick={onDismissError} aria-label="Dismiss preview error">×</button></div>}
+        {error && <div className="cs-playground-error" role="alert">
+          <CircleAlert size={17} aria-hidden="true"/>
+          <div><strong>Preview could not update</strong><span>{error}</span></div>
+          <button type="button" onClick={() => setConsoleOpen(true)}>Console</button>
+          <button type="button" onClick={onDismissError} aria-label="Dismiss preview error"><X size={15}/></button>
+        </div>}
         <div className="cs-playground-preview">{preview}</div>
         <div className="cs-desktop-console">
           <button type="button" className="cs-console-toggle" onClick={() => setConsoleOpen(!consoleOpen)} aria-expanded={consoleOpen}><ChevronDown size={13} /> Console</button>
