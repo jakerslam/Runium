@@ -390,8 +390,9 @@ test("project library exposes storage status, backup recovery, and per-project e
   const downloadedBackup = JSON.parse(await readFile(backupPath!, "utf8"));
   expect(downloadedBackup.format).toBe("runium-workspace");
   expect(downloadedBackup.projects).toHaveLength(1);
+  const restoreChooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Restore backup" }).click();
-  await page.locator('input[type="file"]').last().setInputFiles(backupPath!);
+  await (await restoreChooser).setFiles(backupPath!);
   await acceptRuniumDialog(page);
   await expect(page.getByRole("button", { name: "Open My Sandbox" })).toHaveCount(2);
   await expect(page.getByText("Projects imported.", { exact: true })).toBeVisible();
