@@ -38,3 +38,26 @@ test("import and editing preserve unrelated HTML bytes", async ({ page }) => {
   const after = await exportFiles(page);
   expect(after["nested/index-old.html"]).toEqual(strToU8(original));
 });
+
+test("source ZIP preserves nested Unicode paths, BOMs and binary assets after an unrelated edit", async ({ page }) => {
+  const files = {
+    "index.html": strToU8("<!doctype html><h1>Original</h1>"),
+    "pages/café.html": strToU8('\uFEFF<!doctype html>\r\n<html><head><script src="https://example.test/lib.js"></script></head><body>你好</body></html>\r\n'),
+    "assets/图.bin": Uint8Array.from([0, 255, 128, 13, 10, 42]),
+  };
+  await page.route("https://example.test/**", route => route.abort());
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import project" }).click();
+  await (await chooser).setFiles({ name: "unicode.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(files)) });
+  await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("unicode");
+  await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+  await openSimpleFile(page, "index.html");
+  await page.getByRole("textbox", { name: "Code editor index.html", exact: true }).fill("<!doctype html><h1>Edited</h1>");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
+  const exported = await exportFiles(page);
+  for (const name of ["pages/café.html", "assets/图.bin"] as const) expect(exported[name]).toEqual(files[name]);
+  expect(strFromU8(exported["index.html"]!)).toContain("Edited");
+});

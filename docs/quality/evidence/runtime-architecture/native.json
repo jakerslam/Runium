@@ -1,0 +1,61 @@
+{
+  "platform": "darwin",
+  "node": "v24.22.1",
+  "checks": {
+    "install": true,
+    "previewReady": true,
+    "crud": true,
+    "syncReviewed": true,
+    "hotReload": true,
+    "debouncedSync": true,
+    "externalChange": true,
+    "backendEdited": true,
+    "tests": true,
+    "build": true,
+    "backendRestart": true,
+    "restartPersistence": true,
+    "ownedEndpointsClosed": true,
+    "disconnect": true,
+    "browserReopen": true
+  },
+  "timingsMs": {
+    "install": 7417,
+    "previewReady": 11850,
+    "crud": 12311,
+    "syncReviewed": 14024,
+    "hotReload": 14467,
+    "debouncedSync": 17927,
+    "externalChange": 19713,
+    "backendEdited": 21060,
+    "tests": 23673,
+    "build": 27702,
+    "backendRestart": 31620,
+    "restartPersistence": 31620,
+    "ownedEndpointsClosed": 31822,
+    "disconnect": 31822,
+    "browserReopen": 33963
+  },
+  "measurements": {
+    "companionStartupMs": 3,
+    "materializeMs": 1092,
+    "installObservedMs": 2910,
+    "serverAndPreviewObservedMs": 4433,
+    "studioMainFrameJsHeapBytes": 59283804,
+    "nativeListenerRssKiB": 166144,
+    "nativeListenerCpuTime": [
+      "0:00.15",
+      "0:00.42"
+    ],
+    "manualEditToPreviewMs": 2051,
+    "endpointClosureCheckMs": 74
+  },
+  "output": {
+    "install": "exit 0",
+    "test": "exit 0",
+    "build": "exit 0",
+    "processes": [
+      "server running",
+      "dev running"
+    ]
+  }
+}

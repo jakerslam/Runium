@@ -1,0 +1,13 @@
+{
+  "provider": "browser",
+  "fixture": "native-runtime/tasks",
+  "files": 9,
+  "importedMs": 1708,
+  "observationMs": 10184,
+  "taskObserved": false,
+  "blockedOrigins": [
+    "https://esm.sh"
+  ],
+  "classification": "full-stack workflow unverified",
+  "note": "Network blocked; native processes and server routes are unavailable in this provider."
+}

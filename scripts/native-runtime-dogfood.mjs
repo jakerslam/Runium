@@ -35,7 +35,7 @@ try {
  await page.waitForTimeout(500);
 
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  await page.getByRole("button",{name:/Native Local development/}).click();
  await page.getByLabel("Native pairing code").fill(code);
  await page.getByRole("button",{name:"Pair companion"}).click();
@@ -95,7 +95,7 @@ try {
  await editor.click(); await editor.press("ControlOrMeta+a"); await page.keyboard.insertText(source.replace("Task workspace","Verified task workspace"));
  await page.waitForTimeout(700);
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  await page.getByRole("button",{name:"Review synchronization"}).click();
  await page.getByText(/Browser writes ·/).waitFor();
  mark("syncReviewed");
@@ -106,7 +106,7 @@ try {
  await page.keyboard.press("Escape");
  await page.screenshot({path:evidenceDir+"/native-preview.png"});
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  await page.getByLabel("Automatically sync browser edits after a short delay").check();
  await page.getByRole("button",{name:"Close settings"}).click();
  await editor.click(); await editor.press("ControlOrMeta+a");
@@ -114,7 +114,7 @@ try {
  await frame.getByRole("heading",{name:"Live verified task workspace"}).waitFor({timeout:30000});
  mark("debouncedSync");
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  await page.getByLabel("Automatically sync browser edits after a short delay").uncheck();
  const location=await page.locator(".rn-native-settings code").first().innerText();
  await writeFile(location+"/src/style.css",(await readFile(location+"/src/style.css","utf8"))+"\n/* external change */\n");
@@ -130,7 +130,7 @@ try {
  await page.keyboard.insertText(backend.replace('app.get("/health",','app.get(["/health", "/api/health"],').replace('status: "ok"','status: "ready"'));
  await page.waitForTimeout(700);
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  await page.getByRole("button",{name:"Review synchronization"}).click();
  await page.getByText(/Browser writes · app.mjs/).waitFor();
  await page.getByRole("button",{name:"Confirm synchronization"}).click();
@@ -158,7 +158,7 @@ try {
  check(health.status==="ready","Backend source change did not take effect"); mark("backendRestart");
  mark("restartPersistence");
  await page.getByRole("button",{name:"Project Options"}).click();
- await page.getByRole("button",{name:"Project settings"}).click();
+ await page.getByRole("region",{name:"Utilities"}).getByRole("button",{name:"Project settings",exact:true}).click();
  const cleanupStart=Date.now();
  await page.getByRole("button",{name:"Disconnect"}).click();
  for (const url of [previewUrl, serverPort && "http://127.0.0.1:"+serverPort+"/health"]) {
@@ -170,7 +170,7 @@ try {
  evidence.measurements.endpointClosureCheckMs=Date.now()-cleanupStart;
  mark("disconnect");
  await page.getByRole("button",{name:"Close settings"}).click();
- await page.getByText("Saved locally",{exact:true}).waitFor({timeout:30000});
+ await page.locator('[data-save-state="saved"]').waitFor({timeout:30000});
  await page.waitForTimeout(800); await page.reload();
  await page.getByRole("button",{name:"Pro Dev"}).click();
  await page.getByRole("button",{name:"Project Options"}).waitFor();
