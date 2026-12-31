@@ -1,7 +1,6 @@
-import { strFromU8 } from "fflate";
 import { readCodeArchive } from "./codeStudioArchive";
 import { inferLang, type SandboxProject } from "./codePlaygroundHelpers";
-import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
+import { decodeStudioTextFile, isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
 import { IMPORT_LIMITS, scanImportEntries } from "../../runtime/codeStudioImportPolicy";
 
 export { studioMimeType as mimeTypeForFile };
@@ -33,7 +32,7 @@ export async function readStudioUploads(uploaded: FileList | File[], signal?: Ab
     result.push(...await Promise.all(summary.selected.slice(offset, offset + 32).map(async ({ path: name, file }) => {
     if (name.split("/").some(part => !part || part === "." || part === ".." || part.includes("\\"))) throw new Error("Unsafe import path.");
     const isText = file.type.startsWith("text/") || isStudioTextFile(name);
-    const content = isText ? await file.text() : await new Promise<string>((resolve, reject) => {
+    const content = isText ? decodeStudioTextFile(new Uint8Array(await file.arrayBuffer()), name) : await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = () => reject(reader.error);
@@ -59,7 +58,7 @@ export async function readStudioArchive(archive: File, signal?: AbortSignal): Pr
     const count = name.endsWith("/") ? parts.length : parts.length - 1;
     for (let i = 1; i <= count; i++) folders.add(parts.slice(0, i).join("/"));
     if (name.endsWith("/")) continue;
-    files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path), content: isStudioTextFile(path) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
+    files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path), content: isStudioTextFile(path) ? decodeStudioTextFile(bytes, path) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
     if (files.length % 64 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
   }
   return { files, folders: [...folders] };

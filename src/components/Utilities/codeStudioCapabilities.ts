@@ -10,11 +10,11 @@ export const CODE_STUDIO_CAPABILITIES = {
   projectIntelligence: "TypeScript language service checks project files and resolves symbols. Optional bounded package declaration snapshots provide additional type information; other external modules may be untyped.",
   browserApis: ["DOM", "Canvas", "Fetch (subject to browser CORS)", "local preview storage is isolated"],
   agentInterface: "window.lyciumCodeStudio exposes projects/files, reviewed change proposals, preview execution, DOM inspection, console logs, network records, and versioned lecture-demo publication",
-  limitations: ["No Node.js runtime, npm installation, or package lifecycle scripts; external packages are browser CDN modules", "No same-origin access to Lycium pages or storage", "Preview source is capped at 2 MiB; sessions stop after 30 minutes or 10 minutes hidden"],
+  limitations: ["No Node.js runtime, npm installation, or package lifecycle scripts; external packages are browser CDN modules", "No same-origin access to Lycium pages or storage", "Preview source is capped at 2 MiB and total project contents at 16 MiB; sessions stop after 30 minutes or 10 minutes hidden"],
   security: "Opaque-origin sandboxed iframe with scripts enabled; no top navigation, forms, popups, downloads, or same-origin privileges",
 } as const;
 
-export const MAX_PREVIEW_SOURCE_BYTES = 2 * 1024 * 1024;
+export { MAX_PREVIEW_SOURCE_BYTES } from "../../runtime/codeStudioPreviewBudget";
 export const MAX_PREVIEW_SESSION_MS = 30 * 60 * 1000;
 /** Backward-compatible name used by existing Slideshow artifacts. */
 export const MAX_PREVIEW_RUNTIME_MS = MAX_PREVIEW_SESSION_MS;

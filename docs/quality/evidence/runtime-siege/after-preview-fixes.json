@@ -1,0 +1,856 @@
+[
+  {
+    "repo": "ChatGPTNextWeb/NextChat",
+    "sha": "5d91d55e008ead1ed775eb5c20afd7cd92028c5f",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "api",
+      "storage"
+    ],
+    "description": "Chat application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:57:28\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:57:28\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 428,
+        "htmlFiles": 0,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 25176
+  },
+  {
+    "repo": "GoogleChromeLabs/proxx",
+    "sha": "c6c155898886a7eb01f960816a16a93a4a5c2c63",
+    "license": "Apache-2.0",
+    "tags": [
+      "typescript",
+      "assets"
+    ],
+    "description": "Game application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:43\nBuild failed with 1 error:\nlycium-project:lib/add-files-plugin.js:14:32: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'fs' imported by 'lib/add-files-plugin.js'. Add it to package.json or the project packages list.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 135,
+        "htmlFiles": 0,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 6512
+  },
+  {
+    "repo": "X1-Il/ToDo-app",
+    "sha": "893c0566152f645e7be44b9f5ad494014228e779",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Todo app",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n\u001b[2m    33 \u00d7 locator resolved to hidden <body>\u2026</body>\u001b[22m\n",
+      "console": "Run the preview to see console output.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 87,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 20029
+  },
+  {
+    "repo": "ahmadassaf/code-notes",
+    "sha": "fd95ae2e02db60a8442aee6ad8233d53b130b055",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Code notes app",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:56:53\nexpected \"{\".\n  \u2577\n4 \u2502 @import \"{{ site.theme }}\";\n  \u2502                           ^\n  \u2575\n  - 4:27  root stylesheet",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 14,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 2721
+  },
+  {
+    "repo": "alan2207/bulletproof-react",
+    "sha": "9506629ed003a561c6627735480cce4994244bb4",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "api"
+    ],
+    "description": "React architecture example",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:57:05\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:57:05\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 532,
+        "htmlFiles": 2,
+        "missing": 3,
+        "changed": 0,
+        "missingExamples": [
+          "apps/nextjs-app/.env.example-e2e",
+          "apps/nextjs-pages/.env.example-e2e",
+          "apps/react-vite/.env.example-e2e"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 21253
+  },
+  {
+    "repo": "ant-design/ant-design-pro",
+    "sha": "2ebb93eee4d3a9d90d4a75c85a511050df93e7b7",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:58:56\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:58:56\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 338,
+        "htmlFiles": 0,
+        "missing": 1,
+        "changed": 0,
+        "missingExamples": [
+          ".npmrc"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 19325
+  },
+  {
+    "repo": "davidgaroro/vuetify-todo-pwa",
+    "sha": "62ff431eb699b60dcf46d86b546d99db6424d0df",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "storage"
+    ],
+    "description": "Todo PWA",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:58:31\nBuild failed with 2 errors:\nlycium-project:src/main.js:2:16: ERROR: [plugin: lycium-project-filesystem] Remote scripts and unsupported style preprocessors are not supported: src/App.vue\nlycium-project:src/router.js:3:17: ERROR: [plugin: lycium-project-filesystem] Remote scripts and unsupported style preprocessors are not supported: src/views/Home.vue",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 37,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 3129
+  },
+  {
+    "repo": "devias-io/material-kit-react",
+    "sha": "6423e1a2f092c50d7e1e22f3e43344df02af41de",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript"
+    ],
+    "description": "Material UI application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:09\nBrowser previews support jsx react, react-jsx or react-jsxdev; this mode requires an additional transform.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 128,
+        "htmlFiles": 0,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 4449
+  },
+  {
+    "repo": "epicweb-dev/epic-stack",
+    "sha": "25a29863f0093cf813a5374a8147bf526b1f9dfe",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "complex"
+    ],
+    "description": "Full stack starter",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:36\nOnly project-local tsconfig extends is supported.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 386,
+        "htmlFiles": 0,
+        "missing": 1,
+        "changed": 0,
+        "missingExamples": [
+          ".npmrc"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 8311
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "sha": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "assets",
+      "complex",
+      "storage"
+    ],
+    "description": "Drawing application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:58:41\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:58:41\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed"
+    },
+    "blockedRequests": [],
+    "error": "TimeoutError: page.waitForEvent: Timeout 8000ms exceeded while waiting for event \"download\"\n=========================== logs ===========================\nwaiting for event \"download\"\n============================================================",
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 32198
+  },
+  {
+    "repo": "gothinkster/react-redux-realworld-example-app",
+    "sha": "ee72eba4056392c95a27bc48d385d3f54ba38a18",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "api"
+    ],
+    "description": "RealWorld frontend",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "MIT License\n\nCopyright (c) 2020 GoThinkster\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright n"
+      },
+      "console": "Run the preview to see console output.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 46,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 3053
+  },
+  {
+    "repo": "gothinkster/vue-realworld-example-app",
+    "sha": "d461064469586211b0d9c87457e47093e8e6116e",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "api"
+    ],
+    "description": "RealWorld frontend",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "Run the preview to see console output.",
+      "edit": "root index.html edited through the editor",
+      "editError": "TimeoutError: locator.waitFor: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().getByText('Runium compatibility replay', { exact: true }) to be visible\u001b[22m\n",
+      "export": {
+        "files": 69,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 1,
+        "missingExamples": [],
+        "changedExamples": [
+          "index.html"
+        ],
+        "containsEdit": true
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 10,
+      "inputs": 50,
+      "keydowns": 2
+    },
+    "elapsedMs": 16503
+  },
+  {
+    "repo": "jakearchibald/svgomg",
+    "sha": "f925656d40a507c512bf95ee14ad16445a4ad3ed",
+    "license": "MIT",
+    "tags": [
+      "vanilla",
+      "assets"
+    ],
+    "description": "SVG optimizer",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:56:57\nBuild failed with 3 errors:\nlycium-project:gulpfile.js:1:19: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'fs/promises' imported by 'gulpfile.js'. Add it to package.json or the project packages list.\nlycium-project:gulpfile.js:2:21: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'path' imported by 'gulpfile.js'. Add it to package.json or the project packages list.\nlycium-project:gulpfile.js:3:24: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'process' imported by 'gulpfile.js'. Add it to package.json or the project packages list.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 101,
+        "htmlFiles": 2,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 3810
+  },
+  {
+    "repo": "josdejong/jsoneditor",
+    "sha": "85dfeee8129f2a47ca67d8475327f9e3716797d5",
+    "license": "Apache-2.0",
+    "tags": [
+      "vanilla",
+      "assets",
+      "complex"
+    ],
+    "description": "JSON editor",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:58:37\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:58:37\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 160,
+        "htmlFiles": 50,
+        "missing": 2,
+        "changed": 0,
+        "missingExamples": [
+          "examples/react_advanced_demo/.env",
+          "examples/react_demo/.env"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 20184
+  },
+  {
+    "repo": "mdn/beginner-html-site-scripted",
+    "sha": "1a416e1be4e08baecc24abf8b9a8efcb4bb8737a",
+    "license": "CC0-1.0",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "HTML site",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Mozilla is cool\n<p>At Mozilla, we\u2019re a global community of</p>\n\n<ul>\n  <!-- changed to list in the tutorial -->\n  <li>technologists</li>\n  <li>thinkers</li>\n  <li>builders</li>\n</ul>\n\n<p>\n  working together to keep the Internet alive and accessible, so people\n  worldwide can be informed contributors and creators of the Web. We believe\n  this act of human collaboration across an open platform is essential to\n  individual growth and our collective future.\n</p>\n\n<p>\n  Read the\n  <a href=\"https://ww"
+      },
+      "console": "07:56:44\nResource failed to load: https://fonts.googleapis.com/css?family=Open+Sans",
+      "edit": "root index.html edited through the editor",
+      "editedPreview": "visible",
+      "export": {
+        "files": 21,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 1,
+        "missingExamples": [],
+        "changedExamples": [
+          "index.html"
+        ],
+        "containsEdit": true
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [
+      "https://fonts.googleapis.com"
+    ],
+    "interactions": {
+      "clicks": 10,
+      "inputs": 97,
+      "keydowns": 2
+    },
+    "elapsedMs": 6170
+  },
+  {
+    "repo": "nuxt/examples",
+    "sha": "08182d17f8205ad77992783c0eb9c78d7d7863a8",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "complex"
+    ],
+    "description": "Nuxt examples repository",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n\u001b[2m    33 \u00d7 locator resolved to hidden <body>\u2026</body>\u001b[22m\n",
+      "console": "Run the preview to see console output.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 280,
+        "htmlFiles": 0,
+        "missing": 1,
+        "changed": 0,
+        "missingExamples": [
+          "examples/auth/local/.npmrc"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 18461
+  },
+  {
+    "repo": "shadcnstore/shadcn-dashboard-landing-template",
+    "sha": "89c1565641cf0ee75d3ce57592dc863b7bfb541f",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript"
+    ],
+    "description": "Dashboard template",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n\u001b[2m    31 \u00d7 locator resolved to hidden <body>\u2026</body>\u001b[22m\n",
+      "console": "Run the preview to see console output.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 335,
+        "htmlFiles": 0,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [
+      "https://esm.sh"
+    ],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 20597
+  },
+  {
+    "repo": "soybeanjs/soybean-admin",
+    "sha": "a5a8d4ff6dc6a2133d014ce55393c34711ed961d",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin application",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:57\nBrowser previews support jsx react, react-jsx or react-jsxdev; this mode requires an additional transform.",
+      "edit": "root index.html edited through the editor",
+      "editError": "TimeoutError: locator.waitFor: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().getByText('Runium compatibility replay', { exact: true }) to be visible\u001b[22m\n",
+      "export": {
+        "files": 319,
+        "htmlFiles": 1,
+        "missing": 4,
+        "changed": 1,
+        "missingExamples": [
+          ".env",
+          ".env.prod",
+          ".env.test",
+          ".npmrc"
+        ],
+        "changedExamples": [
+          "index.html"
+        ],
+        "containsEdit": true
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 10,
+      "inputs": 31,
+      "keydowns": 2
+    },
+    "elapsedMs": 15928
+  },
+  {
+    "repo": "sveltejs/realworld",
+    "sha": "df796708040f5200ec572b28ab7f88ecee5794dd",
+    "license": "MIT",
+    "tags": [
+      "svelte",
+      "api"
+    ],
+    "description": "RealWorld frontend",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:51\nMissing local tsconfig: .svelte-kit/tsconfig.json.json",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 61,
+        "htmlFiles": 1,
+        "missing": 1,
+        "changed": 0,
+        "missingExamples": [
+          ".npmrc"
+        ],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 3781
+  },
+  {
+    "repo": "taniarascia/mvc",
+    "sha": "b4d5992a03efeaaac0d49bfe71d63ed3e0b85555",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "MVC notes app",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Todos\nSubmit\n\nNothing to do! Add a task?"
+      },
+      "console": "07:56:44\nArray(0)",
+      "edit": "root index.html edited through the editor",
+      "editedPreview": "visible",
+      "export": {
+        "files": 6,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 1,
+        "missingExamples": [],
+        "changedExamples": [
+          "index.html"
+        ],
+        "containsEdit": true
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 10,
+      "inputs": 36,
+      "keydowns": 2
+    },
+    "elapsedMs": 6548
+  },
+  {
+    "repo": "vbenjs/vue-vben-admin",
+    "sha": "eb059dbf0380df97d21d1975994949d91417fb70",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin monorepo",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Runium Preview\"]').contentFrame().locator('body') to be visible\u001b[22m\n",
+      "console": "07:58:10\nThis preview exceeds the 2 MiB source limit. Reduce the browser source files.\n07:58:10\nPreview stopped after its 30-minute session limit. Run it again to continue.",
+      "edit": "no root index.html; manual entry selection needed"
+    },
+    "blockedRequests": [],
+    "error": "TimeoutError: page.waitForEvent: Timeout 8000ms exceeded while waiting for event \"download\"\n=========================== logs ===========================\nwaiting for event \"download\"\n============================================================",
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 29578
+  },
+  {
+    "repo": "verlok/vanilla-lazyload",
+    "sha": "ea70d4b698fa0060b27d11fa41b514879243954c",
+    "license": "MIT",
+    "tags": [
+      "vanilla",
+      "assets"
+    ],
+    "description": "Lazy load demo",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Async loading demo"
+      },
+      "console": "Run the preview to see console output.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 824,
+        "htmlFiles": 45,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [
+      "https://esm.sh"
+    ],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 6742
+  },
+  {
+    "repo": "vladocar/Minimal-Notes",
+    "sha": "db5d27c1b98b5ac04daaf22857f2c7a32dabf80b",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Notes app",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "{{title}}\nSubmit\n{{note.date}}\n{{note.text}}"
+      },
+      "console": "07:56:49\nResource failed to load: https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js\n07:56:49\nReferenceError: Vue is not defined",
+      "edit": "root index.html edited through the editor",
+      "editedPreview": "visible",
+      "export": {
+        "files": 27,
+        "htmlFiles": 5,
+        "missing": 0,
+        "changed": 1,
+        "missingExamples": [],
+        "changedExamples": [
+          "index.html"
+        ],
+        "containsEdit": true
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [
+      "https://cdn.jsdelivr.net",
+      "https://fonts.googleapis.com"
+    ],
+    "interactions": {
+      "clicks": 12,
+      "inputs": 366,
+      "keydowns": 2
+    },
+    "elapsedMs": 4601
+  },
+  {
+    "repo": "vuejs/vue-hackernews-2.0",
+    "sha": "98399b55c6f1da4197840ba76189795b3e95be0f",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "api"
+    ],
+    "description": "Hacker News frontend",
+    "steps": {
+      "import": "visible in project selector",
+      "preview": {
+        "bodyText": "Counter\n\n0\n\n-\n+"
+      },
+      "console": "07:57:54\nCounter initialized\n07:57:54\nBuild failed with 4 errors:\nlycium-project:build/setup-dev-server.js:1:19: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'fs' imported by 'build/setup-dev-server.js'. Add it to package.json or the project packages list.\nlycium-project:build/setup-dev-server.js:2:21: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'path' imported by 'build/setup-dev-server.js'. Add it to package.json or the project packages list.\nlycium-project:build/setup-dev-server.js:3:20: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'memory-fs' imported by 'build/setup-dev-server.js'. Add it to package.json or the project packages list.\nlycium-project:build/webpack.base.config.js:1:21: ERROR: [plugin: lycium-project-filesystem] Undeclared browser dependency 'path' imported by 'build/webpack.base.config.js'. Add it to package.json or the project packages list.",
+      "edit": "no root index.html; manual entry selection needed",
+      "export": {
+        "files": 44,
+        "htmlFiles": 1,
+        "missing": 0,
+        "changed": 0,
+        "missingExamples": [],
+        "changedExamples": [],
+        "containsEdit": false
+      },
+      "reload": "project still selected"
+    },
+    "blockedRequests": [],
+    "interactions": {
+      "clicks": 9,
+      "inputs": 1,
+      "keydowns": 0
+    },
+    "elapsedMs": 2654
+  }
+]
