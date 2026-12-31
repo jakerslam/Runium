@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { strToU8, zipSync } from "fflate";
+import { strToU8, zipSync, unzipSync, strFromU8 } from "fflate";
+import { readFile } from "node:fs/promises";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
-test("oversized source export explains the limit and preserves the project", async ({ page }) => {
+test("large source export preserves imported files and the workspace", async ({ page }) => {
   test.setTimeout(120_000);
   const files: Record<string, Uint8Array> = { "index.html": strToU8("<h1>Keep this project</h1>") };
-  for (let i = 0; i < 2000; i++) files[`docs/file-${i}.txt`] = strToU8("Fixture " + i);
+  for (let i = 0; i < 3213; i++) files[`docs/file-${i}.txt`] = strToU8("Fixture " + i);
   const archive = zipSync(files);
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Project Options" }).click();
@@ -14,13 +15,20 @@ test("oversized source export explains the limit and preserves the project", asy
   await (await chooser).setFiles({ name: "large-export-fixture.zip", mimeType: "application/zip", buffer: Buffer.from(archive) });
   const project = page.getByRole("combobox", { name: "Select project" });
   await expect(project).toContainText("large-export-fixture", { timeout: 90000 });
-  await page.getByRole("button", { name: "Project Options" }).click();
-  await clickProjectSubmenuAction(page, "Export", "Source ZIP");
-  const alert = page.getByRole("dialog", { name: "Runium" });
-  await expect(alert).toContainText("2,000 files");
-  await expect(alert).toContainText("Your project remains unchanged");
-  await alert.getByRole("button", { name: "OK" }).click();
-  await expect(project).toContainText("large-export-fixture");
+  await expect(page.locator('[data-save-state="saved"]')).toBeVisible({ timeout: 90000 });
   await page.reload();
+  await project.click();
+  await page.getByRole("option", { name: /large-export-fixture/ }).click();
+  await expect(project).toContainText("large-export-fixture", { timeout: 90000 });
+  await page.getByRole("button", { name: "Project Options" }).click();
+  const download = page.waitForEvent("download");
+  await clickProjectSubmenuAction(page, "Export", "Source ZIP");
+  const result = await download;
+  const entries = unzipSync(await readFile((await result.path())!));
+  expect(strFromU8(entries["index.html"]!)).toBe("<h1>Keep this project</h1>");
+  expect(strFromU8(entries["docs/file-3212.txt"]!)).toBe("Fixture 3212");
+  await page.reload();
+  await project.click();
+  await page.getByRole("option", { name: /large-export-fixture/ }).click();
   await expect(project).toContainText("large-export-fixture", { timeout: 90000 });
 });

@@ -1715,6 +1715,18 @@ export function CodeStudioWorkspace() {
     }, 150);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [quickOpen, symbolScope, quickQuery.query, activeProject, activeFile.name]);
+  const exportSourceArchive = async (folder?: string) => {
+    try {
+      const full = await readProjectForAgent(activeProject, knownProjectsRef.current.get(activeProject.id));
+      const selectedFiles = folder ? full.files.filter(file => file.name.startsWith(folder + "/"))
+        .map(file => ({ ...file, name: file.name.slice(folder.length + 1) })) : full.files;
+      const selectedFolders = folder ? (full.folders ?? []).filter(path => path.startsWith(folder + "/"))
+        .map(path => path.slice(folder.length + 1)) : full.folders ?? [];
+      downloadArchive(folder ?? full.name, selectedFiles, selectedFolders);
+    } catch (error) {
+      await studioAlert(error instanceof Error ? error.message : "Could not load source for export.");
+    }
+  };
   const commands = createWorkbenchCommands({
     "focus-editor": () => window.dispatchEvent(new Event("runium-toggle-editor-focus")),
     back: () => { const id = navigationHistory.move(-1); if (id) openFile(id); }, forward: () => { const id = navigationHistory.move(1); if (id) openFile(id); },
@@ -1734,7 +1746,7 @@ export function CodeStudioWorkspace() {
     "new-file": () => { openWorkbenchPanel("explorer"); setCreatingFile(true); setNewFileName(""); },
     "new-folder": () => { openWorkbenchPanel("explorer"); setCreatingFolder(true); setNewFolderName(""); },
     snapshot: () => { void saveSnapshot().catch(() => setSaveState("error")); },
-    download: () => downloadArchive(activeProject.name, files, activeProject.folders ?? []),
+    download: () => { void exportSourceArchive(); },
   }, { back: navigationHistory.canBack ? "" : "No previous file", forward: navigationHistory.canForward ? "" : "No next file", ...locationUnavailable });
   const runWorkbenchCommand = (command: (typeof commands)[number]) => {
     if (command.unavailable) return;
@@ -2080,7 +2092,7 @@ export function CodeStudioWorkspace() {
         <button type="button" onClick={() => { setOpenFileActionsId(null); setNewFolderName(folder + "/"); setCreatingFolder(true); }}><FolderPlus size={13} />New folder here</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); renameFolder(folder); }}><Pencil size={13} />Rename</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); duplicateFolder(folder); }}><Copy size={13} />Duplicate</button>
-        <button type="button" onClick={() => { setOpenFileActionsId(null); const folderFiles = files.filter((file) => file.name.startsWith(`${folder}/`)).map((file) => ({ ...file, name: file.name.slice(folder.length + 1) })); const folderPaths = (activeProject.folders ?? []).filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)); downloadArchive(folder, folderFiles, folderPaths); }}><Download size={13} />Download folder</button>
+        <button type="button" onClick={() => { setOpenFileActionsId(null); void exportSourceArchive(folder); }}><Download size={13} />Download folder</button>
         <button type="button" onClick={() => { setOpenFileActionsId(null); removeFolder(folder); }}><Trash2 size={13} />Delete</button>
       </div>, document.body)}
     </div>;
@@ -2702,7 +2714,7 @@ export function CodeStudioWorkspace() {
       <CodeStudioPythonAgentHost ref={pythonAgent} />
       {(saveState === "error" || storageUnavailable) && <div className="cp-toolbar" role="alert">
         <span>{storageUnavailable ? "Local projects could not be loaded. Saving is paused to protect existing data." : saveError || "Changes could not be saved locally."}</span>
-        <button type="button" className="cp-btn" onClick={() => downloadArchive(activeProject.name, activeProject.files, activeProject.folders ?? [])}>Export current project</button>
+        <button type="button" className="cp-btn" onClick={() => { void exportSourceArchive(); }}>Export current project</button>
         {!storageUnavailable && <button type="button" className="cp-btn" onClick={() => void saveNow()}>Retry save</button>}
       </div>}
       {previewFullscreen && createPortal(

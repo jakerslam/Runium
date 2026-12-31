@@ -21,3 +21,17 @@ body { background: var(--rn-bg); color: var(--rn-text); font-family: var(--rn-fo
 @media (max-width: 767px) {
   .runium-shell { box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 }
+
+.archive-download-dialog {
+  color: var(--rn-text);
+  background: var(--rn-surface);
+  border: 1px solid var(--rn-border);
+  border-radius: 12px;
+  padding: 24px;
+  width: min(360px, calc(100vw - 32px));
+}
+.archive-download-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+.archive-download-dialog h2 { font-size: 1.15rem; margin: 0 0 12px; }
+.archive-download-dialog progress { width: 100%; display: block; margin: 12px 0; }
+.archive-download-dialog button { display: block; margin-left: auto; padding: 6px 12px; }
+.archive-download-dialog button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
