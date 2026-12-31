@@ -23,11 +23,11 @@ test("mobile project editing survives preview, view switching, reload and export
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.insertText(content);
   };
-  await edit('<h1>Mobile workshop</h1><button id="action">Count 0</button><link rel="stylesheet" href="style.css"><script src="script.js"></script>');
+  await edit('<h1>Mobile workshop</h1><button id="action" disabled>Count 0</button><link rel="stylesheet" href="style.css"><script src="script.js"></script>');
   await page.locator(".cs-mobile-tabs").getByRole("button", { name: "style.css" }).click();
   await edit("h1 { color: teal; }");
   await page.locator(".cs-mobile-tabs").getByRole("button", { name: "script.js" }).click();
-  await edit('document.getElementById("action").onclick = () => document.getElementById("action").textContent = "Count 1";');
+  await edit('const action = document.getElementById("action"); action.onclick = () => action.textContent = "Count 1"; action.disabled = false;');
   await surfaces.getByRole("button", { name: "Preview" }).click();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Mobile workshop" })).toBeVisible();
   await page.frameLocator('iframe[title="Runium Preview"]').getByRole("button", { name: "Count 0" }).click();
