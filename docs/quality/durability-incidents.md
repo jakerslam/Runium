@@ -60,3 +60,18 @@ invalid snapshots before writing and preserves special keys as own properties.
 Unit regression coverage checks that rejection leaves the prior snapshot
 unchanged and that special keys survive a round trip. Independent review of this
 follow-up is pending.
+
+### Independent retest and concurrent preview follow-up
+
+Independent review identified that JavaScript object literals dropped special
+keys during rehydration, failed reads could be replaced, and multiple previews
+could overwrite one another. Stored JSON is now parsed as data, failed reads
+reject writes, and cooperating hosts use a Web Lock and compare the last
+acknowledged snapshot before writing. A stale preview must reload before
+saving. Browsers without Web Locks in a secure context reject writes.
+Acknowledgments include document and runtime identifiers so a reloaded
+preview cannot accept an earlier document's response. Browser regressions
+cover save/reload, special keys, quota rejection and two-tab conflicts.
+The independent reviewer checked the implementation and reported the
+self-reload case, which the runtime identifier addresses. Further independent
+browser/security acceptance remains open.

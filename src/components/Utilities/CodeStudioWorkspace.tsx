@@ -802,7 +802,7 @@ export function CodeStudioWorkspace() {
           const acknowledge = (ok: boolean, conflict = false) => {
             if (instanceId !== previewStorageInstance.current) return;
             iframeRef.current?.contentWindow?.postMessage({
-              type: "lycium-preview-storage-result", token: sessionToken, instanceId, revision: e.data.revision, ok, conflict
+              type: "lycium-preview-storage-result", token: sessionToken, instanceId, runtimeNonce: e.data.runtimeNonce, revision: e.data.revision, ok, conflict
             }, "*");
           };
           void (async () => { try {

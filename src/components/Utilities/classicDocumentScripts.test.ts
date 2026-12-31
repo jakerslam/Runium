@@ -8,6 +8,7 @@ it("escapes preview storage before embedding it in an inline script", () => {
   const project = makeProject("Storage", "blank");
   const { srcDoc } = buildSandboxedSrcDoc(project, "test", {
     projectId: project.id,
+    instanceId: "test-instance",
     values: { text: "</script><script>alert(1)</script>" },
   });
   expect(srcDoc).toContain('\\u003c/script>\\u003cscript>alert(1)\\u003c/script>');

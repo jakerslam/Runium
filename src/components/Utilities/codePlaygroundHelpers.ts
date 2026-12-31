@@ -435,6 +435,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
       const previewStorage = ${previewStorage ? `JSON.parse(${JSON.stringify(JSON.stringify(previewStorage)).replace(/</g, "\\u003c")})` : "null"};
       if (previewStorage) {
+        const runtimeNonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join("-");
         const values = new Map(Object.entries(previewStorage.values || {}));
         let confirmedValues = new Map(values), storageRevision = 0, confirmedRevision = 0;
         const pendingValues = new Map();
@@ -452,7 +453,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
           persist() {
             const revision = ++storageRevision;
             pendingValues.set(revision, new Map(values));
-            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, instanceId: previewStorage.instanceId, revision, values: Object.fromEntries(values), base: Object.fromEntries(confirmedValues) }, "*");
+            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, instanceId: previewStorage.instanceId, runtimeNonce, revision, values: Object.fromEntries(values), base: Object.fromEntries(confirmedValues) }, "*");
             return revision;
           }
         };
@@ -481,7 +482,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
         }) });
         window.addEventListener("message", event => {
           const result = event.data;
-          if (event.source !== parent || result?.token !== token || result.instanceId !== previewStorage.instanceId || result.type !== "lycium-preview-storage-result") return;
+          if (event.source !== parent || result?.token !== token || result.instanceId !== previewStorage.instanceId || result.runtimeNonce !== runtimeNonce || result.type !== "lycium-preview-storage-result") return;
           const snapshot = pendingValues.get(result.revision);
           if (!snapshot) return;
           const acknowledgement = acknowledgements.get(result.revision);

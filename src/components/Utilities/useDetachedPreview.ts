@@ -58,7 +58,7 @@ export function useDetachedPreview(target: SandboxProject, autoRun: boolean, run
         void (async () => {
           let ok = false, conflict = false;
           try { await commitStudioPreviewStorage(id, event.data.values, event.data.base); ok = true; } catch (error) { conflict = error instanceof PreviewStorageConflictError; }
-          channel.postMessage({ type: "storage-result", revision: event.data.revision, previewToken: event.data.previewToken, ok, conflict });
+          channel.postMessage({ type: "storage-result", revision: event.data.revision, previewToken: event.data.previewToken, runtimeNonce: event.data.runtimeNonce, ok, conflict });
         })();
       }
     };
