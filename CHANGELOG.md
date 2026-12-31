@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.28.1 (2026-12-31)
+
+### Fixes
+
+- require acknowledged preview storage writes (3509333)
+- require acknowledged preview storage writes (16b24f6)
+
+### Maintenance
+
+- use a visible editor persistence marker (fac7bf4)
+
 ## 0.28.0 (2026-12-31)
 
 ### Features
