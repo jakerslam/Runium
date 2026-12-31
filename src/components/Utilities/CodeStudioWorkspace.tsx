@@ -115,21 +115,7 @@ import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPa
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
-function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
-  return left.length === right.length && left.every(file => {
-    const match = right.find(candidate => candidate.id === file.id);
-    return match?.name === file.name && match.content === file.content;
-  });
-}
-const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
-function PreviewInactivityGuard({ visible, onSuspend, children }: { visible: boolean; onSuspend: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    if (visible) return;
-    const timeout = window.setTimeout(onSuspend, PREVIEW_INACTIVE_SUSPEND_MS);
-    return () => window.clearTimeout(timeout);
-  }, [visible, onSuspend]);
-  return <>{children}</>;
-}
+import { sameProjectFileSnapshot, PreviewInactivityGuard } from "./studioWorkspaceGuards";
 import {
   buildSandboxedSrcDoc,
   inferLang,
@@ -139,24 +125,6 @@ import {
   type ConsoleEntry,
   type SandboxProject,
 } from "./codePlaygroundHelpers";
-declare global {
-  interface Window {
-    lyciumCodeStudio?: {
-      getCapabilities: () => typeof CODE_STUDIO_CAPABILITIES;
-      getAgentManifest: () => typeof CODE_STUDIO_AGENT_MANIFEST;
-      invoke: (operation: string, input: unknown) => Promise<AgentReply>;
-      listProjects: () => { id: string; name: string; files: string[] }[];
-      getProject: (projectId?: string) => SandboxProject | null;
-      readFile: (path: string, projectId?: string) => string | null;
-      proposeChanges: (changes: { path: string; content: string }[], projectId?: string) => { queuedForReview: number };
-      runPreview: () => { started: boolean };
-      inspectPreview: (selector?: string) => Promise<Record<string, unknown>>;
-      getConsole: () => ConsoleEntry[];
-      getNetworkRequests: () => { method: string; url: string; status?: number; durationMs: number; contentType?: string; error?: string; time: string }[];
-      createLectureDemo: (projectId?: string, title?: string) => Promise<{ artifactId: string; title: string; stages: number }>;
-    };
-  }
-}
 import { FileIcon } from "./CodeStudioFileIcon";
 import type { SimpleExplorerActions } from "../../runtime/simpleDevLayout";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
