@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleOmniRoute } from "../../api/omniroute";
+import { handleOmniRoute, isOmniRouteConfigured } from "../../api/omniroute";
 
 function response() {
   const result = {
@@ -17,6 +17,19 @@ function request(token?: string) {
 }
 describe("OmniRoute proxy", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it("only advertises a valid configured gateway", () => {
+    vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "server-only");
+    for (const url of ["", "not a URL", "http://gateway.example", "https://user:pass@gateway.example", "https://gateway.example/path", "https://gateway.example/?x=1", "https://gateway.example/#fragment"]) {
+      vi.stubEnv("OMNIROUTE_GATEWAY_URL", url);
+      expect(isOmniRouteConfigured()).toBe(false);
+    }
+    for (const url of ["https://gateway.example", "http://localhost:3000", "http://127.0.0.1:3000"]) {
+      vi.stubEnv("OMNIROUTE_GATEWAY_URL", url);
+      expect(isOmniRouteConfigured()).toBe(true);
+    }
+    vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "");
+    expect(isOmniRouteConfigured()).toBe(false);
+  });
   it("fails closed when unconfigured or missing a user session", async () => {
     vi.stubEnv("OMNIROUTE_GATEWAY_URL", "");
     const res = response();

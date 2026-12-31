@@ -1,4 +1,4 @@
-import { handleOmniRoute } from "./omniroute.js";
+import { handleOmniRoute, isOmniRouteConfigured } from "./omniroute.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -210,7 +210,7 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
   if (req.method === "GET") {
     json(res, 200, {
       providers: Object.values(VIBE_PROVIDER_CATALOG).filter(provider => provider.id !== "omniroute" ||
-        Boolean(process.env.OMNIROUTE_GATEWAY_URL && process.env.OMNIROUTE_RUNIUM_KEY)).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
+        isOmniRouteConfigured()).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
       keyPersistence: "none",
     });
     return;
