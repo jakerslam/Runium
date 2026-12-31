@@ -2577,7 +2577,7 @@ export function CodeStudioWorkspace() {
     </section>;
 
     if (type === "settings") return <section className="cp-settings-panel cp-dock-panel" aria-label="Project Settings"><header><strong>Project Settings</strong></header>
-      <StudioSettingsSearch><NativeRuntimeSettings runtime={nativeRuntime}/>
+      <StudioSettingsSearch><NativeRuntimeSettings runtime={nativeRuntime} project={activeProject}/>
       <fieldset><legend>General</legend>
         <label>Default development view <RuniumSelect value={defaultSimple ? "simple" : "advanced"} onChange={event => setDefaultSimpleState(event.target.value === "simple")}><option value="simple">Simple Dev</option><option value="advanced">Pro Dev</option></RuniumSelect></label>
         <label><input type="checkbox" checked={advancedOnSmallScreens} onChange={event => setAdvancedOnSmallScreens(event.target.checked)} /> Allow Pro Dev on phone-sized screens</label>
