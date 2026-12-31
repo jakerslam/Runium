@@ -54,6 +54,14 @@
 .runium-home .home-card-info { padding:11px 38px 12px 12px; gap:3px; }
 .runium-home .home-card-info strong { font-size:14px; font-weight:600; }
 .runium-home .home-card-info span, .runium-home .home-card-info small { font-size:12px; }
+.runium-home .home-card:not(.home-card-list) .home-menu-wrap { right:8px; bottom:24px; }
+.runium-home .home-card:not(.home-card-list) .action-menu-trigger { width:32px; height:32px; padding:0; color:var(--home-muted); }
+.runium-home .home-card:not(.home-card-list) .home-card-info { padding-right:44px; }
+@media(max-width:760px) {
+  .runium-home .home-card:not(.home-card-list) .home-menu-wrap { right:2px; bottom:16px; }
+  .runium-home .home-card:not(.home-card-list) .action-menu-trigger { width:40px; height:40px; }
+  .runium-home .home-card:not(.home-card-list) .home-card-info { padding-right:44px; }
+}
 .runium-home .home-integrations .home-integration-card { min-height:64px; }
 .runium-home .rn-integration-search { font-size:0; }
 .runium-home .rn-integration-search input { font-size:14px; }
