@@ -122,7 +122,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   };
   useEffect(() => {
     const show = (event: Event) => {
-      const target = (event as CustomEvent<ConnectionKind>).detail ?? "home";
+      const target = (event as CustomEvent<ConnectionKind | "home">).detail ?? "home";
       trigger.current = document.activeElement as HTMLElement; setKind(target);
       setProviderChosen(target === "model" && !!modelConnection.connectionIssue);
       setAgentStage("choose"); setError(""); setOpen(true);

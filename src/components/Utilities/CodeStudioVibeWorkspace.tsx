@@ -94,7 +94,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   connection: VibeConnections;
   agentStatus: string;
   runCodeMode(code: string | undefined, signal: AbortSignal, onCall: (name: string, outcome: string) => void): Promise<unknown>;
-  onConnections: (kind: "local" | "model" | "agent" | "tools") => void;
+  onConnections: (kind: "home" | "local" | "model" | "agent" | "tools") => void;
   project: SandboxProject;
   update: (fn: (p: SandboxProject) => SandboxProject) => void;
   renderEditor: (file: SandboxProject["files"][number], id: string, active: boolean) => React.ReactNode;
@@ -214,7 +214,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const providerName = local.active ? "Ollama Local" : connection.providerName;
   const status = local.active ? connected ? "Local · " + local.model : "Local AI · Disconnected" : connection.status;
   const connecting = connection.connectionBusy;
-  const openConversationConnection = () => onConnections(local.active ? "local" : "model");
+  const openConversationConnection = () => onConnections("home");
   const connectionGuidance = connection.connectionIssue?.kind === "auth"
     ? "The provider rejected your credentials. Update your connection to continue."
     : connection.connectionIssue ? "The connection was interrupted. Reconnect to continue."
@@ -1200,7 +1200,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
                   </option>)}
                 </RuniumSelect></label>}
                 <button type="button" className="rn-vibe-connection-button" aria-label="MCP tools" title="Manage MCP tools" onClick={() => onConnections("tools")}><Plug size={15}/></button>
-                <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections(local.active ? "local" : "model"); }}><Settings2 size={15}/></button>
+                <button ref={connectionTrigger} type="button" className="rn-vibe-connection-button" aria-label="AI Connections" title={status + ". Open provider settings."} onClick={() => { onConnections("home"); }}><Settings2 size={15}/></button>
               </> : thread.messages.length > 0 && <><button type="button" className="rn-vibe-connect-action" aria-label={thread.messages.length ? "Reconnect AI" : "AI Connections"} disabled={connecting} onClick={openConversationConnection}><Settings2 size={14}/>{thread.messages.length ? "Reconnect AI" : "Connect AI"}</button></>}
             </div>
             <div className="rn-vibe-composer-submit">

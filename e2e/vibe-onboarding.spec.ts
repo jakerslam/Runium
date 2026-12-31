@@ -39,6 +39,7 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await evidence(page, "04-conversation");
   await input.fill("Follow up");
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
   await page.getByRole("button", { name: /Ollama Cloud/ }).click();
   await page.getByText("Connection management").click();
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();
@@ -47,6 +48,7 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await expect(input).toHaveValue("Follow up");
   await evidence(page, "05-disconnected-conversation");
   await page.getByRole("button", { name: "Reconnect AI" }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
   await page.getByRole("button", { name: "Ollama Cloud" }).click();
   await page.getByLabel("API key", { exact: true }).fill("test-session-key-123");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
@@ -60,6 +62,8 @@ test("Vibe chat connects, preserves drafts and recovers from rejected credential
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await evidence(page, "06-authentication-failure");
   await page.getByRole("button", { name: "Reconnect AI" }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
+  await page.getByRole("button", { name: /Ollama Cloud/ }).click();
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByRole("button", { name: "Use model", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close AI Connections" }).click();
@@ -92,7 +96,6 @@ test("external workspace pairing does not enable chat and onboarding fits narrow
     if (width === 390) await evidence(page, "08-mobile");
   }
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
-  await page.getByRole("button", { name: "Back to connections" }).click();
   await page.getByRole("button", { name: /External coding agents/ }).click();
   await page.getByRole("button", { name: "Codex" }).click();
   await page.getByText("Use a pairing code instead").click();
@@ -124,7 +127,6 @@ test("local companion interruption keeps the conversation and allows rediscovery
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
-  await page.getByRole("button", { name: "Back to connections" }).click();
   await page.getByRole("button", { name: /Local models/ }).click();
   await page.getByRole("button", { name: "Enter pairing code" }).click();
   await page.getByLabel("Pairing code", { exact: true }).fill("b".repeat(64));
@@ -142,6 +144,7 @@ test("local companion interruption keeps the conversation and allows rediscovery
   await expect(page.getByRole("button", { name: "Reconnect AI" })).toBeVisible();
   await expect(input).toHaveValue("Follow up locally");
   await page.getByRole("button", { name: "Reconnect AI" }).click();
+  await page.getByRole("button", { name: /Local models/ }).click();
   await page.getByText("Manage local connection", { exact: true }).click();
   await page.getByRole("button", { name: "Refresh models" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -166,6 +169,7 @@ test("provider switching and reload do not treat saved preferences as a connecti
   await expect(page.getByLabel("Message Runium")).toHaveValue("Draft across reload");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
   await page.getByRole("button", { name: "Google Gemini" }).click();
   await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
 });
