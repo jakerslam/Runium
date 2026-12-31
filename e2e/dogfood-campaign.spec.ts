@@ -431,6 +431,7 @@ test("Vibe Code explains an unavailable provider and keeps send disabled", async
   await page.getByLabel("Message Runium").fill("Explain this project.");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
   await page.getByRole("button", { name: "Ollama Cloud" }).click();
   await expect(page.getByLabel("API key", { exact: true })).toBeVisible();
 });
@@ -460,6 +461,7 @@ test("Vibe provider settings accept a session key without saving it in browser s
   await page.reload();
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
+  await page.getByRole("button", { name: /AI models/ }).click();
   await page.getByRole("button", { name: "Ollama Cloud" }).click();
   await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
   await expect(page.getByRole("button", { name: "AI Connections", exact: true })).toContainText("Connect AI");

@@ -170,3 +170,7 @@
 .cp-ide[data-theme="dark"] .rn-mode-switch button:not([aria-pressed="true"]) {
   color:var(--rn-text-secondary);
 }
+
+@media (max-width: 767px) {
+  .cp-ide .rn-mode-switch button { min-height: 45px; }
+}

@@ -1,3 +1,4 @@
+import { homeGreeting } from "../runtime/homeGreeting";
 import { HomeWelcome, HomeDashboardHeader } from "./HomeWelcome";
 import { searchHomeSettings } from "./homeSettingsIndex";
 import { HomePageHeader } from "./HomePageHeader";
@@ -122,6 +123,15 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
     return id ? { id, request: Date.now() } : undefined;
   });
   const account = useRuniumAccount();
+  const [greetingDate, setGreetingDate] = useState(() => new Date());
+  useEffect(() => {
+    const nextDay = new Date();
+    nextDay.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(() => setGreetingDate(new Date()), Math.max(1000, nextDay.getTime() - Date.now()));
+    const refresh = () => { if (document.visibilityState === "visible") setGreetingDate(new Date()); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [greetingDate]);
   const [accountDialog, setAccountDialog] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profile, setProfile] = useState<LocalProfile>(loadLocalProfile);
@@ -578,11 +588,11 @@ export function ProjectLibrary({ onSearchWorkspace }: { onSearchWorkspace?: () =
           </div>}
           {loaded && (visible.length ? <><p className="home-result-count" role="status">{visible.length} {visible.length === 1 ? "project" : "projects"}</p>{grid(visible.slice(0, visibleLimit))}{visible.length > visibleLimit && <button className="home-load-more" onClick={() => setVisibleLimit(n => n + 60)}>Show more projects</button>}</> : <div className="home-empty">{page === "trash" ? <Trash2 size={24} aria-hidden="true" /> : <Folder size={24} aria-hidden="true" />}<h2>{page === "trash" ? "Trash is empty" : tab === "favorites" && !query && !technology && !git && !collection ? "No favorites yet" : hasFilters ? "No matching projects" : "Your library is empty"}</h2><p>{page === "trash" ? "Projects moved to Trash can be restored here." : tab === "favorites" && !query && !technology && !git && !collection ? "Use the star on a project to keep it here." : hasFilters ? "Try clearing the filters to see your projects." : "Create a project to start editing and previewing in Runium."}</p>{page === "library" && (hasFilters ? <button className="home-new" onClick={clearFilters}>{tab === "favorites" && !query && !technology && !git && !collection ? "Browse projects" : "Clear filters"}</button> : <button className="home-new" onClick={() => newProject()}>New project</button>)}</div>)}
         </>}
-        {page === "overview" && loaded && !projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <HomeWelcome
+        {page === "overview" && loaded && !projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <HomeWelcome greeting={homeGreeting(account.account?.displayName ?? profile.displayName, greetingDate, navigator.language)}
           onCreate={() => newProject()} onImport={() => navigate("import")}
           onExample={() => { void addProject(makeProject("Counter example", "counter")); }} />}
         {page === "overview" && loaded && projects.some(p => !state.projects[p.id]?.deleted && !state.projects[p.id]?.archived) && <>
-          <HomeDashboardHeader onCreate={() => newProject()} onImport={() => navigate("import")} />
+          <HomeDashboardHeader greeting={homeGreeting(account.account?.displayName ?? profile.displayName, greetingDate, navigator.language)} onCreate={() => newProject()} onImport={() => navigate("import")} />
           <div className="home-section-heading">
             <h2>Continue working</h2>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
