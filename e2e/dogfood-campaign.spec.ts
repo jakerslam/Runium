@@ -856,8 +856,8 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await expect(appEditor).toBeVisible();
   await appEditor.click();
   await appEditor.press("ControlOrMeta+End");
-  await appEditor.pressSequentially("\n// persistent editor tab marker"); interactions++;
-  await expect(appEditor).toContainText("persistent editor tab marker");
+  await page.keyboard.insertText("\n// tab-save-marker\n"); interactions++;
+  await expect(appEditor).toContainText("tab-save-marker");
   await expect(appTab).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ControlOrMeta+s"); interactions++;
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
@@ -865,7 +865,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   const restoredGroup = page.getByRole("group", { name: "Open files" });
   for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(restoredGroup.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("persistent editor tab marker");
+  await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("tab-save-marker");
   await restoredGroup.getByRole("button", { name: "Close styles.css", exact: true }).click(); interactions++;
   await expect(restoredGroup.getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
   await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");
