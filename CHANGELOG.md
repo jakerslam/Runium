@@ -3,6 +3,31 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.27.3 (2026-12-31)
+
+### Fixes
+
+- open AI connections at root and personalize home greetings (a8fd3ed)
+- open AI connections at root and personalize home greetings (fb1973d)
+- **mobile:** streamline workspace and library interactions (4fe1186)
+- **ci:** use the package manager version for mobile checks (7ed6004)
+- **mobile:** restore preview sizing and dialog access (64610de)
+- **mobile:** polish and fortify phone workspaces (26b155e)
+- clarify mobile preview errors and add dogfood replay (f482a4f)
+- fortify mobile preview storage and document dogfood (06e6300)
+- fortify mobile preview and document expense dogfood (2293540)
+- polish prelaunch home and workspace controls (4bdb79f)
+- polish pre-launch home and workspace controls (b65c160)
+
+### Maintenance
+
+- exercise mobile tournament structures through editing (ed5907c)
+- **mobile:** cover phone workflows and record visual evidence (2abd6f3)
+- exercise mobile tournament structures through editing (73431b8)
+- extract workspace guards and browser declarations (952967a)
+- wait for mobile preview interaction readiness (378ab36)
+- restore backup through the visible file chooser (61c6412)
+
 ## 0.27.2 (2026-12-30)
 
 ### Fixes
