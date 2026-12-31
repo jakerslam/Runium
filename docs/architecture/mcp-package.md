@@ -1,13 +1,13 @@
 # Local MCP companion
 
-The private 0.7.0 package requires Node 24 or later. The browser remains the workspace owner. The companion listens on IPv4 loopback and exposes external-agent access independently of Local AI and private native development.
+The private 0.8.0 package requires Node 24 or later. The browser remains the workspace owner. The companion listens on IPv4 loopback and exposes external-agent access independently of Local AI and private native development.
 
 ## Install and connect
 
-Download [the private package](../../mcp/package/releases/runium-local-mcp-0.7.0.tgz) and its [SHA-256 checksum](../../mcp/package/releases/runium-local-mcp-0.7.0.tgz.sha256) from the same reviewed revision. Verify the checksum with `shasum -a 256 -c runium-local-mcp-0.7.0.tgz.sha256` on macOS or Linux, or compare `Get-FileHash -Algorithm SHA256` on Windows. A checksum from the same source detects corruption and does not establish publisher identity.
+Download [the private package](../../mcp/package/releases/runium-local-mcp-0.8.0.tgz) and its [SHA-256 checksum](../../mcp/package/releases/runium-local-mcp-0.8.0.tgz.sha256) from the same reviewed revision. Verify the checksum with `shasum -a 256 -c runium-local-mcp-0.8.0.tgz.sha256` on macOS or Linux, or compare `Get-FileHash -Algorithm SHA256` on Windows. A checksum from the same source detects corruption and does not establish publisher identity.
 
 ```sh
-npm install --global ./runium-local-mcp-0.7.0.tgz
+npm install --global ./runium-local-mcp-0.8.0.tgz
 runium-mcp start
 ```
 
