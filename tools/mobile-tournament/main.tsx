@@ -93,7 +93,7 @@ function App() {
     <button onPointerDown={e => e.preventDefault()} onClick={() => { if(editor.current) { nextStop(editor.current); editor.current.focus(); } }}>Next field</button></>;
   const palette = <div className="palette">
     {["Structure", "Expressions", "Symbols"].map(c => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>)}
-    <div className="choices">{items.filter(s => s.category === category).map(button)}</div>
+    <div className="choices">{(candidate === "E" && category === "Structure" ? contextual : items.filter(s => s.category === category)).map(button)}</div>
   </div>;
   return <main><h1>Mobile input tournament</h1>
     <nav aria-label="Candidate">{(Object.keys(names) as Candidate[]).map(c => <button key={c} aria-pressed={candidate === c} onClick={() => { setCandidate(c); setExpanded(false); }}>{c} · {names[c]}</button>)}</nav>

@@ -4,7 +4,7 @@
 
 The development-only fixture lives at `/tools/mobile-tournament/index.html` on the Vite development server. It is not a production entry point. Run `RUN_MOBILE_TOURNAMENT=1 pnpm exec playwright test e2e/mobile-input-tournament.spec.ts` to replay the browser checks. Screenshots and action counts are in [mobile-input](evidence/mobile-input/). The fixture exercises HTML forms, CSS declarations, JavaScript functions with loops and conditions, and returning to typing. The production Simple Dev regression is `e2e/mobile-simple-input.spec.ts`.
 
-The browser checks use a 390 × 844 Chromium viewport. Recorded actions include selecting a language, clearing the editor, inserting a sample structure, undoing it, and typing the task text. They are automation actions, not human taps. Elapsed times include browser automation and assertions. These measurements establish functional coverage, not human typing speed. Physical keyboards, iOS Safari, Android Chrome, and one-handed comfort still need device testing.
+The browser checks use a 390 × 844 Chromium viewport. Recorded actions include selecting a language, clearing the editor, inserting and editing structures, navigating placeholders, and editing an existing line using text selection. The toolbar-only candidate uses ordinary typing for complete structures. They are automation actions, not human taps. Elapsed times include browser automation and assertions. These measurements establish functional coverage, not human typing speed. Physical keyboards, iOS Safari, Android Chrome, and one-handed comfort still need device testing.
 
 ## Review
 
@@ -12,9 +12,9 @@ Scores are design-review estimates on a 1–10 scale, informed by the working fi
 
 | Candidate | Efficiency 25% | Space 20% | Interaction 20% | Discovery 15% | One hand 10% | Maintenance 10% | Weighted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [A · Syntax toolbar](evidence/mobile-input/A.png) | 8 | 9 | 7 | 8 | 8 | 9 | 8.05 |
-| [B · Code palette](evidence/mobile-input/B.png) | 7 | 7 | 8 | 7 | 7 | 9 | 7.45 |
-| [C · Coding keyboard](evidence/mobile-input/C.png) | 6 | 3 | 5 | 6 | 6 | 5 | 5.15 |
+| [A · Syntax toolbar](evidence/mobile-input/A.png) | 8 | 9 | 7 | 8 | 8 | 9 | 8.10 |
+| [B · Code palette](evidence/mobile-input/B.png) | 7 | 7 | 8 | 7 | 7 | 9 | 7.40 |
+| [C · Coding keyboard](evidence/mobile-input/C.png) | 6 | 3 | 5 | 6 | 6 | 5 | 5.10 |
 | [D · Contextual composer](evidence/mobile-input/D.png) | 7 | 8 | 7 | 5 | 7 | 6 | 6.80 |
 | [E · Hybrid](evidence/mobile-input/E.png) | 8 | 8 | 8 | 8 | 8 | 8 | 8.00 |
 
