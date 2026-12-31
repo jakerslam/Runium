@@ -517,7 +517,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       addEventListener("hashchange", reportLocation);
       reportLocation();
       ["log","info","debug","warn","error"].forEach(l => { const orig = console[l]; console[l] = (...a) => { send(l, a); orig.apply(console, a); }; });
-      window.onerror = (msg, src, line, column, error) => parent.postMessage({ source: "lycium-playground", token, level: "error", exception: true, text: String(error && error.stack || msg).slice(0, 16000), line, column, fileName: src }, "*");
+      window.onerror = (msg, src, line, column, error) => parent.postMessage({ source: "lycium-playground", token, level: "error", exception: true, message: String(msg).slice(0, 1000), text: String(error && error.stack || msg).slice(0, 16000), line, column, fileName: src }, "*");
       window.addEventListener("unhandledrejection", ev => { const stack = String(ev.reason && ev.reason.stack || ""); const location = stack.match(/lycium-sandbox\\/([^:]+):(\\d+):/); parent.postMessage({ source: "lycium-playground", token, level: "error", exception: true, text: String(stack || ev.reason || "Unhandled promise rejection").slice(0, 16000), line: location ? Number(location[2]) : undefined, fileName: location ? decodeURIComponent(location[1]) : undefined }, "*"); });
       window.addEventListener("error", (ev) => { if (ev.target && ev.target !== window && (ev.target.src || ev.target.href)) send("error", ["Resource failed to load: " + (ev.target.src || ev.target.href)]); }, true);
       window.addEventListener("message", (ev) => {

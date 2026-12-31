@@ -1,4 +1,5 @@
 import { createVibeCodeMode } from "../../runtime/createVibeCodeMode";
+import { readablePreviewException } from "../../runtime/previewException";
 import { createAgentPreviewInspector } from "../../runtime/agentPreviewSummary";
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
@@ -863,8 +864,10 @@ export function CodeStudioWorkspace() {
         const mapped = e.data.level === "error" && e.data.line && String(e.data.fileName ?? "") === "__lycium_bundle.js"
           ? mapCompiledSourceLocation(previewSourceMapRef.current, Number(e.data.line), Number(e.data.column) || 1, previewInlineSourcesRef.current)
           : null;
-        const fileName = mapped?.fileName ?? generatedFileName;
-        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
+        const rawText = String(e.data.text ?? "").slice(0, 16000);
+        const readable = e.data.exception ? readablePreviewException(rawText, String(e.data.fileName ?? ""), typeof e.data.message === "string" ? e.data.message : undefined) : { text: rawText, fileName: undefined };
+        const fileName = mapped?.fileName ?? generatedFileName ?? readable.fileName;
+        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: readable.text, line: mapped?.line ?? e.data.line, column: mapped?.column ?? (fileName ? e.data.column : undefined), fileName, time };
         logsRef.current = [...logsRef.current.slice(-49), entry];
         if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column, previewInlineSourcesRef.current));
         if (entry.level === "error") setPreviewError(entry.text);

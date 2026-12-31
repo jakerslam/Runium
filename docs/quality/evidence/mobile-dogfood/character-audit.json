@@ -1,0 +1,92 @@
+[
+  {
+    "candidate": "A",
+    "task": "variable",
+    "characters": 16,
+    "controls": 0,
+    "navigation": 0,
+    "estimatedLayoutChanges": 3,
+    "milliseconds": 44
+  },
+  {
+    "candidate": "A",
+    "task": "declaration",
+    "characters": 11,
+    "controls": 0,
+    "navigation": 0,
+    "estimatedLayoutChanges": 3,
+    "milliseconds": 21
+  },
+  {
+    "candidate": "B",
+    "task": "variable",
+    "characters": 6,
+    "controls": 2,
+    "navigation": 1,
+    "estimatedLayoutChanges": 1,
+    "milliseconds": 78
+  },
+  {
+    "candidate": "B",
+    "task": "declaration",
+    "characters": 8,
+    "controls": 2,
+    "navigation": 1,
+    "estimatedLayoutChanges": 0,
+    "milliseconds": 77
+  },
+  {
+    "candidate": "C",
+    "task": "variable",
+    "characters": 6,
+    "controls": 1,
+    "navigation": 1,
+    "estimatedLayoutChanges": null,
+    "milliseconds": 48
+  },
+  {
+    "candidate": "C",
+    "task": "declaration",
+    "characters": 8,
+    "controls": 1,
+    "navigation": 1,
+    "estimatedLayoutChanges": null,
+    "milliseconds": 50
+  },
+  {
+    "candidate": "D",
+    "task": "variable",
+    "characters": 6,
+    "controls": 1,
+    "navigation": 1,
+    "estimatedLayoutChanges": 1,
+    "milliseconds": 43
+  },
+  {
+    "candidate": "D",
+    "task": "declaration",
+    "characters": 8,
+    "controls": 1,
+    "navigation": 1,
+    "estimatedLayoutChanges": 0,
+    "milliseconds": 44
+  },
+  {
+    "candidate": "E",
+    "task": "variable",
+    "characters": 6,
+    "controls": 2,
+    "navigation": 1,
+    "estimatedLayoutChanges": 1,
+    "milliseconds": 75
+  },
+  {
+    "candidate": "E",
+    "task": "declaration",
+    "characters": 8,
+    "controls": 2,
+    "navigation": 1,
+    "estimatedLayoutChanges": 0,
+    "milliseconds": 78
+  }
+]
