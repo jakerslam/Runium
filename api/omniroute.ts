@@ -15,6 +15,10 @@ function gatewayUrl() {
     return url.origin;
   } catch { return null; }
 }
+/** Use the same validation for provider discovery and request handling. */
+export function isOmniRouteConfigured() {
+  return gatewayUrl() !== null;
+}
 /** Called after the Vibe gateway's same-origin and request-size checks. */
 export async function handleOmniRoute(req: IncomingMessage, res: ServerResponse, body: {
   action?: unknown; model?: unknown; period?: unknown; timezone?: unknown;
