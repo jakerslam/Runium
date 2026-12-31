@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.28.4 (2026-12-31)
+
+### Fixes
+
+- **runtime:** preserve imports and improve preview compatibility (4fef8d1)
+
 ## 0.28.3 (2026-12-31)
 
 ### Fixes
