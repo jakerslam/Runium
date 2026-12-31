@@ -35,3 +35,28 @@ reported a missing stylesheet. The replay blocks external requests, so CDN
 execution and application behavior require separate verification. The
 instrumented harness records UI events, elapsed time and ZIP differences.
 See [the tournament](project-compatibility-tournament.md) for its limitations.
+
+## Full corpus replay
+
+The 24 pinned archives were imported through the local UI in Chromium before
+and after the preview changes, with external requests blocked. Raw after results
+are in [the replay evidence](evidence/runtime-siege/after-preview-fixes.json).
+The baseline is recorded in the workspace polish report. Both runs completed
+24 harness tests. A passing harness test means the observation was recorded,
+not that the application worked.
+
+| Observation | Baseline | After |
+| --- | ---: | ---: |
+| Edited source marker visible in preview | 2 | 3 |
+| Initial frame wait timed out | 13 | 9 |
+| Initial frame displayed Counter | 8 | 10 |
+| Project selected after reload | 22 | 22 |
+| Export contained edit marker | 5 | 5 |
+| Median end-to-end harness duration | 18.6 s | 7.5 s |
+
+The Counter result can be stale. Initial frame identity is unverified without
+a source marker. Timing includes UI waits and timeouts, and is unsuitable as a
+compiler performance measurement. No project met all functional acceptance
+criteria in this replay. Two projects failed before export/reload in each run.
+Export comparisons include files intentionally excluded by the import policy,
+so missing entries require individual investigation.
