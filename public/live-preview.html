@@ -12,7 +12,7 @@ iframe{border:0;width:100%;flex:1;min-height:0}
 </head>
 <body>
 <header><span role="status">Waiting for workspace…</span><button type="button">Refresh preview</button></header>
-<iframe title="Runium preview" sandbox="allow-scripts"></iframe>
+<iframe title="Runium preview" sandbox="allow-scripts allow-forms"></iframe>
 <script>
 (() => {
   const token = location.hash.slice(1);
@@ -24,6 +24,13 @@ iframe{border:0;width:100%;flex:1;min-height:0}
     return;
   }
   const channel = new BroadcastChannel('runium.detached-preview.v1:' + token);
+  let previewToken = '', projectId = '';
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (event.source !== frame.contentWindow || message?.source !== 'lycium-playground' ||
+        message.token !== previewToken || message.type !== 'storage' || message.projectId !== projectId) return;
+    channel.postMessage({type:'storage', projectId, previewToken, revision:message.revision, values:message.values});
+  });
   const request = () => channel.postMessage({type:'request'});
   let lastContact = Date.now();
   const heartbeat = setInterval(() => {
@@ -35,9 +42,15 @@ iframe{border:0;width:100%;flex:1;min-height:0}
     if (['ready', 'present', 'document', 'error'].includes(message?.type)) lastContact = Date.now();
     if (message?.type === 'ready') request();
     if (message?.type === 'document' && typeof message.srcDoc === 'string') {
+      previewToken = String(message.previewToken || '');
+      projectId = String(message.projectId || '');
       frame.srcdoc = message.srcDoc;
       document.title = String(message.title || 'Runium') + ' · Preview';
       status.textContent = 'Live preview · updated ' + new Date().toLocaleTimeString();
+    }
+    if (message?.type === 'storage-result' && message.previewToken === previewToken) {
+      frame.contentWindow.postMessage({type:'lycium-preview-storage-result', token:previewToken, revision:message.revision, ok:message.ok}, '*');
+      if (!message.ok) status.textContent = 'Preview data could not be saved';
     }
     if (message?.type === 'error') status.textContent = 'Update failed · previous preview retained · ' + String(message.message);
   };

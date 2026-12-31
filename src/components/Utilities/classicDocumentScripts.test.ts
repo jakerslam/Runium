@@ -4,6 +4,16 @@ import { compileSandboxProject } from "./codePlaygroundCompiler";
 import { buildSandboxedSrcDoc, makeProject } from "./codePlaygroundHelpers";
 import { portablePlaygroundHtml } from "./playgroundExport";
 
+it("escapes preview storage before embedding it in an inline script", () => {
+  const project = makeProject("Storage", "blank");
+  const { srcDoc } = buildSandboxedSrcDoc(project, "test", {
+    projectId: project.id,
+    values: { text: "</script><script>alert(1)</script>" },
+  });
+  expect(srcDoc).toContain('\\u003c/script>\\u003cscript>alert(1)\\u003c/script>');
+  expect(srcDoc).not.toContain("</script><script>alert(1)</script>");
+});
+
 it("preserves ordered classic scripts in preview and export", async () => {
   const project = makeProject("Classic", "blank");
   project.previewDocument = "index.html";
@@ -13,7 +23,7 @@ it("preserves ordered classic scripts in preview and export", async () => {
     { id: "b", name: "second.js", lang: "js", content: 'console.log(shared);' },
   ];
   expect(canInlineClassicDocument(project.files[0]!.content, "index.html", project.files)).toBe(true);
-  expect(inlineClassicDocumentScripts(project.files[0]!.content, "index.html", project.files)).toContain('defer src="data:');
+  expect(inlineClassicDocumentScripts(project.files[0]!.content, "index.html", project.files)).toContain('defer crossorigin="anonymous" src="data:');
   const compiled = await compileSandboxProject(project);
   expect(compiled.classicDocumentScripts).toBe(true);
   for (const html of [buildSandboxedSrcDoc(compiled, "test").srcDoc, portablePlaygroundHtml(compiled)]) {

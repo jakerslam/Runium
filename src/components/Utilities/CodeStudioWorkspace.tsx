@@ -1,4 +1,5 @@
 import { createVibeCodeMode } from "../../runtime/createVibeCodeMode";
+import { readablePreviewException } from "../../runtime/previewException";
 import { createAgentPreviewInspector } from "../../runtime/agentPreviewSummary";
 import { useWorkspaceLocations } from "./useWorkspaceLocations";
 import { useRestoreWorkspaceEditor } from "./useRestoreWorkspaceEditor";
@@ -114,21 +115,7 @@ import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPa
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
-function sameProjectFileSnapshot(left: SandboxProject["files"], right: SandboxProject["files"]) {
-  return left.length === right.length && left.every(file => {
-    const match = right.find(candidate => candidate.id === file.id);
-    return match?.name === file.name && match.content === file.content;
-  });
-}
-const PREVIEW_INACTIVE_SUSPEND_MS = 10 * 60 * 1000;
-function PreviewInactivityGuard({ visible, onSuspend, children }: { visible: boolean; onSuspend: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    if (visible) return;
-    const timeout = window.setTimeout(onSuspend, PREVIEW_INACTIVE_SUSPEND_MS);
-    return () => window.clearTimeout(timeout);
-  }, [visible, onSuspend]);
-  return <>{children}</>;
-}
+import { sameProjectFileSnapshot, PreviewInactivityGuard } from "./studioWorkspaceGuards";
 import {
   buildSandboxedSrcDoc,
   inferLang,
@@ -138,24 +125,6 @@ import {
   type ConsoleEntry,
   type SandboxProject,
 } from "./codePlaygroundHelpers";
-declare global {
-  interface Window {
-    lyciumCodeStudio?: {
-      getCapabilities: () => typeof CODE_STUDIO_CAPABILITIES;
-      getAgentManifest: () => typeof CODE_STUDIO_AGENT_MANIFEST;
-      invoke: (operation: string, input: unknown) => Promise<AgentReply>;
-      listProjects: () => { id: string; name: string; files: string[] }[];
-      getProject: (projectId?: string) => SandboxProject | null;
-      readFile: (path: string, projectId?: string) => string | null;
-      proposeChanges: (changes: { path: string; content: string }[], projectId?: string) => { queuedForReview: number };
-      runPreview: () => { started: boolean };
-      inspectPreview: (selector?: string) => Promise<Record<string, unknown>>;
-      getConsole: () => ConsoleEntry[];
-      getNetworkRequests: () => { method: string; url: string; status?: number; durationMs: number; contentType?: string; error?: string; time: string }[];
-      createLectureDemo: (projectId?: string, title?: string) => Promise<{ artifactId: string; title: string; stages: number }>;
-    };
-  }
-}
 import { FileIcon } from "./CodeStudioFileIcon";
 import type { SimpleExplorerActions } from "../../runtime/simpleDevLayout";
 import { explorerFileSection, isHiddenExplorerPath } from "./codeStudioExplorerFiles";
@@ -420,6 +389,7 @@ export function CodeStudioWorkspace() {
   const executionHistory = useRef(new CodeStudioExecutionHistory(MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES));
   const executionId = useRef("");
   const previewStorageProjectId = useRef("");
+  const [previewStorageStatus, setPreviewStorageStatus] = useState<{ projectId: string; updates: number; failed: boolean } | null>(null);
   const [executions, setExecutions] = useState<CodeStudioExecution[]>([]);
   const refreshExecutions = useCallback(() => setExecutions(executionHistory.current.list()), []);
   const setPreviewStopped = useCallback((stopped: boolean, reason = "user stopped") => {
@@ -827,8 +797,18 @@ export function CodeStudioWorkspace() {
         }
       } else if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
         if (e.data.projectId === previewStorageProjectId.current && e.data.values && typeof e.data.values === "object") {
-          try { writeStudioPreviewStorage(e.data.projectId, e.data.values); }
-          catch (error) { setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]); }
+          const acknowledge = (ok: boolean) => iframeRef.current?.contentWindow?.postMessage({
+            type: "lycium-preview-storage-result", token: sessionToken, revision: e.data.revision, ok
+          }, "*");
+          try {
+            writeStudioPreviewStorage(e.data.projectId, e.data.values);
+            acknowledge(true);
+            setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates + 1 : 1, failed: false }));
+          } catch (error) {
+            acknowledge(false);
+            setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates : 0, failed: true }));
+            setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]);
+          }
         }
       } else if (e.data && e.data.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "navigation") {
         setPreviewPath(e.data.path || "/");
@@ -863,8 +843,10 @@ export function CodeStudioWorkspace() {
         const mapped = e.data.level === "error" && e.data.line && String(e.data.fileName ?? "") === "__lycium_bundle.js"
           ? mapCompiledSourceLocation(previewSourceMapRef.current, Number(e.data.line), Number(e.data.column) || 1, previewInlineSourcesRef.current)
           : null;
-        const fileName = mapped?.fileName ?? generatedFileName;
-        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: String(e.data.text ?? "").slice(0, 16000), line: mapped?.line ?? e.data.line, column: mapped?.column ?? (generatedFileName ? e.data.column : undefined), fileName, time };
+        const rawText = String(e.data.text ?? "").slice(0, 16000);
+        const readable = e.data.exception ? readablePreviewException(rawText, String(e.data.fileName ?? ""), typeof e.data.message === "string" ? e.data.message : undefined) : { text: rawText, fileName: undefined };
+        const fileName = mapped?.fileName ?? generatedFileName ?? readable.fileName;
+        const entry: ConsoleEntry = { level: e.data.level === "error" || e.data.level === "warn" || e.data.level === "info" || e.data.level === "debug" ? e.data.level : "log", text: readable.text, line: mapped?.line ?? e.data.line, column: mapped?.column ?? (fileName ? e.data.column : undefined), fileName, time };
         logsRef.current = [...logsRef.current.slice(-49), entry];
         if (entry.level === "error") entry.frames = studioStackFrames(entry.text, (line, column) => mapCompiledSourceLocation(previewSourceMapRef.current, line, column, previewInlineSourcesRef.current));
         if (entry.level === "error") setPreviewError(entry.text);
@@ -2859,6 +2841,9 @@ export function CodeStudioWorkspace() {
       /></Suspense>)}</Suspense>
       {!visualMode && <footer className={vibeMode ? "cp-statusbar cp-statusbar-vibe" : "cp-statusbar"}>
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
+        {previewStorageStatus?.projectId === activeProject.id && <span role="status">
+          {previewStorageStatus.failed ? "Preview data could not be saved" : `Preview data saved · update ${previewStorageStatus.updates}`}
+        </span>}
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
         <span>{vibeMode ? vibeStatus : "Ln " + cursor.ln + ", Col " + cursor.col + " · Spaces: 2 · UTF-8 · " + activeFile.lang.toUpperCase()}</span>
       </footer>}

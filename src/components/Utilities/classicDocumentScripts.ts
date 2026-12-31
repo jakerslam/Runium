@@ -10,7 +10,8 @@ export function inlineClassicDocumentScripts(html: string, page: string, files: 
     if (!file) return tag;
     const url = "data:text/javascript;charset=utf-8," + encodeURIComponent(file.content + "\n//# sourceURL=runium-local/" + path);
     const rest = attributes.replace(/\s*\bsrc\s*=\s*(["'])[^"']+\1/i, "").replace(/\s+integrity\s*=\s*(["'])[^"']*\1/gi, "");
-    return `<script ${rest.trim()} src="${url}"></script>`;
+    const cors = /\bcrossorigin\b/i.test(rest) ? "" : ' crossorigin="anonymous"';
+    return `<script ${rest.trim()}${cors} src="${url}"></script>`;
   });
 }
 

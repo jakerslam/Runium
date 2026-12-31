@@ -22,3 +22,26 @@ now relies on withDurableStudioGit to commit the transaction before returning.
 The browser integration replay stages and commits through approved MCP
 operations, immediately reloads, exports the repository and verifies HEAD,
 file contents and git fsck using native Git. This is a local reproduction.
+
+## Preview storage can lag the authored application
+
+Mobile expense dogfood reproduced a rapid edit followed by reload restoring
+the previous preview value. The opaque preview sends storage snapshots to the
+host asynchronously. The authored application's synchronous `setItem` return
+does not establish the host's storage boundary. Project source persistence is
+separate from preview application data.
+
+The workspace now shows a preview-data acknowledgement only after the host
+storage write succeeds, and reports write failures. Replay waits for the
+second acknowledgement before reloading and checks the edited value. A
+reload before acknowledgement can still lose an in-flight preview update.
+Applications needing stronger guarantees require an asynchronous durable
+storage contract. This remains a release-blocking P0 risk when applications
+interpret the synchronous return as a durable acknowledgement.
+
+Independent code review by the PR 281 reviewer identified the asynchronous
+boundary and a detached-preview path that never saved. The follow-up relays
+detached writes to the workspace, reports write failures, and rolls back the
+latest failed in-memory snapshot. The reviewer also identified inline script
+termination through stored text, now escaped. Independent retesting of these
+follow-up changes remains outstanding.
