@@ -113,7 +113,7 @@ import { CodeStudioNetworkPanel } from "./CodeStudioNetworkPanel";
 import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioProblemsPanel";
 import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
-import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
+import { readStudioPreviewStorage, commitStudioPreviewStorage, PreviewStorageConflictError } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
 import { sameProjectFileSnapshot, PreviewInactivityGuard } from "./studioWorkspaceGuards";
 import {
@@ -389,6 +389,7 @@ export function CodeStudioWorkspace() {
   const executionHistory = useRef(new CodeStudioExecutionHistory(MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES));
   const executionId = useRef("");
   const previewStorageProjectId = useRef("");
+  const previewStorageInstance = useRef("");
   const [previewStorageStatus, setPreviewStorageStatus] = useState<{ projectId: string; updates: number; failed: boolean } | null>(null);
   const [executions, setExecutions] = useState<CodeStudioExecution[]>([]);
   const refreshExecutions = useCallback(() => setExecutions(executionHistory.current.list()), []);
@@ -796,19 +797,23 @@ export function CodeStudioWorkspace() {
           previewFailureRef.current = next; setPreviewFailure(next);
         }
       } else if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
-        if (e.data.projectId === previewStorageProjectId.current && e.data.values && typeof e.data.values === "object") {
-          const acknowledge = (ok: boolean) => iframeRef.current?.contentWindow?.postMessage({
-            type: "lycium-preview-storage-result", token: sessionToken, revision: e.data.revision, ok
-          }, "*");
-          try {
-            writeStudioPreviewStorage(e.data.projectId, e.data.values);
+        if (e.data.projectId === previewStorageProjectId.current && e.data.instanceId === previewStorageInstance.current && e.data.values && typeof e.data.values === "object") {
+          const instanceId = e.data.instanceId;
+          const acknowledge = (ok: boolean, conflict = false) => {
+            if (instanceId !== previewStorageInstance.current) return;
+            iframeRef.current?.contentWindow?.postMessage({
+              type: "lycium-preview-storage-result", token: sessionToken, instanceId, runtimeNonce: e.data.runtimeNonce, revision: e.data.revision, ok, conflict
+            }, "*");
+          };
+          void (async () => { try {
+            await commitStudioPreviewStorage(e.data.projectId, e.data.values, e.data.base);
             acknowledge(true);
             setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates + 1 : 1, failed: false }));
           } catch (error) {
-            acknowledge(false);
+            acknowledge(false, error instanceof PreviewStorageConflictError);
             setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates : 0, failed: true }));
             setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]);
-          }
+          } })();
         }
       } else if (e.data && e.data.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "navigation") {
         setPreviewPath(e.data.path || "/");
@@ -1062,8 +1067,10 @@ export function CodeStudioWorkspace() {
         const compiledProject = await compileSandboxProject(preparedProject, undefined, controller.signal);
         previewSourceMapRef.current = compiledProject.sourceMapBase64;
         previewInlineSourcesRef.current = compiledProject.inlineDocumentSources;
-        const generated = buildSandboxedSrcDoc(compiledProject, sessionToken, { projectId: previewProject.id, values: readStudioPreviewStorage(previewProject.id) });
+        const instanceId = crypto.randomUUID();
+        const generated = buildSandboxedSrcDoc(compiledProject, sessionToken, { projectId: previewProject.id, values: readStudioPreviewStorage(previewProject.id), instanceId });
         if (cancelled) { generated.blobUrls.forEach((url) => URL.revokeObjectURL(url)); return; }
+        previewStorageInstance.current = instanceId;
         previewMetaRef.current = { project: previewProject, entry: compiledProject.entryFile ?? selectStudioEntry(previewProject)?.name, runId: id };
         lastPreviewProject.current = structuredClone(previewProject);
         // A manual rerun must reload even identical source, but must not mount

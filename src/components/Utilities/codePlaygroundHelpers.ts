@@ -358,7 +358,7 @@ export function highlightCode(code: string, lang: "html" | "css" | "js"): string
   return out + "\n";
 }
 
-export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string, previewStorage?: { projectId: string; values: Record<string, string> }): { srcDoc: string; blobUrls: string[] } {
+export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: string, previewStorage?: { projectId: string; values: Record<string, string>; instanceId: string }): { srcDoc: string; blobUrls: string[] } {
   const config = playgroundConfig(project);
   const lyciumOrigin = typeof window === "undefined" ? "" : window.location.origin;
   const previewBaseUrl = typeof window === "undefined" ? "" : window.location.href;
@@ -433,8 +433,9 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       let thumbnailFailed = false;
       addEventListener("error", () => { thumbnailFailed = true; }, true);
       addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
-      const previewStorage = ${previewStorage ? JSON.stringify(previewStorage).replace(/</g, "\\u003c") : "null"};
+      const previewStorage = ${previewStorage ? `JSON.parse(${JSON.stringify(JSON.stringify(previewStorage)).replace(/</g, "\\u003c")})` : "null"};
       if (previewStorage) {
+        const runtimeNonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join("-");
         const values = new Map(Object.entries(previewStorage.values || {}));
         let confirmedValues = new Map(values), storageRevision = 0, confirmedRevision = 0;
         const pendingValues = new Map();
@@ -452,7 +453,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
           persist() {
             const revision = ++storageRevision;
             pendingValues.set(revision, new Map(values));
-            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, revision, values: Object.fromEntries(values) }, "*");
+            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, instanceId: previewStorage.instanceId, runtimeNonce, revision, values: Object.fromEntries(values), base: Object.fromEntries(confirmedValues) }, "*");
             return revision;
           }
         };
@@ -481,13 +482,13 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
         }) });
         window.addEventListener("message", event => {
           const result = event.data;
-          if (event.source !== parent || result?.token !== token || result.type !== "lycium-preview-storage-result") return;
+          if (event.source !== parent || result?.token !== token || result.instanceId !== previewStorage.instanceId || result.runtimeNonce !== runtimeNonce || result.type !== "lycium-preview-storage-result") return;
           const snapshot = pendingValues.get(result.revision);
           if (!snapshot) return;
           const acknowledgement = acknowledgements.get(result.revision);
           acknowledgements.delete(result.revision);
           if (result.ok) acknowledgement?.resolve();
-          else acknowledgement?.reject(new Error("Preview data could not be saved."));
+          else acknowledgement?.reject(new Error(result.conflict ? "Preview data changed in another window. Reload the preview before saving." : "Preview data could not be saved."));
           if (result.ok && result.revision > confirmedRevision) {
             confirmedValues = snapshot; confirmedRevision = result.revision;
           }
