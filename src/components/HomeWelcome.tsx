@@ -7,6 +7,7 @@ const environments = [
   { name: "Simple Dev", description: "Edit web files and see changes in a live preview.", view: "simple", style: "simple" },
   { name: "Pro Dev", description: "Work across files with search, diagnostics and a terminal.", view: "advanced", style: "pro" },
   { name: "Vibe Code", description: "Discuss your project with an optional AI connection and review proposed changes.", view: "vibe", style: "vibe" },
+  ...(import.meta.env.VITE_VISUAL_DEV_ENABLED !== "false" ? [{ name: "Visual Dev", description: "Inspect and edit visual elements alongside their source on larger screens.", view: "visual", style: "visual" } as const] : []),
 ] as const;
 
 export function HomeWelcome({ greeting, onCreate, onImport, onExample }: {
@@ -18,7 +19,7 @@ export function HomeWelcome({ greeting, onCreate, onImport, onExample }: {
       <div className="home-welcome-copy">
         <h1 className="home-personal-greeting">{greeting}</h1>
         <div className="home-welcome-eyebrow"><Layers3 size={16} aria-hidden="true" /> Development workspace</div>
-        <h2 id="home-welcome-title">One workspace.<br />Multiple ways to build.</h2>
+        <h2 id="home-welcome-title">One workspace.<br />{" "}Multiple ways to build.</h2>
         <p>Build, preview and refine projects in your browser. Start without an account, and connect AI when you need it.</p>
         <div className="home-welcome-actions">
           <button className="home-welcome-primary" onClick={onCreate}><Code2 size={17} aria-hidden="true" /> Create project</button>
@@ -27,15 +28,12 @@ export function HomeWelcome({ greeting, onCreate, onImport, onExample }: {
         </div>
       </div>
       <figure className="home-workbench-evidence">
-        <picture>
-          <source media="(min-width: 1200px)" srcSet={workbenchImage} />
-          <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Pro Dev showing the project explorer, source editor and live counter preview" width={960} height={600} />
-        </picture>
+        <img src={workbenchImage} alt="Pro Dev showing the project explorer, source editor and live counter preview" width={960} height={600} />
         <figcaption>Pro Dev workbench</figcaption>
       </figure>
     </section>
     <section className="home-environments" aria-labelledby="home-environments-title">
-      <h2 id="home-environments-title">Three ways to develop</h2>
+      <h2 id="home-environments-title">Development views</h2>
       <div className="home-environment-grid">{environments.map(({ name, description, view, style }) =>
         <article className={"home-environment " + style} key={name}>
           <span className="home-environment-icon"><DevViewIcon view={view} size={20} /></span>

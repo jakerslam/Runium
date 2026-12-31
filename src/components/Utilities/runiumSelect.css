@@ -24,5 +24,4 @@
 .cp-settings-panel .runium-select-trigger { min-width: 100px; margin-left: auto; }
 .cs-simple-file-picker.runium-select-trigger { width: 100%; min-width: 0; flex: 0 0 auto; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--rn-border); border-radius: 0; background: var(--rn-surface-elevated); color: var(--rn-text); font-size: 12px; }
 .cs-simple-file-picker.runium-select-trigger:focus-visible { outline-offset: -2px; }
-.ly-workbench-layout-label .runium-select-trigger { max-width: 155px; padding: 4px 24px 4px 7px; border-color: var(--rn-border); background: var(--rn-surface-elevated); }
 .runium-library .runium-select-trigger { padding: 7px 10px; border-color: var(--rn-border); background: var(--rn-surface-elevated); }

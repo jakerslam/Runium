@@ -161,7 +161,7 @@ export function RuniumSelect({ value, defaultValue, onChange, children, classNam
     }
   };
 
-  const popup = open && typeof document !== "undefined" ? createPortal(<div id={listboxId} ref={listboxRef} role="listbox" aria-labelledby={triggerId} className="runium-select-listbox" style={menuStyle}>
+  const popup = open && typeof document !== "undefined" ? createPortal(<div id={listboxId} ref={listboxRef} role="listbox" aria-label={ariaLabel} aria-labelledby={ariaLabel ? undefined : triggerId} className="runium-select-listbox" style={menuStyle}>
     {options.map((option, index) => <div
       key={`${option.value}-${index}`}
       id={`${listboxId}-option-${index}`}
