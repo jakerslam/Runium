@@ -12,6 +12,15 @@ export function isStudioTextFile(name: string): boolean {
     || /^(?:Dockerfile|Containerfile|Makefile|LICENSE|README|CHANGELOG|CONTRIBUTING|\.gitignore|\.gitattributes|\.dockerignore|\.npmrc|\.nvmrc|\.node-version|\.editorconfig|\.prettierrc(?:\..+)?|\.eslintrc(?:\..+)?|\.babelrc(?:\..+)?)$/i.test(leaf);
 }
 
+/** Preserve a UTF-8 BOM and reject invalid text instead of replacing bytes. */
+export function decodeStudioTextFile(bytes: Uint8Array, name: string): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Error(`Cannot import ${name}: text is not valid UTF-8.`);
+  }
+}
+
 export function studioBytesToDataUrl(bytes: Uint8Array, mime = "application/octet-stream"): string {
   const chunks: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += 0x8000) chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x8000)));

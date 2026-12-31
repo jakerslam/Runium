@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isStudioTextFile, studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType } from "./codeStudioFileContent";
+import { decodeStudioTextFile, isStudioTextFile, studioBytesToDataUrl, studioDataUrlToBytes, studioMimeType } from "./codeStudioFileContent";
 
 describe("project file content", () => {
+  it("preserves UTF-8 BOMs and rejects invalid text bytes", () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x41]);
+    expect(new TextEncoder().encode(decodeStudioTextFile(bytes, "index.html"))).toEqual(bytes);
+    expect(() => decodeStudioTextFile(new Uint8Array([0xff]), "index.html")).toThrow("not valid UTF-8");
+  });
   it("round trips arbitrary binary bytes without UTF-8 decoding", () => {
     const bytes = Uint8Array.from({ length: 70000 }, (_, i) => i % 256);
     const url = studioBytesToDataUrl(bytes, studioMimeType("assets/model.glb"));

@@ -3,7 +3,7 @@ import { MAX_CODE_ARCHIVE_BYTES, MAX_SOURCE_ARCHIVE_BYTES, readCodeArchive } fro
 import { inferLang, type SandboxProject } from "./codePlaygroundHelpers";
 import { DEFAULT_PLAYGROUND_CONFIG, type PlaygroundConfig } from "./playgroundPipeline";
 import { parsePlaygroundManifest } from "./playgroundManifest";
-import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
+import { decodeStudioTextFile, isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
 
 function language(name: string): "html" | "css" | "js" {
   if (/\.(html?|md|markdown|pug)$/i.test(name)) return "html";
@@ -43,7 +43,7 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
       for (const [path, bytes] of Object.entries(archive)) {
         if (path.endsWith("/") || path.split("/").some(part => ["node_modules", ".git", "dist", "coverage", ".vite", ".runium-data"].includes(part.toLowerCase()))) continue;
         files.push({ id: crypto.randomUUID(), name: path, lang: inferLang(path),
-          content: isStudioTextFile(path) && !/\.svg$/i.test(path) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
+          content: isStudioTextFile(path) && !/\.svg$/i.test(path) ? decodeStudioTextFile(bytes, path) : studioBytesToDataUrl(bytes, studioMimeType(path)) });
       }
       const documentFile = files.find(file => file.name === "index.html") ?? files.find(file => /\.(html?|md|markdown|pug)$/i.test(file.name));
       const entryFile = selectDocumentEntry(files, documentFile) ??
@@ -67,7 +67,7 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
       const normalized = clean.toLowerCase();
       if (importedPaths.has(normalized)) throw new Error(`Conflicting archive path: ${clean}`);
       importedPaths.add(normalized);
-      files.push({ id: crypto.randomUUID(), name: clean, lang: language(clean), content: textFile && !/\.svg$/i.test(clean) ? strFromU8(bytes) : studioBytesToDataUrl(bytes, studioMimeType(clean)) });
+      files.push({ id: crypto.randomUUID(), name: clean, lang: language(clean), content: textFile && !/\.svg$/i.test(clean) ? decodeStudioTextFile(bytes, clean) : studioBytesToDataUrl(bytes, studioMimeType(clean)) });
     }
     const cssFile = files.find(f => f.lang === "css");
     const cssExt = cssFile?.name.split(".").at(-1)?.toLowerCase();

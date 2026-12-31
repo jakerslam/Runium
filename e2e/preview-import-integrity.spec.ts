@@ -14,7 +14,7 @@ async function exportFiles(page: Page) {
 }
 
 test("import and editing preserve unrelated HTML bytes", async ({ page }) => {
-  const original = '<!DOCTYPE html>\n<html>  <head><script src="https://cdn.example.test/library.js"></script></head><body><p>Keep this formatting</p></body></html>\n';
+  const original = '\uFEFF<!DOCTYPE html>\n<html>  <head><script src="https://cdn.example.test/library.js"></script></head><body><p>Keep this formatting</p></body></html>\n';
   const root = "<html><body><h1>Home</h1></body></html>";
   await page.route("https://cdn.example.test/**", route => route.abort());
   const archive = zipSync({
@@ -28,7 +28,7 @@ test("import and editing preserve unrelated HTML bytes", async ({ page }) => {
   await (await chooser).setFiles({ name: "integrity.zip", mimeType: "application/zip", buffer: Buffer.from(archive) });
   await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("integrity");
   const before = await exportFiles(page);
-  expect(strFromU8(before["nested/index-old.html"]!)).toBe(original);
+  expect(before["nested/index-old.html"]).toEqual(strToU8(original));
   expect(strFromU8(before["index.html"]!)).toBe(root);
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await openSimpleFile(page, "index.html");
@@ -36,5 +36,5 @@ test("import and editing preserve unrelated HTML bytes", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   const after = await exportFiles(page);
-  expect(strFromU8(after["nested/index-old.html"]!)).toBe(original);
+  expect(after["nested/index-old.html"]).toEqual(strToU8(original));
 });

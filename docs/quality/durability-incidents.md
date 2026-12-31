@@ -68,7 +68,8 @@ it immediately. The first HTML file was parsed and serialized by the browser.
 This changed whitespace and document structure and removed external resource
 tags from the saved source. The importer now reads metadata without rewriting
 the file. The UI regression in `e2e/preview-import-integrity.spec.ts` compares
-the original and exported HTML before and after editing another file.
+the original and exported HTML before and after editing another file. Text
+imports preserve UTF-8 BOMs and reject invalid UTF-8 instead of replacing bytes.
 Independent review of this fix is pending.
 
 ### Independent retest and concurrent preview follow-up
