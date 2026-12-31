@@ -30,6 +30,13 @@ describe("portable Studio archives", () => {
     expect(() => studioArchive([{ ...files[0]!, name: "../escape" }])).toThrow();
     expect(() => studioArchive([files[0]!, files[0]!])).toThrow();
   });
+  it("reports actionable export limits without changing source", () => {
+    const many = Array.from({ length: 2001 }, (_, i) => ({ ...files[0]!, name: `file-${i}.js` }));
+    expect(() => studioArchive(many)).toThrow("2,000 files");
+    const large = [{ ...files[0]!, content: "x".repeat(32 * 1024 * 1024 + 1) }];
+    expect(() => studioArchive(large)).toThrow("32 MiB");
+    expect(many).toHaveLength(2001);
+  });
   it("identifies the source revision and each generated page", async () => {
     const project = makeProject("Manifest", "counter");
     const manifest = await studioBuildManifest(project, [{ name: "index.html", html: "<h1>One</h1>" }]);
