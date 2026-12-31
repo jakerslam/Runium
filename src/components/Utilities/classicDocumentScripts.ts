@@ -18,7 +18,8 @@ export function inlineClassicDocumentScripts(html: string, page: string, files: 
     const file = files.find(f => f.name === path && !f.content.startsWith("data:"));
     if (!file) return tag;
     const url = "data:text/javascript;charset=utf-8," + encodeURIComponent(file.content + "\n//# sourceURL=runium-local/" + path);
-    const rest = attributes.replace(/\ssrc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, "").replace(/\s+integrity\s*=\s*(["'])[^"']*\1/gi, "");
+    const rest = attributes.replace(/(\s+)([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g,
+      (attribute, _space: string, name: string) => /^(?:src|integrity)$/i.test(name) ? "" : attribute);
     const cors = /\bcrossorigin\b/i.test(rest) ? "" : ' crossorigin="anonymous"';
     return `<script ${rest.trim()}${cors} src="${url}"></script>`;
   });

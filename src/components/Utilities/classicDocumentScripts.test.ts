@@ -47,3 +47,14 @@ it("resolves unquoted classic script URLs without treating data-src as src", asy
   expect(html).toContain('data-src=wrong.js defer crossorigin="anonymous" src="data:');
   expect(html).toContain("document.body.dataset.ready");
 });
+
+it("removes only actual source and integrity attributes when rewriting scripts", () => {
+  const files: Parameters<typeof inlineClassicDocumentScripts>[2] = [
+    { id: "js", name: "app.js", lang: "js", content: "console.log('ok')" },
+  ];
+  const html = inlineClassicDocumentScripts('<script data-note=" src=wrong" src=app.js integrity=sha256-example></script>', "index.html", files);
+  expect(html).toContain('data-note=" src=wrong"');
+  expect(html).not.toContain("integrity=");
+  expect(html).not.toContain("src=app.js");
+  expect(html).toContain('src="data:');
+});
