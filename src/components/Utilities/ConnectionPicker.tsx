@@ -6,6 +6,7 @@ import type { ConnectionKind } from "./AiConnectionPanels";
 import type { VibeConnections } from "./useVibeConnections";
 
 const categories = [
+  ["omniroute", "OmniRoute", "Connect your account to free routing policies", Plug],
   ["model", "AI models", "Connect a hosted AI provider", Sparkles],
   ["local", "Local models", "Run models on your computer", Laptop],
   ["agent", "External coding agents", "Connect Codex, Claude Code, Cursor or Antigravity", Terminal],
@@ -30,7 +31,7 @@ export function ProviderPicker({ connection, onSelect, onUse }: {
   return <>
     {configured.length > 0 && <section className="rn-connect-existing"><h3>Connected providers</h3>
       {configured.map(id => <button key={id} type="button" className="rn-connect-row" onClick={() => onSelect(id)}>
-        {id === "google" || id === "ollama" || id === "openrouter" ? <AiBrandMark brand={id} /> : <Plug size={19}/>}<span><strong>{VIBE_PROVIDER_CATALOG[id].name}</strong><small>Key verified · Choose a model</small></span><ChevronRight size={16}/>
+        {id === "google" || id === "ollama" || id === "openrouter" ? <AiBrandMark brand={id} /> : <Plug size={19}/>}<span><strong>{VIBE_PROVIDER_CATALOG[id].name}</strong><small>{id === "omniroute" ? "Account connected · Choose a policy" : "Key verified · Choose a model"}</small></span><ChevronRight size={16}/>
       </button>)}
       {configured.length > 0 && <label className="rn-ai-label">Available models
         <RuniumSelect aria-label="Select a connected model" value="" onChange={event => {
@@ -41,7 +42,7 @@ export function ProviderPicker({ connection, onSelect, onUse }: {
       </label>}
     </section>}
     <section className="rn-connect-provider-section"><h3>{configured.length ? "Other providers" : "Choose a provider"}</h3>
-      <div className="rn-connect-grid">{(Object.keys(VIBE_PROVIDER_CATALOG) as VibeProviderId[]).filter(id => !configured.includes(id)).map(id => {
+      <div className="rn-connect-grid">{(Object.keys(VIBE_PROVIDER_CATALOG) as VibeProviderId[]).filter(id => id !== "omniroute" && !configured.includes(id)).map(id => {
 
         return <button type="button" key={id} onClick={() => onSelect(id)}>
           {id === "google" || id === "ollama" || id === "openrouter" ? <AiBrandMark brand={id} /> : id === "openai" || id === "anthropic" ? <span aria-hidden="true" className={"rn-ai-brand-mark " + (id === "openai" ? "is-codex" : "is-claude")}/> : <Bot size={23} aria-hidden="true"/>}

@@ -47,7 +47,7 @@ export function useVibeConnections() {
   const modelVerified = keyVerified && verifiedModels[provider] === model;
   const connected = keyVerified && !!model && providerModels.some(item => item.id === model);
   const providerName = VIBE_PROVIDER_CATALOG[provider].name;
-  const status = modelVerified ? providerName + " · Model tested" : connected ? providerName + " · Key verified" : apiKey ? providerName + " · Load models" : providerName + " · Add key";
+  const status = modelVerified ? providerName + " · Model tested" : connected ? providerName + (provider === "omniroute" ? " · Account connected" : " · Key verified") : apiKey ? providerName + " · Load models" : providerName + " · Add key";
   const setProvider = (next: VibeProviderId) => {
     setConnectionIssue(null);
     setLocalActive(false);
@@ -90,6 +90,23 @@ export function useVibeConnections() {
         setVerifiedKeys(current => ({ ...current, [provider]: undefined }));
       }
     } finally { setConnectionBusy(false); }
+  };
+  const connectOmniRoute = async () => {
+    if (connectionBusy) return;
+    setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
+    try {
+      const models = await fetchVibeModels("omniroute", "");
+      if (!models.length) throw new Error("No authorized free routes are available.");
+      const marker = "account-session";
+      sessionProviderConnections.set("omniroute", { apiKey: marker, models });
+      setApiKeys(c => ({ ...c, omniroute: marker }));
+      setVerifiedKeys(c => ({ ...c, omniroute: marker }));
+      setModelsByProvider(c => ({ ...c, omniroute: models }));
+      setLocalActive(false); setConnectionIssue(null);
+      setModelPreferences(c => ({ ...c, provider: "omniroute", models: { ...c.models, omniroute: models[0]!.id } }));
+      setConnectionNotice("Authorized routing policies loaded.");
+    } catch (error) { setConnectionError(error instanceof Error ? error.message : "OmniRoute is unavailable."); }
+    finally { setConnectionBusy(false); }
   };
   const testSelectedModel = async () => {
     if (!connected || connectionBusy) return;
@@ -144,6 +161,6 @@ export function useVibeConnections() {
     restoreThreadSelection, setProvider, setModel: (next: string) => {
       setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,
-    connectionBusy, connectionError, connectionNotice, connectionIssue, reportConnectionFailure };
+    connectOmniRoute, connectionBusy, connectionError, connectionNotice, connectionIssue, reportConnectionFailure };
 }
 export type VibeConnections = ReturnType<typeof useVibeConnections>;

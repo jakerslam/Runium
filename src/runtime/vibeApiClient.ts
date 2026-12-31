@@ -1,3 +1,4 @@
+import { getRuniumAccessToken } from "./runiumAccount";
 import type { VibeProviderId, VibeProviderModel, VibeTokenUsage } from "./vibeProviderContract";
 import type { VibeMessage } from "../components/Utilities/codeStudioVibePresentation";
 
@@ -17,11 +18,17 @@ export function connectionFailure(reason: unknown): "auth" | "unavailable" | nul
   return null;
 }
 
+async function providerHeaders(provider: VibeProviderId, apiKey: string) {
+  return { "Content-Type": "application/json", ...(provider === "omniroute"
+    ? { "x-runium-user-session": await getRuniumAccessToken() }
+    : { "x-runium-provider-key": apiKey }) };
+}
+
 async function providerRequest<T>(provider: VibeProviderId, apiKey: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/vibe", {
     method: "POST",
     signal,
-    headers: { "Content-Type": "application/json", "x-runium-provider-key": apiKey },
+    headers: await providerHeaders(provider, apiKey),
     body: JSON.stringify({ provider, ...body }),
   });
   if (!response.ok) {
@@ -55,7 +62,7 @@ export async function streamVibeChat(
   const response = await fetch("/api/vibe", {
     method: "POST",
     signal,
-    headers: { "Content-Type": "application/json", "x-runium-provider-key": apiKey },
+    headers: await providerHeaders(provider, apiKey),
     body: JSON.stringify({ action: "chat", provider, model, messages: messages.filter(message => message.role === "user" || message.role === "assistant").map(({ role, content }) => ({ role, content })) }),
   });
   if (!response.ok) {
@@ -102,4 +109,10 @@ export async function streamVibeChat(
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
+}
+
+export async function fetchOmniRouteUsage(period = "today", timezone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  return providerRequest<{ rows: { charged: number; usage_source: string; state: string; created: number; model: string }[]; limits: unknown; summary: { totals: { requests: number; tokens: number } };
+    allowances: Record<string, { requests: number; tokens: number; requestsRemaining: number; tokensRemaining: number; nextExpiry: number | null }> }>(
+    "omniroute", "", { action: "usage", period, timezone });
 }

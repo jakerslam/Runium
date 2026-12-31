@@ -1,4 +1,5 @@
 export const VIBE_PROVIDER_CATALOG = {
+  omniroute: { id: "omniroute", name: "OmniRoute", keyLabel: "Runium account", keyPlaceholder: "", endpointLabel: "OmniRoute", supportsStreaming: true, contextModality: "text-only" },
   openai: {
     id: "openai",
     name: "OpenAI",

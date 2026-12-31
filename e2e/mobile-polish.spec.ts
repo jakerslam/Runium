@@ -111,8 +111,9 @@ test("mobile Vibe connection and proposed changes can be reviewed and applied", 
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await connectVibe(page);
-  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  await page.getByRole("button", { name: "Use model", exact: true }).click();
   await page.getByRole("textbox", { name: "Message Runium" }).fill("Create notes");
+  await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("1 proposed change", { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Vibe workspace surface" }).getByRole("button", { name: /Changes/ }).click();
