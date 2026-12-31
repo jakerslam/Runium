@@ -24,7 +24,7 @@ jobs:
       - run: node scripts/check-file-size.mjs
       - run: pnpm check:health
       - run: pnpm typecheck
-      - run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
+      - run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs mcp/companion-stdio.check.mjs
       - run: pnpm test
   critical-smoke:
     name: Critical workspace smoke

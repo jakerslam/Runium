@@ -38,7 +38,7 @@ jobs:
           node scripts/check-override-registry.mjs
           node scripts/check-serverless-esm.mjs
       - name: Companion setup tests
-        run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs
+        run: node --test mcp/setup.check.mjs mcp/connection-approval.check.mjs mcp/companion-stdio.check.mjs
       - name: Test
         run: pnpm test
   browser:

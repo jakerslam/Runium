@@ -92,7 +92,7 @@ if (action === "setup") {
     }
   }
 } else if (action === "doctor" || action === "--version") {
-  console.log(action === "--version" ? "0.6.0" : JSON.stringify({ version: "0.6.0", state: (await inspectSession()).state, node: process.version,
+  console.log(action === "--version" ? "0.8.0" : JSON.stringify({ version: "0.8.0", state: (await inspectSession()).state, node: process.version,
     supportedNode: Number(process.versions.node.split(".")[0]) >= 24, port, tools: Object.keys(registry).length }));
 } else if (action === "pair") {
   const info = JSON.parse(await readFile(file, "utf8"));
@@ -171,7 +171,7 @@ if (action === "setup") {
       const data = JSON.parse(body || "{}");
       const token = (req.headers.authorization || "").replace(/^Bearer /, "");
       if (req.url === "/discover" && origin) return send(200, {
-        service: "runium-companion", protocolVersion: 2, version: "0.6.0",
+        service: "runium-companion", protocolVersion: 2, version: "0.8.0",
         instanceId, capabilities: ["external-agents", "agent-collaboration", ...(approve ? ["terminal-approval"] : [])]
       });
       if (req.url === "/connection-request" && origin) {
@@ -214,7 +214,7 @@ if (action === "setup") {
         return send(200, { token: session.token, expires: session.expires, protocol: 2 });
       }
       if (req.url === "/admin-status" && !origin && equal(token, admin))
-        return send(200, { service: "runium-companion", version: "0.6.0", instanceId });
+        return send(200, { service: "runium-companion", version: "0.8.0", instanceId });
       if (req.url === "/admin-stop" && !origin && equal(token, admin)) {
         send(200, { stopping: true });
         setImmediate(() => void cleanup());
@@ -312,7 +312,10 @@ if (action === "setup") {
   process.on("SIGINT", cleanup); process.on("SIGTERM", cleanup);
   server.on("error", async error => { await unlink(file).catch(() => {}); console.error(error.message); process.exit(1); });
 } else if (action === "stdio") {
-  const server = new McpServer({ name: "runium-local", version: "0.6.0" });
+  // A valid HTTP error from the paired companion is an application or permission
+  // failure, not evidence that the local transport needs to be restarted.
+  class CompanionRequestError extends Error {}
+  const server = new McpServer({ name: "runium-local", version: "0.8.0" });
   let agentToken = "";
   let registration;
   let heartbeat;
@@ -333,7 +336,7 @@ if (action === "setup") {
             const response = await fetch(base + "/register", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + info.admin },
               body: JSON.stringify({ name: server.server.getClientVersion()?.name, collaborationToken: process.env.RUNIUM_AGENT_TOKEN || "" }) });
             const registered = await response.json();
-            if (!response.ok) throw new Error(registered.error || "Agent registration failed");
+            if (!response.ok) throw new CompanionRequestError(registered.error || "Agent registration failed");
             return registered.token;
           })().catch(error => { registration = undefined; throw error; });
           agentToken = await registration;
@@ -344,9 +347,13 @@ if (action === "setup") {
         }
         const response = await fetch(base + "/agent", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + agentToken }, body: JSON.stringify({ tool: name, input }), signal: AbortSignal.timeout(["run_python", "build_project"].includes(name) ? 135000 : 30000) });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Companion request failed");
+        if (!response.ok) throw new CompanionRequestError(data.error || "Companion request failed");
         return { content: [{ type: "text", text: JSON.stringify(data.result) }] };
-      } catch (error) { return { isError: true, content: [{ type: "text", text: error.message + " Start the companion and pair Runium." }] }; }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Companion request failed";
+        const hint = error instanceof CompanionRequestError ? "" : " Start the companion and pair Runium.";
+        return { isError: true, content: [{ type: "text", text: message + hint }] };
+      }
     });
   }
   await server.connect(new StdioServerTransport());
