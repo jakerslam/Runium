@@ -122,6 +122,26 @@ export function CodeStudioProjectControls(props: Props) {
   const visibleViews = availableViews.filter(view => viewPrefs.visibleViews.includes(view.id));
   const displayedViews = visibleViews.length ? visibleViews : availableViews.filter(view => view.id === "simple");
   const [viewMenuOpen, setViewMenuOpen] = React.useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = React.useState(false);
+  const mobileActionsRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!mobileActionsRef.current?.contains(event.target as Node)) setMobileActionsOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileActionsOpen(false);
+        mobileActionsRef.current?.querySelector<HTMLButtonElement>(".rn-mobile-actions-trigger")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [mobileActionsOpen]);
   const viewMenuRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!viewMenuOpen) return;
@@ -201,7 +221,7 @@ export function CodeStudioProjectControls(props: Props) {
             {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </RuniumSelect>
           <button ref={projectTrigger} type="button" onClick={() => { setShowPublish(false); setShowProjectMenu(m => !m); }} className="cp-btn" aria-expanded={showProjectMenu} aria-controls="runium-project-options" aria-label="Project Options">
-            <MoreHorizontal size={16} />
+            <MoreHorizontal className="rn-project-options-desktop" size={16} /><FolderOpen className="rn-project-options-mobile" size={17} />
           </button>
           </div>
         </div>
@@ -239,15 +259,19 @@ export function CodeStudioProjectControls(props: Props) {
             </div>
           </div>
         <div className="cp-toolbar-group rn-project-actions">
-          {!vibeMode && <AgentCollaborationControl projectId={activeProject.id}/>}
           {props.saveLabel !== "Saved locally" && <span role="status" className={`rn-save-state ${props.saveLabel === "Saving…" ? "is-saving" : "rn-save-error"}`}>{props.saveLabel}</span>}
           {props.saveLabel === "Save failed" && <button type="button" className="rn-toolbar-icon" onClick={() => { void saveNow(); }}>Retry</button>}
           {props.saveLabel === "Conflict detected" && <button type="button" className="rn-toolbar-icon" onClick={() => document.getElementById("runium-save-conflict")?.focus()}>Review</button>}
-
-          <ToolbarIconButton label="Project settings" className="rn-toolbar-icon" onClick={() => window.dispatchEvent(new Event("lycium-project-settings-open"))}><Settings size={16}/></ToolbarIconButton>
-          <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon"><CloudUpload size={16}/></button>
-          <ToolbarIconButton label="Share" className="rn-toolbar-icon" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/></ToolbarIconButton>
+          <div ref={mobileActionsRef} className="rn-mobile-actions">
+            <button type="button" className="rn-mobile-actions-trigger" aria-label="More workspace actions" aria-expanded={mobileActionsOpen} onClick={() => setMobileActionsOpen(value => !value)}><MoreHorizontal size={19} /></button>
+            <div className="rn-secondary-actions" data-mobile-open={mobileActionsOpen} onClick={() => setMobileActionsOpen(false)}>
+          {!vibeMode && <AgentCollaborationControl projectId={activeProject.id}/>}
+          <ToolbarIconButton label="Project settings" className="rn-toolbar-icon" onClick={() => window.dispatchEvent(new Event("lycium-project-settings-open"))}><Settings size={16}/><span className="rn-mobile-action-label">Project settings</span></ToolbarIconButton>
+          <button ref={publishTrigger} type="button" aria-label="Publish" title="Publish" aria-expanded={showPublish} onClick={() => { setShowProjectMenu(false); setShowPublish(v => !v); }} className="rn-toolbar-icon"><CloudUpload size={16}/><span className="rn-mobile-action-label">Publish</span></button>
+          <ToolbarIconButton label="Share" className="rn-toolbar-icon" onClick={() => { void shareSnapshot(); }}><Share2 size={16}/><span className="rn-mobile-action-label">Share</span></ToolbarIconButton>
           <div className="rn-feedback-tool"><FeedbackDialog iconOnly /></div>
+            </div>
+          </div>
           <button type="button" onClick={triggerRun} className="cp-btn cp-btn-primary rn-run-button" title="Run or refresh preview">
             <Play size={15} />Run
           </button>

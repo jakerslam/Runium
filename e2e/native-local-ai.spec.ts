@@ -19,7 +19,6 @@ test("Local AI pairs separately, streams selected context and recovers on discon
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Vibe Code", exact: true }).click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
-  await page.getByRole("button", { name: "Back to connections" }).click();
   await page.getByRole("button", { name: /Local models/ }).click();
   await page.getByRole("button", { name: "Enter pairing code" }).click();
   await page.getByLabel("Pairing code", { exact: true }).fill("b".repeat(64));

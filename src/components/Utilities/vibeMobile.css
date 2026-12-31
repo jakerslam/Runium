@@ -2,7 +2,7 @@
 .rn-inspector-mobile-toggle { display: none !important; }
 .rn-inspector-explorer-fallback { height: 100%; min-height: 0; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
   .rn-vibe,
   .rn-vibe[data-collapsed="true"],
   .rn-vibe[data-inspector-open="false"],
@@ -75,4 +75,21 @@
   .rn-inspector-mobile-explorer-heading button { color: var(--vibe-text); background: transparent; border: 0; padding: 6px 10px; }
   .rn-inspector-explorer-fallback { flex: 1; height: auto; min-height: 0; }
   .rn-inspector-explorer-fallback .cp-explorer { height: auto; min-height: 100%; }
+}
+
+.rn-vibe-mobile-more { display: none; }
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+  .rn-vibe { position: relative; }
+  .rn-vibe .rn-vibe-mobile-nav { gap: 2px; padding: 2px 6px; min-height: 38px; background: var(--vibe-panel); }
+  .rn-vibe .rn-vibe-mobile-nav button { min-height: 34px; padding: 4px 4px; border: 0; font-size: 11px; }
+  .rn-vibe .rn-vibe-mobile-nav button[aria-pressed="true"] { background: var(--rn-surface-selected); color: var(--vibe-text); }
+  .rn-vibe-mobile-more { display: grid; position: absolute; top: 38px; right: 6px; z-index: 20; padding: 5px; border-radius: 8px; background: var(--vibe-panel); border: 1px solid var(--vibe-line); box-shadow: 0 6px 18px #0003; }
+  .rn-vibe-mobile-more button { min-height: 38px; padding: 6px 12px; text-align: left; border: 0; background: transparent; color: var(--vibe-text); }
+  .rn-vibe .rn-vibe-header { min-height: 34px; padding: 0 8px; }
+  .rn-vibe .rn-vibe-messages { padding: 12px; }
+  .rn-vibe .rn-vibe-message pre { max-width: 100%; overflow-x: auto; white-space: pre; }
+  .rn-vibe .rn-vibe-composer { box-shadow: none; margin-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .rn-vibe .rn-vibe-composer textarea { font-size: 16px; max-height: min(150px, 25dvh); }
+  html[data-mobile-keyboard="open"] .rn-vibe .rn-vibe-header { display: none; }
+  html[data-mobile-keyboard="open"] .rn-vibe .rn-vibe-chat { grid-row: 3; }
 }

@@ -17,3 +17,7 @@ body { background: var(--rn-bg); color: var(--rn-text); font-family: var(--rn-fo
 @media (max-width: 420px) {
   .runium-header .runium-build-id { display: none; }
 }
+
+@media (max-width: 767px) {
+  .runium-shell { box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+}

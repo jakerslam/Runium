@@ -6,7 +6,7 @@ test("home invitation is temporary until the next home reload", async ({ page })
   const invitation = page.getByRole("dialog", { name: "Welcome to Runium" });
   await expect(invitation).toBeVisible();
   await expect(invitation).toContainText("By Protheus Labs");
-  await expect(invitation).toContainText("Clearing browser data may delete your projects");
+  await expect(invitation).toContainText("Clearing browser data may delete them");
   await expect(invitation.getByRole("button", { name: "Continue locally" })).toBeFocused();
   await invitation.getByRole("button", { name: "Continue locally" }).click();
   await expect(invitation).toHaveCount(0);

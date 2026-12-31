@@ -37,10 +37,10 @@ export function AccountSignInDialog({ onClose, welcome = false }: { onClose: () 
     const dialog = ref.current;
     const previous = document.activeElement as HTMLElement | null;
     dialog?.showModal();
-    dialog?.querySelector<HTMLButtonElement>("[data-initial-focus]")?.focus();
+    (dialog?.querySelector<HTMLElement>("[data-initial-focus]") ?? dialog)?.focus();
     return () => { dialog?.close(); previous?.focus(); };
   }, []);
-  return <dialog ref={ref} className="account-dialog" aria-labelledby="account-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+  return <dialog ref={ref} tabIndex={-1} className="account-dialog" aria-labelledby="account-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="account-dialog-header">
       <div className="account-dialog-brand"><strong>Runium</strong><span>By Protheus Labs</span></div>
       <button type="button" className="account-close" aria-label="Close sign-in" onClick={onClose}><X size={18} /></button>
@@ -53,7 +53,7 @@ export function AccountSignInDialog({ onClose, welcome = false }: { onClose: () 
     </div> : <p role="status" className="account-dialog-notice">Sign-in is unavailable on this deployment. You can still use Runium locally.</p>}
     {(account.status === "error" || account.status === "signing-in") && <p role="status">{account.message}</p>}
     <div className="account-dialog-local"><button type="button" data-initial-focus={!runiumAccountConfigured || undefined} className="account-local-button" onClick={onClose}>Continue locally</button>
-      <p className="account-storage-disclosure"><HardDrive size={16} aria-hidden="true" /><span>For now, your projects are stored locally in this browser on your device. Clearing browser data may delete your projects. We recommend exporting important projects to keep a backup.</span></p>
+      <p className="account-storage-disclosure"><HardDrive size={16} aria-hidden="true" /><span>Local projects are stored in this browser. Clearing browser data may delete them. Export important projects to keep a backup.</span></p>
     </div>
   </dialog>;
 }

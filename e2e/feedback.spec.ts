@@ -1,3 +1,4 @@
+import { openWorkspaceAction } from "./helpers/projectMenu";
 import { expect, test } from "@playwright/test";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
@@ -11,7 +12,7 @@ test("feedback preserves a failed draft and sends only consented diagnostics", a
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  await openWorkspaceAction(page, "Feedback");
   const dialog = page.getByRole("dialog", { name: "Send feedback" });
   await dialog.getByRole("radio", { name: "Suggest an improvement" }).check();
   await dialog.getByRole("textbox", { name: "Description" }).fill("Please improve navigation");
@@ -54,7 +55,7 @@ test("feedback includes explicitly attached screenshot and reproduction details"
 test("feedback previews pasted and dropped screenshots and rejects invalid images", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  await openWorkspaceAction(page, "Feedback");
   const dialog = page.getByRole("dialog", { name: "Send feedback" });
   const description = dialog.getByLabel("Description");
   await description.fill("Keep this draft");

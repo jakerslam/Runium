@@ -122,6 +122,7 @@ else connectSignup();`); metrics.count++;
   await expect(preview.locator("#signup-status")).toHaveText("Thanks for joining Field Notes.", { timeout: 15_000 });
   await page.screenshot({ path: "test-results/dogfood-landing-signup-confirmed.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await expect(preview.getByRole("link", { name: "Principles" })).toBeVisible();
   await expect.poll(async () => {
     try { return await preview.locator("body").evaluate(element => element.scrollWidth); }
@@ -134,6 +135,7 @@ else connectSignup();`); metrics.count++;
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Code editor index.html" })).toContainText("Start with a question.");
+  await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Ideas worth exploring." })).toBeVisible();
   await page.screenshot({ path: "test-results/dogfood-landing-site-mobile.png", fullPage: true });
   const downloadPromise = page.waitForEvent("download");

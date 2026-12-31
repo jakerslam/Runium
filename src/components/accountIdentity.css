@@ -82,3 +82,12 @@
 .public-profile-actions button:hover, .public-profile-actions a:hover { background:var(--rn-surface-hover) }
 .public-profile-card input { box-sizing:border-box; width:100%; margin-top:8px; padding:8px; color:inherit; background:transparent; border:1px solid var(--rn-border); border-radius:8px }
 .public-profile-actions :focus-visible, .public-profile-home:focus-visible, .public-profile-card input:focus-visible { outline:2px solid var(--rn-focus, #8864ba); outline-offset:3px }
+
+.account-dialog:focus { outline: none; }
+.account-dialog .account-provider-buttons button { border-color: var(--rn-border); background: var(--rn-surface-elevated, var(--rn-surface)); }
+.account-dialog .account-dialog-local { border-top: 0; padding-top: 0; }
+@media (max-width: 600px) {
+  .account-dialog { width: min(440px, calc(100vw - 24px)); padding: 18px; max-height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
+  .account-dialog > h2 { margin-top: 16px; }
+  .account-dialog .account-close { min-width: 36px; min-height: 36px; }
+}

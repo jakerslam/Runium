@@ -55,3 +55,10 @@ export async function openPlaygroundSettings(page: Page) {
   }
   return dialog.getByRole("region", { name: "Playground settings" });
 }
+
+/** Open an action from the compact workspace header when needed. */
+export async function openWorkspaceAction(page: Page, name: string) {
+  const action = page.locator(".rn-project-header").getByRole("button", { name, exact: true });
+  if (!await action.isVisible()) await page.getByRole("button", { name: "More workspace actions" }).click();
+  await action.click();
+}

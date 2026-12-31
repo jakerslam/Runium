@@ -27,8 +27,12 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
   const header = page.locator(".rn-project-header");
-  for (const name of ["Simple Dev", "Vibe Code", "Project settings", "Publish", "Share", "Run"]) {
+  for (const name of ["Simple Dev", "Vibe Code", "Project Options", "More workspace actions", "Run"]) {
     await expect(header.getByRole("button", { name, exact: true })).toBeInViewport();
+  }
+  await header.getByRole("button", { name: "More workspace actions" }).click();
+  for (const name of ["Project settings", "Publish", "Share"]) {
+    await expect(header.getByRole("button", { name, exact: true })).toBeVisible();
   }
   await header.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
@@ -40,6 +44,7 @@ test("narrow workspace keeps primary actions and keyboard project navigation", a
   await expect(page.locator(".rn-project-submenu").filter({ hasText: "New project" }).locator("summary")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(project).toBeFocused();
+  await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview", exact: true }).click();
   await expect(page.frameLocator('iframe[title="Runium Preview"]').getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "test-results/simple-workbench-390.png" });
 });

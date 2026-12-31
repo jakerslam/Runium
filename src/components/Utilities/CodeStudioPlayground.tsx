@@ -59,7 +59,25 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   onDismissError: () => void;
 }) {
   const [panelLayout, setPanelLayout] = useState<SimpleDevLayoutState>(() => loadSimpleDevLayout(project.id, project.files));
-  const [layout, setLayout] = useState<Layout>(panelLayout.arrangement ?? "top");
+  const [desktopLayout, setLayout] = useState<Layout>(panelLayout.arrangement ?? "top");
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse)").matches);
+  const [mobileSurface, setMobileSurface] = useState<"editor" | "preview" | "split">("editor");
+  const [keyboardOpen, setKeyboardOpen] = useState(() => document.documentElement.dataset.mobileKeyboard === "open");
+  const [keepSplit, setKeepSplit] = useState(false);
+  const layout: Layout = mobile
+    ? (mobileSurface === "preview" ? "preview" : mobileSurface === "split" && (!keyboardOpen || keepSplit) ? "stacked" : "editors")
+    : desktopLayout;
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse)");
+    const resize = () => setMobile(query.matches);
+    const keyboard = () => {
+      const open = document.documentElement.dataset.mobileKeyboard === "open";
+      setKeyboardOpen(open);
+    };
+    query.addEventListener("change", resize);
+    window.addEventListener("runium-mobile-keyboard", keyboard);
+    return () => { query.removeEventListener("change", resize); window.removeEventListener("runium-mobile-keyboard", keyboard); };
+  }, []);
   const [ratio, setRatio] = useState(panelLayout.ratio ?? 50);
   const [panelSizes, setPanelSizes] = useState<Record<string, number>>(panelLayout.panelSizes ?? {});
   const [fileViewOpen, setFileViewOpen] = useState(panelLayout.fileViewOpen ?? false);
@@ -72,6 +90,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   const activePanels = reconcileSimpleDevLayout(panelLayout, project.files).panels;
   const updatePanelLayout = (next: SimpleDevLayoutState) => setPanelLayout(next);
   const fileIdentity = project.files.map(file => file.id).join("|");
+  const previousFileIds = React.useRef(new Set(project.files.map(file => file.id)));
   useEffect(() => {
     setPanelLayout(current => {
       const next = reconcileSimpleDevLayout(current, project.files);
@@ -82,9 +101,10 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
   }, [fileIdentity]);
   useEffect(() => {
     if (settingsOnly) return;
-    saveSimpleDevLayout(project.id, { ...panelLayout, arrangement: layout, ratio, panelSizes, fileViewOpen, fileViewWidth });
-  }, [settingsOnly, project.id, panelLayout, layout, ratio, panelSizes, fileViewOpen, fileViewWidth]);
+    saveSimpleDevLayout(project.id, { ...panelLayout, arrangement: desktopLayout, ratio, panelSizes, fileViewOpen, fileViewWidth });
+  }, [settingsOnly, project.id, panelLayout, desktopLayout, ratio, panelSizes, fileViewOpen, fileViewWidth]);
   const focusFile = (id: string, target?: string) => {
+    if (mobile && mobileSurface === "preview") setMobileSurface("editor");
     const existing = activePanels.find(p => p.fileId === id);
     let next = panelLayout;
     if (existing && !target) { setActivePanel(existing.id); setMaximized(null); }
@@ -93,7 +113,7 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     updatePanelLayout(recordSimpleDevRecent(next, id));
     onSelectFile?.(id);
     setBrowseTarget(null);
-    if (window.matchMedia("(max-width: 700px)").matches) setFileViewOpen(false);
+    if (window.matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse)").matches) setFileViewOpen(false);
     const panelId = target ?? existing?.id ?? next.panels.at(-1)?.id;
     if (panelId) requestAnimationFrame(() => {
       const panel = document.querySelector<HTMLElement>(`[data-simple-panel-id="${CSS.escape(panelId)}"]`);
@@ -101,6 +121,13 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       panel?.querySelector<HTMLElement>(".cm-content")?.focus();
     });
   };
+  useEffect(() => {
+    const added = project.files.find(file => !previousFileIds.current.has(file.id));
+    previousFileIds.current = new Set(project.files.map(file => file.id));
+    if (added && mobile && fileViewOpen) focusFile(added.id, browseTarget ?? undefined);
+    // File identities change when a file is created, renamed or removed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileIdentity, mobile, fileViewOpen]);
   const explorerActions: SimpleExplorerActions = {
     open: id => focusFile(id),
     newPanel: id => {
@@ -276,6 +303,15 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
         setLayout(preset === "split" ? "left" : preset === "stacked" ? "stacked" : preset === "focused" ? "editors" : "top");
         setMaximized(null);
       }} />
+      <nav className="cs-mobile-surfaces" aria-label="Simple Dev surfaces">
+        {(["editor", "preview", "split"] as const).map(surface => <button key={surface} type="button"
+          aria-pressed={surface === "editor" ? layout === "editors" : surface === "preview" ? layout === "preview" : layout === "stacked"}
+          onClick={() => { setMobileSurface(surface); if (surface !== "split") setKeepSplit(false); setConsoleOpen(false); }}>
+          {surface === "editor" ? "Editor" : surface === "preview" ? "Preview" : "Split"}
+        </button>)}
+        <button type="button" aria-expanded={consoleOpen} onClick={() => setConsoleOpen(value => !value)}>Console</button>
+        {mobileSurface === "split" && <button type="button" aria-pressed={keepSplit} onClick={() => setKeepSplit(value => !value)}>Pin preview</button>}
+      </nav>
     </header>
     <div className="cs-simple-canvas">
     {fileViewOpen && !locked && <>
@@ -293,7 +329,11 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
     <div className={`cs-playground-layout cs-layout-${layout} ${activePanels.length > 4 && (layout === "top" || layout === "editors") && !maximized ? "has-horizontal-overflow" : ""}`} style={{ "--cs-ratio": `${ratio}%` } as React.CSSProperties}>
       {layout !== "preview" && <div className="cs-mobile-tabs" role="group" aria-label="Editor panels">
         {activePanels.map(panel => <button type="button" key={panel.id} aria-pressed={activePanel === panel.id}
-          onClick={() => setActivePanel(panel.id)}>{textFiles.find(f => f.id === panel.fileId)?.name.split("/").at(-1) ?? "Panel"}</button>)}
+          onClick={() => {
+            setActivePanel(panel.id);
+            onSelectFile?.(panel.fileId);
+            updatePanelLayout(recordSimpleDevRecent(panelLayout, panel.fileId));
+          }}>{textFiles.find(f => f.id === panel.fileId)?.name.split("/").at(-1) ?? "Panel"}</button>)}
       </div>}
       {<div hidden={layout === "preview"} className={`cs-playground-editors ${maximized ? "has-max" : ""}`}>
         {activePanels.map((panel, index) => {
@@ -334,10 +374,16 @@ export function CodeStudioPlayground({ project, update, renderEditor, preview, c
       {<div hidden={layout === "editors"} className="cs-playground-results">
         {error && <div className="cs-playground-error" role="alert"><span>{error}</span><button type="button" onClick={() => setConsoleOpen(true)}>Console</button><button type="button" onClick={onDismissError} aria-label="Dismiss preview error">×</button></div>}
         <div className="cs-playground-preview">{preview}</div>
-        <button type="button" className="cs-console-toggle" onClick={() => setConsoleOpen(!consoleOpen)} aria-expanded={consoleOpen}><ChevronDown size={13} /> Console</button>
-        <div hidden={!consoleOpen}>{consolePanel}</div>
+        <div className="cs-desktop-console">
+          <button type="button" className="cs-console-toggle" onClick={() => setConsoleOpen(!consoleOpen)} aria-expanded={consoleOpen}><ChevronDown size={13} /> Console</button>
+          <div hidden={!consoleOpen}>{consolePanel}</div>
+        </div>
       </div>}
     </div>
+    {mobile && consoleOpen && <section className="cs-mobile-console" aria-label="Console">
+      <header><strong>Console</strong><button type="button" onClick={() => setConsoleOpen(false)} aria-label="Close console"><X size={16} /></button></header>
+      {consolePanel}
+    </section>}
     </div>
   </section>;
 }

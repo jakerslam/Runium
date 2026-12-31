@@ -1,3 +1,4 @@
+import { openWorkspaceAction } from "./helpers/projectMenu";
 import { openPlaygroundSettings } from "./helpers/projectMenu";
 import { expect, test } from "@playwright/test";
 
@@ -43,10 +44,10 @@ test("Studio toolbars fit narrow viewports and keep utilities in overflow", asyn
     expect(geometry.height).toBeLessThanOrEqual(width <= 700 ? 80 : 48);
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await openWorkspaceAction(page, "Publish");
   await expect(page.getByLabel("Publish to GitHub Pages")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await openWorkspaceAction(page, "Share");
 });
 
 test("editor theme applies to files restored after switching views", async ({ page }) => {

@@ -183,6 +183,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [visitedSurfaces, setVisitedSurfaces] = useState<Set<string>>(() => new Set(["preview"]));
   const [mobileView, setMobileView] = useState<"chat" | "workspace">("chat");
+  const [mobileMore, setMobileMore] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [inspectorWidth, setInspectorWidth] = useState<number | null>(() => {
     try { const value = JSON.parse(localStorage.getItem(layoutKey(project.id)) ?? "{}") as { inspectorWidth?: number }; return typeof value.inspectorWidth === "number" ? value.inspectorWidth : null; } catch { return null; }
@@ -988,8 +989,14 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
       <button type="button" aria-pressed={mobileView === "workspace" && surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
       <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={mobileView === "workspace" && surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? " " + proposals.length : ""}</button>
+      <button type="button" aria-expanded={mobileMore} onClick={() => setMobileMore(value => !value)}>More</button>
       {busy && <span>Generating</span>}
     </nav>
+    {mobileMore && <div className="rn-vibe-mobile-more">
+      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("terminal"); }}>Terminal</button>
+      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("progress"); }}>Execution progress</button>
+      <button type="button" onClick={() => setMobileMore(false)}>Close</button>
+    </div>}
 
     <aside className="rn-vibe-tasks" aria-label="Conversation sidebar">
       {sidebarCollapsed ? <button type="button" className="rn-vibe-sidebar-icon" aria-label="Expand conversation sidebar" title="Expand conversation sidebar" onClick={() => setSidebarCollapsed(false)}><PanelLeftOpen size={16}/></button> : <>

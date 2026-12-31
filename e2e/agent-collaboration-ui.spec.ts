@@ -1,6 +1,6 @@
 import { dismissHomeInvitation } from "./helpers/homeInvitation";
 import { expect, test } from "@playwright/test";
-import { clickProjectSubmenuAction } from "./helpers/projectMenu";
+import { openWorkspaceAction, clickProjectSubmenuAction } from "./helpers/projectMenu";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 
 test("project controls remain accessible beside agents at narrow widths", async ({ page }) => {
@@ -11,7 +11,7 @@ test("project controls remain accessible beside agents at narrow widths", async 
     await options.click();
     await expect(options).toHaveAttribute("aria-expanded", "true");
     await options.click();
-    await page.getByRole("button", { name: "Agents", exact: true }).click();
+    await openWorkspaceAction(page, "Agents");
     await expect(page.getByRole("dialog", { name: "Project agents" })).toBeVisible();
     await page.getByRole("button", { name: "Close project agents" }).click();
   }
