@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.28.0 (2026-12-31)
+
+### Features
+
+- **vibe:** connect private OmniRoute routing policies (fd2a0e1)
+
 ## 0.27.3 (2026-12-31)
 
 ### Fixes
