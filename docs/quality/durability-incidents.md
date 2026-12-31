@@ -61,6 +61,16 @@ Unit regression coverage checks that rejection leaves the prior snapshot
 unchanged and that special keys survive a round trip. Independent review of this
 follow-up is pending.
 
+## HTML changed during project import
+
+Severity P0. Import a ZIP containing an unrelated nested HTML file and export
+it immediately. The first HTML file was parsed and serialized by the browser.
+This changed whitespace and document structure and removed external resource
+tags from the saved source. The importer now reads metadata without rewriting
+the file. The UI regression in `e2e/preview-import-integrity.spec.ts` compares
+the original and exported HTML before and after editing another file.
+Independent review of this fix is pending.
+
 ### Independent retest and concurrent preview follow-up
 
 Independent review identified that JavaScript object literals dropped special

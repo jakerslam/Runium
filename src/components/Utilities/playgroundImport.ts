@@ -1,7 +1,7 @@
 import { strFromU8 } from "fflate";
 import { MAX_CODE_ARCHIVE_BYTES, MAX_SOURCE_ARCHIVE_BYTES, readCodeArchive } from "./codeStudioArchive";
 import { inferLang, type SandboxProject } from "./codePlaygroundHelpers";
-import { DEFAULT_PLAYGROUND_CONFIG, safeResourceUrl, type PlaygroundConfig } from "./playgroundPipeline";
+import { DEFAULT_PLAYGROUND_CONFIG, type PlaygroundConfig } from "./playgroundPipeline";
 import { parsePlaygroundManifest } from "./playgroundManifest";
 import { isStudioTextFile, studioBytesToDataUrl, studioMimeType } from "../../runtime/codeStudioFileContent";
 
@@ -96,19 +96,13 @@ export async function importPlayground(file: File, profile: "full" | "source" = 
     files.push({ id: crypto.randomUUID(), name: "index.html", lang: "html", content: await file.text() });
   } else throw new Error("Choose an HTML file or ZIP archive.");
   if (!files.length) throw new Error("No supported source files found.");
-  const html = files.find(f => f.lang === "html");
+  const html = files.find(f => f.name === "index.html" && f.lang === "html") ?? files.find(f => f.lang === "html");
   if (html && config.html === "html" && typeof DOMParser !== "undefined") {
     const doc = new DOMParser().parseFromString(html.content, "text/html");
     config.title = doc.title;
     config.language = doc.documentElement.lang || "en";
-    for (const element of Array.from(doc.querySelectorAll('link[rel="stylesheet"][href], script[src]'))) {
-      const url = safeResourceUrl(element.getAttribute("href") ?? element.getAttribute("src") ?? "");
-      if (!url) continue;
-      config.resources.push({ id: crypto.randomUUID(), url, enabled: true, kind: element.tagName === "LINK" ? "css" : element.getAttribute("type") === "module" ? "module" : "script" });
-      element.remove();
-    }
-    // Keep document attributes and local references for the preview compiler.
-    html.content = "<!doctype html>\n" + doc.documentElement.outerHTML;
+    // Read metadata without rewriting authored HTML or moving its resources.
+    // The preview compiler reads the document's own script and stylesheet tags.
   }
   if (!files.some(f => f.lang === "html")) files.unshift({ id: crypto.randomUUID(), name: "index.html", lang: "html", content: "" });
   if (!files.some(f => f.lang === "css")) files.push({ id: crypto.randomUUID(), name: "styles.css", lang: "css", content: "" });
