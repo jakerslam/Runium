@@ -3,7 +3,7 @@ import type { SandboxProject } from "./codePlaygroundHelpers";
 import { buildSandboxedSrcDoc } from "./codePlaygroundHelpers";
 import { preparePlaygroundProject } from "./playgroundPipeline";
 import { compileSandboxProject } from "./codePlaygroundCompiler";
-import { readStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
+import { readStudioPreviewStorage, writeStudioPreviewStorage } from "../../runtime/codeStudioPreviewStorage";
 import { browserPathForRoute } from "../../utils/courseRouting";
 
 const tokenKey = (projectId: string) => "runium.detached-preview.v1:" + projectId;
@@ -35,10 +35,11 @@ export function useDetachedPreview(target: SandboxProject, autoRun: boolean, run
     try {
       const compiled = await compileSandboxProject(await preparePlaygroundProject(project));
       if (sequence !== generation.current || channelRef.current !== connection) return;
-      const generated = buildSandboxedSrcDoc(compiled, crypto.randomUUID(), {
+      const previewToken = crypto.randomUUID();
+      const generated = buildSandboxedSrcDoc(compiled, previewToken, {
         projectId: project.id, values: readStudioPreviewStorage(project.id),
       });
-      connection.channel.postMessage({ type: "document", srcDoc: generated.srcDoc, title: project.name });
+      connection.channel.postMessage({ type: "document", srcDoc: generated.srcDoc, title: project.name, previewToken, projectId: project.id });
     } catch (error) {
       if (sequence === generation.current && channelRef.current === connection)
         connection.channel.postMessage({ type: "error", message: error instanceof Error ? error.message : "Compilation failed" });
@@ -53,6 +54,11 @@ export function useDetachedPreview(target: SandboxProject, autoRun: boolean, run
     channel.onmessage = event => {
       if (event.data?.type === "request") void update();
       if (event.data?.type === "ping") channel.postMessage({ type: "present" });
+      if (event.data?.type === "storage" && event.data.projectId === id && Number.isSafeInteger(event.data.revision)) {
+        let ok = false;
+        try { writeStudioPreviewStorage(id, event.data.values); ok = true; } catch { /* Report failure to the preview. */ }
+        channel.postMessage({ type: "storage-result", revision: event.data.revision, previewToken: event.data.previewToken, ok });
+      }
     };
     channel.postMessage({ type: "ready" });
   }, [update]);

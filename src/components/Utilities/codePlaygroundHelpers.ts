@@ -433,9 +433,11 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       let thumbnailFailed = false;
       addEventListener("error", () => { thumbnailFailed = true; }, true);
       addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
-      const previewStorage = ${previewStorage ? JSON.stringify(previewStorage) : "null"};
+      const previewStorage = ${previewStorage ? JSON.stringify(previewStorage).replace(/</g, "\\u003c") : "null"};
       if (previewStorage) {
         const values = new Map(Object.entries(previewStorage.values || {}));
+        let confirmedValues = new Map(values), storageRevision = 0, confirmedRevision = 0;
+        const pendingValues = new Map();
         const storage = {
           get length() { return values.size; },
           key(index) { return [...values.keys()][index] ?? null; },
@@ -443,8 +445,26 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
           setItem(key, value) { values.set(String(key), String(value)); this.persist(); },
           removeItem(key) { values.delete(String(key)); this.persist(); },
           clear() { values.clear(); this.persist(); },
-          persist() { parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, values: Object.fromEntries(values) }, "*"); }
+          persist() {
+            const revision = ++storageRevision;
+            pendingValues.set(revision, new Map(values));
+            parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, revision, values: Object.fromEntries(values) }, "*");
+          }
         };
+        window.addEventListener("message", event => {
+          const result = event.data;
+          if (event.source !== parent || result?.token !== token || result.type !== "lycium-preview-storage-result") return;
+          const snapshot = pendingValues.get(result.revision);
+          if (!snapshot) return;
+          if (result.ok && result.revision > confirmedRevision) {
+            confirmedValues = snapshot; confirmedRevision = result.revision;
+          }
+          pendingValues.delete(result.revision);
+          if (!result.ok && result.revision === storageRevision) {
+            values.clear(); confirmedValues.forEach((value, key) => values.set(key, value));
+            window.dispatchEvent(new CustomEvent("runium-preview-storage-error"));
+          }
+        });
         Object.defineProperty(window, "localStorage", { configurable: false, get: () => storage });
       }
       const hotEnabled = ${JSON.stringify(hotEntry)};
@@ -573,6 +593,6 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
     })();
   </script>`;
 
-  const srcDoc = `<!doctype html><html${documentAttributes("html", { lang: config.language, class: config.htmlClass })}><head><meta charset="utf-8">${config.viewport ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : ""}<title>${pageTitle ?? escapeAttribute(config.title || project.name)}</title><script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>${consoleBridge}${config.head}${tailwindTag}${resourceTags(config.resources)}${pageHead}<style id="lycium-project-style">${cssAll.replace(/<\/style/gi, "<\\/style")}</style></head><body${documentAttributes("body", { class: config.bodyClass })}>${htmlAll}${entryScript}</body></html>`;
+  const srcDoc = `<!doctype html><html${documentAttributes("html", { lang: config.language, class: config.htmlClass })}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="form-action 'none'">${config.viewport ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : ""}<title>${pageTitle ?? escapeAttribute(config.title || project.name)}</title><script type="importmap">${JSON.stringify({ imports }).replace(/</g, "\\u003c")}</script>${consoleBridge}${config.head}${tailwindTag}${resourceTags(config.resources)}${pageHead}<style id="lycium-project-style">${cssAll.replace(/<\/style/gi, "<\\/style")}</style></head><body${documentAttributes("body", { class: config.bodyClass })}>${htmlAll}${entryScript}</body></html>`;
   return { srcDoc, blobUrls };
 }

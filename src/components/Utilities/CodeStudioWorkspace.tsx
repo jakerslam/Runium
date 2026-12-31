@@ -421,6 +421,7 @@ export function CodeStudioWorkspace() {
   const executionHistory = useRef(new CodeStudioExecutionHistory(MAX_PREVIEW_SESSION_MS, MAX_PREVIEW_SOURCE_BYTES));
   const executionId = useRef("");
   const previewStorageProjectId = useRef("");
+  const [previewStorageStatus, setPreviewStorageStatus] = useState<{ projectId: string; updates: number; failed: boolean } | null>(null);
   const [executions, setExecutions] = useState<CodeStudioExecution[]>([]);
   const refreshExecutions = useCallback(() => setExecutions(executionHistory.current.list()), []);
   const setPreviewStopped = useCallback((stopped: boolean, reason = "user stopped") => {
@@ -828,8 +829,18 @@ export function CodeStudioWorkspace() {
         }
       } else if (e.data?.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "storage") {
         if (e.data.projectId === previewStorageProjectId.current && e.data.values && typeof e.data.values === "object") {
-          try { writeStudioPreviewStorage(e.data.projectId, e.data.values); }
-          catch (error) { setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]); }
+          const acknowledge = (ok: boolean) => iframeRef.current?.contentWindow?.postMessage({
+            type: "lycium-preview-storage-result", token: sessionToken, revision: e.data.revision, ok
+          }, "*");
+          try {
+            writeStudioPreviewStorage(e.data.projectId, e.data.values);
+            acknowledge(true);
+            setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates + 1 : 1, failed: false }));
+          } catch (error) {
+            acknowledge(false);
+            setPreviewStorageStatus(previous => ({ projectId: e.data.projectId, updates: previous && previous.projectId === e.data.projectId ? previous.updates : 0, failed: true }));
+            setLogs(previous => [...previous.slice(-49), { level: "warn", text: error instanceof Error ? error.message : "Preview storage could not be saved.", time: new Date().toLocaleTimeString([], { hour12: false }) }]);
+          }
         }
       } else if (e.data && e.data.source === "lycium-playground" && e.data.token === sessionToken && e.data.type === "navigation") {
         setPreviewPath(e.data.path || "/");
@@ -2862,6 +2873,9 @@ export function CodeStudioWorkspace() {
       /></Suspense>)}</Suspense>
       {!visualMode && <footer className={vibeMode ? "cp-statusbar cp-statusbar-vibe" : "cp-statusbar"}>
         <span>Local project{formatStatus ? ` · ${formatStatus}` : ""}{errorCount > 0 ? ` · ${errorCount} error(s)` : ""}</span>
+        {previewStorageStatus?.projectId === activeProject.id && <span role="status">
+          {previewStorageStatus.failed ? "Preview data could not be saved" : `Preview data saved · update ${previewStorageStatus.updates}`}
+        </span>}
         {undoProject && <button type="button" className="cp-undo-action" onClick={undoLastDelete}>Undo file change</button>}
         <span>{vibeMode ? vibeStatus : "Ln " + cursor.ln + ", Col " + cursor.col + " · Spaces: 2 · UTF-8 · " + activeFile.lang.toUpperCase()}</span>
       </footer>}
