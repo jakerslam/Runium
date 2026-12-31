@@ -659,9 +659,9 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await searchComponent.fill(`import { useState } from "react";
 
 export function BookSearch({ books }: { books: string[] }) {
-  const [query, setQuery] = useState(() => localStorage.getItem("course-shelf-query") ?? "");
+  const [query, setQuery] = useState(() => runiumPreviewStorage.getItem("course-shelf-query") ?? "");
   const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
-  return <section><label>Search books <input value={query} onChange={event => { const value = event.target.value; setQuery(value); localStorage.setItem("course-shelf-query", value); }} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
+  return <section><label>Search books <input value={query} onChange={async event => { const value = event.target.value; setQuery(value); await runiumPreviewStorage.setItem("course-shelf-query", value); }} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
 }`); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
@@ -683,6 +683,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await bookSearch.fill("software"); metrics.count++;
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
   await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Preview data saved" })).toBeVisible();
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("textbox", { name: "Search books" })).toHaveValue("software");
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");

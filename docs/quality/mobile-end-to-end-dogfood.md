@@ -16,6 +16,11 @@ editing, deleting and filtering transactions, totals, validation and a
 theme toggle. The preview's storage is project-scoped; exporting source
 does not export preview transaction data or theme state.
 
+The automated replay now imports the
+[durable-storage version](evidence/mobile-dogfood/pocket-ledger-durable.zip).
+It awaits preview storage acknowledgements before updating the displayed
+transactions. The original ZIP remains the historical playtest artifact.
+
 ## Reproduce
 
 1. Start the development server with the repository's pinned Node and pnpm
@@ -55,7 +60,7 @@ model quality, changes or authenticated persistence.
 
 | Priority / frequency | Reproduction and evidence | Expected / actual | Resolution and verification |
 | --- | --- | --- | --- |
-| P0 / timing dependent, preview data only | Edit a transaction and immediately reload before the host receives the storage message. | The prior value can return because the preview's synchronous storage call precedes the host write. | Added a host-confirmed status and replay after acknowledgement. The pre-acknowledgement window remains release-blocking pending a durable asynchronous contract and independent review. See the durability register. |
+| P0 / timing dependent, preview data only | Edit a transaction and immediately reload before the host receives the storage message. | The prior value can return because the preview's synchronous storage call precedes the host write. | Added an awaited preview storage contract and rejected synchronous writes before mutation. Browser replay covers immediate reload after acknowledgement and failed writes. Independent review of the fix remains outstanding. See the durability register. |
 | P1 / Chromium form submissions | Import Pocket Ledger, enter a transaction and select Save in Chromium. The WebKit playtest alone missed this. | The submit handler should run. Chromium blocked submission before dispatch because the preview omitted `allow-forms`. | Permit form events in the opaque sandbox and apply `form-action 'none'` to generated previews to block native submission. Browser replay covers transaction handling and blocked external submission. |
 | P2 / every WebKit runtime error in the classic script replay | Add `throw new Error("Dogfood intentional error")` at the end of script.js, run and open Console. [Before](evidence/mobile-dogfood/03-console-error.png), [after](evidence/mobile-dogfood/04-console-replay.png). | Expected a readable error and source location. WebKit exposed the generated data URL and buried the error. | Normalize generated script URLs and surface the message and source link. Replayed in WebKit; unit tests cover truncated stacks and ordinary errors. |
 | P2 / while creating files | Create a file from Explorer and return to the editor. [Editor](evidence/mobile-dogfood/01-editor.png). | Expected the new file to be ready to edit. Creation and opening required separate actions in the observed workflow. | Select the new file after creation where appropriate; pending product review and regression coverage. |

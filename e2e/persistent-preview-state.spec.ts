@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { clickProjectSubmenuAction, chooseProjectTemplate } from "./helpers/projectMenu";
 
-test("app state stored in localStorage survives preview and Runium reloads", async ({ page }) => {
+test("acknowledged app state survives preview and Runium reloads", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/workspace?workspace=playground");
   await page.getByRole("button", { name: "Project Options" }).click();
@@ -18,11 +18,11 @@ test("app state stored in localStorage survives preview and Runium reloads", asy
 </main>`);
   await openSimpleFile(page, "script.js");
   await page.getByRole("textbox", { name: "Code editor script.js" }).fill(`const count = document.querySelector("#count");
-let value = Number(localStorage.getItem("count") ?? 0);
+let value = Number(runiumPreviewStorage.getItem("count") ?? 0);
 count.textContent = String(value);
-document.querySelector("#increment").addEventListener("click", () => {
+document.querySelector("#increment").addEventListener("click", async () => {
+  await runiumPreviewStorage.setItem("count", String(value + 1));
   value++;
-  localStorage.setItem("count", String(value));
   count.textContent = String(value);
 });`);
   await page.getByRole("button", { name: "Run", exact: true }).click();
@@ -32,7 +32,7 @@ document.querySelector("#increment").addEventListener("click", () => {
   await expect(preview.getByText("Saved count: 0")).toBeVisible();
   await preview.getByRole("button", { name: "Increment" }).click();
   await expect(preview.getByText("Saved count: 1")).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(key => key?.startsWith("runium.preview")).length)).toBe(1);
+  await expect(page.getByRole("status").filter({ hasText: "Preview data saved" })).toBeVisible();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await page.waitForTimeout(1000);
   await expect(preview.getByText("Saved count: 1")).toBeVisible();

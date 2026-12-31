@@ -121,6 +121,13 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
 
   // Ambient package declarations keep npm imports visible as `any` while the sandbox
   // remains browser-only and does not claim to install or type external packages.
+  const previewStorageDeclarations = `declare const runiumPreviewStorage: {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): Promise<void>;
+    removeItem(key: string): Promise<void>;
+    clear(): Promise<void>;
+  };`;
+  virtualFiles.set("/project/__runium_preview_storage.d.ts", previewStorageDeclarations);
   virtualFiles.set("/project/__code_studio_external_modules.d.ts", externalDeclarations);
   const service = ts.createLanguageService(languageServiceHost, ts.createDocumentRegistry());
 
@@ -148,6 +155,7 @@ export function createCodeStudioTypeScriptService(ts: typeof TypeScript, standar
       virtualFiles.set(path, file.content);
     }
     externalDeclarations = DEFAULT_EXTERNAL_DECLARATIONS;
+    virtualFiles.set("/project/__runium_preview_storage.d.ts", previewStorageDeclarations);
     virtualFiles.set("/project/__code_studio_external_modules.d.ts", externalDeclarations);
     for (const name of exportNames.keys()) if (!sourceFiles.has(name)) exportNames.delete(name);
     const current = new Map([...virtualFiles, ...[...sourceFiles.values()].map(file => [projectPath(file.name), file.content] as const)]);

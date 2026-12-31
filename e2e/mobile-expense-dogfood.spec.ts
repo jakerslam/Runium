@@ -18,7 +18,7 @@ for (const viewport of [
     const chooserPromise = page.waitForEvent("filechooser");
     await act(() => page.getByRole("button", { name: "Import project" }).click());
     const chooser = await chooserPromise;
-    await act(() => chooser.setFiles(resolve("docs/quality/evidence/mobile-dogfood/pocket-ledger.zip")));
+    await act(() => chooser.setFiles(resolve("docs/quality/evidence/mobile-dogfood/pocket-ledger-durable.zip")));
     await expect(page.getByRole("combobox", { name: "Select project" })).toContainText("pocket-ledger", { timeout: 15000 });
     await act(() => page.getByRole("button", { name: "Simple Dev", exact: true }).click());
     const split = page.getByRole("button", { name: "Split", exact: true });

@@ -403,7 +403,7 @@ test("budgeting app works after immediate reload and Git export", async ({ page,
   const files: Record<string, string> = {
     "index.html": '<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Budget</h1><label>Amount <input id="amount" type="number"></label><button id="add">Add expense</button><output id="total">0</output><script src="script.js"></script></body></html>',
     "style.css": "body { font: 16px system-ui; padding: 24px; } output { display: block; color: green; }",
-    "script.js": "let total = Number(localStorage.getItem('budget-total') || 0); const output = document.querySelector('#total'); output.textContent = total; document.querySelector('#add').onclick = () => { total += Number(document.querySelector('#amount').value); localStorage.setItem('budget-total', String(total)); output.textContent = total; };",
+    "script.js": "let total = Number(runiumPreviewStorage.getItem('budget-total') || 0); const output = document.querySelector('#total'); output.textContent = total; document.querySelector('#add').onclick = async () => { const next = total + Number(document.querySelector('#amount').value); await runiumPreviewStorage.setItem('budget-total', String(next)); total = next; output.textContent = total; };",
   };
   const toolbar = page.getByRole("toolbar", { name: "Workspace views" });
   const tree = page.getByRole("tree", { name: "Project files" });

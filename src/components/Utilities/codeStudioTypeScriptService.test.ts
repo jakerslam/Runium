@@ -10,6 +10,11 @@ const libraries = Object.fromEntries(readdirSync(libraryDirectory)
   .map((name) => [name, readFileSync(join(libraryDirectory, name), "utf8")]));
 
 describe("Code Studio TypeScript language service", () => {
+  it("types the preview storage contract", () => {
+    const service = createCodeStudioTypeScriptService(ts, libraries);
+    service.update([{ id: "app", name: "app.ts", content: 'void runiumPreviewStorage.setItem("key", "value");' }]);
+    expect(service.diagnostics()).toEqual([]);
+  });
   it("uses jsconfig for JavaScript checks and cross-file aliases, with tsconfig taking precedence", () => {
     const service = createCodeStudioTypeScriptService(ts, libraries);
     const app = { id: "app", name: "src/app.js", content: 'import { count } from "@/count";\ncount.toUpperCase();' };
