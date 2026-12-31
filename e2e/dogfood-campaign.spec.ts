@@ -659,9 +659,9 @@ test("dogfood returning developer reopens and edits a multifile React project", 
   await searchComponent.fill(`import { useState } from "react";
 
 export function BookSearch({ books }: { books: string[] }) {
-  const [query, setQuery] = useState(() => localStorage.getItem("course-shelf-query") ?? "");
+  const [query, setQuery] = useState(() => runiumPreviewStorage.getItem("course-shelf-query") ?? "");
   const matches = books.filter(book => book.toLowerCase().includes(query.toLowerCase()));
-  return <section><label>Search books <input value={query} onChange={event => { const value = event.target.value; setQuery(value); localStorage.setItem("course-shelf-query", value); }} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
+  return <section><label>Search books <input value={query} onChange={async event => { const value = event.target.value; setQuery(value); await runiumPreviewStorage.setItem("course-shelf-query", value); }} /></label><ul>{matches.map(book => <li key={book}>{book}</li>)}</ul></section>;
 }`); metrics.count++;
   await page.getByRole("button", { name: "App.tsx", exact: true }).click(); metrics.count++;
   const app = page.getByRole("textbox", { name: "Code editor App.tsx" });
@@ -683,6 +683,7 @@ createRoot(document.getElementById("root")!).render(<App />);`); metrics.count++
   await bookSearch.fill("software"); metrics.count++;
   await expect(preview.getByText("Software", { exact: true })).toBeVisible();
   await expect(preview.getByText("Signals", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Preview data saved" })).toBeVisible();
   await page.getByRole("button", { name: "Run", exact: true }).click(); metrics.count++;
   await expect(preview.getByRole("textbox", { name: "Search books" })).toHaveValue("software");
   await expect(page.getByRole("list", { name: "Problem list" })).toHaveText("No problems found.");
@@ -855,8 +856,8 @@ test("opening source files keeps them in one persistent editor tab strip", async
   await expect(appEditor).toBeVisible();
   await appEditor.click();
   await appEditor.press("ControlOrMeta+End");
-  await appEditor.pressSequentially("\n// persistent editor tab marker"); interactions++;
-  await expect(appEditor).toContainText("persistent editor tab marker");
+  await page.keyboard.insertText("\n// tab-save-marker\n"); interactions++;
+  await expect(appEditor).toContainText("tab-save-marker");
   await expect(appTab).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ControlOrMeta+s"); interactions++;
   await expect(page.locator('[data-save-state="saved"]')).toBeVisible();
@@ -864,7 +865,7 @@ test("opening source files keeps them in one persistent editor tab strip", async
   const restoredGroup = page.getByRole("group", { name: "Open files" });
   for (const name of ["index.html", "styles.css", "App.tsx"]) await expect(restoredGroup.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("persistent editor tab marker");
+  await expect(page.getByRole("textbox", { name: "Code editor App.tsx" })).toContainText("tab-save-marker");
   await restoredGroup.getByRole("button", { name: "Close styles.css", exact: true }).click(); interactions++;
   await expect(restoredGroup.getByRole("button", { name: "styles.css", exact: true })).toHaveCount(0);
   await expect(restoredGroup.getByRole("button", { name: "App.tsx", exact: true })).toHaveAttribute("aria-pressed", "true");

@@ -35,13 +35,18 @@ The workspace now shows a preview-data acknowledgement only after the host
 storage write succeeds, and reports write failures. Replay waits for the
 second acknowledgement before reloading and checks the edited value. A
 reload before acknowledgement can still lose an in-flight preview update.
-Applications needing stronger guarantees require an asynchronous durable
-storage contract. This remains a release-blocking P0 risk when applications
-interpret the synchronous return as a durable acknowledgement.
+The follow-up replaces synchronous preview writes with an asynchronous
+acknowledgement contract. Legacy synchronous writes now throw before changing
+state, preventing applications from reporting an unconfirmed save. Existing
+stored values remain readable. Applications must migrate writes to
+`runiumPreviewStorage` and await completion.
 
 Independent code review by the PR 281 reviewer identified the asynchronous
 boundary and a detached-preview path that never saved. The follow-up relays
 detached writes to the workspace, reports write failures, and rolls back the
 latest failed in-memory snapshot. The reviewer also identified inline script
 termination through stored text, now escaped. Independent retesting of these
-follow-up changes remains outstanding.
+follow-up changes remains outstanding. Browser tests cover save, immediate
+reload, quota rejection and legacy write rejection. The host acknowledges
+after browser localStorage accepts the write. Browser data deletion, eviction
+and device failure remain outside that guarantee.

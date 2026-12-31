@@ -438,24 +438,56 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
         const values = new Map(Object.entries(previewStorage.values || {}));
         let confirmedValues = new Map(values), storageRevision = 0, confirmedRevision = 0;
         const pendingValues = new Map();
+        const acknowledgements = new Map();
+        const requireDurableStorage = () => {
+          throw new Error("Preview storage writes require await runiumPreviewStorage methods.");
+        };
         const storage = {
           get length() { return values.size; },
           key(index) { return [...values.keys()][index] ?? null; },
           getItem(key) { key = String(key); return values.has(key) ? values.get(key) : null; },
-          setItem(key, value) { values.set(String(key), String(value)); this.persist(); },
-          removeItem(key) { values.delete(String(key)); this.persist(); },
-          clear() { values.clear(); this.persist(); },
+          setItem: requireDurableStorage,
+          removeItem: requireDurableStorage,
+          clear: requireDurableStorage,
           persist() {
             const revision = ++storageRevision;
             pendingValues.set(revision, new Map(values));
             parent.postMessage({ source: "lycium-playground", token, type: "storage", projectId: previewStorage.projectId, revision, values: Object.fromEntries(values) }, "*");
+            return revision;
           }
         };
+        // Await these methods before reporting a save to the application user.
+        // The legacy Web Storage facade remains synchronous and provisional.
+        let durableQueue = Promise.resolve();
+        const durable = operation => (...args) => {
+          const task = durableQueue.then(() => new Promise((resolve, reject) => {
+            const revision = operation(...args);
+            acknowledgements.set(revision, { resolve, reject });
+          }));
+          durableQueue = task.catch(() => {});
+          return task;
+        };
+        const change = (method, ...args) => {
+          if (method === "setItem") values.set(String(args[0]), String(args[1]));
+          if (method === "removeItem") values.delete(String(args[0]));
+          if (method === "clear") values.clear();
+          return storage.persist();
+        };
+        Object.defineProperty(window, "runiumPreviewStorage", { configurable: false, value: Object.freeze({
+          getItem: key => storage.getItem(key),
+          setItem: durable((...args) => change("setItem", ...args)),
+          removeItem: durable(key => change("removeItem", key)),
+          clear: durable(() => change("clear"))
+        }) });
         window.addEventListener("message", event => {
           const result = event.data;
           if (event.source !== parent || result?.token !== token || result.type !== "lycium-preview-storage-result") return;
           const snapshot = pendingValues.get(result.revision);
           if (!snapshot) return;
+          const acknowledgement = acknowledgements.get(result.revision);
+          acknowledgements.delete(result.revision);
+          if (result.ok) acknowledgement?.resolve();
+          else acknowledgement?.reject(new Error("Preview data could not be saved."));
           if (result.ok && result.revision > confirmedRevision) {
             confirmedValues = snapshot; confirmedRevision = result.revision;
           }
