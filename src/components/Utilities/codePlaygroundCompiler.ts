@@ -91,8 +91,8 @@ export function selectStudioEntry(project: SandboxProject, explicitEntry?: strin
     ?? project.files.find(file => file.name === "public/index.html" && file.lang === "html");
   const htmlEntry = project.files
     .filter(file => /\.html?$/i.test(file.name) && !file.content.startsWith("data:") && (!previewPage || file.name === previewPage.name))
-    .flatMap(file => [...file.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
-      .map(match => ({ html: file.name, src: match[1]! })))
+    .flatMap(file => [...file.content.matchAll(/<script\b([^>]*)>/gi)]
+      .flatMap(match => { const src = scriptAttribute(match[1]!, "src"); return src ? [{ html: file.name, src }] : []; }))
     .find(({ src }) => !/^(?:[a-z]+:|\/\/)/i.test(src));
   let declared = "";
   if (htmlEntry) {
@@ -227,8 +227,8 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
     ? entries.find(file => file.name === (project.entryFile ?? "script.js")) : undefined;
   const conventionalAppEntry = previewPage?.name === "public/index.html" &&
     entries.some(file => /^src\/main\.[cm]?[jt]sx?$/i.test(cleanPath(file.name)));
-  const hasLocalScript = previewPage && [...previewPage.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
-    .some(match => !/^(?:[a-z]+:|\/\/)/i.test(match[1]!));
+  const hasLocalScript = previewPage && [...previewPage.content.matchAll(/<script\b([^>]*)>/gi)]
+    .some(match => { const src = scriptAttribute(match[1]!, "src"); return src && !/^(?:[a-z]+:|\/\/)/i.test(src); });
   const hasInlineModule = previewPage && /<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>/i.test(previewPage.content);
   if (!explicitEntry && (project.previewDocument || !project.playground) && previewPage && !implicitClassicEntry && !conventionalAppEntry && !hasLocalScript && !hasInlineModule) {
     return completeDocumentBuild(project, started, { entryFile: undefined, files: project.files.filter(file => !jsLike.test(file.name)) });
@@ -243,8 +243,8 @@ async function compileProjectUncached(project: SandboxProject, explicitEntry?: s
     return completeDocumentBuild(project, started, { entryFile: undefined, classicDocumentScripts: true });
   }
   const inlineModules = !explicitEntry && page ? [...page.content.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']module["'])(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)] : [];
-  const scripts = !explicitEntry && page ? [...page.content.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
-    .map(match => match[1]!).filter(src => !/^(?:[a-z]+:|\/\/)/i.test(src))
+  const scripts = !explicitEntry && page ? [...page.content.matchAll(/<script\b([^>]*)>/gi)]
+    .flatMap(match => { const src = scriptAttribute(match[1]!, "src"); return src ? [src] : []; }).filter(src => !/^(?:[a-z]+:|\/\/)/i.test(src))
     .map(src => cleanPath(decodeURIComponent(new URL(src, "https://project.invalid/" + cleanPath(page.name)).pathname.slice(1)))) : [];
   for (const script of scripts) {
     if (!entries.some(file => cleanPath(file.name) === script)) throw new Error("HTML script not found or unsupported: " + script);
@@ -557,4 +557,4 @@ export function mapCompiledSourceLocation(
     return null;
   }
 }
-import { canInlineClassicDocument } from "./classicDocumentScripts";
+import { canInlineClassicDocument, scriptAttribute } from "./classicDocumentScripts";

@@ -64,11 +64,14 @@ try {
       await measure("reload", async () => {
         await page.reload();
         await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
-        await page.getByRole("button", { name: "Search files", exact: true }).waitFor();
+        await page.getByRole("textbox", { name: /Code editor/ }).first().waitFor({ timeout: 120000 });
       });
       await measure("search", async () => {
-        await page.getByRole("button", { name: "Search files", exact: true }).click();
-        await page.getByRole("searchbox", { name: "Search project files" }).fill("module-" + (count - 1));
+        await page.keyboard.press("ControlOrMeta+p");
+        const dialog = page.getByRole("dialog", { name: "Open file" });
+        await dialog.getByRole("searchbox").fill(name);
+        await dialog.getByText(name, { exact: false }).first().waitFor();
+        await page.keyboard.press("Escape");
       });
       result.memory = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? null);
       await measure("export", async () => {

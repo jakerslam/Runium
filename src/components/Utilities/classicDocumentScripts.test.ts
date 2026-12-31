@@ -33,3 +33,17 @@ it("preserves ordered classic scripts in preview and export", async () => {
     expect(html.indexOf("var%20shared")).toBeLessThan(html.indexOf("console.log(shared)"));
   }
 });
+
+it("resolves unquoted classic script URLs without treating data-src as src", async () => {
+  const project = makeProject("Unquoted", "blank");
+  project.previewDocument = "index.html";
+  project.files = [
+    { id: "html", name: "index.html", lang: "html", content: '<html><body><script data-src=wrong.js src=app.js defer></script></body></html>' },
+    { id: "js", name: "app.js", lang: "js", content: 'document.body.dataset.ready = "yes";' },
+  ];
+  const compiled = await compileSandboxProject(project);
+  expect(compiled.classicDocumentScripts).toBe(true);
+  const html = buildSandboxedSrcDoc(compiled, "test").srcDoc;
+  expect(html).toContain('data-src=wrong.js defer crossorigin="anonymous" src="data:');
+  expect(html).toContain("document.body.dataset.ready");
+});

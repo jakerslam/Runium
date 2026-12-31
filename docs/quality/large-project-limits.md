@@ -8,7 +8,7 @@ path when a limit is reached.
 | Surface | Bound or behavior |
 | --- | --- |
 | Folder import | 12,000 selected files, 256 MiB; default generated directories excluded. Sensitive paths require explicit review. |
-| ZIP import | 20,000 entries, 128 MiB compressed, 256 MiB expanded; source selection limited to 12,000 files. Metadata is bounded separately. |
+| ZIP import | 20,000 entries, 272 MiB compressed, 256 MiB expanded; source selection limited to 12,000 files. Metadata is bounded separately. |
 | Browser preview | 2 MiB source and 16 MiB total encoded content. Large projects remain editable even if preview is unavailable. |
 | Project backup | 50 MiB workspace backup limit. This is separate from source ZIP export. |
 | Browser persistence | IndexedDB quota and browser eviction policies apply. Await durable transactions; report failure. |
