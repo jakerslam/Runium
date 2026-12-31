@@ -17,3 +17,21 @@ test("Simple Dev explains a failed preview and opens its console", async ({ page
   await alert.getByRole("button", { name: "Dismiss preview error" }).click();
   await expect(alert).toHaveCount(0);
 });
+
+test("Simple Dev provides touch-sized surface controls", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/workspace");
+    await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+    const files = page.getByRole("button", { name: "Files", exact: true });
+    expect((await files.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const name of ["Editor", "Preview", "Split", "Console"]) {
+      const button = page.locator(".cs-mobile-surfaces").getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  } finally {
+    await context.close();
+  }
+});

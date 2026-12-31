@@ -24,6 +24,7 @@ Reference principles came from official documentation for [Replit Preview](https
 | VP-01 | Vibe welcome | P2 | Open Vibe without a model. No way to prepare a suggested prompt. | Draft starters populate and focus the composer, with no transmission. Onboarding browser test covers this. | Local verification |
 | VP-02 | Connections | P2 | Open AI Connections. Connection actions occupy individually outlined cards. | Compact grouped actions with clear hierarchy. Screenshots above. | Local verification |
 | VP-03 | Simple Dev | P2 | Run a project with a missing source. The error is truncated in a single line. | Wrap details and retain console and dismiss actions. Browser regression added. | Local verification |
+| MOB-01 | Simple Dev touch | P2 | At 390 px the surface controls measured 30 px high. | Increase touch control height to 44 px on coarse pointers. Browser geometry regression added. | Emulation only |
 
 ## Infrastructure and launch gates
 
