@@ -2,121 +2,121 @@
   {
     "candidate": "A",
     "task": "HTML form",
-    "actions": 7,
-    "milliseconds": 94
+    "actions": 5,
+    "milliseconds": 37
   },
   {
     "candidate": "A",
-    "task": "CSS declaration",
-    "actions": 7,
-    "milliseconds": 96
+    "task": "CSS styling",
+    "actions": 5,
+    "milliseconds": 31
   },
   {
     "candidate": "A",
     "task": "JavaScript function",
-    "actions": 7,
-    "milliseconds": 76
+    "actions": 5,
+    "milliseconds": 36
   },
   {
     "candidate": "A",
-    "task": "Edit and resume typing",
-    "actions": 7,
-    "milliseconds": 83
+    "task": "Edit and resume",
+    "actions": 11,
+    "milliseconds": 552
   },
   {
     "candidate": "B",
     "task": "HTML form",
-    "actions": 8,
-    "milliseconds": 120
+    "actions": 9,
+    "milliseconds": 104
   },
   {
     "candidate": "B",
-    "task": "CSS declaration",
-    "actions": 8,
-    "milliseconds": 115
+    "task": "CSS styling",
+    "actions": 9,
+    "milliseconds": 99
   },
   {
     "candidate": "B",
     "task": "JavaScript function",
-    "actions": 8,
-    "milliseconds": 118
+    "actions": 11,
+    "milliseconds": 104
   },
   {
     "candidate": "B",
-    "task": "Edit and resume typing",
-    "actions": 8,
-    "milliseconds": 115
+    "task": "Edit and resume",
+    "actions": 11,
+    "milliseconds": 563
   },
   {
     "candidate": "C",
     "task": "HTML form",
-    "actions": 7,
-    "milliseconds": 89
+    "actions": 8,
+    "milliseconds": 74
   },
   {
     "candidate": "C",
-    "task": "CSS declaration",
-    "actions": 7,
-    "milliseconds": 84
+    "task": "CSS styling",
+    "actions": 8,
+    "milliseconds": 81
   },
   {
     "candidate": "C",
     "task": "JavaScript function",
-    "actions": 7,
-    "milliseconds": 82
+    "actions": 10,
+    "milliseconds": 91
   },
   {
     "candidate": "C",
-    "task": "Edit and resume typing",
-    "actions": 7,
-    "milliseconds": 84
+    "task": "Edit and resume",
+    "actions": 11,
+    "milliseconds": 572
   },
   {
     "candidate": "D",
     "task": "HTML form",
-    "actions": 7,
-    "milliseconds": 85
+    "actions": 8,
+    "milliseconds": 67
   },
   {
     "candidate": "D",
-    "task": "CSS declaration",
-    "actions": 7,
-    "milliseconds": 84
+    "task": "CSS styling",
+    "actions": 8,
+    "milliseconds": 67
   },
   {
     "candidate": "D",
     "task": "JavaScript function",
-    "actions": 7,
-    "milliseconds": 82
+    "actions": 10,
+    "milliseconds": 69
   },
   {
     "candidate": "D",
-    "task": "Edit and resume typing",
-    "actions": 7,
-    "milliseconds": 70
+    "task": "Edit and resume",
+    "actions": 11,
+    "milliseconds": 544
   },
   {
     "candidate": "E",
     "task": "HTML form",
-    "actions": 8,
-    "milliseconds": 120
+    "actions": 9,
+    "milliseconds": 105
   },
   {
     "candidate": "E",
-    "task": "CSS declaration",
-    "actions": 8,
-    "milliseconds": 115
-  },
-  {
-    "candidate": "E",
-    "task": "JavaScript function",
-    "actions": 8,
-    "milliseconds": 121
-  },
-  {
-    "candidate": "E",
-    "task": "Edit and resume typing",
-    "actions": 8,
+    "task": "CSS styling",
+    "actions": 9,
     "milliseconds": 113
+  },
+  {
+    "candidate": "E",
+    "task": "JavaScript function",
+    "actions": 11,
+    "milliseconds": 104
+  },
+  {
+    "candidate": "E",
+    "task": "Edit and resume",
+    "actions": 11,
+    "milliseconds": 546
   }
 ]
