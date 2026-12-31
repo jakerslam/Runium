@@ -50,3 +50,13 @@ follow-up changes remains outstanding. Browser tests cover save, immediate
 reload, quota rejection and legacy write rejection. The host acknowledges
 after browser localStorage accepts the write. Browser data deletion, eviction
 and device failure remain outside that guarantee.
+
+### Snapshot validation follow-up
+
+Review found that the host silently discarded non-string values and keys longer
+than 8192 characters, then acknowledged the reduced snapshot. Assignment into
+an ordinary object also lost the special key `__proto__`. The host now rejects
+invalid snapshots before writing and preserves special keys as own properties.
+Unit regression coverage checks that rejection leaves the prior snapshot
+unchanged and that special keys survive a round trip. Independent review of this
+follow-up is pending.

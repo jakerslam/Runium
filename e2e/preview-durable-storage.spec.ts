@@ -11,10 +11,11 @@ test("preview awaits host persistence and rejects failed writes", async ({ page 
 <button id="fail">Exceed quota</button><button id="legacy">Legacy write</button><output id="result"></output>
 <script>
 const result = document.getElementById("result");
-result.textContent = runiumPreviewStorage.getItem("value") || "Empty";
+result.textContent = runiumPreviewStorage.getItem("__proto__") || runiumPreviewStorage.getItem("value") || "Empty";
 document.getElementById("save").onclick = async () => {
   try {
     await runiumPreviewStorage.setItem("value", "Saved value");
+    await runiumPreviewStorage.setItem("__proto__", "Special key restored");
     result.textContent = "Saved value";
   } catch { result.textContent = "Save failed"; }
 };
@@ -43,12 +44,12 @@ document.getElementById("legacy").onclick = () => {
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(preview.getByText("Saved value")).toBeVisible();
+  await expect(preview.getByText("Special key restored")).toBeVisible();
   await preview.getByRole("button", { name: "Exceed quota" }).click();
   await expect(preview.getByText("Save failed")).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
   await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(preview.getByText("Saved value")).toBeVisible();
+  await expect(preview.getByText("Special key restored")).toBeVisible();
 });

@@ -433,7 +433,7 @@ export function buildSandboxedSrcDoc(project: SandboxProject, sessionToken: stri
       let thumbnailFailed = false;
       addEventListener("error", () => { thumbnailFailed = true; }, true);
       addEventListener("unhandledrejection", () => { thumbnailFailed = true; });
-      const previewStorage = ${previewStorage ? JSON.stringify(previewStorage).replace(/</g, "\\u003c") : "null"};
+      const previewStorage = ${previewStorage ? `JSON.parse(${JSON.stringify(JSON.stringify(previewStorage)).replace(/</g, "\\u003c")})` : "null"};
       if (previewStorage) {
         const values = new Map(Object.entries(previewStorage.values || {}));
         let confirmedValues = new Map(values), storageRevision = 0, confirmedRevision = 0;

@@ -1,0 +1,248 @@
+[
+  {
+    "repo": "mdn/beginner-html-site-scripted",
+    "sha": "1a416e1be4e08baecc24abf8b9a8efcb4bb8737a",
+    "license": "CC0-1.0",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "HTML site"
+  },
+  {
+    "repo": "taniarascia/mvc",
+    "sha": "b4d5992a03efeaaac0d49bfe71d63ed3e0b85555",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "MVC notes app"
+  },
+  {
+    "repo": "X1-Il/ToDo-app",
+    "sha": "893c0566152f645e7be44b9f5ad494014228e779",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Todo app"
+  },
+  {
+    "repo": "vladocar/Minimal-Notes",
+    "sha": "db5d27c1b98b5ac04daaf22857f2c7a32dabf80b",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Notes app"
+  },
+  {
+    "repo": "ahmadassaf/code-notes",
+    "sha": "fd95ae2e02db60a8442aee6ad8233d53b130b055",
+    "license": "MIT",
+    "tags": [
+      "vanilla"
+    ],
+    "description": "Code notes app"
+  },
+  {
+    "repo": "jakearchibald/svgomg",
+    "sha": "f925656d40a507c512bf95ee14ad16445a4ad3ed",
+    "license": "MIT",
+    "tags": [
+      "vanilla",
+      "assets"
+    ],
+    "description": "SVG optimizer"
+  },
+  {
+    "repo": "gothinkster/react-redux-realworld-example-app",
+    "sha": "ee72eba4056392c95a27bc48d385d3f54ba38a18",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "api"
+    ],
+    "description": "RealWorld frontend"
+  },
+  {
+    "repo": "alan2207/bulletproof-react",
+    "sha": "9506629ed003a561c6627735480cce4994244bb4",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "api"
+    ],
+    "description": "React architecture example"
+  },
+  {
+    "repo": "devias-io/material-kit-react",
+    "sha": "6423e1a2f092c50d7e1e22f3e43344df02af41de",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript"
+    ],
+    "description": "Material UI application"
+  },
+  {
+    "repo": "shadcnstore/shadcn-dashboard-landing-template",
+    "sha": "89c1565641cf0ee75d3ce57592dc863b7bfb541f",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript"
+    ],
+    "description": "Dashboard template"
+  },
+  {
+    "repo": "ChatGPTNextWeb/NextChat",
+    "sha": "5d91d55e008ead1ed775eb5c20afd7cd92028c5f",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "api",
+      "storage"
+    ],
+    "description": "Chat application"
+  },
+  {
+    "repo": "epicweb-dev/epic-stack",
+    "sha": "25a29863f0093cf813a5374a8147bf526b1f9dfe",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "complex"
+    ],
+    "description": "Full stack starter"
+  },
+  {
+    "repo": "GoogleChromeLabs/proxx",
+    "sha": "c6c155898886a7eb01f960816a16a93a4a5c2c63",
+    "license": "Apache-2.0",
+    "tags": [
+      "typescript",
+      "assets"
+    ],
+    "description": "Game application"
+  },
+  {
+    "repo": "gothinkster/vue-realworld-example-app",
+    "sha": "d461064469586211b0d9c87457e47093e8e6116e",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "api"
+    ],
+    "description": "RealWorld frontend"
+  },
+  {
+    "repo": "sveltejs/realworld",
+    "sha": "df796708040f5200ec572b28ab7f88ecee5794dd",
+    "license": "MIT",
+    "tags": [
+      "svelte",
+      "api"
+    ],
+    "description": "RealWorld frontend"
+  },
+  {
+    "repo": "vuejs/vue-hackernews-2.0",
+    "sha": "98399b55c6f1da4197840ba76189795b3e95be0f",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "api"
+    ],
+    "description": "Hacker News frontend"
+  },
+  {
+    "repo": "soybeanjs/soybean-admin",
+    "sha": "a5a8d4ff6dc6a2133d014ce55393c34711ed961d",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin application"
+  },
+  {
+    "repo": "vbenjs/vue-vben-admin",
+    "sha": "eb059dbf0380df97d21d1975994949d91417fb70",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin monorepo"
+  },
+  {
+    "repo": "nuxt/examples",
+    "sha": "08182d17f8205ad77992783c0eb9c78d7d7863a8",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "complex"
+    ],
+    "description": "Nuxt examples repository"
+  },
+  {
+    "repo": "davidgaroro/vuetify-todo-pwa",
+    "sha": "62ff431eb699b60dcf46d86b546d99db6424d0df",
+    "license": "MIT",
+    "tags": [
+      "vue",
+      "storage"
+    ],
+    "description": "Todo PWA"
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "sha": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "assets",
+      "complex",
+      "storage"
+    ],
+    "description": "Drawing application"
+  },
+  {
+    "repo": "josdejong/jsoneditor",
+    "sha": "85dfeee8129f2a47ca67d8475327f9e3716797d5",
+    "license": "Apache-2.0",
+    "tags": [
+      "vanilla",
+      "assets",
+      "complex"
+    ],
+    "description": "JSON editor"
+  },
+  {
+    "repo": "ant-design/ant-design-pro",
+    "sha": "2ebb93eee4d3a9d90d4a75c85a511050df93e7b7",
+    "license": "MIT",
+    "tags": [
+      "react",
+      "typescript",
+      "complex"
+    ],
+    "description": "Admin application"
+  },
+  {
+    "repo": "verlok/vanilla-lazyload",
+    "sha": "ea70d4b698fa0060b27d11fa41b514879243954c",
+    "license": "MIT",
+    "tags": [
+      "vanilla",
+      "assets"
+    ],
+    "description": "Lazy load demo"
+  }
+]

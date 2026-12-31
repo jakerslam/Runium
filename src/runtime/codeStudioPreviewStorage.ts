@@ -7,13 +7,19 @@ type StorageAdapter = Pick<Storage, "getItem" | "setItem">;
 const storageKey = (projectId: string) => STORAGE_PREFIX + projectId;
 
 function normalizeSnapshot(value: unknown): StudioPreviewStorage {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const normalized: StudioPreviewStorage = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (typeof entry !== "string" || key.length > 8192) continue;
-    normalized[key] = entry;
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+    throw new TypeError("Preview storage must be a string map.");
   }
-  return normalized;
+  const entries: [string, string][] = [];
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry !== "string" || key.length > 8192) {
+      throw new TypeError("Preview storage contains an invalid key or value.");
+    }
+    entries.push([key, entry]);
+  }
+  // Object.fromEntries preserves keys such as "__proto__" as own properties.
+  return Object.fromEntries(entries);
 }
 
 function assertWithinQuota(snapshot: StudioPreviewStorage): void {
@@ -24,18 +30,18 @@ function assertWithinQuota(snapshot: StudioPreviewStorage): void {
 }
 
 export function readStudioPreviewStorage(projectId: string, storage: StorageAdapter = localStorage): StudioPreviewStorage {
-  try {
-    const serialized = storage.getItem(storageKey(projectId));
-    if (!serialized || new TextEncoder().encode(serialized).byteLength > MAX_STUDIO_PREVIEW_STORAGE_BYTES) return {};
-    return normalizeSnapshot(JSON.parse(serialized));
-  } catch {
-    return {};
-  }
+  const serialized = storage.getItem(storageKey(projectId));
+  if (serialized === null) return {};
+  if (new TextEncoder().encode(serialized).byteLength > MAX_STUDIO_PREVIEW_STORAGE_BYTES)
+    throw new Error("Stored preview data exceeds the recovery limit.");
+  return normalizeSnapshot(JSON.parse(serialized));
 }
 
 export function writeStudioPreviewStorage(projectId: string, snapshot: unknown, storage: StorageAdapter = localStorage): StudioPreviewStorage {
   const normalized = normalizeSnapshot(snapshot);
   assertWithinQuota(normalized);
+  // A failed read must never turn an existing snapshot into an empty replacement.
+  readStudioPreviewStorage(projectId, storage);
   storage.setItem(storageKey(projectId), JSON.stringify(normalized));
   return normalized;
 }
