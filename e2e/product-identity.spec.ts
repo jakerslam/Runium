@@ -87,6 +87,7 @@ test("each development view has a clear identity and preserves the active projec
   await expect(shell).toHaveAttribute("data-workspace-mode", "simple");
   await expect(page.locator(".rn-view-identity")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview" }).click();
   await expect(preview.getByRole("heading", { name: "Counter" })).toBeVisible();
   await page.screenshot({ path: "docs/design/evidence/product-identity-simple-390.png", fullPage: true });
 

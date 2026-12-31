@@ -37,7 +37,7 @@ export function AccountSignInDialog({ onClose, welcome = false }: { onClose: () 
     const dialog = ref.current;
     const previous = document.activeElement as HTMLElement | null;
     dialog?.showModal();
-    dialog?.focus();
+    (dialog?.querySelector<HTMLElement>("[data-initial-focus]") ?? dialog)?.focus();
     return () => { dialog?.close(); previous?.focus(); };
   }, []);
   return <dialog ref={ref} tabIndex={-1} className="account-dialog" aria-labelledby="account-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}>

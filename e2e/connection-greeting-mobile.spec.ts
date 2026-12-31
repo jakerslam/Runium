@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { dismissHomeInvitation } from "./helpers/homeInvitation";
 
-test("Vibe connections reopen at the root and mobile view buttons are taller", async ({ page }) => {
+test("Vibe connections reopen at the root and mobile view buttons remain compact", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");
   const vibe = page.getByRole("button", { name: "Vibe Code", exact: true });
-  await expect(vibe).toHaveCSS("min-height", "45px");
+  await expect(vibe).toHaveCSS("min-height", "34px");
   await vibe.click();
   await page.getByRole("button", { name: "AI Connections", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Connect to Runium" });

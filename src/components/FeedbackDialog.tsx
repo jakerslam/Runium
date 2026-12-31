@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { List, MessageSquarePlus, Upload, X } from "lucide-react";
 import version from "../version.generated.json";
 import { describeBrowser, type FeedbackCategory, type FeedbackErrorCode, type FeedbackView } from "../runtime/feedback";
@@ -149,13 +150,13 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
     <button ref={trigger} type="button" className="runium-feedback-trigger" onClick={() => {
       setConfirmation(""); setError(""); setContext(diagnostics()); setOpen(true);
     }} aria-label={iconOnly ? "Feedback" : undefined} title={iconOnly ? "Feedback" : undefined}><MessageSquarePlus size={15} aria-hidden="true" />{!iconOnly && " Feedback"}</button>
-    <span role="status" className="runium-feedback-status">{confirmation}</span>
-    <dialog ref={dialog} className="runium-feedback-dialog" aria-labelledby="feedback-title"
+    {createPortal(<span role="status" className="runium-feedback-status">{confirmation}</span>, document.body)}
+    {createPortal(<dialog ref={dialog} className="runium-feedback-dialog" aria-labelledby="feedback-title"
       onCancel={event => { if (busy) event.preventDefault(); else setOpen(false); }}
       onClose={() => {
         setOpen(false); setOptionsOpen(false); setPreviewOpen(false);
         if (trigger.current?.getClientRects().length) trigger.current.focus();
-        else document.querySelector<HTMLButtonElement>('[aria-label="More actions"]')?.focus();
+        else document.querySelector<HTMLButtonElement>('[aria-label="More workspace actions"]')?.focus();
       }}>
       <form onSubmit={submit} onPaste={event => {
         const files = Array.from(event.clipboardData.files);
@@ -210,6 +211,6 @@ export function FeedbackDialog({ iconOnly = false }: { iconOnly?: boolean } = {}
           <button type="submit" className="feedback-submit" disabled={busy || validatingImage || description.trim().length < 3}>{busy ? "Sending…" : "Send feedback"}</button>
         </div>
       </form>
-    </dialog>
+    </dialog>, document.body)}
   </>;
 }
