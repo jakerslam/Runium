@@ -6,6 +6,8 @@
 
 ## References and evidence
 
+- [Pre-launch gap closure register](prelaunch-gap-closure.md) tracks the current incremental campaign and remaining gates.
+
 - [Competitive reference inventory](prelaunch-competitive-references.md) records first-party visual examples, design decisions and limits.
 - [Surface audit](prelaunch-surface-audit.md) records provisional surface scores, friction, screenshot links and gate status.
 - [Evidence](evidence/prelaunch-audit/) distinguishes production captures from local changes. Production SHA was not established in this pass.
