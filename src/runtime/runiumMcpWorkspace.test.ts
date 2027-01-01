@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { unzipSync, strFromU8 } from "fflate";
 import { makeProject } from "../components/Utilities/codePlaygroundHelpers";
 import { RuniumMcpWorkspace, type McpWorkspaceHost } from "./runiumMcpWorkspace";
-import { studioProjectRevisionId } from "./codeStudioRevision";
+import { studioProjectRevisionId, studioSha256Hex } from "./codeStudioRevision";
 import { retainUnloadedAgentFiles } from "../components/Utilities/useProjectBodyLoading";
 
 function fixture() {
@@ -123,6 +123,68 @@ describe("local MCP workspace", () => {
     await expect(workspace.invoke("export_files", { paths: [".env"] })).rejects.toThrow();
     await expect(workspace.invoke("export_files", { paths: [file.name, file.name] })).rejects.toThrow("Duplicate");
   });
+  it("exports only selected bodies from a large lazy project and returns byte provenance", async () => {
+    const f = fixture(), project = f.current();
+    const original = "\uFEFFconst greeting = 'café 🐈';\r\n";
+    const selected = project.files[0]!;
+    selected.content = ""; selected.unloaded = true;
+    project.files.push(...Array.from({ length: 3000 }, (_, index) => ({
+      id: `lazy-${index}`, name: `src/module-${index}.ts`, lang: "js" as const, content: "", unloaded: true as const,
+    })));
+    project.sourceScope = { repository: "example/large", branch: "main", sha: "a".repeat(40), prefixes: ["src"] };
+    f.host.ensureProject = vi.fn(async () => { throw new Error("Unexpected full hydration"); });
+    f.host.readFile = vi.fn(async id => { expect(id).toBe(selected.id); return original; });
+    const workspace = new RuniumMcpWorkspace(f.host, project.id, "read", f.valid);
+    const result = await workspace.invoke("export_files", { paths: [selected.name] }) as {
+      archiveBase64: string; archiveSha256: string; files: { path: string; bytes: number; sha256: string }[]; sourceScope: typeof project.sourceScope;
+    };
+    const bytes = Uint8Array.from(atob(result.archiveBase64), c => c.charCodeAt(0));
+    const archive = unzipSync(bytes), fileBytes = archive[selected.name]!;
+    expect(Object.keys(archive)).toEqual([selected.name]);
+    expect(fileBytes).toEqual(new TextEncoder().encode(original));
+    expect(result.files).toEqual([{ path: selected.name, bytes: fileBytes.length, sha256: await studioSha256Hex(fileBytes) }]);
+    expect(result.archiveSha256).toBe(await studioSha256Hex(bytes));
+    expect(result.sourceScope).toEqual(project.sourceScope);
+    expect(f.host.ensureProject).not.toHaveBeenCalled();
+    expect(f.host.readFile).toHaveBeenCalledTimes(1);
+    expect(selected.unloaded).toBe(true);
+    expect(project.files.at(-1)?.unloaded).toBe(true);
+    workspace.close();
+  });
+
+  it("rejects protected lazy exports, revocation and concurrent changes without returning a ZIP", async () => {
+    const f = fixture(), selected = f.current().files[0]!;
+    selected.unloaded = true; selected.content = "";
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    f.host.ensureProject = vi.fn(async () => { throw new Error("Unexpected full hydration"); });
+    f.host.readFile = vi.fn(async () => "sk-" + "a".repeat(30));
+    await expect(workspace.invoke("export_files", { paths: [selected.name] })).rejects.toThrow("Safe source");
+    await expect(workspace.invoke("export_files", { paths: [selected.name, "../outside"] })).rejects.toThrow("path");
+    expect(f.host.readFile).toHaveBeenCalledTimes(1);
+    f.host.readFile = async () => { f.current().name = "Concurrent edit"; return "old body"; };
+    await expect(workspace.invoke("export_files", { paths: [selected.name] })).rejects.toThrow("changed");
+    f.host.readFile = async () => { f.revoke(); return "old body"; };
+    await expect(workspace.invoke("export_files", { paths: [selected.name] })).rejects.toThrow("unavailable");
+    expect(f.host.ensureProject).not.toHaveBeenCalled();
+    workspace.close();
+  });
+
+  it("keeps the selected export byte cap and older host fallback", async () => {
+    const f = fixture(), project = f.current();
+    const first = project.files[0]!, second = project.files[1]!;
+    first.content = "a".repeat(70 * 1024); second.content = "b".repeat(70 * 1024);
+    const workspace = new RuniumMcpWorkspace(f.host, project.id, "read", f.valid);
+    await expect(workspace.invoke("export_files", { paths: [first.name, second.name] })).rejects.toThrow("128 KiB");
+    first.content = "original";
+    const complete = structuredClone(project);
+    first.content = ""; first.unloaded = true;
+    f.host.ensureProject = vi.fn(async () => complete);
+    const result = await workspace.invoke("export_files", { paths: [first.name] }) as { archiveBase64: string };
+    expect(strFromU8(unzipSync(Uint8Array.from(atob(result.archiveBase64), c => c.charCodeAt(0)))[first.name]!)).toBe("original");
+    expect(f.host.ensureProject).toHaveBeenCalledOnce();
+    workspace.close();
+  });
+
   it("gates workflow execution and exposes project definitions", async () => {
     const f = fixture();
     const reader = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
