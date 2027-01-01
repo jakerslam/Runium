@@ -13,8 +13,8 @@ const categories = [
   ["tools", "MCP tools", "Use tools from a configured MCP server", Server],
 ] as const;
 
-export function ConnectionCategories({ onSelect }: { onSelect(kind: ConnectionKind): void }) {
-  return <div className="rn-connect-list">{categories.map(([id, name, description, Icon]) =>
+export function ConnectionCategories({ onSelect, omniRouteAvailable }: { onSelect(kind: ConnectionKind): void; omniRouteAvailable: boolean }) {
+  return <div className="rn-connect-list">{categories.filter(([id]) => id !== "omniroute" || omniRouteAvailable).map(([id, name, description, Icon]) =>
     <button key={id} type="button" className="rn-connect-row" onClick={() => onSelect(id)}>
       <Icon size={21} aria-hidden="true"/><span><strong>{name}</strong><small>{description}</small></span><ChevronRight size={17} aria-hidden="true"/>
     </button>)}</div>;

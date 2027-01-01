@@ -37,6 +37,17 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const hostRef = useRef(host); hostRef.current = host;
   const connection = useRef<Connection | null>(null);
   const [open, setOpen] = useState(false);
+  const [omniRouteAvailable, setOmniRouteAvailable] = useState(false);
+  useEffect(() => {
+    if (!open) { setOmniRouteAvailable(false); return; }
+    const controller = new AbortController();
+    void fetch("/api/vibe", { signal: controller.signal, cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then((data: { providers?: { id?: string }[] } | null) => {
+        if (!controller.signal.aborted) setOmniRouteAvailable(!!data?.providers?.some(p => p.id === "omniroute"));
+      }).catch(() => { if (!controller.signal.aborted) setOmniRouteAvailable(false); });
+    return () => controller.abort();
+  }, [open]);
   useEffect(() => {
     const url = new URL(window.location.href);
     const target = url.searchParams.get("connect");
@@ -336,7 +347,7 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
         </section>}
         <section className="rn-connect-available" aria-label="Available connections">
           <h3>Add a connection</h3>
-          <ConnectionCategories onSelect={chooseKind}/>
+          <ConnectionCategories onSelect={chooseKind} omniRouteAvailable={omniRouteAvailable}/>
         </section></>}
       {kind === "model" && (providerChosen
         ? <ProviderPanel connection={modelConnection} onDone={() => setOpen(false)}/>

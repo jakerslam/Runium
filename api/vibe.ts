@@ -1,4 +1,4 @@
-import { handleOmniRoute, isOmniRouteConfigured } from "./omniroute.js";
+import { handleOmniRoute, isOmniRouteAvailable } from "./omniroute.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -208,9 +208,10 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   if (!sameOrigin(req, req.method === "POST")) { json(res, 403, { error: "Cross-origin Vibe Code requests are not permitted." }); return; }
   if (req.method === "GET") {
+    const omniRouteAvailable = await isOmniRouteAvailable();
     json(res, 200, {
       providers: Object.values(VIBE_PROVIDER_CATALOG).filter(provider => provider.id !== "omniroute" ||
-        isOmniRouteConfigured()).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
+        omniRouteAvailable).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
       keyPersistence: "none",
     });
     return;
