@@ -80,7 +80,19 @@ export function normalizeThread(value: unknown): VibeThread | null {
 
 export function readVibeProposals(text: string, project: SandboxProject, readablePaths?: ReadonlySet<string>): VibeProposal[] {
   const starts = [...text.matchAll(/\{\s*"changes"\s*:/g)];
-  if (!starts.length) return [];
+  // Some compatible models return a single complete operation without the
+  // changes wrapper. Accept only a whole JSON response and use the same checks.
+  if (!starts.length) {
+    const standalone = text.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, "$1");
+    try {
+      const item = JSON.parse(standalone) as { op?: unknown; path?: unknown };
+      if (item && typeof item === "object" && typeof item.op === "string" && typeof item.path === "string")
+        return readVibeProposals(JSON.stringify({ changes: [item] }), project, readablePaths);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+    return [];
+  }
   let parsed: unknown;
   for (const start of starts.reverse()) {
     const offset = start.index!;
