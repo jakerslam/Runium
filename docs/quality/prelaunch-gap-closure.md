@@ -86,3 +86,7 @@ gated until authorization and security acceptance.
 
 Public launch remains on hold pending production acceptance, full supported
 application workflows, physical-device review and independent security review.
+
+## Runtime architecture and large projects
+
+The [runtime verification](runtime-architecture-results.md) records bounded browser/native comparisons, source export recovery, 24-project replay and remaining gates. Large-project editing latency remains a quality concern. Public launch and shared inference remain gated.

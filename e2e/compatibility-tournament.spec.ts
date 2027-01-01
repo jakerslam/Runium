@@ -53,6 +53,11 @@ for (const entry of corpus) {
       await page.getByRole("combobox", { name: "Select project" }).filter({ hasText: projectName }).waitFor({ timeout: 30_000 });
       steps.import = "visible in project selector";
       await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+      const layout = page.getByRole("button", { name: /^Workspace layout:/ });
+      if (await layout.isVisible()) {
+        await layout.click();
+        await page.getByRole("menuitemradio", { name: "Classic", exact: true }).click();
+      }
       const run = page.getByRole("button", { name: "Run", exact: true });
       await run.click();
       const frame = page.frameLocator('iframe[title="Runium Preview"]');
@@ -68,6 +73,7 @@ for (const entry of corpus) {
         await consoleButton.click();
         const log = page.getByRole("log", { name: "Preview console messages" });
         if (await log.isVisible()) steps.console = (await log.innerText()).slice(0, 1500);
+        await consoleButton.click();
       }
       const previewSurface = page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview", exact: true });
       if (await previewSurface.isVisible()) await previewSurface.click();
