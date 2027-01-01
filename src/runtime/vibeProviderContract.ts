@@ -32,6 +32,7 @@ export const VIBE_PROVIDER_CATALOG = {
     keyPlaceholder: "Paste your Claude API key", endpointLabel: "Claude API",
     supportsStreaming: true, contextModality: "text-only",
   },
+  freeai: { id: "freeai", name: "FreeAI.com", keyLabel: "FreeAI API token", keyPlaceholder: "Paste your FreeAI token", endpointLabel: "FreeAI.com", supportsStreaming: true, contextModality: "text-only" },
   "openrouter-free": { id: "openrouter-free", name: "OpenRouter Free", keyLabel: "OpenRouter API key", keyPlaceholder: "Paste your OpenRouter key", endpointLabel: "OpenRouter", supportsStreaming: true, contextModality: "text-only" },
   groq: { id: "groq", name: "Groq", keyLabel: "Groq API key", keyPlaceholder: "Paste your Groq key", endpointLabel: "GroqCloud", supportsStreaming: true, contextModality: "text-only" },
   openrouter: {
@@ -72,3 +73,11 @@ export type VibeTokenUsage = { inputTokens?: number; outputTokens?: number; tota
 export function isVibeProviderId(value: unknown): value is VibeProviderId {
   return typeof value === "string" && Object.hasOwn(VIBE_PROVIDER_CATALOG, value);
 }
+
+// Personal connection guidance shared by the provider picker and setup panel.
+export const PERSONAL_FREE_PROVIDERS = {
+  "openrouter-free": { signup: "https://openrouter.ai/", keyUrl: "https://openrouter.ai/settings/keys", description: "Free models only · optional account authorization" },
+  groq: { signup: "https://console.groq.com/", keyUrl: "https://console.groq.com/keys", description: "Developer tier available · check account billing" },
+  google: { signup: "https://aistudio.google.com/", keyUrl: "https://aistudio.google.com/apikey", description: "Free tier in eligible projects · check data terms" },
+  freeai: { signup: "https://www.freeai.com/", keyUrl: "https://www.freeai.com/settings/api", description: "Personal token · free coding route" },
+} as const;

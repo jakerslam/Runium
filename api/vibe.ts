@@ -18,6 +18,11 @@ type ProviderAdapter = {
 };
 
 const adapters: Record<Exclude<VibeProviderId, "omniroute">, ProviderAdapter> = {
+  freeai: {
+    id: "freeai", baseURL: "https://www.freeai.com/api/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://www.freeai.com/api/v1", name: "freeai" }).chat(modelId as never),
+    filterModel: id => id === "auto/coding:free",
+  },
   "openrouter-free": {
     id: "openrouter-free", baseURL: "https://openrouter.ai/api/v1",
     createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", name: "openrouter-free", fetch: freeRouterFetch }).chat(modelId as never),
@@ -57,6 +62,12 @@ const adapters: Record<Exclude<VibeProviderId, "omniroute">, ProviderAdapter> = 
     filterModel: id => /^gemini-/i.test(id) && !/(?:embedding|image|tts|audio|live|robotics)/i.test(id),
   },
 };
+
+// Enable only after written provider clarification and account billing review.
+function freeAiPersonalEnabled() {
+  return process.env.FREEAI_PERSONAL_CONNECTION_APPROVED === "true" &&
+    process.env.FREEAI_FREE_ROUTE_BILLING_VERIFIED === "true";
+}
 
 const WINDOW_MS = 60_000;
 const REQUEST_LIMIT = 12;
@@ -197,9 +208,9 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
   const seen = new Set<string>();
   return rows.flatMap(row => {
     if (!row || typeof row !== "object") return [];
-    const item = row as { id?: unknown; name?: unknown; display_name?: unknown; context_length?: unknown; supported_parameters?: unknown };
+    const item = row as { id?: unknown; name?: unknown; display_name?: unknown; context_length?: unknown; supported_parameters?: unknown; free?: unknown };
     const id = typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : "";
-    if (!id || id.length > 200 || seen.has(id) || !adapter.filterModel(id)) return [];
+    if (!id || id.length > 200 || seen.has(id) || !adapter.filterModel(id) || (adapter.id === "freeai" && item.free !== true)) return [];
     seen.add(id);
     const parameters = (adapter.id === "openrouter" || adapter.id === "openrouter-free") && Array.isArray(item.supported_parameters) ? item.supported_parameters : undefined;
     const contextTokens = (adapter.id === "openrouter" || adapter.id === "openrouter-free") ? tokenLimit(item.context_length) : undefined;
@@ -222,7 +233,7 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
     const omniRouteAvailable = await isOmniRouteAvailable();
     json(res, 200, {
       providers: Object.values(VIBE_PROVIDER_CATALOG).filter(provider => provider.id !== "omniroute" ||
-        omniRouteAvailable).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
+        omniRouteAvailable).filter(provider => provider.id !== "freeai" || freeAiPersonalEnabled()).map(({ id, name, endpointLabel, supportsStreaming, contextModality }) => ({ id, name, endpointLabel, supportsStreaming, contextModality, credentialMode: id === "omniroute" ? "account" : "bring-your-own-key" })),
       keyPersistence: "none",
     });
     return;
@@ -236,6 +247,9 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
     const omni = body as typeof body & { period?: unknown; timezone?: unknown };
     await handleOmniRoute(req, res, omni, body.action === "chat" ? parseMessages(body.messages) : null, SYSTEM_PROMPT);
     return;
+  }
+  if (body.provider === "freeai" && !freeAiPersonalEnabled()) {
+    json(res, 403, { error: "FreeAI personal connections await provider authorization." }); return;
   }
   const adapter = getProvider(body.provider);
   if (!adapter) { json(res, 400, { error: "Choose a supported provider." }); return; }
@@ -252,6 +266,10 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
       const modelTimeout = setTimeout(() => modelAbort.abort(), 15_000);
       try {
         const models = await listModels(adapter, apiKey, modelAbort.signal);
+        if (adapter.id === "freeai" && models.length) {
+          // The public catalog can contain paid models. Only the documented free auto route is eligible.
+          json(res, 200, { provider: adapter.id, models, capabilityEvidence: "FreeAI documented free coding route" }); return;
+        }
         if (adapter.id === "openrouter-free" && models.length && !models.some(model => model.id === "openrouter/free")) {
           models.unshift({ id: "openrouter/free", name: "Automatic free routing" });
         }
@@ -260,6 +278,9 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
       return;
     }
 
+    if (adapter.id === "freeai" && (typeof body.model !== "string" || !adapter.filterModel(body.model))) {
+      json(res, 400, { error: "Choose the FreeAI free coding route." }); return;
+    }
     if (adapter.id === "openrouter-free" && body.action !== "models" && (typeof body.model !== "string" || !adapter.filterModel(body.model))) {
       json(res, 400, { error: "Choose a free OpenRouter model." }); return;
     }

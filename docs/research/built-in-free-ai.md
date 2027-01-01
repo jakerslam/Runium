@@ -31,3 +31,15 @@ Submitted to the operator’s legal support form on 2026-12-29. Reference INQ-00
 - [Cerebras limits](https://inference-docs.cerebras.ai/support/rate-limits) describe a time-limited trial rather than a recurring free allocation.
 
 No alternative has been enabled. Capacity for 5, 25 or 100 developers cannot be validated without authorized coding measurements. A daily budget of D requests would allow at most D divided by the number of active developers per person, before retries and agent iterations.
+
+## Personal connections
+
+The separate personal-use inquiry was submitted to the [operator](https://www.cheaperinference.com/support?topic=legal) as **INQ-000208**. It asks whether each user may supply their own token through hosted Runium or a private, isolated OmniRoute instance, which terms apply, and whether free requests can incur charges. The earlier shared-platform inquiry INQ-000195 remains separate.
+
+The [FreeAI integrations guide](https://www.freeai.com/docs/integrations) explicitly documents third-party OpenAI-compatible clients and personal tokens. [Settings → API](https://www.freeai.com/settings/api) requires sign-in and lets users create and revoke tokens. The provider's CLI browser login is documented for that CLI. No public OAuth client registration or credential provisioning API for Runium was established.
+
+The [API reference](https://www.freeai.com/docs) lists `auto/coding:free` as zero price and documents model discovery, streaming and optional tool and structured output support. The selected upstream model can change. Published no-request-limit language has no capacity guarantee. A free marker and route name cannot independently establish account billing or guarantee upstream behavior. The [privacy policy](https://www.freeai.com/privacy) warns that model providers may train on inputs. Review the [terms](https://www.cheaperinference.com/legal/terms), particularly section 6, before enabling hosted personal access.
+
+The Runium connection is staged behind two server settings, `FREEAI_PERSONAL_CONNECTION_APPROVED` and `FREEAI_FREE_ROUTE_BILLING_VERIFIED`, both default off. Enable only after written clarification and billing verification. It uses the existing OpenAI compatible adapter and an ephemeral per-tab token sent to Runium for each request. It accepts only the documented coding route and requires an explicit free marker in discovery. Disconnect removes the tab's copy. Revoke the token separately in FreeAI Settings → API to invalidate it at the provider.
+
+This staged path uses Runium's existing direct provider gateway. The private OmniRoute gateway does not yet have tenant-owned provider credential storage or dispatch. Do not enable a shared OmniRoute route for personal tokens. An isolated OmniRoute path, quota synchronization and live billing verification remain open.

@@ -38,13 +38,17 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
   const connection = useRef<Connection | null>(null);
   const [open, setOpen] = useState(false);
   const [omniRouteAvailable, setOmniRouteAvailable] = useState(false);
+  const [freeAiAvailable, setFreeAiAvailable] = useState(false);
   useEffect(() => {
-    if (!open) { setOmniRouteAvailable(false); return; }
+    if (!open) { setOmniRouteAvailable(false); setFreeAiAvailable(false); return; }
     const controller = new AbortController();
     void fetch("/api/vibe", { signal: controller.signal, cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then((data: { providers?: { id?: string }[] } | null) => {
-        if (!controller.signal.aborted) setOmniRouteAvailable(!!data?.providers?.some(p => p.id === "omniroute"));
+        if (!controller.signal.aborted) {
+          setOmniRouteAvailable(!!data?.providers?.some(p => p.id === "omniroute"));
+          setFreeAiAvailable(!!data?.providers?.some(p => p.id === "freeai"));
+        }
       }).catch(() => { if (!controller.signal.aborted) setOmniRouteAvailable(false); });
     return () => controller.abort();
   }, [open]);
@@ -350,8 +354,8 @@ export function RuniumAiConnections({ project, host, modelConnection, onAgentSta
           <ConnectionCategories onSelect={chooseKind} omniRouteAvailable={omniRouteAvailable}/>
         </section></>}
       {kind === "model" && (providerChosen
-        ? <ProviderPanel connection={modelConnection} onDone={() => setOpen(false)}/>
-        : <ProviderPicker connection={modelConnection} onSelect={id => { modelConnection.setProvider(id); setProviderChosen(true); }}
+        ? <ProviderPanel freeAiAvailable={freeAiAvailable} connection={modelConnection} onDone={() => setOpen(false)}/>
+        : <ProviderPicker freeAiAvailable={freeAiAvailable} connection={modelConnection} onSelect={id => { modelConnection.setProvider(id); setProviderChosen(true); }}
           onUse={(id, model) => { modelConnection.selectConfiguredModel(id, model); setOpen(false); }}/>)}
       {kind === "local" && <>
         <LocalAiConnections {...modelConnection.local} footerTarget={footerTarget} onDone={() => setOpen(false)}/>
