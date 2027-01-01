@@ -224,7 +224,7 @@ test("multi selection applies one source transaction", async ({ page }) => {
   await canvas.getByRole("heading", { name: "Counter" }).click({ timeout: 60000 });
   await canvas.locator("#inc").click({ modifiers: ["Shift"] });
   await expect(workspace.getByText("2 elements", { exact: true })).toBeVisible();
-  const opacity = workspace.getByText("Effects", { exact: true });
+  const opacity = workspace.getByText("Effects", { exact: true }).last();
   await opacity.click();
   await workspace.getByRole("textbox", { name: "Opacity" }).fill("0.8");
   await workspace.getByRole("textbox", { name: "Opacity" }).press("Enter");

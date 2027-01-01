@@ -1,0 +1,122 @@
+{
+  "browser": "161.0.8219.4",
+  "note": "Synthetic DOM and source mapping; not full workspace interaction or persistence timings.",
+  "results": [
+    {
+      "elements": 100,
+      "mapping": {
+        "ms": 3.824041999999963,
+        "mapped": 100
+      },
+      "browserRenderMs": 7,
+      "selectionMs": {
+        "samples": 40,
+        "p50": 0,
+        "p95": 0.1,
+        "max": 0.2
+      },
+      "animationFrameMs": {
+        "samples": 40,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "snap1000PeersMs": {
+        "samples": 100,
+        "p50": 0.05,
+        "p95": 0.86,
+        "max": 2.08
+      },
+      "browserHeapBytes": 1020180,
+      "nodeHeapDeltaBytes": 3112664,
+      "nodeCpuMs": 44.976
+    },
+    {
+      "elements": 1000,
+      "mapping": {
+        "ms": 5.904250000000047,
+        "mapped": 1000
+      },
+      "browserRenderMs": 5,
+      "selectionMs": {
+        "samples": 40,
+        "p50": 0,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "animationFrameMs": {
+        "samples": 40,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "snap1000PeersMs": {
+        "samples": 100,
+        "p50": 0.13,
+        "p95": 0.78,
+        "max": 1.41
+      },
+      "browserHeapBytes": 1109884,
+      "nodeHeapDeltaBytes": 9778464,
+      "nodeCpuMs": 55.796
+    },
+    {
+      "elements": 4000,
+      "mapping": {
+        "ms": 17.514209000000164,
+        "mapped": 4000
+      },
+      "browserRenderMs": 7,
+      "selectionMs": {
+        "samples": 40,
+        "p50": 0,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "animationFrameMs": {
+        "samples": 40,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "snap1000PeersMs": {
+        "samples": 100,
+        "p50": 0.05,
+        "p95": 0.13,
+        "max": 0.25
+      },
+      "browserHeapBytes": 1376056,
+      "nodeHeapDeltaBytes": 9754080,
+      "nodeCpuMs": 84.135
+    },
+    {
+      "elements": 10000,
+      "mapping": {
+        "ms": 25.196332999999868,
+        "error": "HTML exceeds visual element limit."
+      },
+      "browserRenderMs": 13,
+      "selectionMs": {
+        "samples": 40,
+        "p50": 0,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "animationFrameMs": {
+        "samples": 40,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "snap1000PeersMs": {
+        "samples": 100,
+        "p50": 0.05,
+        "p95": 0.1,
+        "max": 0.42
+      },
+      "browserHeapBytes": 1980680,
+      "nodeHeapDeltaBytes": -95640,
+      "nodeCpuMs": 75.182
+    }
+  ]
+}

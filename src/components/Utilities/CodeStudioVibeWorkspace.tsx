@@ -138,7 +138,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       const incoming = takeVibeContext(project.id);
       if (incoming.length) {
         setReferences(previous => [...previous, ...incoming].slice(-20));
-        setPrompt(previous => previous || "Investigate the attached " + incoming[0]!.kind + " context and suggest next steps.");
+        setPrompt(previous => previous || (incoming[0]!.kind === "visual" ? "Help me modify the selected visual element. Propose source changes for review." : "Investigate the attached " + incoming[0]!.kind + " context and suggest next steps."));
       }
     };
     receive();

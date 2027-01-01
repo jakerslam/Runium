@@ -1,5 +1,8 @@
+import { VisualResponsiveEditor } from "./VisualResponsiveEditor";
+import { planVisualResponsive, type ResponsiveChange } from "../../runtime/visualDev/responsive";
+import { planVisualLayout, type VisualLayoutChange } from "../../runtime/visualDev/layout";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronDown, ChevronRight, Code2, Frame, Hand, Monitor, MousePointer2, Plus, Redo2, Scan, Smartphone, Square, Tablet, Type, Undo2 } from "lucide-react";
+import { Sparkles, ChevronDown, ChevronRight, Code2, Frame, Hand, Monitor, MousePointer2, Plus, Redo2, Scan, Smartphone, Square, Tablet, Type, Undo2 } from "lucide-react";
 import { planVisualCreation, planVisualDocument, visualElements, type Placement, type VisualElement } from "../../runtime/visualDev/creation";
 import { planVisualSource } from "../../runtime/visualDev/source";
 import type { SandboxProject } from "./codePlaygroundHelpers";
@@ -15,6 +18,12 @@ import { visualComputedKey } from "../../runtime/visualDev/properties";
 import { VisualTransaction } from "../../runtime/visualDev/transaction";
 import { planVisualAlignment, planVisualBatch, planVisualGroup, planVisualPaste, planVisualDimensions } from "../../runtime/visualDev/batch";
 import { VisualInspector } from "./VisualInspector";
+import { VisualViewportComparison } from "./VisualViewportComparison";
+import { VisualComponentBrowser } from "./VisualComponentBrowser";
+import { VisualTokenBinding } from "./VisualTokenBinding";
+import { VisualTokenBrowser, type TokenChange } from "./VisualTokenBrowser";
+import { planVisualTokenValue, planVisualTokenRename, planVisualTokenBinding } from "../../runtime/visualDev/tokens";
+import { visualContextExcerpt } from "../../runtime/visualDev/visualContext";
 import "./visualDevWorkspace.css";
 
 type Props = {
@@ -22,6 +31,7 @@ type Props = {
   getProject: () => SandboxProject;
   persist: (before: SandboxProject, after: SandboxProject) => Promise<void>;
   openSource: (id: string, offset: number) => void;
+  onAskVibe?: (id: string, label: string, excerpt: string) => Promise<void>;
   checkpoint: () => Promise<unknown>;
 };
 type Mapping = { map: VisualMap; session: string; build: string; revision: string };
@@ -58,7 +68,7 @@ function readSourceDraft(id: string): SourceDraft | null {
   return null;
 }
 
-export default function VisualDevWorkspace({ project, getProject, persist, openSource, checkpoint }: Props) {
+export default function VisualDevWorkspace({ project, getProject, persist, openSource, onAskVibe, checkpoint }: Props) {
   const pages = useMemo(() => visualDocuments(project), [project.files, project.entryFile, project.previewDocument]);
   const [chosenPage, setChosenPage] = useState<{ projectId: string; id: string } | null>(null);
   const pageId = chosenPage?.projectId === project.id && pages.some(f => f.id === chosenPage.id)
@@ -75,6 +85,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [mode, setMode] = useState<"select" | "pan" | "interact">("select");
   const [outlines, setOutlines] = useState(false);
   const [viewport, setViewport] = useState<Viewport>("Desktop");
+  const [comparing, setComparing] = useState(false);
   const [zoom, setZoom] = useState("fit");
   const [customSize, setCustomSize] = useState<[number, number]>([1024, 768]);
   const [customViewport, setCustomViewport] = useState(false);
@@ -398,6 +409,28 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     send("runium-visual-try", { key: selection.ref.key, request: nextRequest, instanceIds: selections.map(s => s.observation.instanceId) });
     setNotice(selection.ref.syntax === "jsx" ? "Preview ready. Saving changes the JSX definition and all its instances." : "Preview ready. Apply to save the source change.");
   });
+  const previewLayout = (changes: VisualLayoutChange[]) => run(async () => {
+    if (!selection?.ref) throw new Error("Select an authored element first.");
+    const refs = selections.map(s => {
+      if (!s.ref) throw new Error("Read only elements cannot be edited.");
+      return s.ref;
+    });
+    const op = await planVisualLayout(getProject(), refs, changes);
+    send("runium-visual-reset");
+    transaction.current.begin(op); setOperation(op); setKind("inline");
+    setProperty(changes[0]!.property); setValue(changes[0]!.value); setPlanned(true);
+    send("runium-visual-try", { key: selection.ref.key, request: { kind: "layout", changes }, instanceIds: selections.map(s => s.observation.instanceId) });
+    setNotice("Layout preview ready. Apply to save the source change.");
+  });
+  const previewResponsive = (change: ResponsiveChange) => run(async () => {
+    if (!selection?.ref || selections.length !== 1) throw new Error("Select one authored HTML element.");
+    const op = await planVisualResponsive(getProject(), selection.ref, change);
+    send("runium-visual-reset");
+    transaction.current.begin(op); setOperation(op); setKind("css");
+    setProperty(change.property); setValue(change.value); setPlanned(true);
+    send("runium-visual-try", { key: selection.ref.key, request: { kind: "css", property: change.property, value: change.value }, instanceIds: [selection.observation.instanceId] });
+    setNotice("Breakpoint edit previewed on the selected element. Apply to save the shared rule.");
+  });
   const save = async () => {
     if (!operation) throw new Error("No source change is ready.");
     const summary = operation.edits.map(edit => {
@@ -406,11 +439,23 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       return (file?.name ?? edit.fileId) + ":" + line + "\nBefore: " + edit.expected + "\nAfter: " + edit.replacement;
     }).join("\n\n");
     const simple = selections.length === 1 && !selection?.ref?.syntax &&
-      ["Visual inline edit", "Visual text edit", "Visual attribute edit"].includes(operation.description);
+      ["Visual inline edit", "Visual text edit", "Visual attribute edit", "Visual layout edit"].includes(operation.description);
     if (!simple && !await studioConfirm(operation.impact + "\n\n" + summary, "Apply source edit")) return;
     await checkpoint();
     await transaction.current.commit(async () => getProject(), persist);
     setPlanned(false); setNotice("Source change saved.");
+  };
+  const changeToken = async (change: TokenChange): Promise<boolean> => {
+    if (planned) throw new Error("Apply or cancel the current preview first.");
+    const current = getProject(), revision = change.revision;
+    const op = change.kind === "rename"
+      ? await planVisualTokenRename(current, revision, change.name, change.value, true)
+      : await planVisualTokenValue(current, revision, change.name, change.value, true);
+    await checkpoint();
+    transaction.current.begin(op);
+    await transaction.current.commit(async () => getProject(), persist);
+    setNotice("Token change saved.");
+    return true;
   };
   const reverse = async (direction: "undo" | "redo") => {
     await transaction.current.reverse(direction, async () => getProject(), persist);
@@ -798,6 +843,8 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
 
   return <section className="visual-dev" aria-label="Visual Dev workspace">
     <header className="vd-toolbar">
+      <VisualComponentBrowser project={project} disabled={busy || planned} onSource={openSource} />
+      <VisualTokenBrowser project={project} disabled={busy || planned} onChange={changeToken} />
       <div className="vd-tools" role="group" aria-label="Canvas tools">
         <button type="button" disabled={busy} aria-label="Select" title="Select" aria-pressed={mode === "select"} onClick={() => changeMode("select")}><MousePointer2 size={17} /></button>
         <button type="button" disabled={busy} aria-label="Pan" title="Pan" aria-pressed={mode === "pan"} onClick={() => changeMode("pan")}><Hand size={17} /></button>
@@ -850,6 +897,8 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
           <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option>
           {!["fit", "0.5", "0.75", "1", "1.5", "2"].includes(zoom) && <option value={zoom}>{Math.round(Number(zoom) * 100)}%</option>}
         </select>
+        <button type="button" aria-label="Compare viewports" aria-pressed={comparing} disabled={busy || planned || !srcDoc || canvasStatus !== "ready"}
+          onClick={() => setComparing(value => !value)}>Compare</button>
         <button type="button" aria-label="Zoom to selection" title="Zoom to selection" disabled={!selection} onClick={zoomToSelection}>Selection</button>
       </div>
     </header>
@@ -881,7 +930,10 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         {runtimeOnly && !mappingWarning && <div className="vd-canvas-message" aria-live="polite">
           <strong>Preview rendered · read only</strong><p>These runtime elements have no supported authored mapping. Select another document or edit the source in Pro Dev.</p>
         </div>}
-        {page ? <div className="vd-stage" style={{ width: width * scale }}>
+        {comparing && srcDoc && <VisualViewportComparison srcDoc={srcDoc} onEdit={name => {
+          setViewport(name); setCustomViewport(false); setComparing(false);
+        }} />}
+        {page ? <div className="vd-stage" aria-hidden={comparing || undefined} style={{ width: width * scale, ...(comparing ? { position: "absolute", visibility: "hidden", pointerEvents: "none" } : {}) }}>
           <div className="vd-caption"><span>{page.name}</span><span>{customViewport ? "Custom" : viewport}</span></div>
           <div style={{ width: width * scale, height: height * scale, overflow: "hidden" }}>
             <div className="vd-frame-wrap" style={{ width, height, transform: "scale(" + scale + ")" }}>
@@ -922,6 +974,13 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
           {selection?.ref ? <>
             <div className="vd-object-actions">
               <button type="button" disabled={busy} onClick={() => run(openInlineSource)}>Edit source here</button>
+              {onAskVibe && <button type="button" disabled={busy || planned || selections.length !== 1} onClick={() => run(async () => {
+                const ref = selection.ref!;
+                const current = getProject();
+                if (await studioProjectRevisionId(current) !== ref.revision) throw new Error("Selection changed. Select the element again.");
+                const excerpt = visualContextExcerpt(current, ref, rules);
+                await onAskVibe(ref.fileId, ref.tag + " · " + ref.path, excerpt);
+              })}><Sparkles size={14} /> Ask Vibe Code</button>}
               <button type="button" disabled={mode !== "select"} onClick={() => send("runium-visual-reveal-node", { id: selection.observation.instanceId })}>Reveal on canvas</button>
               <button type="button" disabled={mode !== "select" || !renderedTree.find(node => node.id === selection.observation.instanceId)?.parent}
                 onClick={() => {
@@ -936,8 +995,18 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
                 .filter(([key, value]) => selections.every(s => s.observation.computed[key] === value))) : undefined}
               onTextPreview={value => previewInspector({ kind: "text", value })}
               onSvgPreview={(name, value) => previewInspector({ kind: "svg", name, value })}
+              onLayoutPreview={previewLayout}
               onPreview={(property, value) => previewInspector({ kind: "inline", property, value })} onSource={() => openSource(selection.ref!.fileId, selection.ref!.start)}
               onAction={action => run(() => structure(action === "up" || action === "down" ? { kind: "move", direction: action } : { kind: action }))} />
+            {selections.length === 1 && !selection.ref.syntax && <VisualResponsiveEditor key={selection.ref.key} rules={rules} busy={busy} onPreview={previewResponsive} />}
+            {!selection.ref.syntax && selections.length === 1 && <VisualTokenBinding project={project} disabled={busy} onPreview={(property, token) => run(async () => {
+              const ref = selection.ref!;
+              const op = await planVisualTokenBinding(getProject(), ref, property, token);
+              send("runium-visual-reset");
+              transaction.current.begin(op); setOperation(op); setPlanned(true);
+              send("runium-visual-try", { key: ref.key, request: { kind: "inline", property, value: "var(" + token + ")" } });
+              setNotice("Token binding preview ready. Apply to save.");
+            })} />}
             {planned && <div className="vd-actions"><button type="button" disabled={busy} onClick={() => run(save)}>Apply and save</button><button type="button" disabled={busy} onClick={cancel}>Cancel</button></div>}
             <details className="vd-advanced"><summary>Source and text editing</summary>
             <label>Property type<select value={kind} onChange={e => changeKind(e.target.value as typeof kind)}>

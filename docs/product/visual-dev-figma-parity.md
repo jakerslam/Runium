@@ -1,5 +1,7 @@
 # Visual Dev: Figma Design parity roadmap
 
+Current assessments and the 0–6 scoring scale are in the [professional capability register](visual-dev-professional-register.md). The following roadmap and its earlier scoring method are historical.
+
 Version 1 · 2026-12-29 · Baseline: integrated Visual Dev workspace
 
 ## Direction and scope

@@ -73,6 +73,8 @@
 .vd-canvas { background:color-mix(in srgb, var(--rn-bg) 86%, #555 14%); padding:32px; }
 .vd-frame-wrap { box-shadow:0 2px 12px #0003; }
 .vd-toolbar { padding:6px 12px; }
+.vd-toolbar > button { display:inline-flex; align-items:center; gap:6px; padding:6px; border:0; border-radius:5px; background:transparent; }
+.vd-toolbar > button:hover { background:var(--rn-surface-hover); }
 .vd-tools { background:var(--rn-surface-hover); border-radius:7px; padding:2px; }
 .vd-panel header { padding:8px 10px; }
 .vd-properties { padding:0 12px 16px; }
@@ -141,3 +143,22 @@
 .vd-source-draft > button { align-self:flex-end; }
 
 .vd-placement-hint { position:absolute; top:16px; left:50%; transform:translateX(-50%); padding:8px 12px; border:1px solid var(--rn-border); border-radius:6px; background:var(--rn-surface); color:var(--rn-text); pointer-events:none; white-space:nowrap; font-size:14px; }
+
+.vd-token-dialog { color:var(--rn-text); background:var(--rn-surface); border:1px solid var(--rn-border); border-radius:10px; padding:20px; width:min(380px,calc(100vw - 32px)); }
+.vd-token-dialog::backdrop { background:#0006; }
+.vd-token-dialog h2 { margin:0 0 8px; font-size:18px; }
+.vd-token-dialog p { color:var(--rn-text-muted); font-size:13px; }
+.vd-token-dialog label { display:grid; gap:5px; margin:12px 0 6px; font-size:13px; }
+.vd-token-dialog input, .vd-token-dialog select { min-width:0; color:inherit; background:var(--rn-surface-hover); border:1px solid var(--rn-border); border-radius:5px; padding:7px; }
+.vd-token-dialog footer { display:flex; justify-content:flex-end; margin-top:16px; }
+.vd-component-list { list-style:none; padding:0; margin:12px 0; max-height:45vh; overflow:auto; }
+.vd-component-list li { padding:6px 0; border-bottom:1px solid var(--rn-border); }
+.vd-component-list button { text-align:left; overflow-wrap:anywhere; }
+.vd-compare-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; }
+.vd-compare-card { min-width:0; }
+.vd-compare-card header { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px; font-size:12px; }
+.vd-compare-card header span { color:var(--rn-text-muted); }
+.vd-compare-card header button { margin-left:auto; }
+.vd-compare-window { position:relative; overflow:hidden; background:white; border:1px solid var(--rn-border); }
+.vd-compare-window iframe { position:absolute; inset:0; border:0; transform-origin:top left; pointer-events:none; }
+@media (max-width:1100px) { .vd-compare-grid { grid-template-columns:1fr; } }

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlignHorizontalDistributeCenter, Box, Code2, Columns2, Grid2X2, MoreHorizontal, Rows2, Square } from "lucide-react";
 import { visualComputedKey } from "../../runtime/visualDev/properties";
+import { visualLayoutModes, type VisualLayoutChange } from "../../runtime/visualDev/layout";
 import type { VisualObservation } from "../../runtime/visualDev/bridge";
 import type { VisualRef } from "../../runtime/visualDev/html";
 
@@ -11,6 +12,7 @@ type Props = {
   count?: number;
   commonValues?: Record<string, string>;
   onPreview: (property: string, value: string) => void;
+  onLayoutPreview: (changes: VisualLayoutChange[]) => void;
   text?: string;
   onTextPreview: (value: string) => void;
   onSvgPreview?: (name: string, value: string) => void;
@@ -62,7 +64,7 @@ function DesignField({ label, value, disabled, onChange }: { label: string; valu
   </label>;
 }
 
-export function VisualInspector({ element, observation, busy, count = 1, commonValues, onPreview, text, onSvgPreview, onTextPreview, onSource, onAction }: Props) {
+export function VisualInspector({ element, observation, busy, count = 1, commonValues, onPreview, onLayoutPreview, text, onSvgPreview, onTextPreview, onSource, onAction }: Props) {
   const [menu, setMenu] = useState(false);
   const values = observation.computed;
   const computed = (property: string) => commonValues ? commonValues[visualComputedKey(property)] ?? "Mixed" : values[visualComputedKey(property)] ?? "";
@@ -116,15 +118,26 @@ export function VisualInspector({ element, observation, busy, count = 1, commonV
     <section className="vd-inspector-section">
       <h3>Layout</h3>
       <div className="vd-layout-options" role="group" aria-label="Display layout">
-        {([[ "Block", "block", Square ], ["Row", "flex", Columns2], ["Column", "column", Rows2], ["Grid", "grid", Grid2X2]] as const).map(([label, value, Icon]) => {
-          const active = value === "column" ? computed("display") === "flex" && computed("flex-direction") === "column"
-            : computed("display") === value && (value !== "flex" || computed("flex-direction") !== "column");
-          return <button key={label} type="button" title={label} aria-label={label + " layout"} aria-pressed={active} disabled={busy || (value === "column" && computed("display") !== "flex")}
-            onClick={() => onPreview(value === "column" || (value === "flex" && computed("display") === "flex") ? "flex-direction" : "display", value === "column" ? "column" : value === "flex" && computed("display") === "flex" ? "row" : value)}
-            ><Icon size={16} /></button>;
+        {([[ "Block", "block", Square ], ["Row", "row", Columns2], ["Column", "column", Rows2], ["Grid", "grid", Grid2X2]] as const).map(([label, mode, Icon]) => {
+          const direction = computed("flex-direction");
+          const active = mode === "block" ? computed("display") === "block"
+            : mode === "grid" ? computed("display") === "grid"
+            : computed("display") === "flex" && (mode === "column" ? direction.startsWith("column") : direction.startsWith("row"));
+          return <button key={mode} type="button" title={label} aria-label={label + " layout"} aria-pressed={active} disabled={busy}
+            onClick={() => onLayoutPreview(visualLayoutModes[mode])}><Icon size={16} /></button>;
         })}
       </div>
       <div className="vd-field-grid">{field("W", "width")}{field("H", "height")}</div>
+      <div className="vd-field-grid">
+        {(["width", "height"] as const).map(dimension => <label className="vd-field" key={dimension}>
+          <span>{dimension === "width" ? "Width sizing" : "Height sizing"}</span>
+          <select aria-label={dimension + " sizing preset"} disabled={busy} value="" onChange={e => onPreview(dimension, e.target.value)}>
+            <option value="" disabled>Choose</option>
+            <option value="auto">Auto</option><option value="fit-content">Fit contents</option>
+            <option value="100%">100% of parent</option><option value="min-content">Min content</option><option value="max-content">Max content</option>
+          </select>
+        </label>)}
+      </div>
       {(computed("display") === "flex" || computed("display") === "grid") && <>
         <div className="vd-field-grid">{field("Row gap", "row-gap")}{field("Column gap", "column-gap")}</div>
       </>}
@@ -133,7 +146,13 @@ export function VisualInspector({ element, observation, busy, count = 1, commonV
       {computed("display") === "flex" && <><div className="vd-field-grid">{select("Wrap", "flex-wrap", ["nowrap", "wrap", "wrap-reverse"])}
         {select("Direction", "flex-direction", ["row", "row-reverse", "column", "column-reverse"])}</div>
         {computed("flex-wrap") !== "nowrap" && select("Line alignment", "align-content", ["normal", "start", "center", "end", "stretch", "space-between", "space-around", "space-evenly"])}</>}
-      {computed("display") === "grid" && <>{field("Columns", "grid-template-columns")}{field("Rows", "grid-template-rows")}
+      {computed("display") === "grid" && <><label className="vd-field"><span>Column tracks</span>
+        <select aria-label="Grid column preset" disabled={busy} value="" onChange={e => onPreview("grid-template-columns", e.target.value)}>
+          <option value="" disabled>Choose</option>
+          {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={`repeat(${n}, minmax(0, 1fr))`}>{n} equal {n === 1 ? "column" : "columns"}</option>)}
+          <option value="repeat(auto-fit, minmax(min(100%, 240px), 1fr))">Responsive columns (240px minimum)</option>
+        </select></label>
+        {field("Columns", "grid-template-columns")}{field("Rows", "grid-template-rows")}
         {select("Align items", "align-items", ["normal", "start", "center", "end", "stretch", "baseline"])}
         {select("Justify items", "justify-items", ["normal", "start", "center", "end", "stretch"])}</>}
       <div className="vd-field-grid">{field("Padding", "padding")}{field("Margin", "margin")}</div>
