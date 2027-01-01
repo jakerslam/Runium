@@ -1,12 +1,12 @@
 # Visual Dev professional capability register
 
-Baseline: v0.28.5 (efc2ce1). This is a working assessment, not a claim of Figma parity. The reference workflows are based on the [Figma auto layout guide](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma) and [component property guide](https://help.figma.com/hc/en-us/articles/5579474826519-Explore-component-properties), plus the existing [research](../research/visual-dev-acquisition.md). No licensed Figma session or professional reviewer was available for timed comparisons.
+Baseline: v0.28.5 (efc2ce1), integrated on successor e4912d9. This is a working assessment, not a claim of Figma parity. The reference workflows are based on the [Figma auto layout guide](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma) and [component property guide](https://help.figma.com/hc/en-us/articles/5579474826519-Explore-component-properties), plus the existing [research](../research/visual-dev-acquisition.md). No licensed Figma session or professional reviewer was available for timed comparisons.
 
 ## Assessment method
 
 Levels are 0 absent, 1 experimental, 2 limited, 3 reliable supported workflow, 4 broad professional functionality, 5 independently verified parity, and 6 demonstrated advantage. Scores describe the stated bounded workflow only. The dimensions below are functional completeness, visual quality, interaction efficiency, source fidelity, performance, reliability, and accessibility in that order. NE means not evaluated. These are provisional engineering assessments, not independent ratings. No aggregate percentage is calculated.
 
-All writes must pass revision checks and the shared source transaction. Source files remain authoritative. Runtime content without a safe mapping is read-only. No capability below has independent professional sign-off or production verification at this checkpoint. PR and release evidence should be linked here when available.
+All writes must pass revision checks and the shared source transaction. Source files remain authoritative. Runtime content without a safe mapping is read-only. No capability below has independent professional sign-off or production verification at this checkpoint. Implementation: [PR #299](https://github.com/jakerslam/Runium/pull/299). Production verification remains pending.
 
 | Reference workflow | Runium implementation / source | Level | Dimensions | Limits and security | Evidence |
 | --- | --- | --- | --- | --- | --- |

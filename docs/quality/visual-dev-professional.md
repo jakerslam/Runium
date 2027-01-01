@@ -2,7 +2,7 @@
 
 ## Baseline and scope
 
-The integrated v0.28.5 workspace at efc2ce1 already supported bounded HTML, SVG and static JSX editing, source transactions, selection, layers and viewport presets. The original working directory contained unrelated changes, so this milestone was developed in a separate worktree. The [capability register](../product/visual-dev-professional-register.md) distinguishes existing features from the new work and records gaps.
+The integrated v0.28.5 workspace at efc2ce1, rebased onto successor e4912d9, already supported bounded HTML, SVG and static JSX editing, source transactions, selection, layers and viewport presets. The original working directory contained unrelated changes, so this milestone was developed in a separate worktree. The [capability register](../product/visual-dev-professional-register.md) distinguishes existing features from the new work and records gaps.
 
 The milestone adds atomic layout presets, sizing and grid controls, bounded responsive CSS edits, simultaneous read-only viewport comparison, project CSS token inspection and shared edits, static React component discovery, and selected-element handoff to Vibe. Snap targets are measured once per gesture. All source writes use the existing revision-bound transaction and await persistence. Shared token changes require explicit confirmation.
 
@@ -16,8 +16,8 @@ This is a local engineering comparison. The requested weighted professional Desi
 
 ## Evidence and integrity
 
-- Unit tests cover layout transactions, token references and cycles, static component discovery, snap geometry and Vibe context. Full unit run passed 707 tests with one skipped at the local checkpoint.
-- Browser tests cover layout and breakpoint persistence, shared token confirmation and reload, responsive frame widths, Vibe handoff, existing visual edits, source changes, undo, React interaction, and automated accessibility checks in both themes.
+- Unit tests cover layout transactions, token references and cycles, static component discovery, snap geometry and Vibe context. The full unit run passed 716 tests with two skipped on the integrated successor. The earlier baseline run passed 707 with one skipped.
+- The focused browser suite passed 21 tests on the integrated successor. Browser tests cover layout and breakpoint persistence, shared token confirmation and reload, responsive frame widths, Vibe handoff, existing visual edits, source changes, undo, React interaction, and automated accessibility checks in both themes.
 - Browser tests use disposable projects. The light and dark axe checks exclude sandbox iframe content. Narrow layout is covered by the existing workspace suite. Manual screen-reader review remains outstanding.
 - The production build and source-file size ratchet passed locally. Build warnings include existing dependency annotation and chunk size warnings.
 - Project token rename rejects unsupported references, ambiguous definitions and unloaded files. Token changes are shared source edits. Responsive rules reject ambiguous ownership and use bounded pixel breakpoints. No private project content is sent automatically by the Vibe handoff.
@@ -44,4 +44,4 @@ No assignment is claimed completed entirely through Visual Dev. No authorized Fi
 
 Prioritize layout-aware reparenting and multi-object transforms, visual grid handles, full cascade provenance, responsive variants and a safe component instance editor. Investigate SVG path geometry with the [acquisition register](../research/visual-dev-acquisition.md) before adopting a library. Add visual interaction and animation authoring only after source ownership is clear. Multiplayer and cross-project libraries remain gated on permissions and synchronization infrastructure.
 
-Production verification, independent accessibility review and professional Figma comparison remain open. Do not advertise competitive parity until those gates are satisfied.
+[PR #299](https://github.com/jakerslam/Runium/pull/299) contains this milestone. Production verification, independent accessibility review and professional Figma comparison remain open. Do not advertise competitive parity until those gates are satisfied.
