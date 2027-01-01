@@ -2665,8 +2665,7 @@ export function CodeStudioWorkspace() {
     activeFile: () => activeFileId,
     replace: async (expected, next, valid) => {
       if (!valid()) throw new Error("Workspace authorization changed.");
-      const before = projectsRef.current.find(p => p.id === expected.id);
-      if (!before) throw new Error("Workspace unavailable.");
+      const before = projectsRef.current.find(p => p.id === expected.id) ?? expected;
       await saveProjectSnapshot(expected);
       if (!valid() || projectsRef.current.find(p => p.id === expected.id) !== before) throw new Error("Workspace changed while saving the checkpoint.");
       const updated = projectsRef.current.map(p => p.id === expected.id ? next : p);
@@ -2675,11 +2674,8 @@ export function CodeStudioWorkspace() {
       try {
         if (!await flushLocal()) throw new Error("Project save failed. Retry the proposal.");
       } catch (error) {
-        if (projectsRef.current.find(p => p.id === expected.id) === next) {
-          const restored = projectsRef.current.map(p => p.id === expected.id ? before : p);
-          projectsRef.current = restored;
-          setProjects(restored);
-        }
+        const restored = projectsRef.current.map(p => p === next ? before : p);
+        projectsRef.current = restored; setProjects(restored);
         throw error;
       }
     },
