@@ -32,6 +32,8 @@ export const VIBE_PROVIDER_CATALOG = {
     keyPlaceholder: "Paste your Claude API key", endpointLabel: "Claude API",
     supportsStreaming: true, contextModality: "text-only",
   },
+  "openrouter-free": { id: "openrouter-free", name: "OpenRouter Free", keyLabel: "OpenRouter API key", keyPlaceholder: "Paste your OpenRouter key", endpointLabel: "OpenRouter", supportsStreaming: true, contextModality: "text-only" },
+  groq: { id: "groq", name: "Groq", keyLabel: "Groq API key", keyPlaceholder: "Paste your Groq key", endpointLabel: "GroqCloud", supportsStreaming: true, contextModality: "text-only" },
   openrouter: {
     id: "openrouter", name: "OpenRouter", keyLabel: "OpenRouter API key",
     keyPlaceholder: "Paste your OpenRouter key", endpointLabel: "OpenRouter",

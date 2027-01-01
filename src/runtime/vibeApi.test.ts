@@ -27,7 +27,7 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(response.statusCode).toBe(200);
     const payload = JSON.parse(response.body) as { providers: { id: string; credentialMode: string }[]; keyPersistence: string };
     expect(payload.keyPersistence).toBe("none");
-    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google", "anthropic", "openrouter"]);
+    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google", "anthropic", "openrouter-free", "groq", "openrouter"]);
     expect(payload.providers.every(provider => provider.credentialMode === "bring-your-own-key")).toBe(true);
     expect(response.body).not.toContain("OPENAI_API_KEY");
     expect(response.headers.get("cache-control")).toBe("no-store");

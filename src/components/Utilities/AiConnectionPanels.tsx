@@ -110,7 +110,7 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
   const help: Record<VibeProviderId, string> = {
     omniroute: "", openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
     ollama: "https://ollama.com/settings/keys", anthropic: "https://console.anthropic.com/settings/keys",
-    openrouter: "https://openrouter.ai/settings/keys",
+    openrouter: "https://openrouter.ai/settings/keys", "openrouter-free": "https://openrouter.ai/settings/keys", groq: "https://console.groq.com/keys",
   };
   if (c.provider === "omniroute" && !c.connected) return <section className="rn-ai-panel-content">
     <p>Connect your Runium account to available free routing policies. Provider credentials stay on the server.</p>
@@ -139,6 +139,13 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
         <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Disconnect</button>
       </div></details>
     </> : <>
+      {(c.provider === "openrouter" || c.provider === "openrouter-free") && <>
+        <button type="button" className="rn-ai-primary" disabled={c.connectionBusy} onClick={() => void c.connectOpenRouterAccount()}>Connect with OpenRouter</button>
+        <p>Authorize a personal API key in OpenRouter, or paste one below.</p>
+      </>}
+      {c.provider === "openrouter-free" && <p>Only free OpenRouter models are requested. Availability and limits depend on your account. Requests may be sent to third party model providers.</p>}
+      {c.provider === "groq" && <p>Groq offers a developer tier with account limits. Check your account plan before inference; this connection can use paid capacity.</p>}
+      {c.provider === "google" && <p>Gemini free tier availability depends on your project and region. Free tier data may be used to improve Google products. Paid projects can incur charges.</p>}
       <label className="rn-ai-label" htmlFor="rn-ai-api-key">API key</label>
       <div className="rn-ai-secret">
         <input id="rn-ai-api-key" type={showKey ? "text" : "password"} autoComplete="new-password" spellCheck={false}
@@ -146,7 +153,7 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
         <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
       </div>
       <a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key ↗</a>
-      <p>Key stays in this tab. Provider charges may apply.</p>
+      <p>Key is held in this tab and sent to Runium for requests. {c.provider === "openrouter-free" ? "Free model routing is enforced." : "Provider charges may apply."}</p>
       <button type="button" className="rn-ai-primary" disabled={c.connectionBusy || !c.apiKey.trim()} onClick={() => void c.loadProviderModels()}>
         {c.connectionBusy ? "Connecting…" : "Connect"}
       </button>

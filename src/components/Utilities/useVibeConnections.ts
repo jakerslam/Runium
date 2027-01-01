@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { connectOpenRouter } from "../../runtime/openRouterOAuth";
 import { readLocalSelection, saveLocalSelection, type LocalDiscovery } from "../../runtime/nativeLocalAi";
 import { connectionFailure, fetchVibeModels, testVibeModel } from "../../runtime/vibeApiClient";
 import { isVibeProviderId, VIBE_PROVIDER_CATALOG, type VibeProviderId, type VibeTokenUsage, type VibeProviderModel } from "../../runtime/vibeProviderContract";
@@ -37,6 +38,7 @@ export function useVibeConnections() {
   const [verifiedKeys, setVerifiedKeys] = useState<Partial<Record<VibeProviderId, string>>>(() => Object.fromEntries([...sessionProviderConnections].map(([id, value]) => [id, value.apiKey])) as Partial<Record<VibeProviderId, string>>);
   const [verifiedModels, setVerifiedModels] = useState<Partial<Record<VibeProviderId, string>>>({});
   const [connectionBusy, setConnectionBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [connectionError, setConnectionError] = useState("");
   const [connectionNotice, setConnectionNotice] = useState("");
   const [connectionIssue, setConnectionIssue] = useState<{ kind: "auth" | "unavailable"; message: string } | null>(null);
@@ -66,18 +68,20 @@ export function useVibeConnections() {
     setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     setConnectionError(""); setConnectionNotice("");
   };
-  const loadProviderModels = async () => {
-    if (!apiKey.trim() || connectionBusy) return;
+  const loadProviderModels = async (suppliedKey?: string) => {
+    const key = suppliedKey ?? apiKey;
+    if (!key.trim() || connectionBusy) return;
     setConnectionBusy(true); setConnectionError(""); setConnectionNotice("");
     const abort = new AbortController();
     try {
-      const models = await fetchVibeModels(provider, apiKey, abort.signal);
+      const models = await fetchVibeModels(provider, key, abort.signal);
       if (!models.length) throw new Error("The provider returned no text-chat models for this key.");
       setLocalActive(false);
       setConnectionIssue(null);
-      sessionProviderConnections.set(provider, { apiKey, models });
+      sessionProviderConnections.set(provider, { apiKey: key, models });
+      setApiKeys(current => ({ ...current, [provider]: key }));
       setModelsByProvider(current => ({ ...current, [provider]: models }));
-      setVerifiedKeys(current => ({ ...current, [provider]: apiKey }));
+      setVerifiedKeys(current => ({ ...current, [provider]: key }));
       const preferred = model && models.some(item => item.id === model) ? model : models[0]!.id;
       setModel(preferred);
       setVerifiedModels(current => ({ ...current, [provider]: undefined }));
@@ -90,6 +94,17 @@ export function useVibeConnections() {
         setVerifiedKeys(current => ({ ...current, [provider]: undefined }));
       }
     } finally { setConnectionBusy(false); }
+  };
+  const connectOpenRouterAccount = async () => {
+    if (connectionBusy || oauthBusy || (provider !== "openrouter" && provider !== "openrouter-free")) return;
+    setOauthBusy(true);
+    setConnectionError(""); setConnectionNotice("");
+    try {
+      const key = await connectOpenRouter();
+      await loadProviderModels(key);
+    } catch (error) {
+      setConnectionError(error instanceof Error ? error.message : "OpenRouter connection failed.");
+    } finally { setOauthBusy(false); }
   };
   const connectOmniRoute = async () => {
     if (connectionBusy) return;
@@ -161,6 +176,6 @@ export function useVibeConnections() {
     restoreThreadSelection, setProvider, setModel: (next: string) => {
       setLocalActive(false); setModel(next); setVerifiedModels(current => ({ ...current, [provider]: undefined }));
     }, setProviderKey, clearProvider, loadProviderModels, testSelectedModel,
-    connectOmniRoute, connectionBusy, connectionError, connectionNotice, connectionIssue, reportConnectionFailure };
+    connectOmniRoute, connectOpenRouterAccount, connectionBusy: connectionBusy || oauthBusy, connectionError, connectionNotice, connectionIssue, reportConnectionFailure };
 }
 export type VibeConnections = ReturnType<typeof useVibeConnections>;
