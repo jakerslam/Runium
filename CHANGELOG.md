@@ -3,6 +3,26 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.31.0 (2027-01-01)
+
+### Features
+
+- **visual-dev:** support layer placement and static component extraction (#305) (428fc49)
+- **visual-dev:** expose source operations through MCP (8b84eff)
+- **visual-dev:** expose source operations through MCP (58fd154)
+- **visual-dev:** expose reviewed structural operations to agents (ee5af2a)
+- **visual-dev:** expose reviewed structural operations to agents (4c631cb)
+
+### Fixes
+
+- **ai:** show OmniRoute only when configured and ready (c93a6a6)
+- **workspace:** keep persistence handler within file size limit (c6fbd35)
+- **mcp:** export selected lazy source and preserve submitted context (#304) (a3fb593)
+
+### Maintenance
+
+- **storage:** verify preview recovery after rerunning (b806714)
+
 ## 0.30.1 (2027-01-01)
 
 ### Fixes
