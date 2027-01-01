@@ -1,0 +1,41 @@
+.rn-floating-launcher {
+  position: fixed; z-index: 45; right: max(20px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom));
+  width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--rn-border, #66518d);
+  border-radius: 13px; color: #fff; background: #7651b5; box-shadow: 0 3px 12px #0003; cursor: pointer;
+}
+.rn-floating-launcher:hover { background: #65419f; }
+.rn-floating-launcher:focus-visible, .rn-floating-agent button:focus-visible { outline: 2px solid var(--rn-focus, #9d79eb); outline-offset: 2px; }
+.rn-floating-launcher .rn-floating-state { position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: #bba0ff; border: 2px solid var(--rn-surface, #171b22); }
+.rn-floating-launcher .rn-floating-state[data-state="error"] { background: #e35f64; }
+.rn-floating-launcher .rn-floating-state[data-state="approval"] { background: #d6a249; }
+.rn-floating-agent.rn-vibe {
+  position: fixed; z-index: 46; display: flex; flex-direction: column; grid-template-columns: none; box-sizing: border-box; padding: 0;
+  width: min(var(--agent-width), calc(100vw - 24px)); height: min(var(--agent-height), calc(100dvh - 64px));
+  right: clamp(12px, var(--agent-right), max(12px, calc(100vw - min(var(--agent-width), 100vw - 24px) - 12px)));
+  bottom: clamp(12px, var(--agent-bottom), max(12px, calc(100dvh - min(var(--agent-height), 100dvh - 64px) - 12px)));
+  min-width: min(320px, calc(100vw - 24px)); min-height: min(320px, calc(100dvh - 64px));
+  max-width: calc(100vw - 24px); max-height: calc(100dvh - 64px);
+  resize: both; overflow: hidden; border: 1px solid var(--rn-border-strong, #414753); border-radius: 14px;
+  box-shadow: 0 8px 32px #0004; background: var(--vibe-panel); transition: none;
+}
+.rn-floating-header, .rn-floating-context { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.rn-floating-header { border-bottom: 1px solid var(--vibe-line); flex: none; }
+.rn-floating-drag { display: flex; align-items: center; gap: 7px; flex: 1; cursor: grab; touch-action: none; color: var(--vibe-accent, #a887ef); }
+.rn-floating-header button, .rn-floating-context button, .rn-floating-proposals button {
+  border: 0; border-radius: 6px; background: transparent; color: var(--vibe-text); font: inherit; font-size: 12px; padding: 5px; cursor: pointer;
+}
+.rn-floating-header button:hover, .rn-floating-context button:hover, .rn-floating-proposals button:hover { background: var(--vibe-raised); }
+.rn-floating-agent .rn-vibe-chat { flex: 1; width: 100%; border: 0; overflow: hidden; }
+.rn-floating-agent .rn-vibe-messages { padding: 12px; }
+.rn-floating-agent .rn-vibe-composer { width: calc(100% - 16px); margin: 0 8px 8px; }
+.rn-floating-agent .rn-vibe-context-picker { max-height: min(340px, 42dvh); overflow: auto; }
+.rn-floating-context { padding: 3px 0; justify-content: space-between; color: var(--vibe-muted); font-size: 11px; }
+.rn-floating-proposals { max-height: 38%; overflow: auto; padding: 8px 12px; font-size: 12px; border-top: 1px solid var(--vibe-line); }
+.rn-floating-proposals article { margin: 6px 0; }
+.rn-floating-proposals pre { max-height: 150px; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 600px) {
+  .rn-floating-launcher { right: max(12px, env(safe-area-inset-right)); bottom: max(64px, env(safe-area-inset-bottom)); width: 46px; height: 46px; }
+  .rn-floating-agent.rn-vibe { right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); max-width: calc(100vw - 16px);
+    height: min(72dvh, 620px); max-height: calc(100dvh - 24px); min-width: 0; min-height: 0; resize: none; }
+  .rn-floating-drag { cursor: default; }
+}

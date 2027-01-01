@@ -1,3 +1,4 @@
+import { readFloatingAgentPreferences, saveFloatingAgentPreferences } from "../runtime/floatingAgentPreferences";
 import { useEffect, useRef, useState } from "react";
 import { AccountSettings } from "./AccountIdentity";
 import { HomePageHeader } from "./HomePageHeader";
@@ -215,6 +216,16 @@ export function SettingsPage({
 
         {tab === "preferences" && (
           <>
+            <section className="home-settings" aria-label="Floating agent">
+              <h2>Floating agent</h2>
+              <div className="home-settings-rows">
+                <label className="home-setting-row">
+                  <span><strong>Show floating agent</strong><small>Access your Vibe Code conversation from other development views.</small></span>
+                  <input type="checkbox" defaultChecked={readFloatingAgentPreferences().enabled}
+                    onChange={event => saveFloatingAgentPreferences({ ...readFloatingAgentPreferences(), enabled: event.target.checked })}/>
+                </label>
+              </div>
+            </section>
             <section className="home-settings" aria-label="Appearance">
               <h2>Appearance</h2>
               <p>Editor and terminal match the application theme by default. Changing appearance never resets open files or terminal sessions.</p>
