@@ -165,6 +165,8 @@ test("Vibe Code is a third project-linked workspace with accessible controls and
   let responseNumber = 0;
   let providerCall = 0;
   await page.route("**/api/vibe", route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { providers: [], keyPersistence: "none" } });
+    expect(route.request().method()).toBe("POST");
     const requestBody = route.request().postDataJSON() as { action?: string; messages?: { content?: string }[] };
     if (requestBody.action === "models") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ models: [{ id: "qwen3-coder:480b", name: "qwen3-coder:480b" }] }) });
     if (requestBody.action === "test") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tested: true, provider: "ollama", model: "qwen3-coder:480b" }) });
