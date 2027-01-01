@@ -33,6 +33,42 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
+  it("blocks FreeAI until personal authorization and billing verification are configured", async () => {
+    vi.stubEnv("FREEAI_PERSONAL_CONNECTION_APPROVED", "true");
+    vi.stubEnv("FREEAI_FREE_ROUTE_BILLING_VERIFIED", "");
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ body: { provider: "freeai", action: "models" },
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" } }), response);
+    expect(response.statusCode).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("discovers only the documented FreeAI coding route with an explicit free marker", async () => {
+    vi.stubEnv("FREEAI_PERSONAL_CONNECTION_APPROVED", "true");
+    vi.stubEnv("FREEAI_FREE_ROUTE_BILLING_VERIFIED", "true");
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ data: [
+      { id: "auto/coding:free", free: true }, { id: "auto/chat:free", free: true }, { id: "paid/model", free: false },
+    ] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ body: { provider: "freeai", action: "models" },
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" } }), response);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://www.freeai.com/api/v1/models");
+    expect(JSON.parse(response.body).models).toEqual([{ id: "auto/coding:free", name: "auto/coding:free" }]);
+    expect(response.body).not.toContain("fixture-key");
+  });
+
+  it("rejects paid FreeAI models even when personal connections are approved", async () => {
+    vi.stubEnv("FREEAI_PERSONAL_CONNECTION_APPROVED", "true");
+    vi.stubEnv("FREEAI_FREE_ROUTE_BILLING_VERIFIED", "true");
+    const response = createResponse();
+    await handler(createRequest({ body: { provider: "freeai", action: "test", model: "paid/model" },
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" } }), response);
+    expect(response.statusCode).toBe(400);
+  });
+
   it("requires the key through the request header and never echoes it", async () => {
     const response = createResponse();
     await handler(createRequest({ body: { action: "models", provider: "ollama" } }), response);

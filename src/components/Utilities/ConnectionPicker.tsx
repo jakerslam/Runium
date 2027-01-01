@@ -1,5 +1,5 @@
 import { Bot, ChevronRight, Laptop, Plug, Server, Sparkles, Terminal } from "lucide-react";
-import { VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
+import { PERSONAL_FREE_PROVIDERS, VIBE_PROVIDER_CATALOG, type VibeProviderId } from "../../runtime/vibeProviderContract";
 import { AiBrandMark } from "./AiBrandMark";
 import { RuniumSelect } from "./RuniumSelect";
 import type { ConnectionKind } from "./AiConnectionPanels";
@@ -24,7 +24,8 @@ export function GeminiMark() {
   return <AiBrandMark brand="google" />;
 }
 
-export function ProviderPicker({ connection, onSelect, onUse }: {
+export function ProviderPicker({ connection, onSelect, onUse, freeAiAvailable }: {
+  freeAiAvailable: boolean;
   connection: VibeConnections; onSelect(id: VibeProviderId): void; onUse(id: VibeProviderId, model: string): void;
 }) {
   const configured = [...new Set(connection.configuredModels.map(item => item.provider))];
@@ -43,18 +44,14 @@ export function ProviderPicker({ connection, onSelect, onUse }: {
     </section>}
     <section className="rn-connect-provider-section"><h3>Free AI options</h3>
       <p>Connect a personal provider to expand available capacity.</p>
-      <button type="button" className="rn-connect-row" onClick={() => onSelect("openrouter-free")}>
-        <AiBrandMark brand="openrouter"/><span><strong>OpenRouter Free</strong><small>Connect with OpenRouter or use an API key · free models only</small></span><ChevronRight size={16}/>
-      </button>
-      <button type="button" className="rn-connect-row" onClick={() => onSelect("groq")}>
-        <Plug size={19}/><span><strong>Groq</strong><small>Developer tier available · check account billing</small></span><ChevronRight size={16}/>
-      </button>
-      <button type="button" className="rn-connect-row" onClick={() => onSelect("google")}>
-        <AiBrandMark brand="google"/><span><strong>Google Gemini</strong><small>Free tier in eligible projects · check data terms</small></span><ChevronRight size={16}/>
-      </button>
+      {(Object.keys(PERSONAL_FREE_PROVIDERS) as (keyof typeof PERSONAL_FREE_PROVIDERS)[]).map(id =>
+        <button key={id} type="button" className="rn-connect-row" onClick={() => onSelect(id)}>
+          {id === "openrouter-free" ? <AiBrandMark brand="openrouter"/> : id === "google" ? <AiBrandMark brand="google"/> : <Plug size={19}/>}
+          <span><strong>{VIBE_PROVIDER_CATALOG[id].name}</strong><small>{id === "freeai" && !freeAiAvailable ? "Awaiting provider authorization" : PERSONAL_FREE_PROVIDERS[id].description}</small></span><ChevronRight size={16}/>
+        </button>)}
     </section>
     <section className="rn-connect-provider-section"><h3>{configured.length ? "Other providers" : "Choose a provider"}</h3>
-      <div className="rn-connect-grid">{(Object.keys(VIBE_PROVIDER_CATALOG) as VibeProviderId[]).filter(id => id !== "omniroute" && id !== "openrouter-free" && id !== "groq" && id !== "google" && !configured.includes(id)).map(id => {
+      <div className="rn-connect-grid">{(Object.keys(VIBE_PROVIDER_CATALOG) as VibeProviderId[]).filter(id => id !== "freeai" && id !== "omniroute" && id !== "openrouter-free" && id !== "groq" && id !== "google" && !configured.includes(id)).map(id => {
 
         return <button type="button" key={id} onClick={() => onSelect(id)}>
           {id === "google" || id === "ollama" || id === "openrouter" ? <AiBrandMark brand={id} /> : id === "openai" || id === "anthropic" ? <span aria-hidden="true" className={"rn-ai-brand-mark " + (id === "openai" ? "is-codex" : "is-claude")}/> : <Bot size={23} aria-hidden="true"/>}

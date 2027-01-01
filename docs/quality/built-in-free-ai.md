@@ -13,3 +13,13 @@ No authenticated benchmark, streaming/tool validation, first-use onboarding meas
 ## Next acceptance boundary
 
 Obtain written authorization and an authorized platform token. Then benchmark the eight representative coding tasks in the campaign, recording correctness, latency, tokens, tool errors, retries and review burden. Verify quota enforcement and credential isolation under concurrency. Exercise consent, failure recovery, proposal approval and reload persistence using disposable projects. Compare onboarding against existing BYOK and verify the deployed release with an authorized test account. Do not mark the feature ready until these checks pass.
+
+## Personal connection staging
+
+The separate personal inquiry is INQ-000208. The guided FreeAI card is visible with an authorization status. Connection and inference requests remain disabled until the server's personal authorization and billing verification settings are both enabled.
+
+Gateway tests cover the default denial, explicit free model filtering and rejection of paid model IDs using simulated responses. No personal token was available for a live coding benchmark, streaming validation or end-to-end application development. The existing OmniRoute gateway lacks tenant credential dispatch, so the staged direct connection does not verify the requested OmniRoute workflow. Provider confirmation, an authorized test account, and isolated gateway work remain necessary before release.
+
+Two browser tests exercise the default authorization message and the approved
+setup using simulated provider responses. The [screenshot](evidence/free-ai/freeai-authorization-pending.png)
+shows the default state. These tests do not contact FreeAI.

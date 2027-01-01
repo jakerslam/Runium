@@ -105,13 +105,17 @@ export function SetupGuide({ agent }: { agent: AgentChoice }) {
   </details>;
 }
 
-export function ProviderPanel({ connection: c, onDone }: { connection: VibeConnections; onDone(): void }) {
+export function ProviderPanel({ connection: c, onDone, freeAiAvailable }: { connection: VibeConnections; onDone(): void; freeAiAvailable: boolean }) {
   const [showKey, setShowKey] = useState(false);
   const help: Record<VibeProviderId, string> = {
-    omniroute: "", openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
+    freeai: "https://www.freeai.com/settings/api", omniroute: "", openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
     ollama: "https://ollama.com/settings/keys", anthropic: "https://console.anthropic.com/settings/keys",
     openrouter: "https://openrouter.ai/settings/keys", "openrouter-free": "https://openrouter.ai/settings/keys", groq: "https://console.groq.com/keys",
   };
+  if (c.provider === "freeai" && !freeAiAvailable) return <section className="rn-ai-panel-content">
+    <p role="status">FreeAI personal connections are awaiting provider authorization.</p>
+    <a href="https://www.freeai.com/docs" target="_blank" rel="noreferrer">Read FreeAI documentation ↗</a>
+  </section>;
   if (c.provider === "omniroute" && !c.connected) return <section className="rn-ai-panel-content">
     <p>Connect your Runium account to available free routing policies. Provider credentials stay on the server.</p>
     <button type="button" className="rn-ai-primary" disabled={c.connectionBusy} onClick={() => void c.connectOmniRoute()}>
@@ -135,13 +139,17 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
       <button type="button" className="rn-ai-primary" onClick={() => { c.useApi(); onDone(); }}>Use model</button>
       {c.provider === "omniroute" && <details><summary>View usage and limits</summary><OmniRouteUsage /></details>}
       <details><summary>Connection management</summary><div className="rn-ai-inline">
-        {c.provider !== "omniroute" && <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>Test model · may incur charges</button>}
+        {c.provider !== "omniroute" && <button type="button" disabled={c.connectionBusy} onClick={() => void c.testSelectedModel()}>{c.provider === "freeai" ? "Test free coding route" : "Test model · may incur charges"}</button>}
         <button type="button" disabled={c.connectionBusy} onClick={c.clearProvider}>Disconnect</button>
       </div></details>
     </> : <>
       {(c.provider === "openrouter" || c.provider === "openrouter-free") && <>
         <button type="button" className="rn-ai-primary" disabled={c.connectionBusy} onClick={() => void c.connectOpenRouterAccount()}>Connect with OpenRouter</button>
         <p>Authorize a personal API key in OpenRouter, or paste one below.</p>
+      </>}
+      {c.provider === "freeai" && <>
+        <p>Sign in to FreeAI, create a personal token in Settings → API, then paste it below. The coding route is listed as free. Model availability and quota can change.</p>
+        <p>FreeAI and its model providers receive your inputs. Some providers may train on them. Check the <a href="https://www.freeai.com/privacy" target="_blank" rel="noreferrer">privacy policy</a> before sending source.</p>
       </>}
       {c.provider === "openrouter-free" && <p>Only free OpenRouter models are requested. Availability and limits depend on your account. Requests may be sent to third party model providers.</p>}
       {c.provider === "groq" && <p>Groq offers a developer tier with account limits. Check your account plan before inference; this connection can use paid capacity.</p>}
@@ -152,8 +160,9 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
           value={c.apiKey} disabled={c.connectionBusy} onChange={event => c.setProviderKey(event.target.value)} placeholder="Paste your API key"/>
         <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
       </div>
+      {c.provider === "freeai" && <a href="https://www.freeai.com/" target="_blank" rel="noreferrer">Open FreeAI to sign in ↗ </a>}
       <a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key ↗</a>
-      <p>Key is held in this tab and sent to Runium for requests. {c.provider === "openrouter-free" ? "Free model routing is enforced." : "Provider charges may apply."}</p>
+      <p>Key is held in this tab and sent to Runium for requests. {c.provider === "freeai" ? "Only the documented free coding route is requested." : c.provider === "openrouter-free" ? "Free model routing is enforced." : "Provider charges may apply."}</p>
       <button type="button" className="rn-ai-primary" disabled={c.connectionBusy || !c.apiKey.trim()} onClick={() => void c.loadProviderModels()}>
         {c.connectionBusy ? "Connecting…" : "Connect"}
       </button>
