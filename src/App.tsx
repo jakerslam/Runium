@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { installFeedbackErrorContext, setFeedbackView } from "./components/FeedbackDialog";
 import "./shell.css";
+import { ArchiveDownloadDialog } from "./components/Utilities/ArchiveDownloadDialog";
 import { RuniumDialogHost } from "./components/Utilities/RuniumDialog";
 import { WorkspaceSearchHost } from "./components/WorkspaceSearchHost";
 import { WORKSPACE_SESSION_TARGET_KEY } from "./runtime/workspaceSearchSources";
@@ -86,6 +87,7 @@ export default function App() {
     {!current.embed && current.publicHandle === null && <WorkspaceSearchHost open={searchOpen} setOpen={setSearchOpen} currentProjectId={current.studio || undefined} />}
     {current.home && current.publicHandle === null && <Suspense fallback={null}><AccountOnboarding /></Suspense>}
     {current.home && inviteAccount && <Suspense fallback={null}><HomeAccountInvitation onDismiss={() => setInviteAccount(false)} /></Suspense>}
+    <ArchiveDownloadDialog />
     <RuniumDialogHost />
   </main>;
 }
