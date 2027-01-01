@@ -1194,7 +1194,7 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
             {includeDiagnostics && <span className="rn-vibe-chip">Diagnostics · {diagnostics.length}<button type="button" aria-label="Remove diagnostics" onClick={() => setIncludeDiagnostics(false)}><X size={11}/></button></span>}
           </div>}
           {!connected && thread.messages.length > 0 && connection.connectionIssue && <div className="rn-vibe-connection-warning" role="status"><CircleAlert size={16}/><span>{connectionGuidance}</span></div>}
-          <textarea ref={textarea} aria-label="Message Runium" placeholder="Ask or direct your agent…" rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
+          <textarea ref={textarea} aria-label="Message Runium" disabled={loadedProjectId !== project.id} placeholder={loadedProjectId !== project.id ? "Loading conversation…" : "Ask or direct your agent…"} rows={1} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
             if (!connected) return;
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }}/>
