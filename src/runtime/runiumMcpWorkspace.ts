@@ -374,11 +374,17 @@ export class RuniumMcpWorkspace {
         const { map } = await visual.inspectVisualSource(project.id, file);
         const projectRevision = await revision();
         const edits = [];
-        for (const request of args.edits as Array<{ kind: "text" | "style"; elementId: string; value: string; property?: string }>) {
+        const structural = args.edits.some((request: { kind: string }) => !["text", "style"].includes(request.kind));
+        if (structural && args.edits.length !== 1) throw new Error("Structural edits must be proposed individually.");
+        for (const request of args.edits as Array<{ kind: string; elementId: string; value?: string; property?: string; direction?: "up" | "down"; tag?: "p" | "h2" | "section" | "button"; text?: string }>) {
           const ref = map.refs.get(request.elementId);
           if (!ref) throw new Error("Element not found at this file revision.");
-          const plan = await planVisualEdit(project, { ...ref, revision: projectRevision }, request.kind === "text"
-            ? { kind: "text", value: request.value } : { kind: "inline", property: request.property!, value: request.value });
+          const operation: import("./visualDev/operations").VisualRequest = request.kind === "text" ? { kind: "text", value: request.value! }
+            : request.kind === "style" ? { kind: "inline", property: request.property!, value: request.value! }
+            : request.kind === "move" ? { kind: "move", direction: request.direction! }
+            : request.kind === "insert" ? { kind: "insert", tag: request.tag!, text: request.text! }
+            : request.kind === "duplicate" ? { kind: "duplicate" } : { kind: "delete" };
+          const plan = await planVisualEdit(project, { ...ref, revision: projectRevision }, operation);
           edits.push(...plan.edits);
         }
         const next = applyVisualEdits(project, edits);
@@ -390,8 +396,8 @@ export class RuniumMcpWorkspace {
         if (args.dryRun) return { revision: projectRevision, impact, dryRun: true };
         if (this.proposals.size >= 20) throw new Error("Too many pending changes.");
         const id = crypto.randomUUID();
-        this.proposals.set(id, { revision: projectRevision, changes: [{ path: file.name, before: file.content, content }], approved: this.mode !== "review" });
-        return { proposalId: id, approvalRequired: this.mode === "review", impact };
+        this.proposals.set(id, { revision: projectRevision, changes: [{ path: file.name, before: file.content, content }], approved: !structural && this.mode !== "review" });
+        return { proposalId: id, approvalRequired: structural || this.mode === "review", impact };
       }
       case "propose_text_replacements": {
         if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Read the latest workspace.");

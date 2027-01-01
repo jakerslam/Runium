@@ -14,6 +14,10 @@ const visualRevision = z.string().regex(/^[a-f0-9]{64}$/);
 const visualEdit = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), elementId: visualId, value: z.string().max(1000) }).strict(),
   z.object({ kind: z.literal("style"), elementId: visualId, property: z.string().min(1).max(40), value: z.string().min(1).max(150) }).strict(),
+  z.object({ kind: z.literal("duplicate"), elementId: visualId }).strict(),
+  z.object({ kind: z.literal("delete"), elementId: visualId }).strict(),
+  z.object({ kind: z.literal("move"), elementId: visualId, direction: z.enum(["up", "down"]) }).strict(),
+  z.object({ kind: z.literal("insert"), elementId: visualId, tag: z.enum(["p", "h2", "section", "button"]), text: z.string().max(1000) }).strict(),
 ]);
 export const registry = {
   list_visual_pages: { description: "List HTML documents reachable through authored links from the entry document. Other routing systems are not inferred.", modes: all, schema: z.object({}).strict() },
@@ -22,7 +26,7 @@ export const registry = {
     query: z.string().max(120).optional(), offset: z.number().int().min(0).max(5000).default(0), limit: z.number().int().min(1).max(100).default(25),
   }).strict() },
   inspect_visual_element: { description: "Inspect one authored HTML element and its inline styles at a file revision. Rendered geometry requires inspect_preview.", modes: all, schema: z.object({ page: path, fileRevision: visualRevision, elementId: visualId }).strict() },
-  propose_visual_edits: { description: "Plan text or inline style edits using Visual Dev. Supply the workspace revision and file revision. Dry run returns impact without creating a proposal; otherwise apply with apply_file_changes.", modes: editing, schema: z.object({
+  propose_visual_edits: { description: "Plan text, inline style or a single structural edit using Visual Dev. Supply workspace and file revisions. Dry run returns impact; apply proposals with apply_file_changes. Structural edits require approval.", modes: editing, schema: z.object({
     page: path, revision, fileRevision: visualRevision, edits: z.array(visualEdit).min(1).max(20), dryRun: z.boolean().default(false),
   }).strict() },
   run_code_mode: { description: "Experimental read-only Code Mode. Omit code to discover authorized tool signatures. Requires explicit enablement in Runium.", modes: all, schema: z.object({ code: z.string().min(1).max(32000).optional() }).strict() },

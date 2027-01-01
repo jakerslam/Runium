@@ -11,10 +11,12 @@
 
 The operations use the same source planner and edit application code as Visual Dev. Element IDs are scoped to the inspected file revision; a changed project or file requires a fresh inspection. Reads honor the existing workspace permission and protected file rules. Applying edits uses the existing checkpoint and awaits the local persistence boundary. A successful source validation does not prove rendered appearance.
 
+Supported structural proposals can duplicate simple elements without IDs, delete safe authored elements, reorder adjacent siblings, or insert supported elements into containers. Propose one structural edit at a time. Structural changes always require human approval, including in edit mode.
+
 ## Scope and limitations
 
 - Discovery follows explicit links from the entry HTML document. It does not infer framework routes, dynamic links or server routes. Discovery is bounded to 100 HTML files and two million source characters; check the response's `limited` flag.
-- Inspection describes authored HTML, not computed styles, accessibility trees or rendered instances. Inline styles and supported text nodes are editable; shared CSS, component extraction, tokens and structural agent edits remain future work.
+- Inspection describes authored HTML, not computed styles, accessibility trees or rendered instances. Shared CSS, component extraction, tokens and reparenting remain future work.
 - Page view settings and selection are retained while switching documents in the mounted Visual Dev workspace. Selection is restored only when its source location still matches. These settings are not yet persisted across reloads.
 - Source validation is not automated rendered verification. Verify the preview and application behavior separately. Framework route discovery and cross-page impact analysis remain open.
 - No inference consumption or small-model advantage has been established. A comparative tournament and production dogfood are still required.

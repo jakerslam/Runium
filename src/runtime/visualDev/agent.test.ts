@@ -56,4 +56,20 @@ describe("visual MCP operations", () => {
     await expect(workspace.invoke("propose_visual_edits", args)).rejects.toThrow("Revision conflict");
     workspace.close();
   });
+
+  it("requires approval for structural edits even in edit mode", async () => {
+    const f = fixture();
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "edit", () => true);
+    const search = await workspace.invoke("inspect_visual_elements", { page: "index.html", role: "heading" }) as { fileRevision: string; elements: { elementId: string }[] };
+    const info = await workspace.invoke("get_workspace_info", {}) as { revision: string };
+    const args = { page: "index.html", revision: info.revision, fileRevision: search.fileRevision,
+      edits: [{ kind: "duplicate", elementId: search.elements[0]!.elementId }] };
+    const proposal = await workspace.invoke("propose_visual_edits", args) as { proposalId: string; approvalRequired: boolean };
+    expect(proposal.approvalRequired).toBe(true);
+    await expect(workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId })).rejects.toThrow("approval");
+    workspace.approve(proposal.proposalId);
+    await workspace.invoke("apply_file_changes", { proposalId: proposal.proposalId });
+    expect(f.current().files.find(item => item.name === "index.html")!.content.match(/<h1>/g)).toHaveLength(2);
+    workspace.close();
+  });
 });
