@@ -222,6 +222,60 @@ export class RuniumMcpWorkspace {
     const args = parsedInput as Record<string, any>;
     const visible = this.current();
     if (name === "export_files") return this.exportFiles(visible, args.paths as string[]);
+    if (["list_visual_pages", "inspect_visual_elements", "inspect_visual_element"].includes(name)) {
+      const baseline = studioProjectRevisionPayload(visible);
+      const visual = await import("./visualDev/agent");
+      const load = async (path: string) => {
+        safePath(path);
+        const file = visible.files.find(f => f.name === path && /\.html?$/i.test(f.name));
+        if (!file) throw new Error("Safe HTML document not found.");
+        const content = file.unloaded ? await this.host.readFile?.(file.id) : file.content;
+        if (content === undefined || !safeContextFile({ ...file, content }) || containsCredential(content)) throw new Error("Safe HTML document not found.");
+        const { unloaded: _unloaded, ...loaded } = file;
+        return { ...loaded, content };
+      };
+      let result: unknown;
+      if (name === "list_visual_pages") {
+        const candidates = visible.files.filter(f => /\.html?$/i.test(f.name) && (() => { try { safePath(f.name); return true; } catch { return false; } })());
+        const documents = [];
+        let bytes = 0;
+        let truncated = candidates.length > 100;
+        for (const file of candidates.slice(0, 100)) {
+          try {
+            const loaded = await load(file.name);
+            if (bytes + loaded.content.length > 2_000_000) { truncated = true; break; }
+            bytes += loaded.content.length;
+            documents.push(loaded);
+          } catch { /* Protected or unavailable documents are omitted. */ }
+        }
+        result = { pages: visual.discoverVisualPages(documents, visible.previewDocument ?? visible.entryFile),
+          limited: truncated, routing: "linked HTML documents only; framework routes are not inferred" };
+      } else {
+        const file = await load(args.page);
+        if (!/<(?:!doctype\s+html|html\b|body\b)/i.test(file.content)) throw new Error("Choose an HTML document.");
+        const { revision: fileRevision, map } = await visual.inspectVisualSource(visible.id, file);
+        if (args.fileRevision && args.fileRevision !== fileRevision) throw new Error("File revision changed. Inspect the page again.");
+        if (name === "inspect_visual_element") {
+          const ref = map.refs.get(args.elementId);
+          if (!ref) throw new Error("Element not found at this revision.");
+          result = { page: file.name, fileRevision, ...visual.visualSourceProperties(ref, file.content) };
+        } else {
+          if (args.parentId && !map.refs.has(args.parentId)) throw new Error("Parent element not found.");
+          const descendants = (ref: import("./visualDev/html").VisualRef) => {
+            if (!args.parentId) return true;
+            let parent = ref.parent;
+            while (parent) { if (parent === args.parentId) return true; parent = map.refs.get(parent)?.parent; }
+            return false;
+          };
+          const matches = [...map.refs.values()].filter(descendants).map(ref => visual.visualSourceSummary(ref, file.content))
+            .filter(item => (!args.role || item.role === args.role) && (!args.query || (item.label + " " + item.tag).toLowerCase().includes(args.query.toLowerCase())));
+          result = { page: file.name, fileRevision, elements: matches.slice(args.offset, args.offset + args.limit), total: matches.length,
+            nextOffset: args.offset + args.limit < matches.length ? args.offset + args.limit : null };
+        }
+      }
+      if (studioProjectRevisionPayload(this.current()) !== baseline) throw new Error("Workspace changed during inspection. Retry.");
+      return result;
+    }
     if (name === "read_file" && (args.startLine !== undefined || args.endLine !== undefined)) {
       const path = safePath(args.path);
       const file = visible.files.find(item => item.name === path);
@@ -243,7 +297,7 @@ export class RuniumMcpWorkspace {
         endLine: Math.min(end, lines.length), totalLines: lines.length, truncated: excerpt.length > 20000 };
     }
     const partial = visible.files.some(file => file.unloaded);
-    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_text_replacements", "propose_file_changes", "apply_file_changes", "restore_checkpoint", "propose_git_change", "apply_git_change"].includes(name)
+    const visiblePayload = partial || ["rename_file", "move_file", "delete_file", "propose_visual_edits", "propose_text_replacements", "propose_file_changes", "apply_file_changes", "restore_checkpoint", "propose_git_change", "apply_git_change"].includes(name)
       ? studioProjectRevisionPayload(visible) : undefined;
     let project = visible;
     if (partial) {
@@ -345,6 +399,41 @@ export class RuniumMcpWorkspace {
         const id = crypto.randomUUID();
         this.proposals.set(id, { revision: args.revision, changes, approved: false, operation });
         return { proposalId: id, approvalRequired: true, operation, changes: changes.map(c => c.path) };
+      }
+      case "propose_visual_edits": {
+        if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Inspect the workspace again.");
+        const file = files.find(f => f.name === safePath(args.page) && /\.html?$/i.test(f.name));
+        if (!file || !/<(?:!doctype\s+html|html\b|body\b)/i.test(file.content)) throw new Error("Safe HTML document not found.");
+        const visual = await import("./visualDev/agent");
+        const { planVisualEdit, applyVisualEdits } = await import("./visualDev/operations");
+        if (await visual.visualFileRevision(file.content) !== args.fileRevision) throw new Error("File revision changed. Inspect the page again.");
+        const { map } = await visual.inspectVisualSource(project.id, file);
+        const projectRevision = await revision();
+        const edits = [];
+        const structural = args.edits.some((request: { kind: string }) => !["text", "style"].includes(request.kind));
+        if (structural && args.edits.length !== 1) throw new Error("Structural edits must be proposed individually.");
+        for (const request of args.edits as Array<{ kind: string; elementId: string; value?: string; property?: string; direction?: "up" | "down"; tag?: "p" | "h2" | "section" | "button"; text?: string }>) {
+          const ref = map.refs.get(request.elementId);
+          if (!ref) throw new Error("Element not found at this file revision.");
+          const operation: import("./visualDev/operations").VisualRequest = request.kind === "text" ? { kind: "text", value: request.value! }
+            : request.kind === "style" ? { kind: "inline", property: request.property!, value: request.value! }
+            : request.kind === "move" ? { kind: "move", direction: request.direction! }
+            : request.kind === "insert" ? { kind: "insert", tag: request.tag!, text: request.text! }
+            : request.kind === "duplicate" ? { kind: "duplicate" } : { kind: "delete" };
+          const plan = await planVisualEdit(project, { ...ref, revision: projectRevision }, operation);
+          edits.push(...plan.edits);
+        }
+        const next = applyVisualEdits(project, edits);
+        const content = next.files.find(f => f.id === file.id)!.content;
+        if (!safeContextFile({ ...file, content }) || containsCredential(content)) throw new Error("Protected file or content.");
+        if (!unchanged()) throw new Error("Workspace changed while planning. Inspect again.");
+        const impact = { page: file.name, elements: [...new Set(args.edits.map((e: { elementId: string }) => e.elementId))],
+          files: [file.name], operations: edits.length, verification: "source validated; inspect the running preview after applying" };
+        if (args.dryRun) return { revision: projectRevision, impact, dryRun: true };
+        if (this.proposals.size >= 20) throw new Error("Too many pending changes.");
+        const id = crypto.randomUUID();
+        this.proposals.set(id, { revision: projectRevision, changes: [{ path: file.name, before: file.content, content }], approved: !structural && this.mode !== "review" });
+        return { proposalId: id, approvalRequired: structural || this.mode === "review", impact };
       }
       case "propose_text_replacements": {
         if (args.revision !== await revision() || !unchanged()) throw new Error("Revision conflict. Read the latest workspace.");

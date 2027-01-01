@@ -2665,11 +2665,19 @@ export function CodeStudioWorkspace() {
     activeFile: () => activeFileId,
     replace: async (expected, next, valid) => {
       if (!valid()) throw new Error("Workspace authorization changed.");
+      const before = projectsRef.current.find(p => p.id === expected.id) ?? expected;
       await saveProjectSnapshot(expected);
-      if (!valid()) throw new Error("Workspace changed while saving the checkpoint.");
+      if (!valid() || projectsRef.current.find(p => p.id === expected.id) !== before) throw new Error("Workspace changed while saving the checkpoint.");
       const updated = projectsRef.current.map(p => p.id === expected.id ? next : p);
       projectsRef.current = updated;
       setProjects(updated);
+      try {
+        if (!await flushLocal()) throw new Error("Project save failed. Retry the proposal.");
+      } catch (error) {
+        const restored = projectsRef.current.map(p => p === next ? before : p);
+        projectsRef.current = restored; setProjects(restored);
+        throw error;
+      }
     },
     checkpoint: () => saveProjectSnapshot(projectsRef.current.find(p => p.id === activeProjectId)! , true, { label: "Agent checkpoint", always: true }),
     checkpoints: async () => (await loadProjectSnapshots(activeProjectId)).map(({ id, createdAt }) => ({ id, createdAt })),
