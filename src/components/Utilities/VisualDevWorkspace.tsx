@@ -26,6 +26,7 @@ import { VisualTokenBinding } from "./VisualTokenBinding";
 import { VisualTokenBrowser, type TokenChange } from "./VisualTokenBrowser";
 import { planVisualTokenValue, planVisualTokenRename, planVisualTokenBinding } from "../../runtime/visualDev/tokens";
 import { visualContextExcerpt } from "../../runtime/visualDev/visualContext";
+import { formatVisualDistance, measureVisualDistance } from "../../runtime/visualDev/measurements";
 import "./visualDevWorkspace.css";
 
 type Props = {
@@ -761,12 +762,18 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     width: Math.max(...selections.map(s => s.observation.rect.x + s.observation.rect.width)) - Math.min(...selections.map(s => s.observation.rect.x)),
     height: Math.max(...selections.map(s => s.observation.rect.y + s.observation.rect.height)) - Math.min(...selections.map(s => s.observation.rect.y)),
   } : null;
-  const distance = selections.length === 2 ? (() => {
-    const a = selections[0]!.observation.rect, b = selections[1]!.observation.rect;
-    const x = Math.max(a.x, b.x) - Math.min(a.x + a.width, b.x + b.width);
-    const y = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
-    return x >= 0 ? "Horizontal gap " + Math.round(x) + "px" : y >= 0 ? "Vertical gap " + Math.round(y) + "px" : "";
-  })() : "";
+  // Compare against the most recently selected object. Bound the number of
+  // guides so large selections remain legible and inexpensive to render.
+  const measurementGuides = useMemo(() => {
+    if (selections.length < 2) return [];
+    const anchor = selections[selections.length - 1]!.observation.rect;
+    const centerDistance = (r: typeof anchor) => Math.hypot(
+      r.x + r.width / 2 - anchor.x - anchor.width / 2,
+      r.y + r.height / 2 - anchor.y - anchor.height / 2);
+    return selections.slice(0, -1).map(s => s.observation.rect)
+      .sort((a, b) => centerDistance(a) - centerDistance(b)).slice(0, 8)
+      .flatMap(rect => measureVisualDistance(anchor, rect));
+  }, [selections]);
   const zoomToSelection = () => {
     const area = canvas.current;
     if (!area || !selection) return;
@@ -1005,6 +1012,24 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
                 {selections.length === 1 && s.ref && <>{resizeHandle("width")}{resizeHandle("height")}{cornerHandle()}</>}
               </div>)}
               {mode === "select" && bounds && <div className="vd-overlay vd-bounds" style={{ left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }} />}
+              {mode === "select" && measurementGuides.length > 0 && <div className="vd-measurements" aria-hidden="true">
+                <svg width={width} height={height}>
+                  {measurementGuides.map((g, i) => {
+                    const horizontal = g.axis === "x", x2 = g.x + (horizontal ? g.length : 0), y2 = g.y + (horizontal ? 0 : g.length);
+                    const tick = 4 / scale;
+                    return <g key={i} strokeWidth={1 / scale}>
+                      <line x1={g.x} y1={g.y} x2={x2} y2={y2} />
+                      <line x1={g.x - (horizontal ? 0 : tick)} y1={g.y - (horizontal ? tick : 0)} x2={g.x + (horizontal ? 0 : tick)} y2={g.y + (horizontal ? tick : 0)} />
+                      <line x1={x2 - (horizontal ? 0 : tick)} y1={y2 - (horizontal ? tick : 0)} x2={x2 + (horizontal ? 0 : tick)} y2={y2 + (horizontal ? tick : 0)} />
+                    </g>;
+                  })}
+                </svg>
+                {measurementGuides.map((g, i) => <span key={i} className="vd-measurement-label" style={{
+                  left: g.x + (g.axis === "x" ? g.length / 2 : 0),
+                  top: g.y + (g.axis === "y" ? g.length / 2 : 0),
+                  transform: "translate(-50%, -50%) scale(" + 1 / scale + ")",
+                }}>{formatVisualDistance(g.length)}</span>)}
+              </div>}
               {mode === "pan" && <div className="vd-pan" onPointerDown={e => { const c = canvas.current!; pan.current = { x:e.clientX, y:e.clientY, left:c.scrollLeft, top:c.scrollTop }; e.currentTarget.setPointerCapture(e.pointerId); }}
                 onPointerMove={e => { if (pan.current && canvas.current) { canvas.current.scrollLeft = pan.current.left + pan.current.x - e.clientX; canvas.current.scrollTop = pan.current.top + pan.current.y - e.clientY; } }}
                 onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }} />}
@@ -1164,6 +1189,6 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         onClick={() => run(saveInlineSource)}>Save source fragment</button>
     </section>}
     <footer className="vd-status" role="status"><span>{selections.length > 1 ? selections.length + " selected" : selection ? selection.observation.tag : "No selection"}</span><span>{bounds || selection?.observation.rect ? Math.round((bounds ?? selection!.observation.rect).width) + " × " + Math.round((bounds ?? selection!.observation.rect).height) + "px" : ""}</span>
-      {distance && <span>{distance}</span>}<span>{customViewport ? "Custom" : viewport} · {Math.round(scale * 100)}%</span><span>{notice || "Local source"}</span></footer>
+      {mode === "select" && measurementGuides.length > 0 && <span className="vd-sr-only">Distances: {measurementGuides.map(g => (g.axis === "x" ? "Horizontal " : "Vertical ") + formatVisualDistance(g.length)).join(", ")}</span>}<span>{customViewport ? "Custom" : viewport} · {Math.round(scale * 100)}%</span><span>{notice || "Local source"}</span></footer>
   </section>;
 }
