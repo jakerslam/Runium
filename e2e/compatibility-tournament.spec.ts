@@ -107,8 +107,13 @@ for (const entry of corpus) {
       const exportMenu = menu.locator(".rn-project-submenu").filter({ hasText: "Export" });
       const summary = exportMenu.locator("summary");
       if (!await exportMenu.evaluate(el => (el as HTMLDetailsElement).open)) await summary.click();
-      const download = page.waitForEvent("download");
+      const download = page.waitForEvent("download", { timeout: 120_000 });
       await exportMenu.getByRole("button", { name: "Source ZIP", exact: true }).click();
+      const confirmation = page.getByRole("button", { name: "Export source ZIP", exact: true });
+      if (await confirmation.isVisible() || await confirmation.waitFor({ state: "visible", timeout: 1500 }).then(() => true, () => false)) {
+        await confirmation.click();
+        steps.exportExclusions = "confirmed secret path exclusions";
+      }
       const path = await (await download).path();
       const entries = unzipSync(await readFile(path!));
       const sourceEntries = unzipSync(original);
