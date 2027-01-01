@@ -79,7 +79,11 @@ export async function streamVibeChat(
     const data = frame.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n");
     if (!data) return;
     let event: StreamEvent;
-    try { event = JSON.parse(data) as StreamEvent; } catch { throw new Error("The provider returned an invalid stream. Retry the request."); }
+    try {
+      const parsed: unknown = JSON.parse(data);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid event");
+      event = parsed as StreamEvent;
+    } catch { throw new Error("The provider returned an invalid stream. Retry the request."); }
     if (event.type === "text" && typeof event.text === "string") onText(event.text);
     else if (event.type === "usage") onUsage({
       inputTokens: typeof event.inputTokens === "number" ? event.inputTokens : undefined,

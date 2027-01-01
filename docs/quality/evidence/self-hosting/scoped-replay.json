@@ -1,0 +1,104 @@
+{
+  "revision": "a3fb593dcf484f882cbe6c5c12276c236b20af8a",
+  "gitOperations": [
+    {
+      "operation": "stage",
+      "error": "Could not find HEAD."
+    }
+  ],
+  "sourceScope": {
+    "repository": "jakerslam/Runium",
+    "branch": "a3fb593dcf484f882cbe6c5c12276c236b20af8a",
+    "sha": "a3fb593dcf484f882cbe6c5c12276c236b20af8a",
+    "prefixes": [
+      "package.json",
+      "src/runtime/vibeApiClient.ts",
+      "src/runtime/vibeApiClient.test.ts"
+    ]
+  },
+  "tests": {
+    "failed": true,
+    "error": "Build failed with 1 error:\nlycium-project:src/runtime/vibeApiClient.ts:1:37: ERROR: [plugin: lycium-project-filesystem] Cannot resolve './runiumAccount' imported by 'src/runtime/vibeApiClient.ts'. Check the path and file extension."
+  },
+  "build": {
+    "status": "failed",
+    "durationMs": 22,
+    "diagnostics": [
+      {
+        "message": "Cannot resolve './runiumAccount' imported by 'src/runtime/vibeApiClient.ts'. Check the path and file extension.",
+        "file": "lycium-project:src/runtime/vibeApiClient.ts",
+        "line": 1,
+        "column": 38,
+        "length": 17
+      }
+    ]
+  },
+  "git": {
+    "failed": true,
+    "error": "Could not find HEAD."
+  },
+  "exportFormat": "zip",
+  "calls": [
+    {
+      "name": "get_workspace_info",
+      "ms": 502,
+      "bytes": 420,
+      "error": false
+    },
+    {
+      "name": "read_file",
+      "ms": 805,
+      "bytes": 6713,
+      "error": false
+    },
+    {
+      "name": "read_file",
+      "ms": 806,
+      "bytes": 4814,
+      "error": false
+    },
+    {
+      "name": "propose_text_replacements",
+      "ms": 814,
+      "bytes": 157,
+      "error": false
+    },
+    {
+      "name": "apply_file_changes",
+      "ms": 881,
+      "bytes": 158,
+      "error": false
+    },
+    {
+      "name": "run_tests",
+      "ms": 750,
+      "bytes": 231,
+      "error": true
+    },
+    {
+      "name": "build_project",
+      "ms": 802,
+      "bytes": 263,
+      "error": false
+    },
+    {
+      "name": "get_git_status",
+      "ms": 826,
+      "bytes": 20,
+      "error": true
+    },
+    {
+      "name": "export_files",
+      "ms": 771,
+      "bytes": 5992,
+      "error": false
+    },
+    {
+      "name": "propose_git_change",
+      "ms": 814,
+      "bytes": 20,
+      "error": true
+    }
+  ],
+  "elapsedMs": 13405
+}

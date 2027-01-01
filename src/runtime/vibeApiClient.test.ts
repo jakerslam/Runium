@@ -53,6 +53,12 @@ describe("Vibe provider client", () => {
     expect(chunks).toEqual(["Partial"]);
   });
 
+  it("rejects a null stream event with a readable error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("data: null\n\n")));
+    await expect(streamVibeChat("openai", "key", "model", [], new AbortController().signal,
+      () => {}, () => {})).rejects.toThrow("invalid stream");
+  });
+
   it("handles CRLF split across chunks and rejects malformed frames", async () => {
     const encoder = new TextEncoder();
     const stream = new ReadableStream({ start(controller) {
