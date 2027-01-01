@@ -65,7 +65,7 @@ try {
     });
     await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "a.js", exact: true }).waitFor();
     await page.keyboard.press("ControlOrMeta+s");
-    await page.getByText("Saved locally", { exact: true }).waitFor();
+    await page.locator('[data-save-state="saved"]').waitFor();
     await page.waitForTimeout(500);
     await page.reload();
   }
@@ -84,15 +84,6 @@ try {
   await page.getByRole("button", { name: "Authorize workspace" }).click();
   await page.getByText("Workspace paired", { exact: true }).waitFor();
   if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, "paired-workspace.png"), fullPage: true });
-  await page.getByRole("button", { name: "Close AI Connections" }).click();
-  for (const name of ["Pro Dev", "Vibe Code", "Simple Dev"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
-  }
-  await page.getByRole("button", { name: "Project Options" }).click();
-  await page.getByRole("button", { name: "AI Connections" }).click();
-  await page.getByRole("button", { name: /Workspace paired/ }).click();
-  await page.getByText("Workspace paired", { exact: true }).waitFor();
   client = new Client({ name: "runium-protocol-check", version: "1.0.0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["mcp/companion.mjs", "stdio"], env }));
   const tools = await client.listTools();
@@ -131,6 +122,15 @@ try {
     assert.equal(after.one - before.one, 1, "Exactly one unopened file body should be read.");
     console.log("Verified bounded export through paired MCP; body reads:", { full: after.all - before.all, selected: after.one - before.one });
   }
+  await page.getByRole("button", { name: "Close AI Connections" }).click();
+  for (const name of ["Pro Dev", "Vibe Code", "Simple Dev"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+  }
+  await page.getByRole("button", { name: "Project Options" }).click();
+  await page.getByRole("button", { name: "AI Connections" }).click();
+  await page.getByRole("button", { name: /Workspace paired/ }).click();
+  await page.getByText("Workspace paired", { exact: true }).waitFor();
   const info = await call("get_workspace_info");
   const structure = await call("list_files");
   assert(structure.files.length);
