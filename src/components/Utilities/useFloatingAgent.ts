@@ -56,7 +56,9 @@ export function createFloatingBindings(options: {
         notice("Source selection changed. Select it again."); return;
       }
       const ref = await createVibeContextReference(current, file.id, "selection", "Source selection", source.text).catch(() => null);
-      if (ref && activeProjectId() === current.id) queueVibeContext(ref);
+      if (activeProjectId() !== current.id) return;
+      if (!ref) { notice("This file cannot be attached. Check its size and whether it contains protected data."); return; }
+      queueVibeContext(ref);
     },
     visualSelection: visualMode && visual ? { label: visual.label, count: visual.count } : undefined,
     onAttachVisual: async () => {
@@ -67,7 +69,9 @@ export function createFloatingBindings(options: {
         notice("Visual selection changed. Select the element again."); return;
       }
       const ref = await createVibeContextReference(current, visual.fileId, "visual", visual.label, visual.excerpt).catch(() => null);
-      if (ref && activeProjectId() === current.id) queueVibeContext(visual.keys?.length ? { ...ref, visualSelection: { projectRevision: visual.revision, keys: [...visual.keys] } } : ref);
+      if (activeProjectId() !== current.id) return;
+      if (!ref) { notice("This visual selection cannot be attached. Check its source file and select it again."); return; }
+      queueVibeContext(visual.keys?.length ? { ...ref, visualSelection: { projectRevision: visual.revision, keys: [...visual.keys] } } : ref);
     },
     onClose: close, onOpenVibe: openVibe, onState
   };
