@@ -3,6 +3,16 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.30.1 (2027-01-01)
+
+### Fixes
+
+- **vibe:** harden OmniRoute streaming and proposal review (#301) (379bfd3)
+
+### Maintenance
+
+- **visual-dev:** record production milestone verification (f4502c6)
+
 ## 0.30.0 (2027-01-01)
 
 ### Features
