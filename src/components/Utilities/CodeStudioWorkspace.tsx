@@ -35,7 +35,7 @@ import { WorkbenchHistory, createWorkbenchCommands, parseWorkbenchQuery, rankWor
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink, FileCode2, FilePlus, Folder, FolderDown, FolderPlus, Maximize2, Minimize2, Monitor, MoreVertical, Network, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, Square, Trash2, Upload } from "lucide-react";
-import { downloadFile, downloadArchive } from "./codeStudioDownloads";
+import { downloadFile, downloadArchive, downloadLoadedProjectArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
 import { readFileForAgent, readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
@@ -1715,18 +1715,7 @@ export function CodeStudioWorkspace() {
     }, 150);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [quickOpen, symbolScope, quickQuery.query, activeProject, activeFile.name]);
-  const exportSourceArchive = async (folder?: string) => {
-    try {
-      const full = await readProjectForAgent(activeProject, knownProjectsRef.current.get(activeProject.id));
-      const selectedFiles = folder ? full.files.filter(file => file.name.startsWith(folder + "/"))
-        .map(file => ({ ...file, name: file.name.slice(folder.length + 1) })) : full.files;
-      const selectedFolders = folder ? (full.folders ?? []).filter(path => path.startsWith(folder + "/"))
-        .map(path => path.slice(folder.length + 1)) : full.folders ?? [];
-      downloadArchive(folder ?? full.name, selectedFiles, selectedFolders);
-    } catch (error) {
-      await studioAlert(error instanceof Error ? error.message : "Could not load source for export.");
-    }
-  };
+  const exportSourceArchive = (folder?: string) => downloadLoadedProjectArchive(activeProject, knownProjectsRef.current.get(activeProject.id), folder);
   const commands = createWorkbenchCommands({
     "focus-editor": () => window.dispatchEvent(new Event("runium-toggle-editor-focus")),
     back: () => { const id = navigationHistory.move(-1); if (id) openFile(id); }, forward: () => { const id = navigationHistory.move(1); if (id) openFile(id); },
