@@ -1,4 +1,5 @@
 import { visualProperties, visualComputedKey } from "./properties";
+import { snapVisualMovement } from "./snapping";
 import { VISUAL_ATTRIBUTE, type VisualMap, type VisualRef } from "./html";
 
 export type VisualTreeNode = { id: string; parent: string | null; key: string | null; tag: string; label: string };
@@ -80,7 +81,8 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         const el=nodes.get(e.data.id);
         if(el && el.isConnected){el.scrollIntoView({block:"nearest",inline:"nearest"});send(el,"runium-visual-geometry");}
       }
-      if(e.data.type==="runium-visual-place"){placing=e.data.enabled===true;placementGesture=null;}
+      if(e.data.type==="runium-visual-place"){placing=e.data.enabled===true;placementGesture=null;
+        parent.postMessage({type:"runium-visual-place-ready",session:c.session,buildId:c.buildId,enabled:placing},"*");}
       if(e.data.type==="runium-visual-clear"){reset();selected=null;selectedSet.clear();}
       if(e.data.type==="runium-visual-select-node" && enabled){
         const el=nodes.get(e.data.id);
@@ -114,6 +116,11 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
           } else if(r?.kind==="dimensions" && typeof r.width==="string" && typeof r.height==="string" &&
             CSS.supports("width",r.width) && CSS.supports("height",r.height)){
             const old=el.getAttribute("style");el.style.width=r.width;el.style.height=r.height;
+            restores.push(()=>{if(old===null)el.removeAttribute("style");else el.setAttribute("style",old);});
+          } else if(r?.kind==="layout" && Array.isArray(r.changes) && r.changes.length>0 && r.changes.length<=6 &&
+            r.changes.every(c=>c && ["display","flex-direction","width","height","grid-template-columns","grid-template-rows"].includes(c.property) &&
+              typeof c.value==="string" && c.value.length<=150 && CSS.supports(c.property,c.value))){
+            const old=el.getAttribute("style");for(const c of r.changes)el.style.setProperty(c.property,c.value);
             restores.push(()=>{if(old===null)el.removeAttribute("style");else el.setAttribute("style",old);});
           } else if((r?.kind==="css" || r?.kind==="inline") && c.properties.includes(r.property) && typeof r.value==="string" && r.value.length<=150 && CSS.supports(r.property,r.value)){
             const old=el.getAttribute("style");el.style.setProperty(r.property,r.value);
@@ -151,25 +158,8 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       }
     },true);
     let gesture=null, suppressClick=false;
-    const snapped=(g,x,y,disabled)=>{
-      let dx=x-g.x,dy=y-g.y,guides=[];
-      if(disabled || !(g.el instanceof Element) || !g.el.parentElement)return {dx,dy,guides};
-      const r=g.rect, parent=g.el.parentElement;
-      const peers=[parent,...[...parent.children].filter(el=>el!==g.el)].slice(0,100);
-      let bestX=5,bestY=5,gx=null,gy=null;
-      for(const el of peers){
-        const q=el.getBoundingClientRect();if(!q.width || !q.height)continue;
-        for(const a of [r.left,r.left+r.width/2,r.right])for(const b of [q.left,q.left+q.width/2,q.right]){
-          const delta=b-(a+dx);if(Math.abs(delta)<bestX){bestX=Math.abs(delta);gx={delta,at:b};}
-        }
-        for(const a of [r.top,r.top+r.height/2,r.bottom])for(const b of [q.top,q.top+q.height/2,q.bottom]){
-          const delta=b-(a+dy);if(Math.abs(delta)<bestY){bestY=Math.abs(delta);gy={delta,at:b};}
-        }
-      }
-      if(gx){dx+=gx.delta;guides.push({axis:"x",at:gx.at});}
-      if(gy){dy+=gy.delta;guides.push({axis:"y",at:gy.at});}
-      return {dx,dy,guides};
-    };
+    const snapMovement = ${snapVisualMovement.toString()};
+    const snapped=(g,x,y,disabled)=>snapMovement(g.rect,g.peers,x-g.x,y-g.y,disabled);
     const guide=guides=>parent.postMessage({type:"runium-visual-guides",session:c.session,buildId:c.buildId,guides},"*");
     document.addEventListener("pointerdown",e=>{
       if(!enabled || !e.isTrusted || e.button!==0 || !(e.target instanceof Element))return;
@@ -179,7 +169,15 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         if(key && (invalid.has(key) || !(originals.get(key)===el || shared.has(key))))return;
         e.preventDefault();placementGesture={x:e.clientX,y:e.clientY,key:key||null};return;
       }
-      gesture={x:e.clientX,y:e.clientY,el:e.target,rect:e.target.getBoundingClientRect(),marquee:e.shiftKey, moved:false};
+      suppressClick=false;
+      const el=e.target.closest("["+c.attr+"]") || e.target;
+      // Snapshot peers only when dragging a selected, movable element. Ordinary
+      // selection and marquee gestures do not need to measure sibling geometry.
+      const style=el===selected ? getComputedStyle(el) : null;
+      const movable=!!style && ["absolute","fixed","relative"].includes(style.position) && style.translate==="none";
+      const parent=el.parentElement;
+      const peers=movable && parent && !e.shiftKey ? [parent,...[...parent.children].filter(item=>item!==el)].slice(0,100).map(item=>item.getBoundingClientRect()) : [];
+      gesture={x:e.clientX,y:e.clientY,el,rect:el.getBoundingClientRect(),peers,movable,marquee:e.shiftKey, moved:false};
     },true);
     document.addEventListener("pointermove",e=>{
       if(placing && placementGesture){
@@ -191,8 +189,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
       if(!gesture || !enabled)return;
       if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture.moved=true;
       if(gesture.moved && !gesture.marquee && gesture.el===selected && (selected instanceof HTMLElement || selected instanceof SVGElement)){
-        const style=getComputedStyle(selected);
-        if(["absolute","fixed","relative"].includes(style.position) && style.translate==="none"){
+        if(gesture.movable){
           if(!restore){const el=selected, old=el.getAttribute("style");restore=()=>{if(old===null)el.removeAttribute("style");else el.setAttribute("style",old);};}
           const snap=snapped(gesture,e.clientX,e.clientY,e.altKey);
           selected.style.translate=snap.dx+"px "+snap.dy+"px";guide(snap.guides);
@@ -228,7 +225,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
     document.addEventListener("click",e=>{
       if(!enabled || !e.isTrusted)return;
       e.preventDefault();e.stopImmediatePropagation(); if(suppressClick){suppressClick=false;return;}
-      reset();selected=e.target;
+      reset();selected=e.target instanceof Element ? e.target.closest("["+c.attr+"]") || e.target : e.target;
       const extend=e.shiftKey || e.metaKey || e.ctrlKey;
       if(!extend)selectedSet.clear();
       if(extend && selectedSet.has(selected))selectedSet.delete(selected);else selectedSet.add(selected);
@@ -275,7 +272,7 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
     let hover=null, hoverFrame=0;
     document.addEventListener("pointermove",e=>{if(!enabled || e.target===hover)return; hover=e.target;
       cancelAnimationFrame(hoverFrame);hoverFrame=requestAnimationFrame(()=>send(hover,"runium-visual-hover"));},true);
-    const refresh=()=>{if(!enabled||!selected)return; cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{for(const el of selectedSet)if(el.isConnected)send(el,"runium-visual-geometry");});};
+    const refresh=()=>{if(gesture){gesture=null;reset();guide([]);}if(!enabled||!selected)return; cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{for(const el of selectedSet)if(el.isConnected)send(el,"runium-visual-geometry");});};
     addEventListener("scroll",refresh,true);addEventListener("resize",refresh);
   })();</script>`;
 }

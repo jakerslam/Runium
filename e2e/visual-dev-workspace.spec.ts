@@ -224,7 +224,7 @@ test("multi selection applies one source transaction", async ({ page }) => {
   await canvas.getByRole("heading", { name: "Counter" }).click({ timeout: 60000 });
   await canvas.locator("#inc").click({ modifiers: ["Shift"] });
   await expect(workspace.getByText("2 elements", { exact: true })).toBeVisible();
-  const opacity = workspace.getByText("Effects", { exact: true });
+  const opacity = workspace.getByText("Effects", { exact: true }).last();
   await opacity.click();
   await workspace.getByRole("textbox", { name: "Opacity" }).fill("0.8");
   await workspace.getByRole("textbox", { name: "Opacity" }).press("Enter");
@@ -318,6 +318,7 @@ test("blank project supports source native creation and recovery", async ({ page
   await workspace.getByRole("combobox", { name: "Element", exact: true }).selectOption("paragraph");
   await workspace.getByLabel("Text or label (optional)").fill("Placed paragraph");
   await workspace.getByRole("button", { name: "Place on canvas" }).click();
+  await expect(workspace.locator('[data-placement-ready="true"]')).toBeVisible();
   await canvas.getByRole("heading", { name: "Welcome back" }).click();
   await page.getByRole("button", { name: "Insert element", exact: true }).click();
   await expect(workspace.getByRole("status")).toContainText("Element saved.");
@@ -325,6 +326,7 @@ test("blank project supports source native creation and recovery", async ({ page
   await workspace.getByRole("button", { name: "Insert", exact: true }).click();
   await workspace.getByRole("combobox", { name: "Element", exact: true }).selectOption("rectangle");
   await workspace.getByRole("button", { name: "Place on canvas" }).click();
+  await expect(workspace.locator('[data-placement-ready="true"]')).toBeVisible();
   const headingBox = await canvas.getByRole("heading", { name: "Welcome back" }).boundingBox();
   if (!headingBox) throw new Error("Heading is not visible.");
   await page.mouse.move(headingBox.x + 12, headingBox.y + 8);

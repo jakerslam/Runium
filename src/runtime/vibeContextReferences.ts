@@ -2,7 +2,7 @@ import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpe
 import { safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import { studioProjectRevisionId } from "./codeStudioRevision";
 
-export type VibeContextKind = "selection" | "diagnostic" | "test" | "git" | "symbol" | "architecture";
+export type VibeContextKind = "selection" | "diagnostic" | "test" | "git" | "symbol" | "architecture" | "visual";
 export type VibeContextReference = {
   projectId: string;
   fileId: string;
@@ -62,7 +62,7 @@ export function readVibeContextDraft(projectId: string, threadId: string): VibeC
     if (!Array.isArray(data)) return [];
     return data.filter((r): r is VibeContextReference => r && r.projectId === projectId && typeof r.fileId === "string" &&
       typeof r.path === "string" && typeof r.revision === "string" && /^[a-f0-9]{64}$/.test(r.revision) &&
-      ["selection", "diagnostic", "test", "git", "symbol", "architecture"].includes(r.kind) && typeof r.label === "string" && typeof r.excerpt === "string").slice(0, 20);
+      ["selection", "diagnostic", "test", "git", "symbol", "architecture", "visual"].includes(r.kind) && typeof r.label === "string" && typeof r.excerpt === "string").slice(0, 20);
   } catch { return []; }
 }
 export function saveVibeContextDraft(projectId: string, threadId: string, refs: VibeContextReference[]) {
