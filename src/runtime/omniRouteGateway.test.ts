@@ -58,6 +58,28 @@ describe("OmniRoute proxy", () => {
     expect(fetcher.mock.calls[0]).toBeDefined();
     expect(fetcher).toHaveBeenCalledWith("https://gateway.example/v1/chat/completions", expect.objectContaining({
       headers: expect.objectContaining({ authorization: "Bearer server-only", "x-omniroute-user-token": "a".repeat(40) }),
+      body: expect.stringContaining('"stream":true'), redirect: "error",
     }));
+  });
+  it("handles split CRLF frames and rejects interrupted or failed streams", async () => {
+    vi.stubEnv("OMNIROUTE_GATEWAY_URL", "https://gateway.example");
+    vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "server-only");
+    const chunks = ['data: {"choices":[{"delta":{"content":"hello"}}]}\r', '\n\r', '\ndata: [DONE]\r\n\r\n'];
+    vi.stubGlobal("fetch", async () => new Response(new ReadableStream({
+      start(controller) { for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk)); controller.close(); },
+    })));
+    const complete = response();
+    await handleOmniRoute(request("a".repeat(40)), complete as unknown as ServerResponse,
+      { action: "chat", model: "auto" }, [{ role: "user", content: "test" }], "");
+    expect(complete.body).toContain('"type":"done"');
+    for (const stream of ['data: {"choices":[]}\n\n', 'data: {"error":{"message":"private"}}\n\ndata: [DONE]\n\n']) {
+      vi.stubGlobal("fetch", async () => new Response(stream));
+      const failed = response();
+      await handleOmniRoute(request("a".repeat(40)), failed as unknown as ServerResponse,
+        { action: "chat", model: "auto" }, [{ role: "user", content: "test" }], "");
+      expect(failed.body).toContain('"type":"error"');
+      expect(failed.body).not.toContain('"type":"done"');
+      expect(failed.body).not.toContain("private");
+    }
   });
 });

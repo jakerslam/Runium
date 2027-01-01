@@ -43,7 +43,7 @@ export async function handleOmniRoute(req: IncomingMessage, res: ServerResponse,
     } else if (body.action === "chat" && messages && typeof body.model === "string" &&
       ["auto", "low", "medium", "high"].includes(body.model)) {
       path = "/v1/chat/completions";
-      payload = JSON.stringify({ model: body.model, request_id: randomUUID(), max_tokens: 8192,
+      payload = JSON.stringify({ model: body.model, request_id: randomUUID(), stream: true,
         messages: [{ role: "system", content: system }, ...messages] });
     } else { json(res, 400, { error: "Invalid OmniRoute action or routing policy." }); return; }
     const response = await fetch(base + path, { method: payload ? "POST" : "GET", headers,
@@ -67,8 +67,7 @@ export async function handleOmniRoute(req: IncomingMessage, res: ServerResponse,
     try {
       for (;;) {
         const chunk = await reader.read();
-        if (chunk.done) break;
-        buffer += decoder.decode(chunk.value, { stream: true }).replace(/\r\n/g, "\n");
+        buffer = (buffer + decoder.decode(chunk.value, { stream: !chunk.done })).replace(/\r\n/g, "\n");
         if (buffer.length > 1048576) throw new Error("Oversized stream");
         let end;
         while ((end = buffer.indexOf("\n\n")) >= 0) {
@@ -76,11 +75,13 @@ export async function handleOmniRoute(req: IncomingMessage, res: ServerResponse,
           const data = frame.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n");
           if (!data) continue;
           if (data === "[DONE]") { done = true; continue; }
-          const event = JSON.parse(data) as { choices?: { delta?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } };
+          const event = JSON.parse(data) as { error?: unknown; choices?: { delta?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } };
+          if (event.error) throw new Error("Gateway stream failed");
           const text = event.choices?.[0]?.delta?.content;
-          if (typeof text === "string") emit({ type: "text", text });
+          if (typeof text === "string" && text.length > 0) emit({ type: "text", text });
           if (event.usage) emit({ type: "usage", inputTokens: event.usage.prompt_tokens, outputTokens: event.usage.completion_tokens, totalTokens: event.usage.total_tokens });
         }
+        if (chunk.done) break;
       }
       if (!done) throw new Error("Incomplete stream");
       emit({ type: "done" });

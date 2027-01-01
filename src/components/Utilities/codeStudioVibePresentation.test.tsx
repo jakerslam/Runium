@@ -13,6 +13,13 @@ const project: SandboxProject = {
 };
 
 describe("Vibe Code presentation helpers", () => {
+  it("reviews complete standalone operations with the same source protections", () => {
+    const operation = JSON.stringify({ op: "write", path: "hello.txt", content: "Hello world\n" });
+    expect(readVibeProposals(operation, project)[0]).toMatchObject({ op: "write", path: "hello.txt", content: "Hello world\n" });
+    expect(readVibeProposals("```json\n" + operation + "\n```", project)).toHaveLength(1);
+    expect(() => readVibeProposals(JSON.stringify({ op: "write", path: ".env", content: "x" }), project)).toThrow("protected path");
+    expect(readVibeProposals(operation.slice(0, -1), project)).toEqual([]);
+  });
   it("converts unique attached replacements into reviewable writes and rejects ambiguous or stale targets", () => {
     const change = (oldText: string) => JSON.stringify({ changes: [{ op: "replace", path: "index.html", oldText, newText: "Updated" }] });
     expect(readVibeProposals(change("Old"), project, new Set(["index.html"]))[0]).toMatchObject({
