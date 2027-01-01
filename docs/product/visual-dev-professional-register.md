@@ -15,7 +15,7 @@ All writes must pass revision checks and the shared source transaction. Source f
 | Selection and marquee | Rendered mapping and selection bridge | 2 | 2/NE/2/3/NE/2/2 | Dynamic elements may be read-only | [Bridge](../../src/runtime/visualDev/bridge.ts), [workspace tests](../../e2e/visual-dev-workspace.spec.ts) |
 | Layers and search | Authored hierarchy, search and selection | 2 | 2/NE/2/3/NE/2/2 | No virtualized tree or arbitrary runtime identity | Workspace tests |
 | Snapping and measurement | Cached target geometry during drag | 2 | 2/NE/2/2/2/2/NE | Bounded target count, invalidated on scroll and resize | [Snap tests](../../src/runtime/visualDev/snapping.test.ts) |
-| Resize and movement | Bounded handles and source transforms | 2 | 2/NE/2/2/NE/2/2 | No general rotation, reparenting or multi-transform | Workspace tests |
+| Resize and movement | Bounded handles and source transforms | 2 | 2/NE/2/2/NE/2/2 | No general rotation or multi-transform; bounded HTML reparenting is documented below | Workspace tests |
 | Frames and shapes | HTML insertion and bounded SVG | 2 | 2/NE/2/3/NE/2/2 | No full vector network | [Source tests](../../src/runtime/visualDev/visualDev.test.ts) |
 | Auto layout | CSS row, column, block and grid controls | 2 | 2/NE/2/3/NE/3/2 | Inline overrides can affect cascade; multi-selection requires review | [Layout tests](../../src/runtime/visualDev/layout.test.ts), [browser](../../e2e/visual-dev-layout.spec.ts) |
 | Grid tracks and sizing | CSS track and size inputs | 2 | 2/NE/2/3/NE/2/2 | No visual track handles or arbitrary placement | Layout tests |
@@ -25,7 +25,7 @@ All writes must pass revision checks and the shared source transaction. Source f
 | Color and appearance | CSS color, border and radius controls | 2 | 2/NE/2/2/NE/2/2 | No complete gradient stop, effects or eyedropper workflow | Inspector tests |
 | Vector paths | Bounded SVG attributes and shape insertion | 1 | 1/NE/1/2/NE/1/1 | No pen, node handles or boolean operations | Source tests |
 | SVG import and export | Project source assets and archive export | 2 | 2/NE/1/3/NE/2/NE | No dedicated vector export workflow | Source tests |
-| Components | Read-only static React export and import discovery | 1 | 1/NE/2/3/NE/2/2 | No instance editing or automatic component extraction | [Component tests](../../src/runtime/visualDev/components.test.ts) |
+| Components | Static React export discovery and same-module static JSX extraction | 2 | 2/NE/2/3/NE/2/2 | No prop, slot, variant or cross-file instance editor | [Component tests](../../src/runtime/visualDev/components.test.ts) |
 | Variants and slots | Source editing through Pro Dev | 0 | 0/NE/0/NE/NE/NE/NE | No visual prop or slot editor | None |
 | Tokens and aliases | Unambiguous top-level CSS custom properties, usage, rename and value edits | 2 | 2/NE/2/3/NE/2/2 | Scoped and ambiguous tokens excluded, cycles rejected, shared changes confirmed | [Token tests](../../src/runtime/visualDev/tokens.test.ts) |
 | Theme modes | Existing CSS authored by developer | 1 | 1/NE/1/3/NE/1/NE | No theme collection manager | Token tests |
@@ -41,3 +41,5 @@ All writes must pass revision checks and the shared source transaction. Source f
 | Performance | Synthetic source mapping and snap benchmark | 1 | 1/NE/NE/NE/2/NE/NE | Not a full workspace frame-rate measurement | [Benchmark](../quality/evidence/visual-dev-professional/benchmark.json) |
 
 The earlier [roadmap](visual-dev-figma-parity.md) is retained for historical context. See the [quality report](../quality/visual-dev-professional.md) for current test evidence and remaining milestones.
+
+The [interaction milestone](../quality/visual-dev-interaction-milestone.md) records HTML layer placement, static component extraction, browser evidence and remaining limits.
