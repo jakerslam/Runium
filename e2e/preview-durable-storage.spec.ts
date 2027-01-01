@@ -35,6 +35,8 @@ document.getElementById("legacy").onclick = () => {
   const preview = page.frameLocator('iframe[title="Runium Preview"]');
   await preview.getByRole("button", { name: "Save", exact: true }).click();
   await expect(preview.getByText("Saved value")).toBeVisible();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(preview.getByText("Special key restored")).toBeVisible();
   await preview.getByRole("button", { name: "Legacy write" }).click();
   await expect(preview.getByText("Preview storage writes require await runiumPreviewStorage methods.")).toBeVisible();
   // The application reports success only after the host write has returned.
