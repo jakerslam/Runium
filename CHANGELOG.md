@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.30.0 (2027-01-01)
+
+### Features
+
+- **visual-dev:** source-native layout and design systems (8686965)
+
 ## 0.29.0 (2027-01-01)
 
 ### Features
