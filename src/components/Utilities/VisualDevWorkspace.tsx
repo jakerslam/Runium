@@ -75,7 +75,20 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [chosenPage, setChosenPage] = useState<{ projectId: string; id: string } | null>(null);
   const pageId = chosenPage?.projectId === project.id && pages.some(f => f.id === chosenPage.id)
     ? chosenPage.id : pages[0]?.id ?? "";
-  const setPageId = (id: string) => setChosenPage({ projectId: project.id, id });
+  const pageStates = useRef(new Map<string, { viewport: Viewport; zoom: string; customSize: [number, number]; customViewport: boolean; expanded: Set<string>; left: number; top: number; selection?: { fileId: string; start: number; tag: string } }>());
+  const restorePage = useRef<ReturnType<typeof pageStates.current.get>>(undefined);
+  const setPageId = (id: string) => {
+    if (id === pageId) return;
+    const ref = selection?.ref;
+    pageStates.current.set(pageId, { viewport, zoom, customSize, customViewport, expanded: new Set(expanded),
+      left: canvas.current?.scrollLeft ?? 0, top: canvas.current?.scrollTop ?? 0,
+      selection: ref ? { fileId: ref.fileId, start: ref.start, tag: ref.tag } : undefined });
+    const saved = pageStates.current.get(id);
+    restorePage.current = saved;
+    setViewport(saved?.viewport ?? "Desktop"); setZoom(saved?.zoom ?? "fit");
+    setCustomSize(saved?.customSize ?? [1024, 768]); setCustomViewport(saved?.customViewport ?? false);
+    setChosenPage({ projectId: project.id, id });
+  };
   const page = pages.find(f => f.id === pageId);
   useEffect(() => { setChosenPage(null); }, [project.id, project.previewDocument]);
   const [mapping, setMapping] = useState<Mapping | null>(null);
@@ -254,7 +267,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       const result = buildSandboxedSrcDoc(derived, session);
       urls.current.forEach(URL.revokeObjectURL); urls.current = result.blobUrls;
       const next = { map, session, build, revision };
-      mapRef.current = next; setMapping(next); setExpanded(new Set());
+      mapRef.current = next; setMapping(next); setExpanded(new Set(restorePage.current?.expanded ?? []));
       setCanvasStatus("rendering");
       setSrcDoc(result.srcDoc.replace("<head>", "<head>" + visualBridgeScript(session, build, jsxKeys)));
     })().catch(error => {
@@ -969,6 +982,14 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
                 send("runium-visual-mode", { enabled: modeRef.current === "select" || Boolean(armedCreation.current) });
                 send("runium-visual-outlines", { enabled: outlines && modeRef.current === "select" });
                 if (armedCreation.current) { setPlacementReady(false); send("runium-visual-place", { enabled: true }); }
+                const saved = restorePage.current;
+                restorePage.current = undefined;
+                if (saved) {
+                  if (canvas.current) { canvas.current.scrollLeft = saved.left; canvas.current.scrollTop = saved.top; }
+                  const target = saved.selection && [...(mapRef.current?.map.refs.values() ?? [])].find(ref =>
+                    ref.fileId === saved.selection?.fileId && ref.start === saved.selection.start && ref.tag === saved.selection.tag);
+                  if (target && modeRef.current === "select") send("runium-visual-select", { key: target.key });
+                }
               }} />}
               {canvasStatus === "ready" && emptyDocument && !placingTool && <div className="vd-empty-canvas">
                 <strong>Start designing</strong><p>Insert an element into this document to begin.</p>
