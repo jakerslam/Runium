@@ -133,7 +133,9 @@
 .vd-empty-canvas p { margin:8px 0 16px; color:#606060; font-size:15px; }
 .vd-empty-canvas button { border:0; border-radius:6px; padding:8px 12px; background:#e8e8e8; color:#222; }
 .vd-layer-search { width:100%; margin:8px 0; }
-.vd-tree-row.drop-target { box-shadow:0 2px 0 var(--vd-accent); }
+.vd-tree-row.drop-before { box-shadow:0 -2px 0 var(--vd-accent); }
+.vd-tree-row.drop-after { box-shadow:0 2px 0 var(--vd-accent); }
+.vd-tree-row.drop-inside { outline:1px solid var(--vd-accent); outline-offset:-1px; background:var(--vd-selected, var(--vd-panel)); }
 .vd-object-actions { display:flex; flex-wrap:wrap; gap:4px; padding:8px 0; border-bottom:1px solid var(--rn-border); }
 .vd-object-actions button, .vd-source-draft button { background:var(--rn-surface-hover); border:0; border-radius:5px; padding:5px 8px; }
 .vd-source-draft { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; padding:8px 12px; border-top:1px solid var(--rn-border); background:var(--rn-surface); max-height:38vh; }

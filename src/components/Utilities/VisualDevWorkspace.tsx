@@ -1,3 +1,5 @@
+import { planVisualExtractComponent } from "../../runtime/visualDev/extractComponent";
+import { canPlaceLayer, planVisualReparent, type LayerPlacement } from "../../runtime/visualDev/reparent";
 import { VisualResponsiveEditor } from "./VisualResponsiveEditor";
 import { planVisualResponsive, type ResponsiveChange } from "../../runtime/visualDev/responsive";
 import { planVisualLayout, type VisualLayoutChange } from "../../runtime/visualDev/layout";
@@ -102,9 +104,24 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     narrow.addEventListener("change", change);
     return () => narrow.removeEventListener("change", change);
   }, []);
+  const layerLines = useMemo(() => {
+    const lines = new Map<string, number>();
+    if (!mapping) return lines;
+    const refs = [...mapping.map.refs.values()].sort((a, b) => a.start - b.start);
+    const content = project.files.find(f => f.id === refs[0]?.fileId)?.content ?? "";
+    let cursor = 0, line = 1;
+    for (const ref of refs) {
+      while (cursor < ref.start) { if (content[cursor] === "\n") line++; cursor++; }
+      lines.set(ref.key, line);
+    }
+    return lines;
+  }, [mapping, project.files]);
   const [renderedTree, setRenderedTree] = useState<VisualTreeNode[]>([]);
   const [layerSearch, setLayerSearch] = useState("");
+  const [componentName, setComponentName] = useState("");
+  const [moveChoice, setMoveChoice] = useState<{ from: string; target: string } | null>(null);
   const [dropTarget, setDropTarget] = useState("");
+  const [dropPlacement, setDropPlacement] = useState<LayerPlacement>("inside");
   const draggedLayer = useRef<string | null>(null);
   const layersPanel = useRef<HTMLDivElement>(null);
   const layerIndex = useMemo(() => {
@@ -678,7 +695,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
       event.preventDefault(); next?.focus();
     };
     return <div key={node.id}>
-      <div className={"vd-tree-row " + (selections.some(s => s.observation.instanceId === node.id) ? "selected" : "") + (dropTarget === node.id ? " drop-target" : "")}
+      <div className={"vd-tree-row " + (selections.some(s => s.observation.instanceId === node.id) ? "selected" : "") + (dropTarget === node.id ? " drop-target drop-" + dropPlacement : "")}
         style={{ paddingLeft: 8 + depth * 14 }} draggable={canDrag}
         onMouseEnter={() => { if (mode === "select") send("runium-visual-highlight-node", { id: node.id }); }}
         onMouseLeave={() => setHover(null)}
@@ -686,20 +703,23 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
         onDragEnd={() => { draggedLayer.current = null; setDropTarget(""); }}
         onDragOver={e => {
           const from = draggedLayer.current && mapping?.map.refs.get(draggedLayer.current);
-          if (from && ref && !ref.syntax && from.fileId === ref.fileId && from.parent === ref.parent && from.key !== ref.key) {
-            e.preventDefault(); setDropTarget(node.id);
-          }
+          if (!from || !ref || !mapping) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const fraction = (e.clientY - rect.top) / rect.height;
+          const placement: LayerPlacement = fraction < 0.3 ? "before" : fraction > 0.7 ? "after" : "inside";
+          if (!canPlaceLayer(from, ref, placement, mapping.map.refs)) { setDropTarget(""); return; }
+          e.preventDefault(); e.dataTransfer.dropEffect = "move";
+          setDropTarget(node.id); setDropPlacement(placement);
         }}
-        onDragLeave={() => setDropTarget("")}
+        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(""); }}
         onDrop={e => {
-          e.preventDefault(); setDropTarget("");
-          const from = draggedLayer.current && mapping?.map.refs.get(draggedLayer.current); draggedLayer.current = null;
-          if (!from || !ref || from.syntax || ref.syntax || from.fileId !== ref.fileId || from.parent !== ref.parent) return;
+          e.preventDefault();
+          const from = draggedLayer.current && mapping?.map.refs.get(draggedLayer.current);
+          const placement = dropPlacement, valid = dropTarget === node.id;
+          draggedLayer.current = null; setDropTarget("");
+          if (!from || !ref || !valid) return;
           run(async () => {
-            const siblings = [...mapping!.map.refs.values()].filter(r => r.fileId === from.fileId && r.parent === from.parent).sort((a,b) => a.start - b.start);
-            const distance = siblings.findIndex(r => r.key === ref.key) - siblings.findIndex(r => r.key === from.key);
-            if (Math.abs(distance) !== 1) throw new Error("Move between adjacent authored siblings only.");
-            const op = await planVisualEdit(getProject(), from, { kind: "move", direction: distance < 0 ? "up" : "down" });
+            const op = await planVisualReparent(getProject(), from, ref, placement);
             if (!await studioConfirm(op.impact, "Move layer")) return;
             await checkpoint(); transaction.current.begin(op); await transaction.current.commit(async () => getProject(), persist);
             setNotice("Layer move saved.");
@@ -1039,6 +1059,33 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
                 <pre>Before: {edit.expected.slice(0, 1000)}{"\n"}After: {edit.replacement.slice(0, 1000)}</pre>
               </div>)}</details>}
             </details>
+            {selection.ref.syntax === "jsx" && <details className="vd-advanced"><summary>Create component</summary>
+              <label>Component name<input value={componentName} placeholder="CardHeader" onChange={e => setComponentName(e.target.value)} /></label>
+              <button type="button" disabled={busy || !componentName.trim()} onClick={() => run(async () => {
+                const op = await planVisualExtractComponent(getProject(), selection.ref!, componentName.trim());
+                if (!await studioConfirm(op.impact, "Create component")) return;
+                await checkpoint(); transaction.current.begin(op); await transaction.current.commit(async () => getProject(), persist);
+                setComponentName(""); setNotice("Component created and saved.");
+              })}>Create component</button>
+            </details>}
+            {!selection.ref.syntax && mapping && <details className="vd-advanced"><summary>Move layer</summary>
+              <label>Move into<select aria-label="Move layer into"
+                value={moveChoice?.from === selection.ref.key ? moveChoice.target : ""}
+                onChange={e => setMoveChoice({ from: selection.ref!.key, target: e.target.value })}>
+                <option value="">Choose a container</option>
+                {[...mapping.map.refs.values()].filter(target => canPlaceLayer(selection.ref!, target, "inside", mapping.map.refs))
+                  .map(target => <option key={target.key} value={target.key}>{target.tag}{target.attributeValues.id ? " #" + target.attributeValues.id : ""} · line {layerLines.get(target.key)}</option>)}
+              </select></label>
+              <button type="button" disabled={busy || moveChoice?.from !== selection.ref.key || !moveChoice.target}
+                onClick={() => run(async () => {
+                  const target = moveChoice && mapping.map.refs.get(moveChoice.target), from = selection.ref;
+                  if (!target || !from || moveChoice?.from !== from.key) return;
+                  const op = await planVisualReparent(getProject(), from, target, "inside");
+                  if (!await studioConfirm(op.impact, "Move layer")) return;
+                  await checkpoint(); transaction.current.begin(op); await transaction.current.commit(async () => getProject(), persist);
+                  setMoveChoice(null); setNotice("Layer move saved.");
+                })}>Move layer</button>
+            </details>}
             {selection.ref.tag === "div" && !selection.ref.syntax && <details className="vd-advanced"><summary>Container actions</summary>
               <button type="button" onClick={() => run(async () => {
                 const op = await planVisualGroup(getProject(), [selection.ref!], true);
