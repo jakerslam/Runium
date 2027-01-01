@@ -44,3 +44,11 @@ The two new regression tests fail on the prior tool registry and pass with the n
 A process-level MCP regression drives the actual stdio companion client against disposable loopback HTTP responses for registration denial, the observed missing-HEAD error, permission denial, successful subsequent reads and genuine transport failure. The prior source fails its assertions; the corrected source passes. The fixture exercises error propagation, not a browser Git implementation.
 
 The immutable private 0.8.0 package was built from the existing locked companion dependency set, checksum-verified, installed offline into a disposable directory, and replayed using its installed executable. Version and doctor report 0.8.0 and 65 available tools. The archive retains the same third-party notices as 0.7.0. No prior package was overwritten.
+
+## Jan 1 bounded release handoff
+
+| Priority | Workflow and evidence | Resolution | Remaining constraint |
+| --- | --- | --- | --- |
+| P1 | Exporting a single unopened source from a 3,000-file lazy workspace through MCP invoked full detached hydration of every project body. The new regression reproduced this failure without any change to source. Scoped Lycium release handoffs also needed a separate workspace-info request and external hashing to associate the ZIP bytes with their pinned import. | Read only requested bodies through the existing per-file loader; preserve credential/path, byte, permission and stale-workspace guards. Include per-file and ZIP SHA-256 hashes and existing scoped-source provenance in the result. Legacy hosts without targeted reads retain the detached-snapshot fallback. | Upstream reconciliation, remote Git and full native execution are still separate; no limits or permissions were widened. |
+
+Regression coverage includes 3,000 lazy bodies, byte-exact Unicode/BOM/CRLF, protected content and invalid paths, concurrent changes and revoked permissions, plus the existing selected ZIP protocol. The `RUNIUM_MCP_LARGE_PROJECT=1` SDK replay in `scripts/verify-local-mcp.mjs` verifies the manifest against independently decoded archive bytes and counts IndexedDB reads before and after export. `RUNIUM_MCP_LARGE_PROJECT_SIZE=3000` exercises a larger disposable fixture. The result is selected-source export provenance, not a Git patch or full-workspace snapshot.

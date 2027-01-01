@@ -104,6 +104,52 @@ export class RuniumMcpWorkspace {
       throw error;
     } finally { endTracking(); }
   }
+  /** Export a bounded, selected source snapshot without hydrating unrelated project bodies. */
+  private async exportFiles(visible: SandboxProject, paths: string[]) {
+    if (new Set(paths).size !== paths.length) throw new Error("Duplicate export paths.");
+    const before = studioProjectRevisionPayload(visible);
+    const sourceScope = visible.sourceScope && structuredClone(visible.sourceScope);
+    const checkCurrent = () => {
+      if (studioProjectRevisionPayload(this.current()) !== before) throw new Error("Workspace changed while exporting source. Retry the request.");
+    };
+    const selected = paths.map(path => {
+      const name = safePath(path);
+      const file = visible.files.find(f => f.name === name);
+      if (!file) throw new Error("Safe source file not found.");
+      return { ...file };
+    });
+    // Legacy hosts without targeted reads keep the existing detached-snapshot fallback.
+    let full: SandboxProject | undefined;
+    if (selected.some(file => file.unloaded) && !this.host.readFile) {
+      if (!this.host.ensureProject) throw new Error("Project source is not loaded.");
+      full = await this.host.ensureProject();
+      checkCurrent();
+      if (full.id !== this.projectId || full.files.some(file => file.unloaded)) throw new Error("Project source is not loaded.");
+    }
+    const encoder = new TextEncoder();
+    let total = 0;
+    const manifest: { path: string; bytes: number; sha256: string }[] = [];
+    const loaded: SandboxProject["files"] = [];
+    for (const { unloaded, ...file } of selected) {
+      checkCurrent();
+      if (unloaded) {
+        const content = this.host.readFile ? await this.host.readFile(file.id) : full?.files.find(item => item.id === file.id && item.name === file.name)?.content;
+        checkCurrent();
+        if (content === undefined) throw new Error("Project file is not loaded.");
+        file.content = content;
+      }
+      if (!safeContextFile(file) || containsCredential(file.content)) throw new Error("Safe source file not found.");
+      const bytes = encoder.encode(file.content);
+      total += bytes.length;
+      if (total > 128 * 1024) throw new Error("Export exceeds the 128 KiB limit.");
+      manifest.push({ path: file.name, bytes: bytes.length, sha256: await studioSha256Hex(bytes) });
+      loaded.push(file);
+    }
+    const archive = studioArchive(loaded);
+    const archiveSha256 = await studioSha256Hex(archive);
+    checkCurrent();
+    return { format: "zip", paths, files: manifest, archiveSha256, archiveBase64: studioArchiveBase64(archive), ...(sourceScope ? { sourceScope } : {}) };
+  }
   private async invokeTool(name: string, input: unknown, requestId: string): Promise<unknown> {
     const tool = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!tool || !tool.modes.includes(this.mode)) throw new Error("Permission denied.");
@@ -175,6 +221,7 @@ export class RuniumMcpWorkspace {
     }
     const args = parsedInput as Record<string, any>;
     const visible = this.current();
+    if (name === "export_files") return this.exportFiles(visible, args.paths as string[]);
     if (name === "read_file" && (args.startLine !== undefined || args.endLine !== undefined)) {
       const path = safePath(args.path);
       const file = visible.files.find(item => item.name === path);
@@ -273,17 +320,6 @@ export class RuniumMcpWorkspace {
           ? await execute(() => findCodeStudioDefinition(sources, file.name, args.offset, libraries))
           : await execute(() => queryCodeStudioLanguage(sources, file.name, args.offset, args.kind, libraries));
         return redact(result);
-      }
-      case "export_files": {
-        const paths = args.paths as string[];
-        if (new Set(paths).size !== paths.length) throw new Error("Duplicate export paths.");
-        const selected = paths.map(path => {
-          const file = files.find(f => f.name === safePath(path));
-          if (!file) throw new Error("Safe source file not found.");
-          return file;
-        });
-        if (selected.reduce((size, file) => size + new TextEncoder().encode(file.content).length, 0) > 128 * 1024) throw new Error("Export exceeds the 128 KiB limit.");
-        return { format: "zip", paths, archiveBase64: studioArchiveBase64(studioArchive(selected)) };
       }
       case "search_files": return { matches: files.flatMap(f => f.content.split("\n").flatMap((line, i) => line.includes(args.query) ? [{ path: f.name, line: i + 1 }] : [])).slice(0, 500) };
       case "create_file": {

@@ -6,7 +6,8 @@ import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { strToU8, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
+import { createHash } from "node:crypto";
 
 const port = process.env.RUNIUM_MCP_PORT || "43128";
 const evidenceDir = process.env.RUNIUM_MCP_EVIDENCE_DIR;
@@ -31,19 +32,34 @@ try {
   assert.equal(deniedOrigin.status, 403);
   const deniedAgent = await fetch(`http://127.0.0.1:${port}/agent`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   assert.equal(deniedAgent.status, 409);
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, ...(process.env.RUNIUM_TEST_CHROMIUM ? { executablePath: process.env.RUNIUM_TEST_CHROMIUM } : {}) });
   const target = process.env.RUNIUM_TEST_URL || "http://localhost:5173/";
   const context = await browser.newContext();
   if (process.env.RUNIUM_ALLOW_LOOPBACK === "1") {
     await context.grantPermissions(["local-network-access"], { origin: new URL(target).origin });
   }
   const page = await context.newPage();
+  if (process.env.RUNIUM_MCP_LARGE_PROJECT === "1") await page.addInitScript(() => {
+    const counts = { all: 0, one: 0 };
+    Object.assign(window, { mcpExportReads: counts });
+    const all = IDBIndex.prototype.getAll, one = IDBObjectStore.prototype.get;
+    IDBIndex.prototype.getAll = function (...args) {
+      if (this.objectStore.name === "project-file-content") counts.all++;
+      return all.apply(this, args);
+    };
+    IDBObjectStore.prototype.get = function (...args) {
+      if (this.name === "project-file-content") counts.one++;
+      return one.apply(this, args);
+    };
+  });
   await page.goto(target);
   if (process.env.RUNIUM_MCP_LARGE_PROJECT === "1") {
     await page.getByRole("button", { name: "Pro Dev", exact: true }).click();
     await page.getByRole("button", { name: "Explorer actions" }).click();
     const entries = { "a.js": strToU8("const a = 1;") };
-    for (let i = 0; i < 205; i++) entries[`bulk/file-${i}.txt`] = strToU8(`source ${i}`);
+    const size = Number(process.env.RUNIUM_MCP_LARGE_PROJECT_SIZE || "205");
+    assert(Number.isInteger(size) && size >= 205 && size <= 5000);
+    for (let i = 0; i < size; i++) entries[`bulk/file-${i}.txt`] = strToU8(`source ${i}`);
     await page.locator('input[type="file"][accept=".zip,application/zip"]').last().setInputFiles({
       name: "large.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(entries)),
     });
@@ -98,6 +114,23 @@ try {
   };
   await client.callTool({ name: "get_workspace_info", arguments: {} });
   await grant("runium-protocol-check", "Review changes");
+  const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+  const verifyExport = (exported, filePath, content) => {
+    const zip = Buffer.from(exported.archiveBase64, "base64"), files = unzipSync(zip);
+    assert.deepEqual(Object.keys(files), [filePath]);
+    assert.equal(Buffer.from(files[filePath]).toString("utf8"), content);
+    assert.equal(exported.archiveSha256, hash(zip));
+    assert.deepEqual(exported.files, [{ path: filePath, bytes: files[filePath].byteLength, sha256: hash(files[filePath]) }]);
+  };
+  if (process.env.RUNIUM_MCP_LARGE_PROJECT === "1") {
+    const before = await page.evaluate(() => ({ ...window.mcpExportReads }));
+    const next = await call("export_files", { paths: ["bulk/file-204.txt"] });
+    const after = await page.evaluate(() => ({ ...window.mcpExportReads }));
+    verifyExport(next, "bulk/file-204.txt", "source 204");
+    assert.equal(after.all, before.all, "Selected export must not hydrate every file body.");
+    assert.equal(after.one - before.one, 1, "Exactly one unopened file body should be read.");
+    console.log("Verified bounded export through paired MCP; body reads:", { full: after.all - before.all, selected: after.one - before.one });
+  }
   const info = await call("get_workspace_info");
   const structure = await call("list_files");
   assert(structure.files.length);
@@ -171,6 +204,7 @@ try {
   assert(Array.isArray(results) && results.length > 0 && results.every(r => r.passed));
   const exported = await call("export_files", { paths: ["mcp-check.js"] });
   assert.equal(exported.format, "zip");
+  verifyExport(exported, "mcp-check.js", "export const check = 1;\n");
   const symbols = await call("query_symbol", { path: "mcp-check.js", offset: 13, kind: "symbols" });
   assert(symbols.locations?.some(item => item.name === "check"));
   const revision = (await call("get_workspace_info")).revision;
