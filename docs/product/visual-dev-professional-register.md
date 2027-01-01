@@ -6,7 +6,7 @@ Baseline: v0.28.5 (efc2ce1), integrated on successor e4912d9. This is a working 
 
 Levels are 0 absent, 1 experimental, 2 limited, 3 reliable supported workflow, 4 broad professional functionality, 5 independently verified parity, and 6 demonstrated advantage. Scores describe the stated bounded workflow only. The dimensions below are functional completeness, visual quality, interaction efficiency, source fidelity, performance, reliability, and accessibility in that order. NE means not evaluated. These are provisional engineering assessments, not independent ratings. No aggregate percentage is calculated.
 
-All writes must pass revision checks and the shared source transaction. Source files remain authoritative. Runtime content without a safe mapping is read-only. No capability below has independent professional sign-off or production verification at this checkpoint. Implementation: [PR #299](https://github.com/jakerslam/Runium/pull/299). Production verification remains pending.
+All writes must pass revision checks and the shared source transaction. Source files remain authoritative. Runtime content without a safe mapping is read-only. No capability below has independent professional sign-off. Production checks cover the specific workflows recorded in the quality report. Implementation: [PR #299](https://github.com/jakerslam/Runium/pull/299). Production verification is recorded in the [quality report](../quality/visual-dev-professional.md).
 
 | Reference workflow | Runium implementation / source | Level | Dimensions | Limits and security | Evidence |
 | --- | --- | --- | --- | --- | --- |
