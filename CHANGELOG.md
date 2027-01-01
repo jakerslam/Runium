@@ -3,6 +3,21 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.29.0 (2027-01-01)
+
+### Features
+
+- **runtime:** clarify local runtime recommendations (#297) (e4912d9)
+
+### Fixes
+
+- **export:** preserve large source archives (#295) (f747be0)
+- **workspace:** improve console and terminal theme clarity (#296) (ca3549e)
+
+### Maintenance
+
+- **runtime:** publish architecture and compatibility replay (#298) (ac42cc8)
+
 ## 0.28.5 (2026-12-31)
 
 ### Fixes
