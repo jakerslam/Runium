@@ -22,6 +22,7 @@ import { studioAlert, studioChoose, studioConfirm, studioPrompt } from "./Runium
 import { PopupHeader } from "./PopupHeader";
 import { decodeStudioShare } from "../../runtime/codeStudioShare";
 "use client";
+import { FloatingAgentLauncher, useFloatingAgent, createFloatingBindings } from "./useFloatingAgent";
 import { STUDIO_SNIPPET_FILE, STUDIO_SNIPPET_STARTER } from "./studioSnippets";
 import { LocalCompletionSettings } from "./LocalCompletionSettings";
 import { ProDevCommands } from "./ProDevCommands";
@@ -240,6 +241,7 @@ export function CodeStudioWorkspace() {
   const [playgroundMode, setPlaygroundModeState] = useState(true);
   const [vibeMode, setVibeModeState] = useState(false);
   const [visualMode, setVisualMode] = useState(false), [visualVisited, setVisualVisited] = useState(false);
+  const { floatingOpen, setFloatingOpen, floatingEnabled, agentSourceSelection, setAgentSourceSelection, visualAgentSelection, setVisualAgentSelection, floatingState, setFloatingState, floatingLauncher, closeFloating } = useFloatingAgent(activeProjectId, vibeMode);
   const [vibeVisited, setVibeVisited] = useState(false);
   useEffect(() => { if (vibeMode) setVibeVisited(true); }, [vibeMode]);
   useEffect(() => { setFeedbackView(visualMode ? "Visual Dev" : vibeMode ? "Vibe Code" : playgroundMode ? "Simple Dev" : "Pro Dev"); }, [vibeMode, playgroundMode, visualMode]);
@@ -2152,14 +2154,10 @@ export function CodeStudioWorkspace() {
     formatOnPaste={formatOnPaste}
     formattingFiles={activeProject.files}
     typeDiagnostics={typeDiagnostics}
-    onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
-    onChange={(value, position) => {
-      lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position });
-      setSaveState("saving");
-      updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) }));
-    }}
-    onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined}
-    onRun={triggerRun}
+    onSelectionChange={isActive && !vibeMode && !visualMode ? selection => setAgentSourceSelection(selection ? { fileId: file.id, ...selection } : null) : undefined} onAskVibe={selection => { void askVibe(file.id, "selection", "Source selection", selection); }}
+    onChange={(value, position) => { lastEdits.current.set(activeProjectId, { fileId: file.id, from: position, to: position }); setSaveState("saving");
+      updateProject((project) => ({ ...project, files: project.files.map((item) => item.id === file.id ? { ...item, content: value } : item) })); }}
+    onCursor={isActive ? (ln, col) => setCursor({ ln, col }) : () => undefined} onRun={triggerRun}
     onFormatRequest={isActive ? () => requestFormat(false, file.id) : () => undefined}
     onFormatStatus={isActive ? setFormatStatus : () => undefined}
     onDiagnostics={isActive ? (items) => setSyntaxDiagnostics(items.map((item) => ({ ...item, fileId: file.id, fileName: file.name }))) : () => undefined}
@@ -2829,17 +2827,19 @@ export function CodeStudioWorkspace() {
       {showCompiledSource && <CodeStudioCompiledSource project={activeProject} onClose={() => setShowCompiledSource(false)} />}
       {lectureDemoStatus && <div className="cp-status-toast" role="status"><span>{lectureDemoStatus}</span><button type="button" onClick={() => setLectureDemoStatus("")} aria-label="Dismiss status">×</button></div>}
       <RuniumAiConnections project={activeProject} modelConnection={modelConnection} onAgentStatus={setAgentConnection} host={mcpHost} />
-      {(visualMode || visualVisited) && visualDevEnabled && <div style={{ display: visualMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><Suspense fallback={<RuniumSpinner fullHeight label="Loading Visual Dev…" />}><VisualDevWorkspace key={activeProject.id} project={activeProject} {...visualDevWorkspaceBindings({ projects: projectsRef, setProjects, flush: flushLocal, projectId: activeProject.id })} onAskVibe={(id, label, excerpt) => askVibe(id, "visual", label, excerpt)} openSource={(id, offset) => { selectFile(id); setSearchSelection({ fileId: id, from: offset, to: offset, id: Date.now() }); setPlaygroundMode(false); }} checkpoint={() => saveSnapshot("Before Visual Dev edit", "Visual source change")} /></Suspense></div>}
-      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited) && <div aria-hidden={!vibeMode} style={{ display: vibeMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}{!vibeMode && !visualMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
+      {(visualMode || visualVisited) && visualDevEnabled && <div style={{ display: visualMode ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0 }}><Suspense fallback={<RuniumSpinner fullHeight label="Loading Visual Dev…" />}><VisualDevWorkspace key={activeProject.id} project={activeProject} {...visualDevWorkspaceBindings({ projects: projectsRef, setProjects, flush: flushLocal, projectId: activeProject.id })} onAgentSelection={setVisualAgentSelection} onAskVibe={(id, label, excerpt) => askVibe(id, "visual", label, excerpt)} openSource={(id, offset) => { selectFile(id); setSearchSelection({ fileId: id, from: offset, to: offset, id: Date.now() }); setPlaygroundMode(false); }} checkpoint={() => saveSnapshot("Before Visual Dev edit", "Visual source change")} /></Suspense></div>}
+      <Suspense fallback={<RuniumSpinner fullHeight label="Loading development view…" />}>{(vibeMode || vibeVisited || floatingOpen) && <div style={{ display: vibeMode ? "flex" : "contents", flex: 1, minWidth: 0, minHeight: 0 }}><CodeStudioVibeWorkspace key={activeProject.id} vibeVisible={vibeMode}
+        floating={createFloatingBindings({ open: floatingOpen && floatingEnabled, view: visualMode ? "Visual Dev" : playgroundMode ? "Simple Dev" : "Pro Dev", visualMode, activeFileId, projectId: activeProject.id, projects: projectsRef, activeProjectId: () => agentRuntimeRef.current.activeProjectId, source: agentSourceSelection, visual: visualAgentSelection, close: closeFloating, openVibe: () => { setFloatingOpen(false); setVibeMode(true); }, onState: setFloatingState, notice: setLectureDemoStatus })}
+        connection={modelConnection} agentStatus={agentConnection} runCodeMode={runVibeCodeMode} onConnections={kind => window.dispatchEvent(new CustomEvent("runium-open-ai-connections", { detail: kind }))} project={activeProject} update={updateProject} renderEditor={renderEditor} activeFileId={activeFileId} onSelectFile={selectFile} saveCheckpoint={() => saveSnapshot("Before Vibe Code changes", "Recovery point before accepting a Vibe Code proposal.")} preview={renderWorkbenchPanel({ type: "preview", instanceId: "vibe-preview", visible: true, onClose: () => undefined })} explorer={renderWorkbenchPanel({ type: "explorer", instanceId: "vibe-explorer", visible: true, onClose: () => undefined })} diagnostics={problems.map(problem => ({ kind: problem.kind, location: problem.location, message: problem.message }))} previewStopped={previewStopped} previewError={previewError} onStatusChange={vibeMode ? setVibeStatus : undefined} /></div>}
+      {!vibeMode && floatingEnabled && !floatingOpen && <FloatingAgentLauncher buttonRef={floatingLauncher} state={floatingState} onOpen={() => { setVibeVisited(true); setFloatingOpen(true); }}/>}
+      {!vibeMode && !visualMode && (playgroundMode ? <CodeStudioPlayground key={activeProject.id} renderFileView={simpleActions => renderWorkbenchPanel({ type: "explorer", instanceId: "simple-explorer", visible: true, onClose: () => undefined, simpleActions })} advancedOnSmallScreens={advancedOnSmallScreens} setAdvancedOnSmallScreens={setAdvancedOnSmallScreens} resourceStates={resourceStates} project={activeProject} update={updateProject} renderEditor={renderEditor}
         editorPreferences={{ wordWrap, setWordWrap, fontSize, setFontSize, indentSize, setIndentSize, indentStyle, setIndentStyle, editorTheme, setEditorTheme }}
         activeFileId={activeFileId} onSelectFile={selectFile}
         error={previewError} onDismissError={() => setPreviewError("")}
         preview={renderWorkbenchPanel({ type: "preview", instanceId: "playground-preview", visible: true, onClose: () => undefined })}
         consolePanel={renderWorkbenchPanel({ type: "debug-console", instanceId: "playground-console", visible: true, onClose: () => undefined })}
-        onAddFile={lang => {
-          const base = { html: "index.html", css: "styles.css", js: "script.js" }[lang];
-          updateProject(p => ({ ...p, files: [...p.files, { id: crypto.randomUUID(), name: p.files.some(f => f.name === base) ? `new-${base}` : base, lang, content: "" }] }));
-        }} /> : <Suspense fallback={<RuniumSpinner fullHeight label="Loading workspace…" />}><DockableWorkbench
+        onAddFile={lang => { const base = { html: "index.html", css: "styles.css", js: "script.js" }[lang];
+          updateProject(p => ({ ...p, files: [...p.files, { id: crypto.randomUUID(), name: p.files.some(f => f.name === base) ? `new-${base}` : base, lang, content: "" }] })); }} /> : <Suspense fallback={<RuniumSpinner fullHeight label="Loading workspace…" />}><DockableWorkbench
         key={activeProject.id}
         id="code-studio"
         projectId={activeProject.id}

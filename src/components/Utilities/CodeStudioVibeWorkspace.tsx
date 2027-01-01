@@ -1,5 +1,6 @@
 "use client";
 
+import { readFloatingAgentPreferences, saveFloatingAgentPreferences } from "../../runtime/floatingAgentPreferences";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown, ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
@@ -90,7 +91,9 @@ function terminalRequest(text: string): string | undefined {
 }
 const safePath = (path: string) => !isProtectedVibePath(path);
 
-export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus, runCodeMode }: {
+export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus, runCodeMode }: {
+  floating?: { open: boolean; view: string; fileId?: string; sourceSelection?: boolean; onAttachSource: () => Promise<void>; visualSelection?: { label: string; count: number }; onAttachVisual: () => Promise<void>; onClose: () => void; onOpenVibe: () => void; onState: (state: string) => void };
+  vibeVisible?: boolean;
   connection: VibeConnections;
   agentStatus: string;
   runCodeMode(code: string | undefined, signal: AbortSignal, onCall: (name: string, outcome: string) => void): Promise<unknown>;
@@ -827,7 +830,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
         messages: [...previous.messages.slice(0, -1), { ...last, review: [...(last.review ?? []), ...records] }] };
     });
   };
-  const accept = async (proposal: VibeProposal) => {
+  const applyOne = async (proposal: VibeProposal) => {
     if (proposal.op === "package-add" || proposal.op === "package-remove") {
       const currentExists = project.packages.includes(proposal.packageName!);
       if (currentExists !== proposal.beforeExists) { setError(proposal.path + " changed after the proposal. Review project dependencies before applying."); return false; }
@@ -872,7 +875,7 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     addActivity("Applied " + proposal.path, "done", "Saved a recovery checkpoint and applied the reviewed change.", thread.messages.at(-1)?.identity?.sessionId);
     return true;
   };
-  const acceptAll = async () => {
+  const applyAll = async () => {
     const pending = [...proposals];
     if (!pending.length) return;
     try { await saveCheckpoint(); }
@@ -888,12 +891,23 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
     setProposals(items => items.filter(item => !pending.includes(item)));
     addActivity("Applied all proposed changes", "done", "Saved one recovery checkpoint and applied " + pending.length + " reviewed change(s) as a batch.", thread.messages.at(-1)?.identity?.sessionId);
   };
+  const reviewInProgress = useRef(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const withReviewLock = async (action: () => Promise<unknown>) => {
+    if (reviewInProgress.current) return;
+    reviewInProgress.current = true; setReviewBusy(true);
+    try { await action(); } finally { reviewInProgress.current = false; setReviewBusy(false); }
+  };
+  const accept = (proposal: VibeProposal) => withReviewLock(() => applyOne(proposal));
+  const acceptAll = () => withReviewLock(applyAll);
   const reject = (proposal: VibeProposal) => {
+    if (reviewInProgress.current) return;
     recordReview([proposal], "Rejected");
     setProposals(items => items.filter(item => item !== proposal));
     addActivity("Rejected " + proposal.path, "done", "The proposed change was discarded.", thread.messages.at(-1)?.identity?.sessionId);
   };
   const rejectAll = () => {
+    if (reviewInProgress.current) return;
     if (proposals.length) recordReview(proposals, "Rejected");
     if (proposals.length) addActivity("Rejected all proposals", "done", "Discarded " + proposals.length + " proposed change(s).", thread.messages.at(-1)?.identity?.sessionId);
     setProposals([]);
@@ -995,85 +1009,34 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
   const overviewPending = new Set(overviewThreads.filter(item => item.id === thread.id
     ? proposals.length > 0 : readConversationProposals(project.id, item.id).length > 0).map(item => item.id));
 
-  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(320px, 43vw, 760px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
-    {menuNotice && <div className="rn-vibe-menu-notice" role="status">{menuNotice}</div>}
-    <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
-      <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
-      <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
-      <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
-      <button type="button" aria-pressed={mobileView === "workspace" && surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
-      <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={mobileView === "workspace" && surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? " " + proposals.length : ""}</button>
-      <button type="button" aria-expanded={mobileMore} onClick={() => setMobileMore(value => !value)}>More</button>
-      {busy && <span>Generating</span>}
-    </nav>
-    {mobileMore && <div className="rn-vibe-mobile-more">
-      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("terminal"); }}>Terminal</button>
-      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("progress"); }}>Execution progress</button>
-      <button type="button" onClick={() => setMobileMore(false)}>Close</button>
-    </div>}
-
-    <aside className="rn-vibe-tasks" aria-label="Conversation sidebar">
-      {sidebarCollapsed ? <button type="button" className="rn-vibe-sidebar-icon" aria-label="Expand conversation sidebar" title="Expand conversation sidebar" onClick={() => setSidebarCollapsed(false)}><PanelLeftOpen size={16}/></button> : <>
-        <div className="rn-vibe-sidebar-head">
-          <strong>Conversations</strong>
-          <button type="button" className="rn-vibe-sidebar-icon rn-vibe-new-conversation" aria-label="New conversation" title="New conversation" onClick={() => { newConversation(); setMobileSidebarOpen(false); }}><Plus size={17}/></button>
-          <button type="button" className="rn-vibe-sidebar-icon" aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" onClick={() => setSidebarCollapsed(true)}><PanelLeftClose size={15}/></button>
-        </div>
-        <button type="button" className="rn-vibe-overview-toggle" aria-pressed={showOverview} onClick={() => {
-          setShowOverview(value => !value); setCollapsed(false); setMobileSidebarOpen(false); setMobileView("chat");
-        }}><ListChecks size={15} aria-hidden="true"/> Session overview</button>
-        <label className="rn-vibe-sidebar-search"><Search size={14}/><input type="search" aria-label="Search conversations" placeholder="Search conversations" value={historySearch} onChange={event => setHistorySearch(event.target.value)}/></label>
-        <div className="rn-vibe-sidebar-list">
-          <VibeTaskNavigation tasks={taskData.tasks} threads={[thread, ...threadHistory].filter(item => !conversationFlags[item.id]?.archived && !conversationFlags[item.id]?.pinned)} activeId={thread.id} search={historySearch} busy={busy} runningId={runningThreadId}
-            onSelect={changeConversation} onNewThread={task => {
-              void studioPrompt("Thread name", "New thread").then(name => { if (name?.trim()) newConversation(task.id, name.trim()); });
-            }}
-            onRenameThread={item => void renameConversation(item, item.id !== thread.id)}
-            onDeleteThread={item => void deleteConversation(item)}
-            onEdit={task => void editTask(task)}
-            onArchive={task => { void archiveVibeCoordinationTask(project.id, task.id, !task.archived, task.previousStatus).then(updated => {
-              setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: updated.archived, previousStatus: updated.previousStatus } : item) }));
-            }).catch(reason => setError(reason instanceof Error ? reason.message : "Could not archive task.")); }}
-            onDelete={task => void deleteTask(task)}/>
-          {(["Pinned", "Today", "Yesterday", "Previous 7 days", "Earlier", "Date unavailable", "Archived"] as const).map(group => {
-            const query = historySearch.trim().toLowerCase();
-            const items = [thread, ...matchingHistory].filter(item =>
-              matchesVibeConversation(item, query) &&
-              (conversationFlags[item.id]?.archived ? showArchived && group === "Archived" :
-                (!item.taskId || conversationFlags[item.id]?.pinned) && (conversationFlags[item.id]?.pinned ? "Pinned" : conversationDateGroup(item.updatedAt)) === group));
-            return items.length > 0 && <React.Fragment key={group}>
-              <small className="rn-vibe-sidebar-label">{group}</small>
-              {items.map(item => <div className={"rn-vibe-sidebar-row" + (item.id === thread.id ? " is-selected" : "")} key={item.id}>
-                <button type="button" className="rn-vibe-sidebar-open" aria-current={item.id === thread.id ? "true" : undefined}
-                  onClick={() => { setHistorySearch(""); changeConversation(item); }}>
-                  {item.id === thread.id && <span className="rn-vibe-selected-dot" aria-hidden="true"/>}
-                  {conversationFlags[item.id]?.unread && <span className="rn-vibe-unread-dot" aria-label="Unread"/>}
-                  <strong title={item.title}>{item.title}</strong>
-                  {item.id !== thread.id && <small>{timeLabel(item.updatedAt)}</small>}
-                </button>
-                <button type="button" className="rn-vibe-sidebar-icon" aria-label={item.id === thread.id ? "Rename active conversation" : "Rename " + item.title}
-                  title="Rename conversation" onClick={() => void renameConversation(item, item.id !== thread.id)}><Pencil size={13}/></button>
-                {(item.id !== thread.id || item.messages.length > 0) && <button type="button" className="rn-vibe-sidebar-icon"
-                  aria-label={item.id === thread.id ? "Delete active conversation" : "Delete " + item.title}
-                  title="Delete conversation" disabled={busy} onClick={() => void deleteConversation(item)}><X size={14}/></button>}
-              </div>)}
-            </React.Fragment>;
-          })}
-          {Object.values(conversationFlags).some(flags => flags.archived) && <button type="button" className="rn-vibe-new-task" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{showArchived ? "Hide archived" : "Show archived"}</button>}
-          {historySearch && ![thread, ...matchingHistory].some(item => matchesVibeConversation(item, historySearch)) &&
-            !taskData.tasks.some(task => task.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())) &&
-            <p className="rn-vibe-sidebar-empty">No matching conversations.</p>}
-          <button type="button" className="rn-vibe-new-task" onClick={() => void createTask()}><Plus size={14}/> New task</button>
-        </div>
-        <div className="rn-vibe-sidebar-resize" role="separator" tabIndex={0} aria-label="Resize conversation sidebar" aria-orientation="vertical" aria-valuemin={160} aria-valuemax={360} aria-valuenow={sidebarWidth}
-          onPointerDown={event => { sidebarDrag.current = { left: event.currentTarget.parentElement!.getBoundingClientRect().left }; event.currentTarget.setPointerCapture(event.pointerId); }}
-          onPointerMove={event => { if (sidebarDrag.current) setSidebarWidth(Math.max(160, Math.min(360, event.clientX - sidebarDrag.current.left))); }}
-          onLostPointerCapture={() => { sidebarDrag.current = null; }}
-          onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setSidebarWidth(width => Math.max(160, Math.min(360, width + (event.key === "ArrowLeft" ? -16 : 16)))); } }}/>
-      </>}
-    </aside>
-    <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
-      {collapsed ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : showOverview ?
+  const floatingPanel = useRef<HTMLElement>(null);
+  const dragPanel = useRef<{ x: number; y: number; right: number; bottom: number } | null>(null);
+  const [panelStyle, setPanelStyle] = useState(() => readFloatingAgentPreferences());
+  useEffect(() => {
+    floating?.onState(busy ? currentBusy && thread.messages.at(-1)?.role === "assistant" && thread.messages.at(-1)?.content ? "streaming" : "thinking" : proposals.length ? "approval" : error ? "error" : thread.messages.length ? "completed" : "idle");
+  }, [busy, currentBusy, proposals.length, error, thread.messages, floating?.onState]);
+  useEffect(() => {
+    if (!floating?.open || vibeVisible) return;
+    const frame = requestAnimationFrame(() => textarea.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [floating?.open, vibeVisible]);
+  useEffect(() => {
+    const element = floatingPanel.current;
+    if (!element || !floating?.open || vibeVisible || window.matchMedia("(max-width: 600px)").matches) return;
+    const observer = new ResizeObserver(() => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 320 || rect.height < 320) return;
+      setPanelStyle(previous => {
+        if (previous.width > window.innerWidth - 24 || previous.height > window.innerHeight - 64) return previous;
+        if (Math.abs(previous.width - rect.width) < 2 && Math.abs(previous.height - rect.height) < 2) return previous;
+        const next = { ...previous, width: Math.round(rect.width), height: Math.round(rect.height) };
+        saveFloatingAgentPreferences(next); return next;
+      });
+    });
+    observer.observe(element); return () => observer.disconnect();
+  }, [floating?.open, vibeVisible]);
+  const conversationPanel = <aside className="rn-vibe-chat" aria-label="Vibe Code conversation">
+      {collapsed && vibeVisible ? <div className="rn-vibe-collapsed"><button type="button" aria-label="Restore conversation panel" title="Restore conversation panel" onClick={() => setCollapsed(false)}><PanelLeftOpen size={16}/></button></div> : showOverview && vibeVisible ?
         <VibeSessionOverview threads={overviewThreads} tasks={taskData.tasks} runningId={runningThreadId} pendingIds={overviewPending}
           onResume={changeConversation} onClose={() => setShowOverview(false)} onNew={draft => {
             newConversation(); setPrompt(draft); requestAnimationFrame(() => textarea.current?.focus());
@@ -1157,7 +1120,30 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           </details>}
         {error && <div className="rn-vibe-error" role="alert"><CircleAlert size={15}/><span>{error}</span>{retryAvailable && connected && <button type="button" onClick={() => void send(true)}>Retry</button>}<button type="button" aria-label="Dismiss error" onClick={() => { setError(""); setRetryAvailable(false); }}><X size={14}/></button></div>}
 
+        {!vibeVisible && floating && proposals.length > 0 && <section className="rn-floating-proposals" aria-label="Review proposed changes">
+          <strong>{proposals.length} proposed change{proposals.length === 1 ? "" : "s"}</strong>
+          {proposals.map((proposal, index) => <article key={proposal.path + index}>
+            <details><summary>{proposal.path} · {proposal.op}</summary>
+              {isInspectorProposalStale(proposal, project) && <p role="status">This file changed after the proposal.</p>}
+              <pre>{proposal.op === "rename" ? "Rename to " + proposal.to : proposal.op.startsWith("package-") ? proposal.op + " " + proposal.packageName :
+                proposalDiffRows(proposal).rows.map(row => row.kind === "skip" ? "⋯" : (row.kind === "added" ? "+ " : row.kind === "removed" ? "− " : "  ") + row.text).join("\n")}</pre>
+            </details>
+            <div><button type="button" disabled={reviewBusy} onClick={() => reject(proposal)}>Reject</button>
+              <button type="button" disabled={reviewBusy} onClick={() => void accept(proposal)}>Accept</button></div>
+          </article>)}
+          <button type="button" onClick={() => { setSurfaceView("changes"); floating.onOpenVibe(); }}>Open full review</button>
+        </section>}
         <section className="rn-vibe-composer" aria-label="Message composer">
+          {!vibeVisible && floating && <div className="rn-floating-context">
+            <span>{floating.view}{floating.fileId ? " · " + (project.files.find(f => f.id === floating.fileId)?.name ?? "File") :
+              floating.visualSelection ? " · " + (floating.visualSelection.count > 1 ? floating.visualSelection.count + " selected" : floating.visualSelection.label) : ""}</span>
+            {floating.sourceSelection && <button type="button" onClick={() => void floating.onAttachSource()}>Attach selection</button>}
+            {floating.visualSelection?.count === 1 && <button type="button" onClick={() => void floating.onAttachVisual()}>Attach selection</button>}
+            {floating.fileId && safeFiles.some(f => f.id === floating.fileId) &&
+              <button type="button" onClick={() => { const id = floating.fileId!; setProjectAccess(false); setContextIds(ids => ids.includes(id) ? ids : [...ids, id]); }}>
+                Attach file
+              </button>}
+          </div>}
           {references.length > 0 && <div className="rn-vibe-instruction-details" aria-label="Attached engineering context">
             {references.map((ref, index) => <div key={ref.fileId + ref.kind + index}>
               <details><summary>{ref.kind} · {ref.path} · {ref.label}</summary><small>Source revision {ref.revision.slice(0, 12)}</small><pre>{ref.excerpt}</pre></details>
@@ -1237,7 +1223,110 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
           {(requestTooLarge || requestUsage) && <small className="rn-vibe-composer-status">{requestTooLarge ? "Context is too large or this conversation is full" : usageLabel(requestUsage ?? undefined, sessionUsage)}</small>}
         </section>
       </>}
+    </aside>;
+  if (!vibeVisible) {
+    if (!floating?.open) return null;
+    return <section ref={floatingPanel} className="rn-vibe rn-floating-agent" aria-label="Floating agent"
+      style={{ "--agent-width": panelStyle.width + "px", "--agent-height": panelStyle.height + "px",
+        "--agent-right": panelStyle.right + "px", "--agent-bottom": panelStyle.bottom + "px" } as React.CSSProperties}
+      onKeyDown={event => { if (event.key === "Escape" && !contextOpen) floating.onClose(); }}>
+      <header className="rn-floating-header">
+        <div className="rn-floating-drag" onPointerDown={event => {
+          if (event.button !== 0) return;
+          dragPanel.current = { x: event.clientX, y: event.clientY, right: panelStyle.right, bottom: panelStyle.bottom };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }} onPointerMove={event => {
+          const drag = dragPanel.current; if (!drag) return;
+          const next = { ...panelStyle, right: Math.max(0, Math.min(window.innerWidth - 100, drag.right + drag.x - event.clientX)),
+            bottom: Math.max(0, Math.min(window.innerHeight - 100, drag.bottom + drag.y - event.clientY)) };
+          setPanelStyle(next);
+        }} onLostPointerCapture={() => { if (dragPanel.current) { dragPanel.current = null; saveFloatingAgentPreferences(panelStyle); } }}>
+          <Sparkles size={16} aria-hidden="true"/><strong>Runium Agent</strong>
+        </div>
+        <button type="button" onClick={floating.onOpenVibe} title="Open Vibe Code">Open Vibe Code</button>
+        <button type="button" aria-label="Minimize agent" title="Minimize agent" onClick={floating.onClose}><X size={16}/></button>
+      </header>
+      {conversationPanel}
+    </section>;
+  }
+  return <section className="rn-vibe" data-collapsed={collapsed} data-inspector-open={inspectorOpen} data-mobile-view={mobileView} data-mobile-sidebar={mobileSidebarOpen} style={{ "--vibe-inspector-width": inspectorWidth === null ? "clamp(320px, 43vw, 760px)" : inspectorWidth + "px", "--vibe-sidebar-width": (sidebarCollapsed ? 38 : sidebarWidth) + "px" } as React.CSSProperties} aria-label="Vibe Code workspace">
+    {menuNotice && <div className="rn-vibe-menu-notice" role="status">{menuNotice}</div>}
+    <nav className="rn-vibe-mobile-nav" aria-label="Vibe workspace surface">
+      <button type="button" aria-expanded={mobileSidebarOpen} onClick={() => { setMobileSidebarOpen(value => !value); setSidebarCollapsed(false); }}>Conversations</button>
+      <button type="button" aria-pressed={mobileView === "chat"} onClick={() => { setCollapsed(false); setMobileView("chat"); }}>Chat</button>
+      <button type="button" aria-pressed={mobileView === "workspace" && surface === "preview"} onClick={() => setSurfaceView("preview")}>Preview</button>
+      <button type="button" aria-pressed={mobileView === "workspace" && surface === "source"} onClick={() => setSurfaceView("source")}>Source</button>
+      <button type="button" aria-label={proposals.length ? "Changes (" + proposals.length + ")" : "Changes"} aria-pressed={mobileView === "workspace" && surface === "changes"} onClick={() => setSurfaceView("changes")}>Changes{proposals.length ? " " + proposals.length : ""}</button>
+      <button type="button" aria-expanded={mobileMore} onClick={() => setMobileMore(value => !value)}>More</button>
+      {busy && <span>Generating</span>}
+    </nav>
+    {mobileMore && <div className="rn-vibe-mobile-more">
+      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("terminal"); }}>Terminal</button>
+      <button type="button" onClick={() => { setMobileMore(false); setSurfaceView("progress"); }}>Execution progress</button>
+      <button type="button" onClick={() => setMobileMore(false)}>Close</button>
+    </div>}
+
+    <aside className="rn-vibe-tasks" aria-label="Conversation sidebar">
+      {sidebarCollapsed ? <button type="button" className="rn-vibe-sidebar-icon" aria-label="Expand conversation sidebar" title="Expand conversation sidebar" onClick={() => setSidebarCollapsed(false)}><PanelLeftOpen size={16}/></button> : <>
+        <div className="rn-vibe-sidebar-head">
+          <strong>Conversations</strong>
+          <button type="button" className="rn-vibe-sidebar-icon rn-vibe-new-conversation" aria-label="New conversation" title="New conversation" onClick={() => { newConversation(); setMobileSidebarOpen(false); }}><Plus size={17}/></button>
+          <button type="button" className="rn-vibe-sidebar-icon" aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" onClick={() => setSidebarCollapsed(true)}><PanelLeftClose size={15}/></button>
+        </div>
+        <button type="button" className="rn-vibe-overview-toggle" aria-pressed={showOverview} onClick={() => {
+          setShowOverview(value => !value); setCollapsed(false); setMobileSidebarOpen(false); setMobileView("chat");
+        }}><ListChecks size={15} aria-hidden="true"/> Session overview</button>
+        <label className="rn-vibe-sidebar-search"><Search size={14}/><input type="search" aria-label="Search conversations" placeholder="Search conversations" value={historySearch} onChange={event => setHistorySearch(event.target.value)}/></label>
+        <div className="rn-vibe-sidebar-list">
+          <VibeTaskNavigation tasks={taskData.tasks} threads={[thread, ...threadHistory].filter(item => !conversationFlags[item.id]?.archived && !conversationFlags[item.id]?.pinned)} activeId={thread.id} search={historySearch} busy={busy} runningId={runningThreadId}
+            onSelect={changeConversation} onNewThread={task => {
+              void studioPrompt("Thread name", "New thread").then(name => { if (name?.trim()) newConversation(task.id, name.trim()); });
+            }}
+            onRenameThread={item => void renameConversation(item, item.id !== thread.id)}
+            onDeleteThread={item => void deleteConversation(item)}
+            onEdit={task => void editTask(task)}
+            onArchive={task => { void archiveVibeCoordinationTask(project.id, task.id, !task.archived, task.previousStatus).then(updated => {
+              setTaskData(previous => ({ ...previous, tasks: previous.tasks.map(item => item.id === task.id ? { ...item, archived: updated.archived, previousStatus: updated.previousStatus } : item) }));
+            }).catch(reason => setError(reason instanceof Error ? reason.message : "Could not archive task.")); }}
+            onDelete={task => void deleteTask(task)}/>
+          {(["Pinned", "Today", "Yesterday", "Previous 7 days", "Earlier", "Date unavailable", "Archived"] as const).map(group => {
+            const query = historySearch.trim().toLowerCase();
+            const items = [thread, ...matchingHistory].filter(item =>
+              matchesVibeConversation(item, query) &&
+              (conversationFlags[item.id]?.archived ? showArchived && group === "Archived" :
+                (!item.taskId || conversationFlags[item.id]?.pinned) && (conversationFlags[item.id]?.pinned ? "Pinned" : conversationDateGroup(item.updatedAt)) === group));
+            return items.length > 0 && <React.Fragment key={group}>
+              <small className="rn-vibe-sidebar-label">{group}</small>
+              {items.map(item => <div className={"rn-vibe-sidebar-row" + (item.id === thread.id ? " is-selected" : "")} key={item.id}>
+                <button type="button" className="rn-vibe-sidebar-open" aria-current={item.id === thread.id ? "true" : undefined}
+                  onClick={() => { setHistorySearch(""); changeConversation(item); }}>
+                  {item.id === thread.id && <span className="rn-vibe-selected-dot" aria-hidden="true"/>}
+                  {conversationFlags[item.id]?.unread && <span className="rn-vibe-unread-dot" aria-label="Unread"/>}
+                  <strong title={item.title}>{item.title}</strong>
+                  {item.id !== thread.id && <small>{timeLabel(item.updatedAt)}</small>}
+                </button>
+                <button type="button" className="rn-vibe-sidebar-icon" aria-label={item.id === thread.id ? "Rename active conversation" : "Rename " + item.title}
+                  title="Rename conversation" onClick={() => void renameConversation(item, item.id !== thread.id)}><Pencil size={13}/></button>
+                {(item.id !== thread.id || item.messages.length > 0) && <button type="button" className="rn-vibe-sidebar-icon"
+                  aria-label={item.id === thread.id ? "Delete active conversation" : "Delete " + item.title}
+                  title="Delete conversation" disabled={busy} onClick={() => void deleteConversation(item)}><X size={14}/></button>}
+              </div>)}
+            </React.Fragment>;
+          })}
+          {Object.values(conversationFlags).some(flags => flags.archived) && <button type="button" className="rn-vibe-new-task" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{showArchived ? "Hide archived" : "Show archived"}</button>}
+          {historySearch && ![thread, ...matchingHistory].some(item => matchesVibeConversation(item, historySearch)) &&
+            !taskData.tasks.some(task => task.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())) &&
+            <p className="rn-vibe-sidebar-empty">No matching conversations.</p>}
+          <button type="button" className="rn-vibe-new-task" onClick={() => void createTask()}><Plus size={14}/> New task</button>
+        </div>
+        <div className="rn-vibe-sidebar-resize" role="separator" tabIndex={0} aria-label="Resize conversation sidebar" aria-orientation="vertical" aria-valuemin={160} aria-valuemax={360} aria-valuenow={sidebarWidth}
+          onPointerDown={event => { sidebarDrag.current = { left: event.currentTarget.parentElement!.getBoundingClientRect().left }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={event => { if (sidebarDrag.current) setSidebarWidth(Math.max(160, Math.min(360, event.clientX - sidebarDrag.current.left))); }}
+          onLostPointerCapture={() => { sidebarDrag.current = null; }}
+          onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setSidebarWidth(width => Math.max(160, Math.min(360, width + (event.key === "ArrowLeft" ? -16 : 16)))); } }}/>
+      </>}
     </aside>
+    {conversationPanel}
 
     {!collapsed && <div className="rn-vibe-chat-resize" role="separator" aria-label="Resize development panel" aria-orientation="vertical" aria-valuemin={180} aria-valuemax={maxChatWidth()} aria-valuenow={inspectorWidth ?? Math.round(Math.min(760, Math.max(320, window.innerWidth * 0.43)))} tabIndex={inspectorOpen ? 0 : -1} aria-hidden={!inspectorOpen}
       onPointerDown={event => { const bounds = event.currentTarget.parentElement?.getBoundingClientRect(); if (!bounds) return; resizeStart.current = { rootLeft: bounds.right }; event.currentTarget.setPointerCapture(event.pointerId); }}
@@ -1275,14 +1364,14 @@ export function CodeStudioVibeWorkspace({ project, update, renderEditor, preview
       </div>}
       {inspectorOpen && surface === "changes" && <section className="rn-vibe-changes rn-inspector-panel" aria-label="Changes">
         <header className="rn-inspector-header"><strong>Proposed changes</strong><span>{proposals.length} pending</span>
-          {proposals.length > 0 && <div><button type="button" onClick={acceptAll}>Accept all</button><button type="button" onClick={rejectAll}>Reject all</button></div>}
+          {proposals.length > 0 && <div><button type="button" disabled={reviewBusy} onClick={() => void acceptAll()}>Accept all</button><button type="button" disabled={reviewBusy} onClick={rejectAll}>Reject all</button></div>}
         </header>
         {proposals.length ? proposals.map((proposal, index) => {
           const delta = proposalLineDelta(proposal);
           const diff = proposalDiffRows(proposal);
           const changeName = proposal.op === "rename" ? proposal.path + " → " + proposal.to : proposal.path;
           return <article key={proposal.path + ":" + index}>
-            <header><button type="button" className="rn-vibe-file-link" onClick={() => openAffectedFile(proposal)}><FileCode2 size={14}/><strong>{changeName}</strong></button><small>{proposal.op} · <span className="rn-vibe-add-count">+{delta.added}</span> <span className="rn-vibe-remove-count">−{delta.removed}</span>{delta.approximate ? " approx." : ""}</small><button type="button" className="rn-vibe-reject" onClick={() => reject(proposal)}>Reject</button><button type="button" className="rn-vibe-accept" onClick={() => void accept(proposal)}><Check size={13}/>Accept</button></header>
+            <header><button type="button" className="rn-vibe-file-link" onClick={() => openAffectedFile(proposal)}><FileCode2 size={14}/><strong>{changeName}</strong></button><small>{proposal.op} · <span className="rn-vibe-add-count">+{delta.added}</span> <span className="rn-vibe-remove-count">−{delta.removed}</span>{delta.approximate ? " approx." : ""}</small><button type="button" className="rn-vibe-reject" disabled={reviewBusy} onClick={() => reject(proposal)}>Reject</button><button type="button" className="rn-vibe-accept" disabled={reviewBusy} onClick={() => void accept(proposal)}><Check size={13}/>Accept</button></header>
             {isInspectorProposalStale(proposal, project) && <p className="rn-inspector-warning" role="status">This item changed after the proposal. Review the current workspace before applying.</p>}
             <details className="rn-inspector-diff"><summary>View diff</summary><pre aria-label={"Diff for " + changeName}>{proposal.op === "package-add" ? <span className="is-added">+ Add dependency {proposal.packageName}</span> : proposal.op === "package-remove" ? <span className="is-removed">− Remove dependency {proposal.packageName}</span> : proposal.op === "rename" ? <span>→ Rename to {proposal.to}</span> : diff.rows.map((row, rowIndex) => row.kind === "skip" ? <span className="is-skip" key={"skip:" + rowIndex}>⋯ {row.skipped} unchanged line(s)</span> : <span className={"is-" + row.kind} key={row.kind + ":" + rowIndex}><small>{row.beforeLine ?? ""}</small><small>{row.afterLine ?? ""}</small><i>{row.kind === "added" ? "+" : row.kind === "removed" ? "−" : " "}</i><code>{row.text || " "}</code></span>)}</pre></details>
           </article>;

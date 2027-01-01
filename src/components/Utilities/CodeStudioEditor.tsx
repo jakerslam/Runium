@@ -45,6 +45,7 @@ type Props = {
   typeDiagnostics?: TypeScriptDiagnostic[];
   onChange: (value: string, position: number) => void;
   onCursor: (line: number, column: number) => void;
+  onSelectionChange?: (selection: { from: number; to: number; text: string } | null) => void;
   onRun: () => void;
   onFormatRequest: () => void;
   onFormatStatus: (message: string) => void;
@@ -151,7 +152,7 @@ function formatEditorDocument(
   });
 }
 
-export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, mobileInput = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, focusRequest, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
+export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, mobileInput = false, value, fontSize, wordWrap, indentSize = 2, indentStyle = "spaces", editorTheme, selection, focusRequest, formatRequest, formatSelection = false, formatOnPaste = false, automaticFormatting = false, formattingFiles = [], typeDiagnostics, onChange, onCursor, onSelectionChange, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, onAskVibe }: Props) {
   snippetFiles.set(fileId, formattingFiles.find(file => file.name === STUDIO_SNIPPET_FILE)?.content ?? "");
   if (snippetFiles.size > 1024) snippetFiles.delete(snippetFiles.keys().next().value!);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -177,7 +178,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, m
   const pendingValues = useRef<string[]>([]);
   const syncingValue = useRef(false);
   const [tabFocus, setTabFocus] = useState(false);
-  const callbacks = useRef({ onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles });
+  const callbacks = useRef({ onChange, onCursor, onSelectionChange, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles });
   const compartments = useMemo(() => {
     const key = `${fileId}:${(syntaxName ?? name).split(".").at(-1)?.toLowerCase()}`;
     let value = editorCompartments.get(key);
@@ -188,7 +189,7 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, m
     return value;
   }, [fileId, syntaxName, name]);
   const { wrap: wrapCompartment, indent: indentCompartment, theme: themeCompartment } = compartments;
-  callbacks.current = { onChange, onCursor, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles };
+  callbacks.current = { onChange, onCursor, onSelectionChange, onRun, onFormatRequest, onFormatStatus, onDiagnostics, onOpenFile, onOpenSymbol, onLanguageQuery, onLanguageAction, formatOnPaste, automaticFormatting, formattingFiles };
   const editorName = syntaxName ?? name;
   const language = useMemo(() => {
     const lowerName = editorName.toLowerCase();
@@ -369,6 +370,9 @@ export function CodeStudioEditor({ fileId, name, syntaxName, readOnly = false, m
           if (update.selectionSet) {
             const cursor = update.state.doc.lineAt(update.state.selection.main.head);
             callbacks.current.onCursor(cursor.number, update.state.selection.main.head - cursor.from + 1);
+            const { from, to } = update.state.selection.main;
+            callbacks.current.onSelectionChange?.(to > from && to - from <= 20_000
+              ? { from, to, text: update.state.doc.sliceString(from, to) } : null);
           }
         }),
     ];

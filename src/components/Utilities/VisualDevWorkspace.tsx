@@ -33,6 +33,7 @@ type Props = {
   getProject: () => SandboxProject;
   persist: (before: SandboxProject, after: SandboxProject) => Promise<void>;
   openSource: (id: string, offset: number) => void;
+  onAgentSelection?: (selection: { projectId: string; fileId: string; label: string; excerpt: string; revision: string; count: number } | null) => void;
   onAskVibe?: (id: string, label: string, excerpt: string) => Promise<void>;
   checkpoint: () => Promise<unknown>;
 };
@@ -70,7 +71,7 @@ function readSourceDraft(id: string): SourceDraft | null {
   return null;
 }
 
-export default function VisualDevWorkspace({ project, getProject, persist, openSource, onAskVibe, checkpoint }: Props) {
+export default function VisualDevWorkspace({ project, getProject, persist, openSource, onAskVibe, onAgentSelection, checkpoint }: Props) {
   const pages = useMemo(() => visualDocuments(project), [project.files, project.entryFile, project.previewDocument]);
   const [chosenPage, setChosenPage] = useState<{ projectId: string; id: string } | null>(null);
   const pageId = chosenPage?.projectId === project.id && pages.some(f => f.id === chosenPage.id)
@@ -159,6 +160,18 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const [ruleIndex, setRuleIndex] = useState(0);
   const [sharedRule, setSharedRule] = useState(false);
   const rules = useMemo(() => selection?.ref ? visualStyleRules(project, selection.ref) : [], [project, selection?.ref]);
+  useEffect(() => {
+    const ref = selection?.ref;
+    if (!onAgentSelection) return;
+    if (!ref || ref.projectId !== project.id) { onAgentSelection(null); return; }
+    try {
+      onAgentSelection({ projectId: project.id, fileId: ref.fileId, label: ref.tag + " · " + ref.path,
+        excerpt: visualContextExcerpt(project, ref, rules), revision: ref.revision, count: selections.length });
+    } catch {
+      onAgentSelection(null);
+    }
+    return () => onAgentSelection(null);
+  }, [onAgentSelection, selection?.ref, project, rules, selections.length]);
   const [attribute, setAttribute] = useState<"title" | "aria-label" | "class">("title");
   const [insertTag, setInsertTag] = useState<"p" | "h2" | "section" | "button" | "rectangle" | "ellipse">("p");
   const [shape, setShape] = useState<Extract<VisualRequest, { kind: "shape" }>["shape"]>("rectangle");
