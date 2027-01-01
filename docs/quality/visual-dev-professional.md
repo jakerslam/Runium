@@ -44,4 +44,12 @@ No assignment is claimed completed entirely through Visual Dev. No authorized Fi
 
 Prioritize layout-aware reparenting and multi-object transforms, visual grid handles, full cascade provenance, responsive variants and a safe component instance editor. Investigate SVG path geometry with the [acquisition register](../research/visual-dev-acquisition.md) before adopting a library. Add visual interaction and animation authoring only after source ownership is clear. Multiplayer and cross-project libraries remain gated on permissions and synchronization infrastructure.
 
-[PR #299](https://github.com/jakerslam/Runium/pull/299) contains this milestone. Production verification, independent accessibility review and professional Figma comparison remain open. Do not advertise competitive parity until those gates are satisfied.
+[PR #299](https://github.com/jakerslam/Runium/pull/299) contains this milestone. Independent accessibility review and professional Figma comparison remain open. Do not advertise competitive parity until those gates are satisfied.
+
+## Production verification
+
+[PR #299](https://github.com/jakerslam/Runium/pull/299) merged as `8686965ab1852b0dfa5b92eaae27f185ec40cd05`. Vercel reported the production deployment [ready](https://vercel.com/jakerslam-3033/runium/67fRnt5nvvhyjLE8i45Eem4AG54r) with the `runium.vercel.app` alias and no alias error.
+
+Four Playwright tests passed against the live domain covering responsive source edits and reload, shared token persistence, viewport comparison and Vibe handoff. The Studio Atlas contextual editing and reload test also passed against production. [Live screenshot](evidence/visual-dev-professional/production.png) uses a disposable local project. These checks do not establish independent Figma parity.
+
+The full [release browser check](https://github.com/jakerslam/Runium/actions/runs/53069136874/job/164332650316) passed after synchronizing canvas placement readiness. The self-repository export test uses a larger overall time budget and reports blocking dialogs explicitly. The final production build passed all 21 focused Visual Dev browser checks locally.
