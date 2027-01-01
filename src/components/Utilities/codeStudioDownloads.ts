@@ -1,4 +1,3 @@
-import type { SandboxProject } from "./codePlaygroundHelpers";
 import { readProjectForAgent } from "./useProjectBodyLoading";
 import { studioAlert } from "./RuniumDialog";
 import type { SandboxProject } from "./codePlaygroundHelpers";
