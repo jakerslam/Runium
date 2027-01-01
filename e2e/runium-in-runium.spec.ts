@@ -7,6 +7,9 @@ import { acceptRuniumDialog } from "./helpers/runiumSelect";
 import { clickProjectSubmenuAction } from "./helpers/projectMenu";
 
 test("load Runium source, edit it, and save through the visible IDE", async ({ page }) => {
+  // This imports and exports the entire repository. The suite's 60s default
+  // also includes indexing, editing, reload and ZIP compression on CI.
+  test.setTimeout(120_000);
   // The source tree and project metadata fit the importer's 512-entry limit.
   // The full repository and browser test fixtures exceed it.
   const sourceArchive = execFileSync("git", [
@@ -71,9 +74,14 @@ test("load Runium source, edit it, and save through the visible IDE", async ({ p
   const restoredEditor = page.getByRole("textbox", { name: "Code editor src/components/Utilities/codePlayground.css" });
   await expect(restoredEditor).toBeVisible();
   await page.getByRole("button", { name: "Project Options" }).click();
-  const downloadPromise = page.waitForEvent("download");
+  const downloadPromise = page.waitForEvent("download", { timeout: 60_000 });
   await clickProjectSubmenuAction(page, "Export", "Source ZIP");
-  const download = await downloadPromise;
+  const download = await Promise.race([
+    downloadPromise,
+    page.locator(".runium-dialog").waitFor({ state: "visible", timeout: 60_000 }).then(async () => {
+      throw new Error("Export requires attention: " + await page.locator(".runium-dialog").innerText());
+    }),
+  ]);
   expect(download.suggestedFilename()).toMatch(/\.zip$/);
   const exportPath = test.info().outputPath("runium-source-export.zip");
   await download.saveAs(exportPath);
