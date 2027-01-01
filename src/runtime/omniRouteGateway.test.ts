@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleOmniRoute, isOmniRouteConfigured } from "../../api/omniroute";
+import { handleOmniRoute, isOmniRouteConfigured, isOmniRouteAvailable } from "../../api/omniroute";
 
 function response() {
   const result = {
@@ -17,6 +17,19 @@ function request(token?: string) {
 }
 describe("OmniRoute proxy", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it("advertises only a reachable gateway accepting the application key", async () => {
+    vi.stubEnv("OMNIROUTE_GATEWAY_URL", "https://gateway.example");
+    vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "server-only");
+    const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ inferenceEnabled: true }))
+      .mockResolvedValueOnce(Response.json({ inferenceEnabled: false }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 })).mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await isOmniRouteAvailable()).toBe(true);
+    expect(fetcher).toHaveBeenCalledWith("https://gateway.example/ready", expect.objectContaining({ headers: { authorization: "Bearer server-only" }, redirect: "error" }));
+    expect(await isOmniRouteAvailable()).toBe(false);
+    expect(await isOmniRouteAvailable()).toBe(false);
+    expect(await isOmniRouteAvailable()).toBe(false);
+  });
   it("only advertises a valid configured gateway", () => {
     vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "server-only");
     for (const url of ["", "not a URL", "http://gateway.example", "https://user:pass@gateway.example", "https://gateway.example/path", "https://gateway.example/?x=1", "https://gateway.example/#fragment"]) {

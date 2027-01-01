@@ -19,6 +19,20 @@ function gatewayUrl() {
 export function isOmniRouteConfigured() {
   return gatewayUrl() !== null;
 }
+/** Check the configured gateway with the server's application credential. */
+export async function isOmniRouteAvailable() {
+  const base = gatewayUrl();
+  if (!base) return false;
+  try {
+    const response = await fetch(base + "/ready", {
+      headers: { authorization: "Bearer " + process.env.OMNIROUTE_RUNIUM_KEY },
+      signal: AbortSignal.timeout(2500), redirect: "error", cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const data = await response.json() as { inferenceEnabled?: unknown };
+    return data.inferenceEnabled === true;
+  } catch { return false; }
+}
 /** Called after the Vibe gateway's same-origin and request-size checks. */
 export async function handleOmniRoute(req: IncomingMessage, res: ServerResponse, body: {
   action?: unknown; model?: unknown; period?: unknown; timezone?: unknown;

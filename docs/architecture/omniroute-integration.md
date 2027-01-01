@@ -8,11 +8,13 @@ Set `OMNIROUTE_GATEWAY_URL` to the gateway's HTTPS origin and `OMNIROUTE_RUNIUM_
 
 Without these settings the connection remains unavailable. Users sign in, select OmniRoute in AI Connections and choose an available routing policy. Only policies returned by the gateway can be selected. Usage is fetched on demand for the signed-in user. The adapter requests text streaming and lets the gateway choose its configured output limit. The gateway may reject requests exceeding a route's context or output limits.
 
+The connection picker checks the gateway's authenticated readiness endpoint when opened. It hides OmniRoute when the gateway is unreachable, the application key is rejected, or no route is enabled. Readiness reports configured eligibility, not a successful live provider request.
+
 ## Verification and release
 
 Run the focused tests in `src/runtime/omniRouteGateway.test.ts`, the type check and the full unit suite. These tests use simulated responses. No live provider inference or production account connection has been verified.
 
-The independent OmniRoute repository contains the gateway, deployment instructions, authorization audit and release gates in `docs/protheus/integration-gateway.md`. Do not enable production until the operator verifies free-only dispatch, provider terms, quotas, private hosting, identity and privacy controls. Monetary enforcement, provider quota synchronization and retention controls require further work. No paid inference or infrastructure is configured by this change.
+The independent OmniRoute repository contains the gateway, deployment instructions and release gates in `docs/protheus/production-readiness.md`. Do not enable production until the operator verifies free-only dispatch, provider terms, quotas, private hosting, identity and privacy controls. Zero-cost reservation and retention controls exist, while provider quota synchronization and live billing verification remain open. No paid inference or infrastructure is configured by this change.
 
 ## Local integration check
 
