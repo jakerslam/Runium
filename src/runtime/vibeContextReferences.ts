@@ -34,6 +34,21 @@ export async function currentVibeContextReference(project: SandboxProject, ref: 
     (!ref.projectRevision || await studioProjectRevisionId(project) === ref.projectRevision);
 }
 
+// Preserve existing attachments when the same selection is attached again or the limit is reached.
+export function mergeVibeContextReferences(existing: VibeContextReference[], incoming: VibeContextReference[]) {
+  const references = [...existing];
+  let omitted = 0;
+  for (const ref of incoming) {
+    const duplicate = references.some(item => item.projectId === ref.projectId && item.fileId === ref.fileId &&
+      item.kind === ref.kind && item.revision === ref.revision && item.projectRevision === ref.projectRevision &&
+      item.label === ref.label && item.excerpt === ref.excerpt);
+    if (duplicate) continue;
+    if (references.length >= 20) { omitted++; continue; }
+    references.push(ref);
+  }
+  return { references, omitted };
+}
+
 const pending = new Map<string, VibeContextReference[]>();
 export function findVibeContextFile(project: SandboxProject, location: string) {
   return project.files.filter(file => location === file.name || location.startsWith(file.name + ":"))

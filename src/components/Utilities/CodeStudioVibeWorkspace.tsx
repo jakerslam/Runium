@@ -36,7 +36,7 @@ import { VibeTurnActivity } from "./VibeTurnActivity";
 import { VibeHistoricalProposal } from "./VibeHistoricalProposal";
 import { AgentCollaborationControl } from "./AgentCollaborationControl";
 import { interruptVibeResponse, matchesVibeConversation, scopedInstructionPaths } from "./vibeConversationContinuity";
-import { currentVibeContextReference, readVibeContextDraft, saveVibeContextDraft, takeVibeContext, type VibeContextReference } from "../../runtime/vibeContextReferences";
+import { currentVibeContextReference, mergeVibeContextReferences, readVibeContextDraft, saveVibeContextDraft, takeVibeContext, type VibeContextReference } from "../../runtime/vibeContextReferences";
 import { splitVibeResponse } from "./vibeResponsePresentation";
 import { loadVibeCoordinationTasks, createVibeCoordinationTask, updateVibeCoordinationTask, deleteVibeCoordinationTask, archiveVibeCoordinationTask } from "./vibeCoordinationTasks";
 import { loadLocalProfile } from "../../runtime/localProfile";
@@ -133,6 +133,8 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
   const [taskData, setTaskData] = useState<ReturnType<typeof readVibeTasks>>(() => ({ tasks: [], configurations: {} }));
   const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState<VibeContextReference[]>([]);
+  const referencesRef = useRef(references);
+  referencesRef.current = references;
 
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
   useEffect(() => {
@@ -140,7 +142,10 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
     const receive = () => {
       const incoming = takeVibeContext(project.id);
       if (incoming.length) {
-        setReferences(previous => [...previous, ...incoming].slice(-20));
+        const merged = mergeVibeContextReferences(referencesRef.current, incoming);
+        referencesRef.current = merged.references;
+        setReferences(merged.references);
+        if (merged.omitted) setMenuNotice("Context limit reached. Remove an attachment before adding more.");
         setPrompt(previous => previous || (incoming[0]!.kind === "visual" ? "Help me modify the selected visual element. Propose source changes for review." : "Investigate the attached " + incoming[0]!.kind + " context and suggest next steps."));
       }
     };
@@ -1230,6 +1235,7 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
       style={{ "--agent-width": panelStyle.width + "px", "--agent-height": panelStyle.height + "px",
         "--agent-right": panelStyle.right + "px", "--agent-bottom": panelStyle.bottom + "px" } as React.CSSProperties}
       onKeyDown={event => { if (event.key === "Escape" && !contextOpen) floating.onClose(); }}>
+      {menuNotice && <div className="rn-vibe-menu-notice" role="status">{menuNotice}</div>}
       <header className="rn-floating-header">
         <div className="rn-floating-drag" onPointerDown={event => {
           if (event.button !== 0) return;
