@@ -1,4 +1,5 @@
 import { handleOmniRoute, isOmniRouteAvailable } from "./omniroute.js";
+import { freeRouterFetch } from "./freeRouter.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -17,6 +18,16 @@ type ProviderAdapter = {
 };
 
 const adapters: Record<Exclude<VibeProviderId, "omniroute">, ProviderAdapter> = {
+  "openrouter-free": {
+    id: "openrouter-free", baseURL: "https://openrouter.ai/api/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", name: "openrouter-free", fetch: freeRouterFetch }).chat(modelId as never),
+    filterModel: id => id === "openrouter/free" || id.endsWith(":free"),
+  },
+  groq: {
+    id: "groq", baseURL: "https://api.groq.com/openai/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.groq.com/openai/v1", name: "groq" }).chat(modelId as never),
+    filterModel: id => !/(?:audio|whisper|tts|embed|guard|moderation)/i.test(id),
+  },
   anthropic: {
     id: "anthropic", baseURL: "https://api.anthropic.com/v1",
     createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.anthropic.com/v1", name: "anthropic-compat" }).chat(modelId as never),
@@ -125,7 +136,7 @@ function parseMessages(value: unknown): ChatMessage[] | null {
 }
 
 async function listModels(adapter: ProviderAdapter, apiKey: string, signal: AbortSignal): Promise<ProviderModel[]> {
-  if (adapter.id === "openrouter") {
+  if (adapter.id === "openrouter" || adapter.id === "openrouter-free") {
     // The public model catalog alone does not validate a key.
     const verification = await fetch("https://openrouter.ai/api/v1/key", { signal, headers: { Authorization: `Bearer ${apiKey}` } });
     if (!verification.ok) throw Object.assign(new Error("provider"), { providerStatus: verification.status });
@@ -157,7 +168,7 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
         ...(tokenLimit(item.inputTokenLimit) ? { inputTokenLimit: tokenLimit(item.inputTokenLimit) } : {}) }];
     }).slice(0, 500);
   }
-  const maxCatalogBytes = adapter.id === "openrouter" ? 4 * MAX_MODEL_CATALOG_BYTES : MAX_MODEL_CATALOG_BYTES;
+  const maxCatalogBytes = (adapter.id === "openrouter" || adapter.id === "openrouter-free") ? 4 * MAX_MODEL_CATALOG_BYTES : MAX_MODEL_CATALOG_BYTES;
   const response = await fetch(`${adapter.baseURL}/models`, {
     method: "GET",
     signal,
@@ -190,9 +201,9 @@ async function listModels(adapter: ProviderAdapter, apiKey: string, signal: Abor
     const id = typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : "";
     if (!id || id.length > 200 || seen.has(id) || !adapter.filterModel(id)) return [];
     seen.add(id);
-    const parameters = adapter.id === "openrouter" && Array.isArray(item.supported_parameters) ? item.supported_parameters : undefined;
-    const contextTokens = adapter.id === "openrouter" ? tokenLimit(item.context_length) : undefined;
-    return [{ id, name: typeof item.display_name === "string" ? item.display_name : adapter.id === "openrouter" && typeof item.name === "string" ? item.name : id,
+    const parameters = (adapter.id === "openrouter" || adapter.id === "openrouter-free") && Array.isArray(item.supported_parameters) ? item.supported_parameters : undefined;
+    const contextTokens = (adapter.id === "openrouter" || adapter.id === "openrouter-free") ? tokenLimit(item.context_length) : undefined;
+    return [{ id, name: typeof item.display_name === "string" ? item.display_name : (adapter.id === "openrouter" || adapter.id === "openrouter-free") && typeof item.name === "string" ? item.name : id,
       ...(contextTokens ? { contextTokens } : {}),
       ...(parameters ? { nativeTools: parameters.includes("tools"), structuredOutput: parameters.includes("structured_outputs") } : {}) }];
   }).slice(0, 500);
@@ -241,9 +252,16 @@ export default async function handler(req: VibeRequest, res: ServerResponse) {
       const modelTimeout = setTimeout(() => modelAbort.abort(), 15_000);
       try {
         const models = await listModels(adapter, apiKey, modelAbort.signal);
+        if (adapter.id === "openrouter-free" && models.length && !models.some(model => model.id === "openrouter/free")) {
+          models.unshift({ id: "openrouter/free", name: "Automatic free routing" });
+        }
         json(res, 200, { provider: adapter.id, models, capabilityEvidence: "provider model ids only; model-specific features are not inferred" });
       } finally { clearTimeout(modelTimeout); }
       return;
+    }
+
+    if (adapter.id === "openrouter-free" && body.action !== "models" && (typeof body.model !== "string" || !adapter.filterModel(body.model))) {
+      json(res, 400, { error: "Choose a free OpenRouter model." }); return;
     }
 
     if (body.action === "test") {
