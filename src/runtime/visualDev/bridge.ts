@@ -81,7 +81,8 @@ export function visualBridgeScript(session: string, buildId: string, jsxKeys: st
         const el=nodes.get(e.data.id);
         if(el && el.isConnected){el.scrollIntoView({block:"nearest",inline:"nearest"});send(el,"runium-visual-geometry");}
       }
-      if(e.data.type==="runium-visual-place"){placing=e.data.enabled===true;placementGesture=null;}
+      if(e.data.type==="runium-visual-place"){placing=e.data.enabled===true;placementGesture=null;
+        parent.postMessage({type:"runium-visual-place-ready",session:c.session,buildId:c.buildId,enabled:placing},"*");}
       if(e.data.type==="runium-visual-clear"){reset();selected=null;selectedSet.clear();}
       if(e.data.type==="runium-visual-select-node" && enabled){
         const el=nodes.get(e.data.id);

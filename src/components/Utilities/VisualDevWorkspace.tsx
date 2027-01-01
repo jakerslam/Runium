@@ -161,6 +161,7 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const actionRunning = useRef(false);
   const armedCreation = useRef<{ element: VisualElement; text: string; url: string } | null>(null);
   const [placingTool, setPlacingTool] = useState<VisualElement | null>(null);
+  const [placementReady, setPlacementReady] = useState(false);
   const clipboard = useRef<VisualRef | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -261,6 +262,10 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       const m = mapRef.current;
+      if (m && event.source === frame.current?.contentWindow && event.data?.type === "runium-visual-place-ready" &&
+        event.data.session === m.session && event.data.buildId === m.build) {
+        setPlacementReady(event.data.enabled === true && Boolean(armedCreation.current)); return;
+      }
       if (!m || actionRunning.current) return;
       if (event.source === frame.current?.contentWindow && event.data?.session === m.session && event.data.buildId === m.build) {
         if (event.data.type === "runium-visual-placement-box") {
@@ -611,7 +616,9 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
   const armTool = (tool: VisualElement, text = "", url = "") => {
     changeMode("select");
     armedCreation.current = { element: tool, text, url };
+    setPlacementReady(false);
     setPlacingTool(tool); setInsertOpen(false);
+    send("runium-visual-mode", { enabled: true });
     send("runium-visual-place", { enabled: true });
     setNotice("Click to place, or drag to size a container or shape. Escape cancels.");
   };
@@ -937,17 +944,19 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
           <div className="vd-caption"><span>{page.name}</span><span>{customViewport ? "Custom" : viewport}</span></div>
           <div style={{ width: width * scale, height: height * scale, overflow: "hidden" }}>
             <div className="vd-frame-wrap" style={{ width, height, transform: "scale(" + scale + ")" }}>
-              {srcDoc && <iframe title="Visual Dev canvas" ref={frame} sandbox="allow-scripts" srcDoc={srcDoc} onLoad={() => {
-                send("runium-visual-mode", { enabled: modeRef.current === "select" });
+              {srcDoc && <iframe title="Visual Dev canvas" ref={frame} sandbox="allow-scripts" srcDoc={srcDoc}
+                style={{ pointerEvents: placingTool && !placementReady ? "none" : undefined }} onLoad={() => {
+                send("runium-visual-mode", { enabled: modeRef.current === "select" || Boolean(armedCreation.current) });
                 send("runium-visual-outlines", { enabled: outlines && modeRef.current === "select" });
+                if (armedCreation.current) { setPlacementReady(false); send("runium-visual-place", { enabled: true }); }
               }} />}
               {canvasStatus === "ready" && emptyDocument && !placingTool && <div className="vd-empty-canvas">
                 <strong>Start designing</strong><p>Insert an element into this document to begin.</p>
                 <button type="button" onClick={() => { setPlacement("root"); setInsertOpen(true); }}>Insert element</button>
               </div>}
               {mode === "select" && guides.map(g => <div key={g.axis} className="vd-guide" style={g.axis === "x" ? { left: g.at, top: 0, height, width: 1 } : { top: g.at, left: 0, width, height: 1 }} />)}
-              {placingTool && <div className="vd-placement-hint" aria-hidden="true">
-                Click to place {visualElements.find(([id]) => id === placingTool)?.[1]} · Esc to cancel
+              {placingTool && <div className="vd-placement-hint" data-placement-ready={placementReady} aria-hidden="true">
+                {placementReady ? "Click to place " + visualElements.find(([id]) => id === placingTool)?.[1] + " · Esc to cancel" : "Preparing placement…"}
               </div>}
               {placementBox && <div className="vd-overlay selected" style={{ left: placementBox.x, top: placementBox.y, width: placementBox.width, height: placementBox.height }} />}
               {mode === "select" && hover && overlay(hover.rect, false)}
