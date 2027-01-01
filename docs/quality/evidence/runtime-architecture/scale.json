@@ -1,0 +1,107 @@
+{
+  "browser": "Chromium",
+  "results": [
+    {
+      "count": 100,
+      "timingsMs": {
+        "import": 1133,
+        "openPro": 125,
+        "quickOpen": 119,
+        "editSave": 356,
+        "switchFile": 223,
+        "reload": 954,
+        "search": 53,
+        "export": 274
+      },
+      "errors": [],
+      "memory": 109000000,
+      "integrity": true,
+      "exportedFiles": 101
+    },
+    {
+      "count": 500,
+      "timingsMs": {
+        "import": 1136,
+        "openPro": 436,
+        "quickOpen": 184,
+        "editSave": 1656,
+        "switchFile": 225,
+        "reload": 1009,
+        "search": 219,
+        "export": 437
+      },
+      "errors": [],
+      "memory": 212000000,
+      "integrity": true,
+      "exportedFiles": 501
+    },
+    {
+      "count": 1000,
+      "timingsMs": {
+        "import": 1238,
+        "openPro": 956,
+        "quickOpen": 519,
+        "editSave": 2456,
+        "switchFile": 759,
+        "reload": 1136,
+        "search": 329,
+        "export": 901
+      },
+      "errors": [],
+      "memory": 199000000,
+      "integrity": true,
+      "exportedFiles": 1001
+    },
+    {
+      "count": 2500,
+      "timingsMs": {
+        "import": 1446,
+        "openPro": 2350,
+        "quickOpen": 1274,
+        "editSave": 5288,
+        "switchFile": 1718,
+        "reload": 1851,
+        "search": 521,
+        "export": 1939
+      },
+      "errors": [],
+      "memory": 322000000,
+      "integrity": true,
+      "exportedFiles": 2501
+    },
+    {
+      "count": 5000,
+      "timingsMs": {
+        "import": 2125,
+        "openPro": 4208,
+        "quickOpen": 2570,
+        "editSave": 11064,
+        "switchFile": 2283,
+        "reload": 2908,
+        "search": 802,
+        "export": 3017
+      },
+      "errors": [],
+      "memory": 624000000,
+      "integrity": true,
+      "exportedFiles": 5001
+    },
+    {
+      "count": 10000,
+      "timingsMs": {
+        "import": 2487,
+        "openPro": 6640,
+        "quickOpen": 3880,
+        "editSave": 23696,
+        "switchFile": 7257,
+        "reload": 5486,
+        "search": 1542,
+        "export": 5628
+      },
+      "errors": [],
+      "memory": 747000000,
+      "integrity": true,
+      "exportedFiles": 10001
+    }
+  ]
+}

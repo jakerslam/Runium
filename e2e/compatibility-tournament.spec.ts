@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { unzipSync, strFromU8 } from "fflate";
 import { openSimpleFile } from "./helpers/simpleFile";
+import { exerciseCompatibilityTask } from "./helpers/compatibilityActions";
 
 type Entry = { repo: string; sha: string; license: string; tags: string[] };
 const corpus: Entry[] = JSON.parse(await readFile("docs/quality/compatibility-corpus.json", "utf8"));
@@ -52,6 +53,11 @@ for (const entry of corpus) {
       await page.getByRole("combobox", { name: "Select project" }).filter({ hasText: projectName }).waitFor({ timeout: 30_000 });
       steps.import = "visible in project selector";
       await page.getByRole("button", { name: "Simple Dev", exact: true }).click();
+      const layout = page.getByRole("button", { name: /^Workspace layout:/ });
+      if (await layout.isVisible()) {
+        await layout.click();
+        await page.getByRole("menuitemradio", { name: "Classic", exact: true }).click();
+      }
       const run = page.getByRole("button", { name: "Run", exact: true });
       await run.click();
       const frame = page.frameLocator('iframe[title="Runium Preview"]');
@@ -67,6 +73,15 @@ for (const entry of corpus) {
         await consoleButton.click();
         const log = page.getByRole("log", { name: "Preview console messages" });
         if (await log.isVisible()) steps.console = (await log.innerText()).slice(0, 1500);
+        await consoleButton.click();
+      }
+      const previewSurface = page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview", exact: true });
+      if (await previewSurface.isVisible()) await previewSurface.click();
+      try {
+        const task = await exerciseCompatibilityTask(entry.repo, frame);
+        steps.functionality = task ? { status: "observed", task } : { status: "unverified", reason: "No application-specific task defined" };
+      } catch (error) {
+        steps.functionality = { status: "failed", error: String(error).slice(0, 500) };
       }
       const original = await readFile(resolve(directory!, entry.repo.replace("/", "--") + ".zip"));
       const rootIndex = unzipSync(original, { filter: file => file.name === "index.html" });
@@ -77,7 +92,8 @@ for (const entry of corpus) {
           await openSimpleFile(page, "index.html");
           const editor = page.getByRole("textbox", { name: "Code editor index.html", exact: true });
           const source = strFromU8(rootIndex["index.html"]);
-          const marker = '<p id="runium-compatibility-replay">Runium compatibility replay</p>';
+          const markerText = "Runium replay " + entry.repo.replace("/", "--");
+          const marker = `<p id="runium-compatibility-replay">${markerText}</p>`;
           await editor.fill(/<\/body>/i.test(source)
             ? source.replace(/<\/body>/i, marker + "\n</body>")
             : source + "\n" + marker + "\n");
@@ -87,7 +103,7 @@ for (const entry of corpus) {
           await run.click();
           const previewTab = page.getByRole("navigation", { name: "Simple Dev surfaces" }).getByRole("button", { name: "Preview", exact: true });
           if (await previewTab.isVisible()) await previewTab.click();
-          await frame.getByText("Runium compatibility replay", { exact: true }).waitFor({ timeout: 12_000 });
+          await frame.getByText(markerText, { exact: true }).waitFor({ timeout: 12_000 });
           steps.editedPreview = "visible";
           steps.previewIdentity = "verified with edited source marker";
         } catch (error) { steps.editError = String(error).slice(0, 500); }
@@ -97,8 +113,13 @@ for (const entry of corpus) {
       const exportMenu = menu.locator(".rn-project-submenu").filter({ hasText: "Export" });
       const summary = exportMenu.locator("summary");
       if (!await exportMenu.evaluate(el => (el as HTMLDetailsElement).open)) await summary.click();
-      const download = page.waitForEvent("download");
+      const download = page.waitForEvent("download", { timeout: 120_000 });
       await exportMenu.getByRole("button", { name: "Source ZIP", exact: true }).click();
+      const confirmation = page.getByRole("button", { name: "Export source ZIP", exact: true });
+      if (await confirmation.isVisible() || await confirmation.waitFor({ state: "visible", timeout: 1500 }).then(() => true, () => false)) {
+        await confirmation.click();
+        steps.exportExclusions = "confirmed secret path exclusions";
+      }
       const path = await (await download).path();
       const entries = unzipSync(await readFile(path!));
       const sourceEntries = unzipSync(original);
@@ -112,6 +133,13 @@ for (const entry of corpus) {
       await page.reload();
       await page.getByRole("combobox", { name: "Select project" }).filter({ hasText: projectName }).waitFor({ timeout: 20_000 });
       steps.reload = "project still selected";
+      if (steps.editedPreview === "visible") {
+        try {
+          await page.getByRole("button", { name: "Run", exact: true }).click();
+          await page.frameLocator('iframe[title="Runium Preview"]').locator("#runium-compatibility-replay").waitFor({ timeout: 12000 });
+          steps.reloadSource = "edited source rendered after reload";
+        } catch (error) { steps.reloadSource = String(error).slice(0, 400); }
+      }
     } catch (error) {
       result.error = String(error).slice(0, 1000);
     } finally {
