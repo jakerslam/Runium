@@ -8,8 +8,14 @@ async function openConnections(page: Page) {
 
 test("provider setup validates without inference and reuses the session", async ({ page }) => {
   const actions: string[] = [];
+  let availabilityRequests = 0;
   let fail = true;
   await page.route("**/api/vibe", route => {
+    if (route.request().method() === "GET") {
+      availabilityRequests++;
+      return route.fulfill({ json: { providers: [], keyPersistence: "none" } });
+    }
+    expect(route.request().method()).toBe("POST");
     actions.push(route.request().postDataJSON().action);
     return route.fulfill(fail ? { status: 401, json: { error: "Invalid API key" } } :
       { json: { models: [{ id: "fixture", name: "Fixture model", inputTokenLimit: 1048576 }] } });
@@ -32,6 +38,7 @@ test("provider setup validates without inference and reuses the session", async 
   await expect(dialog.getByText(/input tokens maximum.*text streaming only/)).toBeVisible();
   await dialog.getByRole("button", { name: "Use model" }).click();
   await expect(dialog).toBeHidden();
+  expect(availabilityRequests).toBeGreaterThan(0);
   expect(actions).toEqual(["models", "models"]);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("fixture-secret");
   const reopened = await openConnections(page);
