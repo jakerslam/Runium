@@ -11,6 +11,7 @@ function createResponse() {
   const response = {
     headers, statusCode: 200, body: "", writableEnded: false,
     setHeader: (name: string, value: string) => { headers.set(name.toLowerCase(), value); return response; },
+    writeHead: (status: number, values: Record<string, string>) => { response.statusCode = status; for (const [name, value] of Object.entries(values)) headers.set(name.toLowerCase(), value); return response; },
     end: (body?: string) => { response.body = body ?? ""; response.writableEnded = true; return response; },
     on: () => response,
   };
@@ -18,7 +19,7 @@ function createResponse() {
 }
 
 describe("Vibe bring-your-own-key gateway", () => {
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
   it("returns provider capabilities without reporting a server-held credential", async () => {
     const response = createResponse();
@@ -155,6 +156,21 @@ describe("Vibe bring-your-own-key gateway", () => {
     }), response);
     expect(response.statusCode).toBe(502);
     expect(response.body).not.toContain("test-session-key-123");
+  });
+
+  it("includes durable preview storage guidance in OmniRoute coding requests", async () => {
+    vi.stubEnv("OMNIROUTE_GATEWAY_URL", "http://127.0.0.1:43129");
+    vi.stubEnv("OMNIROUTE_RUNIUM_KEY", "fixture-server-key");
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({
+      headers: { host: "runium.test", origin: "https://runium.test", "x-runium-user-session": "a".repeat(40) },
+      body: { action: "chat", provider: "omniroute", model: "auto", messages: [{ role: "user", content: "Add persistence" }] },
+    }), response);
+    const payload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as { messages: { content: string }[] };
+    expect(payload.messages[0]?.content).toContain("await window.runiumPreviewStorage.setItem");
+    expect(payload.messages[0]?.content).toContain("Native localStorage is unavailable");
   });
 
   it("rejects cross-origin calls before reading provider credentials", async () => {
