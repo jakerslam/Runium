@@ -39,7 +39,7 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, Copy, Download, ExternalLink
 import { downloadFile, downloadArchive, downloadLoadedProjectArchive } from "./codeStudioDownloads";
 import { ExplorerFilePage, indexExplorerFiles } from "./ExplorerFilePage";
 import { sameProject, snapshotProject } from "./projectFileStorage";
-import { readFileForAgent, readProjectForAgent, retainUnloadedAgentFiles, useProjectBodyLoading } from "./useProjectBodyLoading";
+import { readFileForAgent, readProjectForAgent, useProjectBodyLoading } from "./useProjectBodyLoading";
 import { explorerMenuPosition } from "./explorerMenuPosition";
 import { useProjectBroadcast } from "./useProjectBroadcast";
 import { useProjectSearch } from "./useProjectSearch";
@@ -47,7 +47,7 @@ import { loadLanguageProject } from "./lazyProjectLanguage";
 import { ProjectSourcePanel } from "./ProjectSourcePanel";
 import { projectRevision } from "./projectFileStorage";
 import { readStudioUploads, readStudioArchive, mergeStudioImports, mimeTypeForFile, type ImportChoice } from "./codeStudioProjectImports";
-import { getProjectSnapshotRetention, loadInitialProjectMetadata, loadProjectSnapshots, loadSandboxProjects, loadStudioProjects, saveProjectSnapshot, saveSandboxProjects, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
+import { getProjectSnapshotRetention, loadInitialProjectMetadata, loadProjectSnapshots, loadSandboxProjects, loadStudioProjects, saveProjectSnapshot, setProjectSnapshotRetention, trimProjectSnapshotHistory, updateProjectSnapshotDetails, type SandboxSnapshot } from "./codePlaygroundStorage";
 import { ProjectLoadingExplorer } from "./ProjectLoadingExplorer";
 import "./codePlayground.css";
 import "./studioShell.css";
@@ -64,7 +64,7 @@ import { isStudioHotUpdate } from "./codeStudioHotUpdate";
 import { CodeStudioCompiledSource } from "./CodeStudioCompiledSource";
 import { CodeStudioDiffReview } from "./CodeStudioDiffReview";
 import { CodeStudioRevisionComparison } from "./CodeStudioRevisionComparison";
-import { CODE_STUDIO_AGENT_MANIFEST, CodeStudioAgent, type AgentReply } from "../../runtime/codeStudioAgent";
+import { CODE_STUDIO_AGENT_MANIFEST, CodeStudioAgent } from "../../runtime/codeStudioAgent";
 import { CodeStudioExecutionHistory, type CodeStudioExecution } from "../../runtime/codeStudioExecutions";
 import { startExplorerDrag, readExplorerDrop } from "./codeStudioExplorerDrag";
 import { transferProjectPath, projectPath, createProjectDirectory, writeProjectText, editProjectSelection, removeProjectPath, projectDirectories } from "../../runtime/codeStudioFilesystem";
@@ -113,7 +113,7 @@ import { CodeStudioBuildOutput, type BuildOutputEntry } from "./CodeStudioBuildO
 import { studioBuildDiagnostics } from "../../runtime/codeStudioBuild";
 import { CodeStudioNetworkPanel } from "./CodeStudioNetworkPanel";
 import { CodeStudioProblemsPanel, type CodeStudioProblem } from "./CodeStudioProblemsPanel";
-import { PanelIconButton, PanelOverflowMenu, PanelToolbar } from "./CodeStudioPanelPrimitives";
+import { PanelIconButton, PanelToolbar } from "./CodeStudioPanelPrimitives";
 import { WorkbenchInlineHeader } from "../Workbench/WorkbenchInlineHeader";
 import { readStudioPreviewStorage, commitStudioPreviewStorage, PreviewStorageConflictError } from "../../runtime/codeStudioPreviewStorage";
 import { compareStudioDirectoryChanges, pickStudioDirectory, readStudioDirectory, studioDirectorySnapshot, writeStudioDirectoryFile, type StudioDirectoryHandle } from "../../runtime/codeStudioLocalDirectory";
@@ -228,7 +228,6 @@ export function CodeStudioWorkspace() {
   const [embedView, setEmbedView] = useState<"split" | "editor" | "results">("split");
   const [embedReadOnly, setEmbedReadOnly] = useState(true);
   const [embedSaveWork, setEmbedSaveWork] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
   const [snapshots, setSnapshots] = useState<SandboxSnapshot[]>([]);
   const [snapshotName, setSnapshotName] = useState("");
   const [snapshotDescription, setSnapshotDescription] = useState("");
@@ -403,7 +402,6 @@ export function CodeStudioWorkspace() {
   const [srcDoc, setSrcDoc] = useState("about:blank");
   const [blobUrls, setBlobUrls] = useState<string[]>([]);
   const [previewPath, setPreviewPath] = useState("/");
-  const [shared, setShared] = useState(false);
   const [openFileActionsId, setOpenFileActionsId] = useState<string | null>(null);
   const [fileMenuPosition, setFileMenuPosition] = useState({ top: 0, left: 0 });
   const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
@@ -439,8 +437,7 @@ export function CodeStudioWorkspace() {
   const conflictRef = useRef(false);
   const flushConflictChoiceRef = useRef(false);
   const flushLocalRef = useRef<() => Promise<boolean>>(async () => false);
-  const saveBaseline = () => [...knownProjectsRef.current.values()].filter((p): p is SandboxProject => p !== null);
-  const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+    const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const fileUploadRef = useRef<HTMLInputElement>(null);
   const folderUploadRef = useRef<HTMLInputElement>(null);
   const archiveUploadRef = useRef<HTMLInputElement>(null);
@@ -1451,23 +1448,9 @@ export function CodeStudioWorkspace() {
       setRunProject(restored);
       setPreviewStopped(false);
       setRunKey((key) => key + 1);
-      setShowHistory(false);
     }).catch(() => setSaveState("error"));
   };
-  const addFileWithPath = (rawPath: string) => {
-    const trimmed = rawPath.trim();
-    if (!trimmed || trimmed.endsWith("/")) return;
-    const name = projectPath(trimmed.split("/").at(-1)?.includes(".") ? trimmed : `${trimmed}.js`).slice(1);
-    if (activeProject.files.some(file => file.name === name)) throw new Error("File already exists.");
-    const parent = name.split("/").slice(0, -1).join("/");
-    const prepared = parent ? createProjectDirectory(activeProject, parent, true) : activeProject;
-    const next = writeProjectText(prepared, name, "");
-    updateProject(() => next);
-    setCollapsedFolders({});
-    setCollapsedExplorerSections({});
-    openFile(next.files.find(file => file.name === name)!.id);
-  };
-  const commitNewFile = () => {
+    const commitNewFile = () => {
     const trimmed = newFileName.trim();
     if (!trimmed || trimmed.endsWith("/")) { setCreatingFile(false); setNewFileName(""); return; }
     try {
@@ -2806,7 +2789,7 @@ export function CodeStudioWorkspace() {
           const url = URL.createObjectURL(blob); const link = document.createElement("a");
           link.href = url; link.download = "runium-workspace.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         })().catch(error => { void studioAlert(error instanceof Error ? error.message : "Backup failed."); });
-      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, viewport, setViewport, viewportHeight, setViewportHeight, defaultSimple, setDefaultSimple: setDefaultSimpleState, advancedOnSmallScreens, setAdvancedOnSmallScreens, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat, formatStatus, activeFile, saveNow, setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff }} />
+      }} {...{ playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus, openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu, showProjectMenu, advancedOnSmallScreens, setAdvancedOnSmallScreens, publishDemoRef, setShowCapabilities, saveNow, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject, autoSave, snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped, setRunKey }} />
       {showGuide && <StudioBetaGuide close={() => setShowGuide(false)} connections={() => window.dispatchEvent(new Event("runium-open-ai-connections"))} />}
       {powerDialog && <StudioPowerDialogs project={activeProject} file={activeFile} onAskArchitecture={(id, excerpt, revision) => { void askVibe(id, "architecture", "Architecture inspection", excerpt, revision); }} snapshots={snapshots}
         architecture={powerDialog === "architecture"} history={powerDialog === "history"} librariesUrl={browserPathForRoute("/code-studio/typescript-libs.json")}

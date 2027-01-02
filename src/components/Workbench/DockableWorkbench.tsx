@@ -2,9 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DockviewDefaultTab, DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from "dockview-react";
-import { PanelLeftClose, Plus, Save, Search, X } from "lucide-react";
+import { PanelLeftClose, Plus, Search, X } from "lucide-react";
 import { RuniumSelect } from "../Utilities/RuniumSelect";
-import { studioPrompt } from "../Utilities/RuniumDialog";
 import { enableWorkbenchSashKeyboard } from "./workbenchSashKeyboard";
 import { WorkbenchInlineHeaderContext } from "./WorkbenchInlineHeader";
 import "dockview-react/dist/styles/dockview.css";
@@ -207,7 +206,7 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     const timer = window.setTimeout(() => setLayoutMessage(""), 4500);
     return () => window.clearTimeout(timer);
   }, [layoutMessage]);
-  const [savedLayouts, setSavedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
+  const [savedLayouts] = useState<SavedWorkbenchLayout[]>(() => readSavedLayouts(customLayoutsKey));
   const activityButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const workbenchRootRef = useRef<HTMLElement | null>(null);
   const contextMenuInvokerRef = useRef<{ panelId: string | null; element: HTMLElement | null }>({ panelId: null, element: null });
@@ -685,18 +684,6 @@ export function DockableWorkbench({ id, projectId, openPanelRequest, layoutStora
     openDefinition(definition);
   }, [definitions, dockviewApi, openDefinition, openPanelRequest, projectId]);
 
-  const saveNamedLayout = async () => {
-    const api = apiRef.current;
-    if (!api) return;
-    const label = (await studioPrompt("Name this workspace layout"))?.trim();
-    if (!label) return;
-    const id = `saved-${crypto.randomUUID()}`;
-    const layout = api.toJSON();
-    const next = [...savedLayouts.filter((item) => item.label.toLowerCase() !== label.toLowerCase()), { id, label, layout }];
-    setSavedLayouts(next);
-    setPresetId(id);
-    setLayoutMessage(`Saved “${label}” layout`);
-  };
 
   const filteredDefinitions = definitions.filter((definition) => {
     const query = catalogQuery.trim().toLowerCase();

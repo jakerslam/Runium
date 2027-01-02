@@ -9,7 +9,7 @@ import { preloadVibeWorkspace } from "./codeStudioViewLoaders";
 import { studioAlert, studioConfirm, studioPrompt } from "./RuniumDialog";
 "use client";
 import React from "react";
-import { AlignLeft, Archive, Bug, Check, Clipboard, CloudUpload, Code, Code2, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, Monitor, MoreHorizontal, PanelLeft, Pencil, Play, Plus, Save, Settings, Share2, Smartphone, Sparkles, PenTool, Square, SquareCode, Tablet, Trash2 } from "lucide-react";
+import { Archive, Check, Clipboard, CloudUpload, Code, Copy, Download, FilePlus2, FolderOpen, History, Info, Menu, MoreHorizontal, Pencil, Play, Save, Settings, Share2, Sparkles, Trash2 } from "lucide-react";
 import { DEVELOPMENT_VIEWS, loadViewPreferences, saveViewPreferences, type DevViewId, type DeveloperViewPreferences } from "../../runtime/localProfile";
 import { ToolbarIconButton } from "./StudioToolbar";
 import { FeedbackDialog } from "../FeedbackDialog";
@@ -30,51 +30,71 @@ interface Props {
   onWorkflows: () => void;
   onGuide: () => void;
   saveLabel: string;
-  onBackupWorkspace: () => void; onImportWorkspace: () => void;
+  onBackupWorkspace: () => void;
+  onImportWorkspace: () => void;
   ensureProjectSource?: () => Promise<unknown>;
-  defaultSimple: boolean; setDefaultSimple: Setter<boolean>;
-  advancedOnSmallScreens: boolean; setAdvancedOnSmallScreens: Setter<boolean>;
+  advancedOnSmallScreens: boolean;
+  setAdvancedOnSmallScreens: Setter<boolean>;
   phoneViewport: boolean;
-  playgroundMode: boolean; setPlaygroundMode: Setter<boolean>;
-  vibeMode: boolean; setVibeMode: Setter<boolean>;
-  visualAvailable?: boolean; visualMode?: boolean; onVisual?: () => void;
-  setShowStartScreen: Setter<boolean>; playgroundImportRef: React.RefObject<HTMLInputElement | null>;
-  openProjectCopy: (project: SandboxProject) => void; setLectureDemoStatus: Setter<string>;
-  openWorkbenchPanel: (type: string, projectId?: string) => void; activeProject: SandboxProject;
-  projects: SandboxProject[]; setProjects: Setter<SandboxProject[]>; setActiveProjectId: Setter<string>; setActiveFileId: Setter<string>;
-  setShowProjectMenu: Setter<boolean>; showProjectMenu: boolean;
+  playgroundMode: boolean;
+  setPlaygroundMode: Setter<boolean>;
+  vibeMode: boolean;
+  setVibeMode: Setter<boolean>;
+  visualAvailable?: boolean;
+  visualMode?: boolean;
+  onVisual?: () => void;
+  setShowStartScreen: Setter<boolean>;
+  playgroundImportRef: React.RefObject<HTMLInputElement | null>;
+  openProjectCopy: (project: SandboxProject) => void;
+  setLectureDemoStatus: Setter<string>;
+  openWorkbenchPanel: (type: string, projectId?: string) => void;
+  activeProject: SandboxProject;
+  projects: SandboxProject[];
+  setProjects: Setter<SandboxProject[]>;
+  setActiveProjectId: Setter<string>;
+  setActiveFileId: Setter<string>;
+  setShowProjectMenu: Setter<boolean>;
+  showProjectMenu: boolean;
   publishDemoRef: React.RefObject<(() => Promise<unknown>) | null>;
-  showCapabilities: boolean; setShowCapabilities: Setter<boolean>; requestFormat: () => void; formatStatus: string;
-  activeFile: SandboxProject["files"][number]; saveNow: () => Promise<unknown>;
-  setShared: Setter<boolean>; shared: boolean; triggerRun: () => void;
-  loadProjectTemplate: (key: string) => void; embedView: "split" | "editor" | "results"; setEmbedView: Setter<any>;
-  embedReadOnly: boolean; setEmbedReadOnly: Setter<boolean>; embedSaveWork: boolean; setEmbedSaveWork: Setter<boolean>;
-  setShowCompiledSource: Setter<boolean>; saveAsTemplate: () => void; updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
-  autoSave: boolean; formatOnSave: boolean; setFormatOnSave: Setter<boolean>; formatOnPaste: boolean; setFormatOnPaste: Setter<boolean>;
-  autoRun: boolean; setAutoRun: Setter<boolean>; debounceMs: number; setDebounceMs: Setter<number>;
-  files: SandboxProject["files"]; setShowHistory: Setter<boolean>; showHistory: boolean;
+  setShowCapabilities: Setter<boolean>;
+  saveNow: () => Promise<unknown>;
+  triggerRun: () => void;
+  loadProjectTemplate: (key: string) => void;
+  embedView: "split" | "editor" | "results";
+  setEmbedView: Setter<any>;
+  embedReadOnly: boolean;
+  setEmbedReadOnly: Setter<boolean>;
+  embedSaveWork: boolean;
+  setEmbedSaveWork: Setter<boolean>;
+  setShowCompiledSource: Setter<boolean>;
+  saveAsTemplate: () => void;
+  updateProject: (fn: (p: SandboxProject) => SandboxProject) => void;
+  autoSave: boolean;
   snapshots: import("./codePlaygroundStorage").SandboxSnapshot[];
-  saveSnapshot: () => Promise<unknown>; setSaveState: Setter<any>; deletedProjects: SandboxProject[]; setDeletedProjects: Setter<SandboxProject[]>;
-  setRunProject: Setter<SandboxProject | null>; setPreviewStopped: (value: boolean) => void; setRunKey: Setter<number>;
-  setCompareSnapshotId: Setter<string | null>; compareSnapshotId: string | null;
-  restoreSnapshot: (snapshot: import("./codePlaygroundStorage").SandboxSnapshot) => void;
-  comparisonSnapshot: import("./codePlaygroundStorage").SandboxSnapshot | undefined;
-  snapshotDiff: { name: string; kind: string }[];
+  saveSnapshot: () => Promise<unknown>;
+  setSaveState: Setter<any>;
+  deletedProjects: SandboxProject[];
+  setDeletedProjects: Setter<SandboxProject[]>;
+  setRunProject: Setter<SandboxProject | null>;
+  setPreviewStopped: (value: boolean) => void;
+  setRunKey: Setter<number>;
 }
 export function CodeStudioProjectControls(props: Props) {
   const [testFile, setTestFile] = React.useState("");
   const [embedFile, setEmbedFile] = React.useState("");
   const [embedTheme, setEmbedTheme] = React.useState("dark");
   const [embedAutoRun, setEmbedAutoRun] = React.useState(false);
-  const { onBackupWorkspace, onImportWorkspace, defaultSimple, setDefaultSimple, playgroundMode, setPlaygroundMode, vibeMode, setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
-    openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId, setActiveFileId, setShowProjectMenu,
-    showProjectMenu, publishDemoRef, showCapabilities, setShowCapabilities, requestFormat,
-    formatStatus, activeFile, saveNow,
-    setShared, shared, triggerRun, loadProjectTemplate, embedView, setEmbedView, embedReadOnly, setEmbedReadOnly,
-    embedSaveWork, setEmbedSaveWork, setShowCompiledSource, saveAsTemplate, updateProject,
-    formatOnSave, setFormatOnSave, formatOnPaste, setFormatOnPaste, autoRun, setAutoRun, debounceMs, setDebounceMs, files, setShowHistory, showHistory,
-    snapshots, saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject, setPreviewStopped,
-    setRunKey, setCompareSnapshotId, compareSnapshotId, restoreSnapshot, comparisonSnapshot, snapshotDiff } = props;
+  const {
+    onBackupWorkspace, onImportWorkspace, playgroundMode, setPlaygroundMode, vibeMode,
+    setVibeMode, setShowStartScreen, playgroundImportRef, openProjectCopy, setLectureDemoStatus,
+    openWorkbenchPanel, activeProject, projects, setProjects, setActiveProjectId,
+    setActiveFileId, setShowProjectMenu, showProjectMenu, publishDemoRef, setShowCapabilities,
+    saveNow, triggerRun, loadProjectTemplate, embedView,
+    setEmbedView, embedReadOnly, setEmbedReadOnly, embedSaveWork, setEmbedSaveWork,
+    setShowCompiledSource, saveAsTemplate, updateProject, snapshots,
+    saveSnapshot, setSaveState, deletedProjects, setDeletedProjects, setRunProject,
+    setPreviewStopped, setRunKey
+  } = props;
   const [showPublish, setShowPublish] = React.useState(false);
   const [sourceLoading, setSourceLoading] = React.useState(false);
   const [sourceError, setSourceError] = React.useState("");
@@ -186,9 +206,7 @@ export function CodeStudioProjectControls(props: Props) {
     }
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#code=${encoded}`);
-      setShared(true);
       setLectureDemoStatus("Snapshot link copied. Later edits will not update this link.");
-      setTimeout(() => setShared(false), 1500);
     } catch {
       setShowProjectMenu(true);
       setLectureDemoStatus("Clipboard unavailable. Use Download Project ZIP in Project Options to share a copy.");
@@ -403,7 +421,7 @@ export function CodeStudioProjectControls(props: Props) {
               <button type="button" className="rn-project-menu-item" onClick={async () => { const name = (await studioPrompt("Enter a new name for this project:", activeProject.name, "Rename project"))?.trim(); if (name) updateProject(project => ({ ...project, name })); }}><Pencil/>Rename project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { const id = crypto.randomUUID(); setProjects(p => [...p, { ...activeProject, id, name: nextProjectCopyName(activeProject.name, p.map(project => project.name)), files: activeProject.files.map(file => ({ ...file })) }]); setActiveProjectId(id); setShowProjectMenu(false); }}><Copy/>Duplicate project</button>
               <button type="button" className="rn-project-menu-item" onClick={() => { void saveSnapshot().catch(() => setSaveState("error")); setShowProjectMenu(false); }}><Save/>Save snapshot</button>
-              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); setShowHistory(true); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
+              <button type="button" className="rn-project-menu-item" onClick={() => { setShowProjectMenu(false); openWorkbenchPanel("history"); }}><History/>Version history <span className="rn-menu-count">{snapshots.length}</span></button>
             </section>
             <section className="rn-project-menu-group" aria-label="Utilities">
               <details className="rn-project-submenu"><summary><Download/>Export<span className="rn-menu-chevron">›</span></summary><div data-source-required className="rn-project-submenu-content">

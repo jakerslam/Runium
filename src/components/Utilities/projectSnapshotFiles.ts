@@ -1,3 +1,4 @@
+import { studioSha256Hex } from "../../runtime/codeStudioRevision";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { projectMetadata } from "./projectFileStorage";
 
@@ -5,11 +6,6 @@ export const SNAPSHOT_FILES = "snapshot-file-content";
 export type SnapshotFiles = Record<string, string>;
 type CachedHash = { content: string; hash: string };
 const hashes = new Map<string, Map<string, CachedHash>>();
-
-async function hashText(content: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
 
 /** Hash individual bodies so history never serializes a whole repository at once. */
 export async function prepareSnapshotFiles(project: SandboxProject) {
@@ -24,7 +20,7 @@ export async function prepareSnapshotFiles(project: SandboxProject) {
   for (let offset = 0; offset < project.files.length; offset += 32) {
     await Promise.all(project.files.slice(offset, offset + 32).map(async file => {
       const prior = cache!.get(file.id);
-      const hash = prior?.content === file.content ? prior.hash : await hashText(file.content);
+      const hash = prior?.content === file.content ? prior.hash : await studioSha256Hex(new TextEncoder().encode(file.content));
       next.set(file.id, { content: file.content, hash });
       fileHashes[file.id] = hash;
     }));
@@ -32,7 +28,7 @@ export async function prepareSnapshotFiles(project: SandboxProject) {
   hashes.set(project.id, next);
   const metadata = projectMetadata(project);
   const orderedHashes = Object.fromEntries(project.files.map(file => [file.id, fileHashes[file.id]!]));
-  const storageHash = await hashText(JSON.stringify([metadata, orderedHashes]));
+  const storageHash = await studioSha256Hex(new TextEncoder().encode(JSON.stringify([metadata, orderedHashes])));
   return { metadata, fileHashes: orderedHashes, storageHash };
 }
 
