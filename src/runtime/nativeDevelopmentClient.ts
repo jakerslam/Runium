@@ -27,6 +27,9 @@ export class NativeDevelopmentClient implements AuthorizedDevelopmentProvider {
     return session.operations.at(-1)?.state === "failed" ? "failed" : "ready";
   }
   sessionStatus() { return this.request<DevelopmentSession>("/status"); }
+  checkouts() { return this.request<{ checkouts: { id: string; label: string }[] }>("/checkouts"); }
+  checkoutManifest(checkoutId: string) { return this.request<{ entries: { name: string; bytes: number }[]; total: number }>("/checkout-manifest", { checkoutId }); }
+  checkout(checkoutId: string) { return this.request<{ workspace: boolean; checkout: boolean; revision: string; location: string }>("/checkout", { checkoutId, consent: true }); }
   tools() { return this.request<{ tools: ToolInfo[] }>("/tools"); }
   materialize(files: WorkspaceFile[]) { return this.request<{ location: string }>("/materialize", { files, consent: true }); }
   inspect() { return this.request<NativeInspection>("/inspect"); }
