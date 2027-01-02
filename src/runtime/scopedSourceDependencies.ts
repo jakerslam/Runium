@@ -4,7 +4,7 @@ import { parse } from "@babel/parser";
 export function scopedRelativeImports(source: string, path: string): string[] {
   if (!/\.[cm]?[jt]sx?$/i.test(path) || source.length > 500000) return [];
   try {
-    const ast = parse(source, { sourceType: "unambiguous", plugins: ["typescript", "jsx"] });
+    const ast = parse(source, { sourceType: "unambiguous", plugins: /\.[jt]sx$/i.test(path) ? ["typescript", "jsx"] : ["typescript"] });
     const imports = new Set<string>();
     for (const node of ast.program.body) {
       if ((node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") &&
