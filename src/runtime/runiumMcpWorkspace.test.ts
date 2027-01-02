@@ -45,6 +45,20 @@ describe("local MCP workspace", () => {
     await expect(new RuniumMcpWorkspace(f.host, f.current().id, "edit", f.valid).invoke("propose_git_change", { operation: "stage", paths: [path] })).rejects.toThrow("Permission");
   });
 
+  it("limits literal source search to the first 500 matching lines in file order", async () => {
+    const f = fixture();
+    const [first, second] = f.current().files;
+    first!.content = Array.from({ length: 499 }, () => "needle needle").join("\n");
+    second!.content = "other\nneedle\nneedle";
+    const workspace = new RuniumMcpWorkspace(f.host, f.current().id, "read", f.valid);
+    const result = await workspace.invoke("search_files", { query: "needle" }) as { matches: { path: string; line: number }[] };
+    expect(result.matches).toHaveLength(500);
+    expect(result.matches[0]).toEqual({ path: first!.name, line: 1 });
+    expect(result.matches[498]).toEqual({ path: first!.name, line: 499 });
+    expect(result.matches[499]).toEqual({ path: second!.name, line: 2 });
+    await expect(workspace.invoke("search_files", { query: "missing text" })).resolves.toEqual({ matches: [] });
+  });
+
   it("reads bounded ranges from one lazy file without hydrating the project", async () => {
     const f = fixture();
     const file = f.current().files[0]!;

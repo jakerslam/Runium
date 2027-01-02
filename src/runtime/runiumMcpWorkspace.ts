@@ -1,3 +1,4 @@
+import { searchSourceLines } from "./mcpSourceSearch";
 import { registry, type ConnectionMode } from "../../mcp/registry.mjs";
 import { invokeCoordinationTool, type CoordinationPermission, type CoordinationToolName } from "./coordination/mcpTools";
 import { GitHubCoordinationProvider, LocalCoordinationProvider } from "./coordination/providers";
@@ -375,7 +376,7 @@ export class RuniumMcpWorkspace {
           : await execute(() => queryCodeStudioLanguage(sources, file.name, args.offset, args.kind, libraries));
         return redact(result);
       }
-      case "search_files": return { matches: files.flatMap(f => f.content.split("\n").flatMap((line, i) => line.includes(args.query) ? [{ path: f.name, line: i + 1 }] : [])).slice(0, 500) };
+      case "search_files": return { matches: searchSourceLines(files, args.query) };
       case "create_file": {
         const path = safePath(args.path);
         if (project.files.some(f => f.name === path)) throw new Error("File already exists.");
