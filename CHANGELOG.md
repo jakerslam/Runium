@@ -3,6 +3,12 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.33.1 (2027-01-02)
+
+### Fixes
+
+- **runtime:** discover imports in TypeScript generic functions (#317) (af88474)
+
 ## 0.33.0 (2027-01-02)
 
 ### Features
