@@ -7,7 +7,7 @@ const directory = /^(workspace|recovery)-[a-f0-9-]{36}$/;
 const digest = /^[a-f0-9]{64}$/;
 export const encodeBase = base => [...base].map(([name, f]) => [name, { revision: f.revision, ...(f.dataUrl ? { dataUrl: f.dataUrl } : {}) }]);
 export function decodeBase(entries) {
-  if (!Array.isArray(entries) || entries.length > 500) throw new Error("Invalid workspace baseline.");
+  if (!Array.isArray(entries) || entries.length > 10000) throw new Error("Invalid workspace baseline.");
   const result = new Map();
   for (const [name, file] of entries) {
     safePath(name);
@@ -37,14 +37,14 @@ export async function loadRegistry(parent) {
     if (!/^[a-zA-Z0-9_-]{1,200}$/.test(entry.projectId) || !directory.test(entry.directory) || !entry.directory.startsWith("workspace-")) throw new Error("Invalid workspace registry.");
     const root = path.join(parent, entry.directory);
     if (await realpath(root) !== root || !(await lstat(root)).isDirectory()) throw new Error("Workspace location changed.");
-    result.set(entry.projectId, { root, base: decodeBase(entry.base), requests: new Map() });
+    result.set(entry.projectId, { root, base: decodeBase(entry.base), checkout: entry.checkout === true, requests: new Map() });
   }
   return result;
 }
 export async function saveRegistry(parent, workspaces) {
   if (workspaces.size > 100) throw new Error("Workspace registry limit reached.");
   await writeRecord(path.join(parent, ".runium-registry.json"), { version: 1, workspaces: [...workspaces].map(([projectId, p]) => ({
-    projectId, directory: path.basename(p.root), base: encodeBase(p.base)
+    projectId, directory: path.basename(p.root), checkout: p.checkout === true, base: encodeBase(p.base)
   })) });
 }
 export async function pendingJournals(parent, projectId, root) {

@@ -86,10 +86,10 @@ export async function listFiles(root) {
       if (entry.isSymbolicLink()) throw new Error("Workspace contains a symlink: " + name);
       if (entry.isDirectory()) { if (name.split("/").length < 20) await walk(path.join(dir, entry.name), name + "/"); }
       else if (entry.isFile()) {
-        if (files.size >= 500) throw new Error("Workspace file limit exceeded.");
+        if (files.size >= 10000) throw new Error("Workspace file limit exceeded.");
         const bytes = await readBytes(root, name);
         total += bytes.length;
-        if (total > MAX_TOTAL) throw new Error("Workspace exceeds the size limit.");
+        if (total > 128 * 1024 * 1024) throw new Error("Workspace exceeds the size limit.");
         files.set(name, { bytes, revision: hash(bytes) });
       }
     }
@@ -115,4 +115,45 @@ export async function materialize(parent, files) {
     for (const [name, file] of files) await writeAtomic(root, name, file.bytes, null);
     return root;
   } catch (e) { await rm(root, { recursive: true, force: true }); throw e; }
+}
+
+// Explicitly authorized checkout snapshots have a separate, bounded inventory.
+// Browser uploads retain their smaller limits.
+export async function checkoutManifest(root) {
+  if (await realpath(root) !== root || !(await lstat(root)).isDirectory()) throw new Error("Checkout root changed.");
+  const entries = [];
+  let total = 0;
+  async function walk(dir, prefix, depth) {
+    if (depth > 20) throw new Error("Checkout exceeds directory depth limit.");
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const name = prefix + entry.name;
+      try { safePath(name); } catch { continue; }
+      if (entry.isSymbolicLink()) throw new Error("Checkout contains a symlink: " + name);
+      if (entry.isDirectory()) await walk(path.join(dir, entry.name), name + "/", depth + 1);
+      else if (entry.isFile()) {
+        const stat = await lstat(path.join(dir, entry.name));
+        total += stat.size;
+        if (stat.size > MAX_FILE || total > 128 * 1024 * 1024 || entries.length >= 10000)
+          throw new Error("Checkout exceeds snapshot limits.");
+        entries.push({ name, bytes: stat.size });
+      }
+    }
+  }
+  await walk(root, "", 0);
+  return { entries: entries.sort((a,b) => a.name.localeCompare(b.name)), total };
+}
+export async function snapshotCheckout(parent, root) {
+  const manifest = await checkoutManifest(root);
+  const destination = path.join(await realpath(parent), "workspace-" + randomUUID());
+  await mkdir(destination, { mode: 0o700 });
+  const base = new Map();
+  try {
+    for (const entry of manifest.entries) {
+      const bytes = await readBytes(root, entry.name);
+      if (bytes.length !== entry.bytes) throw new Error("Checkout changed during snapshot.");
+      await writeAtomic(destination, entry.name, bytes, null);
+      base.set(entry.name, { revision: hash(bytes) });
+    }
+    return { root: destination, base, checkout: true };
+  } catch (error) { await rm(destination, { recursive: true, force: true }); throw error; }
 }
