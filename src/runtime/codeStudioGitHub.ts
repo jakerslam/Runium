@@ -17,6 +17,23 @@ export function parseGitHubImport(input: string): { repository: string; ref?: st
   if (!ref || ref.length > 250 || /[\s\\]/.test(ref) || ref.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid GitHub branch reference.");
   return { repository, ref };
 }
+export type ScopedChange = { path: string; kind: "add" | "modify" | "delete"; mode: string; content?: string };
+export type ScopedPublication = { repository: string; base: string; sha: string; tree: string; changes: ScopedChange[] };
+
+async function gitBlobSha(bytes: Uint8Array) {
+  const header = new TextEncoder().encode("blob " + bytes.length + "\0");
+  const input = new Uint8Array(header.length + bytes.length);
+  input.set(header); input.set(bytes, header.length);
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-1", input))].map(n => n.toString(16).padStart(2, "0")).join("");
+}
+function fileBytes(content: string) {
+  return content.startsWith("data:") ? studioDataUrlToBytes(content) : new TextEncoder().encode(content);
+}
+export function validPublicationBranch(branch: string) {
+  return branch.length > 0 && branch.length <= 200 && !branch.startsWith("-") && !branch.endsWith(".") &&
+    !branch.includes("..") && !branch.includes("@{") && !/[\x00-\x20~^:?*\[\\]/.test(branch) &&
+    branch.split("/").every(part => !!part && !part.startsWith(".") && !part.endsWith(".lock"));
+}
 export type GitHubRepositoryRow = { fullName: string; name: string; private: boolean; language: string | null; updatedAt: string; defaultBranch: string };
 export function githubOriginLink(input: string) {
   if (!/^https:\/\/github\.com\//i.test(input)) return null;
@@ -115,10 +132,101 @@ export function githubClient(token = "", signal?: AbortSignal) {
         files.push({ id: base.files.find(f => f.name === blob.path)?.id ?? crypto.randomUUID(), name: blob.path, content,
           lang: /\.html?$/i.test(blob.path) ? "html" : /\.css$/i.test(blob.path) ? "css" : "js" });
       }
+      const dependencyPaths: string[] = [];
+      if (prefixes) {
+        const { scopedRelativeImports, resolveScopedImport } = await import("./scopedSourceDependencies");
+        const available = new Map(tree.tree.filter(e => e.type === "blob" && validPath(e.path) &&
+          ["100644", "100755"].includes(e.mode)).map(e => [e.path, e]));
+        const paths = new Set(available.keys()), loaded = new Set(files.map(f => f.name));
+        let bytes = blobs.reduce((sum, blob) => sum + (blob.size ?? 0), 0);
+        // Breadth-first, bounded retrieval. Dependencies are context, not publication scope.
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i]!;
+          for (const specifier of scopedRelativeImports(file.content, file.name)) {
+            const path = resolveScopedImport(file.name, specifier, paths);
+            if (!path || loaded.has(path)) continue;
+            const blob = available.get(path)!;
+            if (files.length >= 500 || bytes + (blob.size ?? 0) > 10 * 1024 * 1024) continue;
+            const data = await request<{ content: string; encoding: string }>(root(repo) + "/git/blobs/" + blob.sha);
+            if (data.encoding !== "base64") throw new Error("Unsupported GitHub blob encoding.");
+            const raw = Uint8Array.from(atob(data.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+            if (bytes + raw.length > 10 * 1024 * 1024) continue;
+            bytes += raw.length; loaded.add(path); dependencyPaths.push(path);
+            files.push({ id: crypto.randomUUID(), name: path,
+              content: isStudioTextFile(path) ? new TextDecoder().decode(raw) : studioBytesToDataUrl(raw, studioMimeType(path)),
+              lang: /\.html?$/i.test(path) ? "html" : /\.css$/i.test(path) ? "css" : "js" });
+          }
+        }
+      }
       if (!files.length) throw new Error("Repository has no supported files.");
       const snapshot: GitHubSnapshot = { repository, branch, sha: commit.sha, tree: commit.commit.tree.sha, paths: blobs.map(b => b.path), ...(prefixes ? { scoped: true as const } : {}) };
       return { snapshot, project: { ...base, files, entryFile: undefined, previewDocument: undefined,
-        ...(prefixes ? { sourceScope: { repository, branch, sha: commit.sha, prefixes } } : {}) } };
+        ...(prefixes ? { sourceScope: { repository, branch, sha: commit.sha, prefixes, ...(dependencyPaths.length ? { dependencyPaths } : {}) } } : {}) } };
+    },
+    /** Build an explicit patch against the immutable imported commit. Context files
+     * outside the requested prefixes are never published or deleted. */
+    planScopedPublication: async (project: SandboxProject): Promise<ScopedPublication> => {
+      const scope = project.sourceScope;
+      if (!scope || !/^[a-f0-9]{40}$/i.test(scope.sha) || !scope.prefixes.length ||
+        scope.prefixes.some(p => !validPath(p))) throw new Error("A valid scoped source revision is required.");
+      if (project.files.some(f => f.unloaded)) throw new Error("Load all scoped files before reviewing changes.");
+      const repository = githubRepository(scope.repository);
+      const commit = await request<{ sha: string; commit: { tree: { sha: string } } }>(root(repository) + "/commits/" + scope.sha);
+      if (commit.sha !== scope.sha) throw new Error("Imported source revision could not be verified.");
+      const tree = await request<{ truncated: boolean; tree: { path: string; type: string; sha: string; mode: string }[] }>(
+        root(repository) + "/git/trees/" + commit.commit.tree.sha + "?recursive=1");
+      if (tree.truncated) throw new Error("Repository tree is incomplete. Scoped publication is unavailable.");
+      const included = (path: string) => scope.prefixes.some(p => path === p || path.startsWith(p + "/"));
+      const original = new Map(tree.tree.filter(e => included(e.path) && e.type !== "tree").map(e => [e.path, e]));
+      const files = project.files.filter(f => included(f.name));
+      if (files.length > 500 || new Set(files.map(f => f.name)).size !== files.length ||
+        files.some(f => !validPath(f.name))) throw new Error("Invalid scoped project files.");
+      const changes: ScopedChange[] = [];
+      let size = 0;
+      for (const file of files) {
+        const old = original.get(file.name);
+        if (old && (old.type !== "blob" || !["100644", "100755"].includes(old.mode)))
+          throw new Error("Unsupported Git entry: " + file.name);
+        const bytes = fileBytes(file.content);
+        size += bytes.length;
+        if (size > 10 * 1024 * 1024) throw new Error("Scoped publication exceeds 10 MiB.");
+        if (old && old.sha === await gitBlobSha(bytes)) continue;
+        const { assertPublishableGitFile } = await import("./codeStudioGitPublication");
+        assertPublishableGitFile(file.name, bytes);
+        changes.push({ path: file.name, kind: old ? "modify" : "add", mode: old?.mode ?? "100644", content: file.content });
+      }
+      const names = new Set(files.map(f => f.name));
+      for (const [path, old] of original) {
+        if (names.has(path)) continue;
+        if (!validPath(path) || old.type !== "blob" || !["100644", "100755"].includes(old.mode))
+          throw new Error("Unsupported Git entry: " + path);
+        changes.push({ path, kind: "delete", mode: old.mode });
+      }
+      if (changes.length > 500) throw new Error("Too many scoped changes.");
+      return { repository, base: scope.branch, sha: scope.sha, tree: commit.commit.tree.sha,
+        changes: changes.sort((a, b) => a.path.localeCompare(b.path)) };
+    },
+    publishScopedBranch: async (project: SandboxProject, reviewed: ScopedPublication, branch: string, message: string) => {
+      if (!token || !message.trim() || !validPublicationBranch(branch) || branch === reviewed.base)
+        throw new Error("A token, new branch name and commit message are required.");
+      const client = githubClient(token, signal);
+      const fresh = await client.planScopedPublication(project);
+      if (JSON.stringify(fresh) !== JSON.stringify(reviewed)) throw new Error("Source changed. Review the patch again.");
+      if (!fresh.changes.length) throw new Error("There are no scoped changes to publish.");
+      const prefix = root(fresh.repository);
+      const current = await request<{ object: { sha: string } }>(prefix + "/git/ref/heads/" + pathPart(fresh.base));
+      if (current.object.sha !== fresh.sha) throw new Error("Upstream changed. Import the latest revision before publishing.");
+      const entries: { path: string; mode: string; type: string; sha: string | null }[] = [];
+      for (const change of fresh.changes) {
+        const sha = change.kind === "delete" ? null : (await request<{ sha: string }>(prefix + "/git/blobs", "POST",
+          { content: encode(fileBytes(change.content!)), encoding: "base64" })).sha;
+        entries.push({ path: change.path, mode: change.mode, type: "blob", sha });
+      }
+      const tree = await request<{ sha: string }>(prefix + "/git/trees", "POST", { base_tree: fresh.tree, tree: entries });
+      const commit = await request<{ sha: string }>(prefix + "/git/commits", "POST", { message, tree: tree.sha, parents: [fresh.sha] });
+      // Create only. An existing branch is never overwritten.
+      await request(prefix + "/git/refs", "POST", { ref: "refs/heads/" + branch, sha: commit.sha });
+      return { branch, sha: commit.sha };
     },
     push: async (snapshot: GitHubSnapshot, project: SandboxProject, message: string) => {
       if (snapshot.scoped || project.sourceScope) throw new Error("Scoped snapshots require reviewed upstream integration.");
@@ -139,6 +247,11 @@ export function githubClient(token = "", signal?: AbortSignal) {
       // Never force: a concurrent update must fail rather than overwrite upstream.
       await request(prefix + "/git/refs/heads/" + pathPart(snapshot.branch), "PATCH", { sha: commit.sha, force: false });
       return { ...snapshot, sha: commit.sha, tree: tree.sha, paths: project.files.map(f => f.name) };
+    },
+    createScopedPullRequest: async (repository: string, base: string, head: string, title: string) => {
+      if (!token || !validPublicationBranch(base) || !validPublicationBranch(head) || !title.trim())
+        throw new Error("A token, valid branches and a title are required.");
+      return request<{ html_url: string }>(root(repository) + "/pulls", "POST", { title, base, head });
     },
     createBranch: async (snapshot: GitHubSnapshot, branch: string) => request(root(snapshot.repository) + "/git/refs", "POST",
       { ref: "refs/heads/" + branch, sha: snapshot.sha }),

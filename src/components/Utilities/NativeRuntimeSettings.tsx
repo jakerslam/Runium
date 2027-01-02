@@ -29,7 +29,15 @@ export function NativeRuntimeSettings({ runtime: r, project }: { runtime: Native
       </> : <>
         <p>Companion paired · {r.workspace ? "Workspace authorized" : "Workspace authorization required"}</p>
         <ul className="rn-native-tools">{r.tools.map(t => <li key={t.name}><span>{t.name}</span><span>{t.available ? t.version : "Not detected"}</span></li>)}</ul>
-        {!r.workspace && <button type="button" onClick={() => setApproval("workspace")}>Authorize project workspace</button>}
+        {!r.workspace && <>
+          <button type="button" onClick={() => setApproval("workspace")}>Authorize project workspace</button>
+          {r.checkouts.map(checkout => <button type="button" key={checkout.id} disabled={r.working} onClick={() => void r.reviewCheckout(checkout.id)}>Review local checkout · {checkout.label}</button>)}
+          {r.checkoutReview && <div className="rn-native-confirm" role="group" aria-label="Review local checkout">
+            <p>Create an isolated native snapshot of {r.checkouts.find(c => c.id === r.checkoutReview?.id)?.label}? {r.checkoutReview.count} files · {Math.ceil(r.checkoutReview.total / 1024)} KiB. The original checkout will remain unchanged. Git history is not included.</p>
+            <button type="button" onClick={r.cancelCheckout}>Cancel</button>
+            <button type="button" disabled={r.working} onClick={() => void r.openCheckout()}>Authorize snapshot</button>
+          </div>}
+        </>}
         {r.location && <p>Workspace · <code>{r.location}</code></p>}
         {r.workspace && <>
           {r.recoveries.map(id => <button key={id} type="button" disabled={r.working} onClick={() => void r.reviewRecovery(id)}>Review interrupted sync · {id}</button>)}
@@ -40,12 +48,14 @@ export function NativeRuntimeSettings({ runtime: r, project }: { runtime: Native
             <button type="button" onClick={r.cancelRecovery}>Cancel recovery</button>
             <button type="button" disabled={r.working || !!r.recovery.plan.conflicts.length} onClick={() => void r.applyRecovery()}>Confirm rollback</button>
           </div>}
+          {r.mode === "checkout" ? <p role="status">Isolated checkout snapshot · edits stay in the native copy. Browser synchronization and Git history are unavailable for this snapshot.</p> : <>
           <label><input type="checkbox" checked={r.autoSync} onChange={e => r.setAutoSync(e.target.checked)}/> Automatically sync browser edits after a short delay</label>
           <small>Conflicts, external changes and deletions require review.</small>
           {r.nativeChanged && <p role="status">Native files may have changed. Review synchronization.</p>}
           {r.watchUnavailable && <p>File watching is unavailable. Review synchronization to check for external changes.</p>}
           <button type="button" disabled={r.working} onClick={() => { void r.reviewSync(); setSyncReview(true); }}>Review synchronization</button>
           <button type="button" disabled={r.working} onClick={() => void r.inspect()}>Inspect project</button>
+          </>}
           {r.inspection && <>
             <p>Package manager · {r.inspection.manager ?? "Supported lockfile missing"}</p>
             {r.inspection.scripts.server && r.inspection.scripts.dev && <button type="button" disabled={r.working || !r.inspection.installed}

@@ -7,10 +7,13 @@ import type { NativeOperation, WorkspaceFile } from "../../runtime/developmentPr
 export function useNativeRuntime(project: SandboxProject, update: (fn: (p: SandboxProject) => SandboxProject) => void, checkpoint: () => Promise<unknown>) {
   const enabled = nativeExperimentEnabled();
   const current = useRef(project); current.current = project;
-  const client = useRef<AuthorizedDevelopmentProvider | null>(null);
+  const client = useRef<import("../../runtime/nativeDevelopmentClient").NativeDevelopmentClient | null>(null);
   const [active, setActive] = useState(false);
   const [paired, setPaired] = useState(false);
   const [workspace, setWorkspace] = useState(false);
+  const [mode, setMode] = useState<"checkout" | "copy">("copy");
+  const [checkouts, setCheckouts] = useState<{ id: string; label: string }[]>([]);
+  const [checkoutReview, setCheckoutReview] = useState<{ id: string; count: number; total: number } | null>(null);
   const [location, setLocation] = useState("");
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [operations, setOperations] = useState<NativeProcess[]>([]);
@@ -36,7 +39,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
       const next = acceptObservation(observation.current, { sequence: order, value });
       if (next === observation.current) return;
       observation.current = next;
-      setWorkspace(value.workspace); setLocation(value.location ?? ""); setOperations(value.operations);
+      setWorkspace(value.workspace); setMode(value.mode ?? "copy"); setLocation(value.location ?? ""); setOperations(value.operations);
       setNativeChanged(value.nativeChanged); setWatchUnavailable(value.watchUnavailable);
       setRecoveries(value.recoveries);
       return value;
@@ -45,11 +48,11 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     }
   };
   const preview = operations.find(p => p.kind === "dev" && p.state === "running")?.preview;
-  const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); setRecoveries([]); setRecovery(null); };
-  const run = async (fn: () => Promise<void>) => {
+  const clear = () => { client.current = null; observation.current = undefined; setPaired(false); setWorkspace(false); setMode("copy"); setCheckouts([]); setCheckoutReview(null); setLocation(""); setTools([]); setOperations([]); setInspection(null); setPlan(null); setAutoSync(false); setNativeChanged(false); setRecoveries([]); setRecovery(null); };
+  const run = async (fn: () => Promise<void>, requiresBrowserFiles = true) => {
     setWorking(true); setError("");
     try {
-      if (current.current.files.some(file => file.unloaded)) throw new Error("Load the full project before using the native runtime.");
+      if (requiresBrowserFiles && current.current.files.some(file => file.unloaded)) throw new Error("Load the full project before using the native runtime.");
       await fn();
     } catch (e) { setError(e instanceof Error ? e.message : "Native operation failed."); }
     finally { setWorking(false); }
@@ -98,8 +101,19 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
     const { NativeDevelopmentClient } = await import("../../runtime/nativeDevelopmentClient");
     const c = new NativeDevelopmentClient(project.id);
     const result = await c.pair(code); client.current = c; setPaired(true); setActive(true); setWorkspace(result.existing);
-    setTools((await c.tools()).tools); await refresh();
+    setTools((await c.tools()).tools);
+    setCheckouts((await c.checkouts().catch(() => ({ checkouts: [] }))).checkouts);
+    await refresh();
   });
+  const reviewCheckout = (id: string) => run(async () => {
+    const manifest = await client.current!.checkoutManifest(id);
+    setCheckoutReview({ id, count: manifest.entries.length, total: manifest.total });
+  }, false);
+  const openCheckout = () => run(async () => {
+    if (!checkoutReview || !client.current) return;
+    await client.current.checkout(checkoutReview.id);
+    setCheckoutReview(null); setAutoSync(false); await refresh();
+  }, false);
   const materialize = () => run(async () => {
     const r = await client.current!.materialize(nativeFiles(current.current)); setLocation(r.location); setWorkspace(true); await refresh();
   });
@@ -185,6 +199,7 @@ export function useNativeRuntime(project: SandboxProject, update: (fn: (p: Sandb
   const disconnect = () => run(async () => { try { await client.current?.disconnect(); } finally { clear(); setActive(false); } });
   const browser = () => { void disconnect(); };
   return { enabled, active, paired, workspace, location, tools, operations, inspection, plan, choices, error, working, autoSync, setAutoSync, nativeChanged, watchUnavailable, recoveries, recovery, reviewRecovery, applyRecovery, cancelRecovery: () => setRecovery(null),
+    mode, checkouts, checkoutReview, reviewCheckout, openCheckout, cancelCheckout: () => setCheckoutReview(null),
     preview: preview && /^http:\/\/127\.0\.0\.1:\d+$/.test(preview) ? preview : undefined,
     pair, materialize, inspect, start, executeTask, startFullStack, stop, stopAll, reviewSync, applySync, disconnect, browser,
     choose: (name: string, choice: string) => setChoices(old => ({ ...old, [name]: choice })), cancelPlan: () => setPlan(null) };

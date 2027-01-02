@@ -34,7 +34,7 @@ type Props = {
   getProject: () => SandboxProject;
   persist: (before: SandboxProject, after: SandboxProject) => Promise<void>;
   openSource: (id: string, offset: number) => void;
-  onAgentSelection?: (selection: { projectId: string; fileId: string; label: string; excerpt: string; revision: string; count: number } | null) => void;
+  onAgentSelection?: (selection: { projectId: string; fileId: string; label: string; excerpt: string; revision: string; count: number; keys?: string[] } | null) => void;
   onAskVibe?: (id: string, label: string, excerpt: string) => Promise<void>;
   checkpoint: () => Promise<unknown>;
 };
@@ -166,13 +166,19 @@ export default function VisualDevWorkspace({ project, getProject, persist, openS
     if (!onAgentSelection) return;
     if (!ref || ref.projectId !== project.id) { onAgentSelection(null); return; }
     try {
-      onAgentSelection({ projectId: project.id, fileId: ref.fileId, label: ref.tag + " · " + ref.path,
-        excerpt: visualContextExcerpt(project, ref, rules), revision: ref.revision, count: selections.length });
+      const refs = selections.flatMap(s => s.ref && s.ref.fileId === ref.fileId && !s.ref.syntax ? [s.ref] : []);
+      const keys = refs.length === selections.length && refs.length <= 20 ? refs.map(r => r.key) : undefined;
+      onAgentSelection({ projectId: project.id, fileId: ref.fileId, label: keys && keys.length > 1 ? keys.length + " elements · " + ref.path : ref.tag + " · " + ref.path,
+        excerpt: keys ? JSON.stringify(refs.map(r => ({ elementId: r.key, tag: r.tag, parent: r.parent ?? null,
+          styles: (r.attributeValues.style ?? "").slice(0, 500),
+          text: r.text ? (project.files.find(f => f.id === r.fileId)?.content.slice(r.text.start, r.text.end) ?? "").slice(0, 200) : null,
+          path: r.path, ownership: "HTML source" }))) : visualContextExcerpt(project, ref, rules),
+        revision: ref.revision, count: selections.length, keys });
     } catch {
       onAgentSelection(null);
     }
     return () => onAgentSelection(null);
-  }, [onAgentSelection, selection?.ref, project, rules, selections.length]);
+  }, [onAgentSelection, selection?.ref, project, rules, selections]);
   const [attribute, setAttribute] = useState<"title" | "aria-label" | "class">("title");
   const [insertTag, setInsertTag] = useState<"p" | "h2" | "section" | "button" | "rectangle" | "ellipse">("p");
   const [shape, setShape] = useState<Extract<VisualRequest, { kind: "shape" }>["shape"]>("rectangle");

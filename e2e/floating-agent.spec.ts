@@ -106,6 +106,8 @@ test("floating agent attaches a source selection without switching views", async
   const floating = page.getByRole("region", { name: "Floating agent" });
   await floating.getByRole("button", { name: "Attach selection" }).click();
   await expect(floating.getByText("selection ·", { exact: false })).toBeVisible();
+  await floating.getByRole("button", { name: "Attach selection" }).click();
+  await expect(floating.getByText("selection ·", { exact: false })).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Vibe Code workspace" })).toHaveCount(0);
 });
 

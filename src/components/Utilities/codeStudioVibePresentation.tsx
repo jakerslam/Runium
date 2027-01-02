@@ -27,6 +27,7 @@ export type VibeProposal = {
   before: string;
   beforeExists: boolean;
   content?: string;
+  visual?: { projectRevision: string; impact: string };
 };
 
 export function isProtectedVibePath(path: string) {
