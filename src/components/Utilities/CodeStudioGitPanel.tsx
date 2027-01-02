@@ -104,6 +104,7 @@ export function CodeStudioGitPanel({ project, getProject, onPersistProject, onCh
     <header><strong>Scoped source control</strong></header>
     <p>{project.sourceScope.repository} · {project.sourceScope.branch} · {project.sourceScope.sha.slice(0, 8)}</p>
     <p>This snapshot has no local Git history. Review scoped changes before creating a new GitHub branch. Files outside the selected paths are excluded.</p>
+    {!!project.sourceScope.dependencyPaths?.length && <p>{project.sourceScope.dependencyPaths.length} dependency files were loaded for context and are excluded from publication.</p>}
     <label>GitHub write token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
     <button disabled={busy} onClick={() => void action(async () => {
       const client = githubClient(ghToken || githubAccount?.token || "");

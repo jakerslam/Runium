@@ -10,7 +10,7 @@ export class NativeDevelopmentClient implements AuthorizedDevelopmentProvider {
     let response: Response;
     try {
       response = await fetch("http://127.0.0.1:43129" + route, { method: "POST", credentials: "omit", redirect: "error",
-        signal: AbortSignal.timeout(15000), headers: { "content-type": "application/json", ...(this.token ? { authorization: "Bearer " + this.token } : {}) },
+        signal: AbortSignal.timeout(route === "/checkout" ? 120000 : 15000), headers: { "content-type": "application/json", ...(this.token ? { authorization: "Bearer " + this.token } : {}) },
         body: JSON.stringify({ ...data, projectId: this.projectId }), keepalive: route === "/disconnect" });
     } catch { throw new DevelopmentError("disconnected", "Native companion unavailable. Check the connection before retrying."); }
     const result = await response.json() as T & { error?: string };

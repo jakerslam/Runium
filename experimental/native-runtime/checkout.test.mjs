@@ -41,3 +41,20 @@ it("validates workspace links against declared package locations and lock import
     await expect(validatePackageInputs(tmp, files(), "pnpm")).rejects.toThrow();
   } finally { await rm(tmp, { recursive: true, force: true }); }
 });
+
+it("keeps large checkout assets bounded without relaxing browser uploads", async () => {
+  const { mkdtemp, realpath, mkdir, writeFile, rm } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { snapshotCheckout, listFiles, decodeFiles } = await import("./workspace.mjs");
+  const parent = await realpath(await mkdtemp(path.join(os.tmpdir(), "runium-large-checkout-")));
+  try {
+    const source = path.join(parent, "source"), copies = path.join(parent, "copies");
+    await mkdir(source); await mkdir(copies);
+    await writeFile(path.join(source, "asset.wasm"), Buffer.alloc(5 * 1024 * 1024));
+    const snapshot = await snapshotCheckout(copies, source);
+    expect((await listFiles(snapshot.root, true)).size).toBe(1);
+    await expect(listFiles(snapshot.root)).rejects.toThrow("File exceeds");
+    expect(() => decodeFiles([{ name: "asset.txt", content: "x".repeat(5 * 1024 * 1024) }])).toThrow();
+  } finally { await rm(parent, { recursive: true, force: true }); }
+});

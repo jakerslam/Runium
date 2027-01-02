@@ -132,10 +132,36 @@ export function githubClient(token = "", signal?: AbortSignal) {
         files.push({ id: base.files.find(f => f.name === blob.path)?.id ?? crypto.randomUUID(), name: blob.path, content,
           lang: /\.html?$/i.test(blob.path) ? "html" : /\.css$/i.test(blob.path) ? "css" : "js" });
       }
+      const dependencyPaths: string[] = [];
+      if (prefixes) {
+        const { scopedRelativeImports, resolveScopedImport } = await import("./scopedSourceDependencies");
+        const available = new Map(tree.tree.filter(e => e.type === "blob" && validPath(e.path) &&
+          ["100644", "100755"].includes(e.mode)).map(e => [e.path, e]));
+        const paths = new Set(available.keys()), loaded = new Set(files.map(f => f.name));
+        let bytes = blobs.reduce((sum, blob) => sum + (blob.size ?? 0), 0);
+        // Breadth-first, bounded retrieval. Dependencies are context, not publication scope.
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i]!;
+          for (const specifier of scopedRelativeImports(file.content, file.name)) {
+            const path = resolveScopedImport(file.name, specifier, paths);
+            if (!path || loaded.has(path)) continue;
+            const blob = available.get(path)!;
+            if (files.length >= 500 || bytes + (blob.size ?? 0) > 10 * 1024 * 1024) continue;
+            const data = await request<{ content: string; encoding: string }>(root(repo) + "/git/blobs/" + blob.sha);
+            if (data.encoding !== "base64") throw new Error("Unsupported GitHub blob encoding.");
+            const raw = Uint8Array.from(atob(data.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+            if (bytes + raw.length > 10 * 1024 * 1024) continue;
+            bytes += raw.length; loaded.add(path); dependencyPaths.push(path);
+            files.push({ id: crypto.randomUUID(), name: path,
+              content: isStudioTextFile(path) ? new TextDecoder().decode(raw) : studioBytesToDataUrl(raw, studioMimeType(path)),
+              lang: /\.html?$/i.test(path) ? "html" : /\.css$/i.test(path) ? "css" : "js" });
+          }
+        }
+      }
       if (!files.length) throw new Error("Repository has no supported files.");
       const snapshot: GitHubSnapshot = { repository, branch, sha: commit.sha, tree: commit.commit.tree.sha, paths: blobs.map(b => b.path), ...(prefixes ? { scoped: true as const } : {}) };
       return { snapshot, project: { ...base, files, entryFile: undefined, previewDocument: undefined,
-        ...(prefixes ? { sourceScope: { repository, branch, sha: commit.sha, prefixes } } : {}) } };
+        ...(prefixes ? { sourceScope: { repository, branch, sha: commit.sha, prefixes, ...(dependencyPaths.length ? { dependencyPaths } : {}) } } : {}) } };
     },
     /** Build an explicit patch against the immutable imported commit. Context files
      * outside the requested prefixes are never published or deleted. */

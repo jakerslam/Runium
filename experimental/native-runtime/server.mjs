@@ -88,7 +88,7 @@ export async function startNativeService({ parent, origin, port = 43129, checkou
       if (req.url === "/disconnect") { await revoke(); return send(200, { ok: true }); }
       if (req.url === "/status") {
         if (project?.changed && !busy) {
-          try { project.changed = digestMap(await listFiles(project.root)) !== digestMap(project.base); }
+          try { project.changed = digestMap(await listFiles(project.root, project.checkout)) !== digestMap(project.base); }
           catch { project.changed = true; }
         }
         for (const item of processes.items.values()) {
@@ -146,7 +146,7 @@ export async function startNativeService({ parent, origin, port = 43129, checkou
         try {
           const entry = (await pendingJournals(canonical, session.projectId, project.root)).find(j => j.id === d.id);
           if (!entry) return send(404, { error: "Recovery journal not found." });
-          const disk = await listFiles(project.root), journal = entry.journal;
+          const disk = await listFiles(project.root, project.checkout), journal = entry.journal;
           const conflicts = journal.changes.filter(c => {
             const current = disk.get(c.name)?.revision ?? null;
             return current !== c.before && current !== c.after;
@@ -177,7 +177,7 @@ export async function startNativeService({ parent, origin, port = 43129, checkou
         } finally { busy = false; }
       }
       if (req.url === "/inspect") {
-        const files = await listFiles(project.root);
+        const files = await listFiles(project.root, project.checkout);
         const pkg = files.get("package.json");
         const parsed = pkg ? JSON.parse(pkg.bytes.toString()) : {};
         const scripts = Object.fromEntries(Object.entries(parsed.scripts || {}).filter(([k,v]) => ["server","dev","test","build"].includes(k) && typeof v === "string"));
@@ -190,7 +190,7 @@ export async function startNativeService({ parent, origin, port = 43129, checkou
         if (busy) return send(409, { error: "Workspace operation in progress." });
         busy = true;
         try {
-          const browser = decodeFiles(d.files), disk = await listFiles(project.root);
+          const browser = decodeFiles(d.files), disk = await listFiles(project.root, project.checkout);
           if (req.url === "/sync" && (await pendingJournals(canonical, session.projectId, project.root)).length)
             return send(409, { error: "Resolve the pending recovery journal before synchronizing." });
           for (const [name, file] of disk) {
@@ -253,7 +253,7 @@ export async function startNativeService({ parent, origin, port = 43129, checkou
         if ((project.requests?.size ?? 0) >= 1000) return send(429, { error: "Operation request limit reached." });
         busy = true;
         try {
-        const files = await listFiles(project.root), pkg = files.get("package.json");
+        const files = await listFiles(project.root, project.checkout), pkg = files.get("package.json");
         if (!pkg || pkg.revision !== d.packageRevision || digestMap(files) !== d.revision) return send(409, { error: "Project changed. Inspect and approve again." });
         const parsed = JSON.parse(pkg.bytes.toString()), manager = files.has("pnpm-lock.yaml") && !files.has("package-lock.json") ? "pnpm" : files.has("package-lock.json") && !files.has("pnpm-lock.yaml") ? "npm" : null;
         if (!manager) return send(400, { error: "A single supported lockfile is required." });
