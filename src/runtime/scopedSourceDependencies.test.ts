@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { resolveScopedImport, scopedRelativeImports } from "./scopedSourceDependencies";
 
+it("resolves imports after TypeScript generic arrow functions", () => {
+  expect(scopedRelativeImports('import { x } from "./x"; const identity = <T>(value: T) => value;', "src/a.ts")).toEqual(["./x"]);
+});
+
 it("follows static imports and re-exports without executing source", () => {
   expect(scopedRelativeImports('import type { A } from "./types"; export { x } from "../x.js"; import(name);', "src/a.ts"))
     .toEqual(["./types", "../x.js"]);

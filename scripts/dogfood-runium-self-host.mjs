@@ -10,7 +10,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const origin = process.env.RUNIUM_SELF_HOST_URL || "http://127.0.0.1:5399";
-const revision = process.env.RUNIUM_SELF_HOST_REVISION || "a3fb593dcf484f882cbe6c5c12276c236b20af8a";
+const revision = process.env.RUNIUM_SELF_HOST_REVISION || "4439b2fd1682af6e0d82b873f13948a1f39a237b";
 const home = await mkdtemp(path.join(os.tmpdir(), "runium-selfhost-"));
 const port = process.env.RUNIUM_SELF_HOST_MCP_PORT || "43237";
 const env = { ...process.env, HOME: home, USERPROFILE: home, RUNIUM_MCP_PORT: port, RUNIUM_MCP_ORIGINS: new URL(origin).origin };
@@ -40,7 +40,7 @@ try {
   await page.getByLabel("Repository URL").fill("https://github.com/jakerslam/Runium/tree/" + revision);
   await page.getByText("Advanced import options").click();
   await page.getByLabel("Repository paths to import (optional)").fill([
-    "package.json", "src/runtime/vibeApiClient.ts", "src/runtime/vibeApiClient.test.ts",
+    "package.json", "src/runtime/scopedSourceDependencies.ts", "src/runtime/scopedSourceDependencies.test.ts",
   ].join("\n"));
   await page.getByRole("button", { name: "Import repository", exact: true }).click();
   try { await page.waitForURL(/#\/studio\//, { timeout: 120000 }); }
@@ -74,26 +74,24 @@ try {
     return JSON.parse(response.content[0].text);
   };
   const info = await call("get_workspace_info");
-  const source = await call("read_file", { path: "src/runtime/vibeApiClient.ts" });
-  const test = await call("read_file", { path: "src/runtime/vibeApiClient.test.ts" });
+  const source = await call("read_file", { path: "src/runtime/scopedSourceDependencies.ts" });
+  const test = await call("read_file", { path: "src/runtime/scopedSourceDependencies.test.ts" });
   if (!source.content || !test.content) throw new Error("Imported source is missing.");
-  const old = 'try { event = JSON.parse(data) as StreamEvent; } catch { throw new Error("The provider returned an invalid stream. Retry the request."); }';
-  const replacement = 'try {\n      const parsed: unknown = JSON.parse(data);\n      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid event");\n      event = parsed as StreamEvent;\n    } catch { throw new Error("The provider returned an invalid stream. Retry the request."); }';
-  const testAnchor = '  it("handles CRLF split across chunks and rejects malformed frames", async () => {';
-  const testAddition = `  it("rejects a null stream event with a readable error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("data: null\\n\\n")));
-    await expect(streamVibeChat("openai", "key", "model", [], new AbortController().signal,
-      () => {}, () => {})).rejects.toThrow("invalid stream");
-  });
+  const old = 'plugins: ["typescript", "jsx"]';
+  const replacement = 'plugins: /\\.[jt]sx$/i.test(path) ? ["typescript", "jsx"] : ["typescript"]';
+  const testAnchor = 'it("follows static imports and re-exports without executing source", () => {';
+  const testAddition = `it("resolves imports after TypeScript generic arrow functions", () => {
+  expect(scopedRelativeImports('import { x } from "./x"; const identity = <T>(value: T) => value;', "src/a.ts")).toEqual(["./x"]);
+});
 
 ` + testAnchor;
   const proposal = await call("propose_text_replacements", { revision: info.revision, replacements: [
-    { path: "src/runtime/vibeApiClient.ts", oldText: old, newText: replacement },
-    { path: "src/runtime/vibeApiClient.test.ts", oldText: testAnchor, newText: testAddition },
+    { path: "src/runtime/scopedSourceDependencies.ts", oldText: old, newText: replacement },
+    { path: "src/runtime/scopedSourceDependencies.test.ts", oldText: testAnchor, newText: testAddition },
   ] });
   await call("apply_file_changes", { proposalId: proposal.proposalId });
   let tests;
-  try { tests = await call("run_tests", { path: "src/runtime/vibeApiClient.test.ts" }); }
+  try { tests = await call("run_tests", { path: "src/runtime/scopedSourceDependencies.test.ts" }); }
   catch (error) { tests = { failed: true, error: error.message }; }
   let build;
   try { build = await call("build_project"); }
@@ -101,14 +99,14 @@ try {
   let git;
   try { git = await call("get_git_status"); }
   catch (error) { git = { failed: true, error: error.message }; }
-  const exported = await call("export_files", { paths: ["src/runtime/vibeApiClient.ts", "src/runtime/vibeApiClient.test.ts"] });
+  const exported = await call("export_files", { paths: ["src/runtime/scopedSourceDependencies.ts", "src/runtime/scopedSourceDependencies.test.ts"] });
   if (process.env.RUNIUM_SELF_HOST_EXPORT) await writeFile(process.env.RUNIUM_SELF_HOST_EXPORT, Buffer.from(exported.archiveBase64, "base64"));
   const gitOperations = [];
   for (const operation of ["stage", "commit"]) {
     try {
-      const paths = ["src/runtime/vibeApiClient.ts", "src/runtime/vibeApiClient.test.ts"];
+      const paths = ["src/runtime/scopedSourceDependencies.ts", "src/runtime/scopedSourceDependencies.test.ts"];
       const proposed = await call("propose_git_change", { operation, paths, ...(operation === "commit"
-        ? { message: "fix(vibe): reject invalid stream events", name: "Runium Dogfood", email: "dogfood@example.invalid" } : {}) });
+        ? { message: "fix(runtime): parse TypeScript generic imports", name: "Runium Dogfood", email: "dogfood@example.invalid" } : {}) });
       const approve = page.getByRole("button", { name: "Approve proposal" }).first();
       await approve.click({ timeout: 10000 });
       await call("apply_git_change", { proposalId: proposed.proposalId });
@@ -118,6 +116,7 @@ try {
   const report = { revision, gitOperations, sourceScope: info.sourceScope, tests, build, git, exportFormat: exported.format, calls, elapsedMs: Math.round(performance.now() - start) };
   console.log(JSON.stringify(report, null, 2));
   if (process.env.RUNIUM_SELF_HOST_REPORT) await writeFile(process.env.RUNIUM_SELF_HOST_REPORT, JSON.stringify(report, null, 2));
+  if (tests.failed || build.failed || git.failed || gitOperations.some(operation => !operation.completed)) process.exitCode = 1;
 } finally {
   await client?.close(); await browser.close(); companion.kill(); await rm(home, { recursive: true, force: true });
 }
