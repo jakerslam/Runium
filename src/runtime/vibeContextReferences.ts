@@ -1,7 +1,7 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
 import type { VisualConversationSelection } from "./visualDev/conversation";
-import { studioProjectRevisionId } from "./codeStudioRevision";
+import { studioProjectRevisionId, studioSha256Hex } from "./codeStudioRevision";
 
 export type VibeContextKind = "selection" | "diagnostic" | "test" | "git" | "symbol" | "architecture" | "visual";
 export type VibeContextReference = {
@@ -16,23 +16,18 @@ export type VibeContextReference = {
   visualSelection?: VisualConversationSelection;
 };
 
-async function revisionOf(content: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export async function createVibeContextReference(project: SandboxProject, fileId: string, kind: VibeContextKind, label: string, excerpt: string, expectedProjectRevision?: string): Promise<VibeContextReference | null> {
   const file = project.files.find(item => item.id === fileId);
   if (!file || file.unloaded || !safeContextFile(file)) return null;
   const projectRevision = kind === "architecture" || kind === "symbol" || kind === "test" ? await studioProjectRevisionId(project) : undefined;
   if (expectedProjectRevision && expectedProjectRevision !== projectRevision) return null;
-  return { projectId: project.id, fileId, path: file.name, revision: await revisionOf(file.content), projectRevision, kind,
+  return { projectId: project.id, fileId, path: file.name, revision: await studioSha256Hex(new TextEncoder().encode(file.content)), projectRevision, kind,
     label: label.slice(0, 200), excerpt: excerpt.slice(0, 20_000) };
 }
 
 export async function currentVibeContextReference(project: SandboxProject, ref: VibeContextReference): Promise<boolean> {
   const file = project.files.find(item => item.id === ref.fileId && item.name === ref.path);
-  return project.id === ref.projectId && !!file && !file.unloaded && safeContextFile(file) && await revisionOf(file.content) === ref.revision &&
+  return project.id === ref.projectId && !!file && !file.unloaded && safeContextFile(file) && await studioSha256Hex(new TextEncoder().encode(file.content)) === ref.revision &&
     (!ref.projectRevision || await studioProjectRevisionId(project) === ref.projectRevision) &&
     (!ref.visualSelection || await studioProjectRevisionId(project) === ref.visualSelection.projectRevision);
 }

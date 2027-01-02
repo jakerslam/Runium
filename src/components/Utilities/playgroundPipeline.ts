@@ -465,7 +465,7 @@ export async function preparePlaygroundProject(
       if (inputBytes > 2 * 1024 * 1024) throw new Error("Tailwind build input exceeds the 2 MiB browser compiler limit.");
       const buildConfig = tailwindBuildConfig(project, config);
       const themeCss = tailwindBuildThemeCss(buildConfig);
-      const { generateTailwindCSS, getTailwindClasses } = await import("tailwindcss-iso/browser");
+      const { getTailwindClasses } = await import("tailwindcss-iso/browser");
       const candidates = new Set<string>();
       const sourceByExtension = new Map<string, string[]>();
       for (const file of files) {

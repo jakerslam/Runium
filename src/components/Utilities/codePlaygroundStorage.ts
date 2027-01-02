@@ -1,3 +1,4 @@
+import { studioSha256Hex } from "../../runtime/codeStudioRevision";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { inferLang } from "./codePlaygroundHelpers";
 import { PROJECT_FILES, projectMetadata, putProjectFiles, readProjectFiles, migrateProjectFiles, sameProject, snapshotProject, projectRevision, storedRevision, storedProject, markProjectRevision } from "./projectFileStorage";
@@ -309,8 +310,7 @@ export async function importLegacyBackup(value: string, stored: SandboxProject[]
 }
 
 async function legacyImportKey(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return `runium.legacy-projects-imported.v1:${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  return `runium.legacy-projects-imported.v1:${await studioSha256Hex(new TextEncoder().encode(value))}`;
 }
 
 function isLegacyProject(value: unknown): value is SandboxProject {

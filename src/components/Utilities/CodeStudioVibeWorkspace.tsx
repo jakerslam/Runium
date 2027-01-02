@@ -3,14 +3,11 @@ import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 
 import { readFloatingAgentPreferences, saveFloatingAgentPreferences } from "../../runtime/floatingAgentPreferences";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowDown, ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, MoreHorizontal, Pencil, Plug,
-  PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, CircleAlert, Clock3, FileCode2, Folder, GitCompare, ListChecks, Monitor, Pencil, Plug, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, Square, Terminal, X, Sparkles, BookOpen, Bug, WandSparkles } from "lucide-react";
 import { CodeStudioTerminal } from "./CodeStudioTerminal";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import {
-  applyVibeProposalBatch, isProtectedVibePath, normalizeThread, proposalDiffRows, proposalLineDelta, readVibeProposals, safeContextFile,
+  applyVibeProposalBatch, normalizeThread, proposalDiffRows, proposalLineDelta, readVibeProposals, safeContextFile,
   type VibeMessage, type VibeProposal, type VibeThread, VibeMarkdown, VibeMessageAuthor,
 } from "./codeStudioVibePresentation";
 import { ollamaLocalProvider } from "../../runtime/nativeLocalAi";
@@ -90,7 +87,6 @@ function terminalRequest(text: string): string | undefined {
     return typeof value.terminal?.command === "string" ? value.terminal.command.trim() : undefined;
   } catch { return undefined; }
 }
-const safePath = (path: string) => !isProtectedVibePath(path);
 
 export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project, update, renderEditor, preview, explorer, activeFileId, onSelectFile, saveCheckpoint, diagnostics = [], previewStopped = false, previewError = "", onStatusChange, connection, onConnections, agentStatus, runCodeMode }: {
   floating?: { open: boolean; view: string; fileId?: string; sourceSelection?: boolean; onAttachSource: () => Promise<void>; visualSelection?: { label: string; count: number }; onAttachVisual: () => Promise<void>; onClose: () => void; onOpenVibe: () => void; onState: (state: string) => void };
@@ -219,7 +215,7 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
   const validatingReferences = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
 
-  const { provider, model, apiKey, providerModels, connected: apiConnected, modelVerified, local, setModel } = connection;
+  const { provider, model, apiKey, connected: apiConnected, local } = connection;
   const connected = local.active ? !!local.discovery?.models.some(item => item.id === local.model) : apiConnected;
   const providerName = local.active ? "Ollama Local" : connection.providerName;
   const status = local.active ? connected ? "Local · " + local.model : "Local AI · Disconnected" : connection.status;
@@ -439,12 +435,7 @@ export function CodeStudioVibeWorkspace({ floating, vibeVisible = true, project,
     setActivity(items => [...items.slice(-19), entry]);
     return entry.id;
   }, []);
-  const updateActivity = (id: string, state: Activity["state"], detail?: string) => {
-    const updateEvent = (item: Activity) => item.id === id ? { ...item, state, detail: detail ?? item.detail } : item;
-    setActivity(items => items.map(updateEvent));
-    setThread(t => t.collaboration ? { ...t, collaboration: { ...t.collaboration, events: t.collaboration.events.map(updateEvent) } } : t);
-  };
-  const setSurfaceView = (next: "preview" | "source" | "changes" | "terminal" | "progress") => {
+    const setSurfaceView = (next: "preview" | "source" | "changes" | "terminal" | "progress") => {
     if (window.matchMedia("(max-width: 760px)").matches) {
       setVisitedSurfaces(previous => new Set([...previous, next]));
       setSurface(next); setInspectorOpen(true); setMobileView("workspace"); setMobileSidebarOpen(false);

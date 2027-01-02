@@ -1,5 +1,5 @@
 import esbuildWasmUrl from "esbuild-wasm/esbuild.wasm?url";
-import { createBuildPlan } from "../../compiler/buildPlanner";
+import { cleanPath, createBuildPlan } from "../../compiler/buildPlanner";
 import { VirtualBuildFs } from "../../compiler/virtualBuildFs";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 import { SourceMapConsumer, type RawSourceMap } from "source-map-js";
@@ -72,15 +72,6 @@ const assetLoader: Record<string, string> = {
   svg: "dataurl", png: "dataurl", jpg: "dataurl", jpeg: "dataurl", gif: "dataurl", webp: "dataurl", avif: "dataurl", woff: "dataurl", woff2: "dataurl", ttf: "dataurl", ico: "dataurl", mp3: "dataurl", wav: "dataurl", mp4: "dataurl", webm: "dataurl", ogg: "dataurl", flac: "dataurl", pdf: "dataurl", otf: "dataurl", glb: "dataurl", wasm: "dataurl", bin: "dataurl",
 };
 const jsLike = /\.[cm]?[jt]sx?$/i;
-
-function cleanPath(path: string) {
-  const parts: string[] = [];
-  for (const part of path.replaceAll("\\", "/").split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") parts.pop(); else parts.push(part);
-  }
-  return parts.join("/");
-}
 
 /** Resolve the same initial entry used by the browser compiler, including HTML references. */
 export function selectStudioEntry(project: SandboxProject, explicitEntry?: string) {
@@ -163,8 +154,7 @@ function refreshGraphResult(project: SandboxProject, cached: GraphCacheEntry): S
 async function recordCachedBuild(project: SandboxProject, compiled: StudioCompiledProject, cacheHit: "exact" | "dependency-graph", started: number): Promise<StudioCompiledProject> {
   if (!compiled.buildManifest) return compiled;
   const { preparationTrace: _trace, authoredSourceId, ...stable } = project;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(stable)));
-  const sourceId = authoredSourceId ?? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const sourceId = authoredSourceId ?? await studioSha256Hex(new TextEncoder().encode(JSON.stringify(stable)));
   return { ...compiled, buildManifest: {
     ...compiled.buildManifest,
     buildId: crypto.randomUUID(), sourceId, elapsedMs: performance.now() - started,

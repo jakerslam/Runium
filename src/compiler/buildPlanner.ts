@@ -23,7 +23,7 @@ export interface BuildPlan {
   diagnostics: BuildPlanDiagnostic[];
 }
 
-function cleanPath(path: string): string {
+export function cleanPath(path: string): string {
   const parts: string[] = [];
   for (const part of path.replaceAll("\\", "/").split("/")) {
     if (!part || part === ".") continue;
