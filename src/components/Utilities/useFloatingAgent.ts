@@ -4,7 +4,7 @@ import { createVibeContextReference, queueVibeContext } from "../../runtime/vibe
 import { studioProjectRevisionId } from "../../runtime/codeStudioRevision";
 import type { SandboxProject } from "./codePlaygroundHelpers";
 
-type VisualSelection = { projectId: string; fileId: string; label: string; excerpt: string; revision: string; count: number };
+type VisualSelection = { projectId: string; fileId: string; label: string; excerpt: string; revision: string; count: number; keys?: string[] };
 type SourceSelection = { fileId: string; from: number; to: number; text: string };
 
 export function useFloatingAgent(projectId: string, vibeMode: boolean) {
@@ -61,12 +61,13 @@ export function createFloatingBindings(options: {
     visualSelection: visualMode && visual ? { label: visual.label, count: visual.count } : undefined,
     onAttachVisual: async () => {
       if (!visual) return;
+      if (visual.count > 1 && !visual.keys?.length) { notice("Select up to 20 authored HTML elements in one page to attach them together."); return; }
       const current = projects.current.find(p => p.id === projectId);
       if (!current || visual.projectId !== current.id || await studioProjectRevisionId(current) !== visual.revision) {
         notice("Visual selection changed. Select the element again."); return;
       }
       const ref = await createVibeContextReference(current, visual.fileId, "visual", visual.label, visual.excerpt).catch(() => null);
-      if (ref && activeProjectId() === current.id) queueVibeContext(ref);
+      if (ref && activeProjectId() === current.id) queueVibeContext(visual.keys?.length ? { ...ref, visualSelection: { projectRevision: visual.revision, keys: [...visual.keys] } } : ref);
     },
     onClose: close, onOpenVibe: openVibe, onState
   };
