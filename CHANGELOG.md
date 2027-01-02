@@ -3,6 +3,17 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.32.0 (2027-01-02)
+
+### Features
+
+- **visual-dev:** show pixel distance guides for selections (#313) (4da123b)
+- **agent:** share Vibe conversations with floating assistant (9bfb8aa)
+
+### Fixes
+
+- **vibe:** validate streamed events and record self-host replay (#314) (2c47016)
+
 ## 0.31.0 (2027-01-01)
 
 ### Features
