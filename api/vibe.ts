@@ -17,6 +17,11 @@ type ProviderAdapter = {
 };
 
 const adapters: Record<Exclude<VibeProviderId, "omniroute">, ProviderAdapter> = {
+  groq: {
+    id: "groq", baseURL: "https://api.groq.com/openai/v1",
+    createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.groq.com/openai/v1", name: "groq" }).chat(modelId as never),
+    filterModel: id => !/(?:audio|transcrib|whisper|tts|embed|moderation|image|guard|prompt-guard)/i.test(id),
+  },
   anthropic: {
     id: "anthropic", baseURL: "https://api.anthropic.com/v1",
     createModel: (apiKey, modelId) => createOpenAI({ apiKey, baseURL: "https://api.anthropic.com/v1", name: "anthropic-compat" }).chat(modelId as never),

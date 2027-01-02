@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install locked runtime dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Replay trusted private fixture
         run: node scripts/dogfood-iv-native-replay.mjs native-replay.json
       - uses: actions/upload-artifact@v4

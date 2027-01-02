@@ -1,0 +1,27 @@
+{
+  "revision": "4c631cbb97a5c529f46f28f9b825ec848ce7f288",
+  "archiveBytes": 115668703,
+  "full": {
+    "status": "imported",
+    "milliseconds": 3319,
+    "count": 3297,
+    "entry": "src/main.tsx",
+    "contentCharacters": 177529452,
+    "heapBytes": 364000000
+  },
+  "source": {
+    "status": "imported",
+    "milliseconds": 3250,
+    "count": 3297,
+    "entry": "src/main.tsx",
+    "contentCharacters": 177529452,
+    "heapBytes": 364000000
+  },
+  "nativeWorkspacePreflight": "Too many files.",
+  "nativePackagePolicy": "Unsupported package-manager configuration: pnpm-workspace.yaml",
+  "limitations": [
+    "Native file count check uses imported paths with empty contents because the count guard runs first.",
+    "Heap is a point-in-time browser estimate, not peak memory.",
+    "No native process or package installation was started."
+  ]
+}

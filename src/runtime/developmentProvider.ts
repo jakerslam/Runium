@@ -41,7 +41,7 @@ export type DevelopmentProcess = {
 export type WorkspaceInspection = { scripts: Partial<Record<NativeOperation, string>>; manager: "npm" | "pnpm" | null; revision: string; packageRevision?: string; installed: boolean };
 export type WorkspacePlan = { conflicts: string[]; writes: string[]; deletes: string[]; incoming: string[]; revision: string; incomingFiles: WorkspaceFile[] };
 export type RuntimeTool = { name: string; available: boolean; version: string | null };
-export type DevelopmentSession = { workspace: boolean; location?: string; nativeChanged: boolean; watchUnavailable: boolean; recoveries: string[]; operations: DevelopmentProcess[] };
+export type DevelopmentSession = { workspace: boolean; mode?: "checkout" | "copy"; location?: string; nativeChanged: boolean; watchUnavailable: boolean; recoveries: string[]; operations: DevelopmentProcess[] };
 export type RecoveryPlan = { revision: string; conflicts: string[]; files: string[] };
 export interface WorkspaceOperations {
   materialize(files: WorkspaceFile[]): Promise<{ location: string }>;
@@ -59,6 +59,9 @@ export interface ProcessOperations {
 export interface AuthorizedDevelopmentProvider extends DevelopmentProvider, WorkspaceOperations, ProcessOperations {
   sessionStatus(): Promise<DevelopmentSession>;
   tools(): Promise<{ tools: RuntimeTool[] }>;
+  checkouts?(): Promise<{ checkouts: { id: string; label: string }[] }>;
+  checkoutManifest?(id: string): Promise<{ entries: { name: string; bytes: number }[]; total: number }>;
+  checkout?(id: string): Promise<{ workspace: boolean; checkout: boolean; revision: string; location: string }>;
   disconnect(): Promise<void>;
 }
 

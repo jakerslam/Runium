@@ -4,7 +4,7 @@ import path from "node:path";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { realpath, lstat, mkdir, unlink } from "node:fs/promises";
 import { watch } from "node:fs";
-import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes } from "./workspace.mjs";
+import { decodeFiles, hash, materialize, listFiles, compare, writeAtomic, readBytes, checkoutManifest, snapshotCheckout } from "./workspace.mjs";
 import { detectTools, operationCommand, OwnedProcesses, freePort } from "./processes.mjs";
 import { validatePackageInputs } from "./installPolicy.mjs";
 import { loadRegistry, saveRegistry, pendingJournals, writeRecord, encodeBase, decodeBase } from "./registry.mjs";
@@ -18,11 +18,19 @@ export function localOrigin(value) {
 const digestMap = map => hash(JSON.stringify([...map].map(([n,v]) => [n,v.revision]).sort(([a],[b]) => a.localeCompare(b))));
 const serialize = map => [...map].map(([name, f]) => ({ name, content: f.dataUrl ? f.dataUrl + "," + f.bytes.toString("base64") :
   (f.bytes.includes(0) || !Buffer.from(f.bytes.toString("utf8")).equals(f.bytes) ? "data:application/octet-stream;base64," + f.bytes.toString("base64") : f.bytes.toString("utf8")) }));
-export async function startNativeService({ parent, origin, port = 43129, onReady = () => {}, interruptAfterWrites = Infinity }) {
+export async function startNativeService({ parent, origin, port = 43129, checkouts = [], onReady = () => {}, interruptAfterWrites = Infinity }) {
   if (!localOrigin(origin)) throw new Error("Only an exact local development origin is supported.");
   const canonical = await realpath(parent), stat = await lstat(canonical);
   if (!stat.isDirectory() || (process.getuid && stat.uid !== process.getuid()) || (stat.mode & 0o077)) throw new Error("Choose a private, user-owned workspace parent.");
   if (process.platform === "win32") throw new Error("Native execution is currently POSIX experimental only.");
+  const authorizedCheckouts = new Map();
+  for (const input of checkouts) {
+    const root = await realpath(input);
+    if (root !== path.resolve(input) || root === canonical || canonical.startsWith(root + path.sep) || root.startsWith(canonical + path.sep) ||
+        !(await lstat(root)).isDirectory()) throw new Error("Checkout must be a canonical directory outside the runtime root.");
+    const id = hash(root).slice(0, 32);
+    authorizedCheckouts.set(id, { id, label: path.basename(root), root });
+  }
   let code = secret(), expires = Date.now() + 600000, session = null, busy = false, attempts = 0, closing = false, closePromise;
   const workspaces = await loadRegistry(canonical), processes = new OwnedProcesses();
   // Keep bounded, sanitized diagnostics for the authorized project across reconnects.
@@ -80,7 +88,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
       if (req.url === "/disconnect") { await revoke(); return send(200, { ok: true }); }
       if (req.url === "/status") {
         if (project?.changed && !busy) {
-          try { project.changed = digestMap(await listFiles(project.root)) !== digestMap(project.base); }
+          try { project.changed = digestMap(await listFiles(project.root, project.checkout)) !== digestMap(project.base); }
           catch { project.changed = true; }
         }
         for (const item of processes.items.values()) {
@@ -91,9 +99,31 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
           } catch { item.ready = false; }
         }
         const recoveries = project ? (await pendingJournals(canonical, session.projectId, project.root)).map(j => j.id) : [];
-        return send(200, { workspace: !!project, location: project?.root, recoveries, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: [...new Map([...(diagnostics.get(session.projectId) ?? []), ...processes.snapshot()].map(item => [item.id, item])).values()] });
+        return send(200, { workspace: !!project, checkout: !!project?.checkout, mode: project ? (project.checkout ? "checkout" : "copy") : undefined, location: project?.root, recoveries, nativeChanged: !!project?.changed, watchUnavailable: !!project?.watchUnavailable, operations: [...new Map([...(diagnostics.get(session.projectId) ?? []), ...processes.snapshot()].map(item => [item.id, item])).values()] });
       }
       if (req.url === "/tools") return send(200, { tools: await detectTools(canonical) });
+      if (req.url === "/checkouts") return send(200, { checkouts: [...authorizedCheckouts.values()].map(({ id, label }) => ({ id, label })) });
+      if (req.url === "/checkout-manifest") {
+        const checkout = authorizedCheckouts.get(d.checkoutId);
+        if (!checkout) return send(403, { error: "Checkout is not authorized." });
+        return send(200, await checkoutManifest(checkout.root));
+      }
+      if (req.url === "/checkout") {
+        const checkout = authorizedCheckouts.get(d.checkoutId);
+        if (!checkout || d.consent !== true) return send(403, { error: "Checkout approval required." });
+        if (project || busy) return send(409, { error: "Workspace already exists or operation is busy." });
+        busy = true;
+        const projectId = session.projectId;
+        try {
+          const workspace = await snapshotCheckout(canonical, checkout.root);
+          if (session !== authorizedSession) return send(403, { error: "Authorization revoked; snapshot retained for review: " + workspace.root });
+          Object.assign(workspace, { changed: false, requests: new Map() });
+          workspaces.set(projectId, workspace);
+          try { await saveRegistry(canonical, workspaces); } catch (error) { workspaces.delete(projectId); throw error; }
+          watchWorkspace(workspace);
+          return send(200, { workspace: true, checkout: true, revision: digestMap(workspace.base), location: workspace.root });
+        } finally { busy = false; }
+      }
       if (req.url === "/materialize") {
         if (d.consent !== true || project || busy) return send(409, { error: "Workspace already exists or consent is missing." });
         busy = true;
@@ -116,7 +146,7 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         try {
           const entry = (await pendingJournals(canonical, session.projectId, project.root)).find(j => j.id === d.id);
           if (!entry) return send(404, { error: "Recovery journal not found." });
-          const disk = await listFiles(project.root), journal = entry.journal;
+          const disk = await listFiles(project.root, project.checkout), journal = entry.journal;
           const conflicts = journal.changes.filter(c => {
             const current = disk.get(c.name)?.revision ?? null;
             return current !== c.before && current !== c.after;
@@ -147,18 +177,20 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         } finally { busy = false; }
       }
       if (req.url === "/inspect") {
-        const files = await listFiles(project.root);
+        const files = await listFiles(project.root, project.checkout);
         const pkg = files.get("package.json");
         const parsed = pkg ? JSON.parse(pkg.bytes.toString()) : {};
         const scripts = Object.fromEntries(Object.entries(parsed.scripts || {}).filter(([k,v]) => ["server","dev","test","build"].includes(k) && typeof v === "string"));
         const manager = files.has("pnpm-lock.yaml") && !files.has("package-lock.json") ? "pnpm" : files.has("package-lock.json") && !files.has("pnpm-lock.yaml") ? "npm" : null;
         return send(200, { scripts, manager, revision: digestMap(files), packageRevision: pkg?.revision, installed: !!project.installed });
       }
+      if (project.checkout && (req.url === "/sync-plan" || req.url === "/sync"))
+        return send(409, { error: "Checkout snapshots cannot synchronize to browser projects." });
       if (req.url === "/sync-plan" || req.url === "/sync") {
         if (busy) return send(409, { error: "Workspace operation in progress." });
         busy = true;
         try {
-          const browser = decodeFiles(d.files), disk = await listFiles(project.root);
+          const browser = decodeFiles(d.files), disk = await listFiles(project.root, project.checkout);
           if (req.url === "/sync" && (await pendingJournals(canonical, session.projectId, project.root)).length)
             return send(409, { error: "Resolve the pending recovery journal before synchronizing." });
           for (const [name, file] of disk) {
@@ -221,15 +253,17 @@ export async function startNativeService({ parent, origin, port = 43129, onReady
         if ((project.requests?.size ?? 0) >= 1000) return send(429, { error: "Operation request limit reached." });
         busy = true;
         try {
-        const files = await listFiles(project.root), pkg = files.get("package.json");
+        const files = await listFiles(project.root, project.checkout), pkg = files.get("package.json");
         if (!pkg || pkg.revision !== d.packageRevision || digestMap(files) !== d.revision) return send(409, { error: "Project changed. Inspect and approve again." });
         const parsed = JSON.parse(pkg.bytes.toString()), manager = files.has("pnpm-lock.yaml") && !files.has("package-lock.json") ? "pnpm" : files.has("package-lock.json") && !files.has("pnpm-lock.yaml") ? "npm" : null;
         if (!manager) return send(400, { error: "A single supported lockfile is required." });
         await validatePackageInputs(project.root, files, manager);
-        const dependencyRevision = hash(pkg.revision + files.get(manager === "pnpm" ? "pnpm-lock.yaml" : "package-lock.json").revision);
+        const dependencyRevision = digestMap(new Map([...files].filter(([name]) =>
+          name === "package.json" || name.endsWith("/package.json") || name === "pnpm-workspace.yaml" ||
+          name === "pnpm-lock.yaml" || name === "package-lock.json")));
         if (d.kind !== "install" && project.installedRevision !== dependencyRevision)
           return send(409, { error: "Install the current dependency revision before running scripts." });
-        const [command, args] = operationCommand(d.kind, manager, parsed.scripts);
+        const [command, args] = operationCommand(d.kind, manager, parsed.scripts, manager === "pnpm" && files.has("pnpm-workspace.yaml"));
         if (processes.snapshot().some(p => p.state === "running" && (p.kind === d.kind || p.kind === "install" || d.kind === "install"))) return send(409, { error: "Operation already running." });
         if (d.kind === "dev" && !processes.snapshot().some(p => p.kind === "server" && p.state === "running" && p.port)) {
           // A standalone Vite project is also supported.
@@ -281,6 +315,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === path.resolve(proces
   if (!args.includes("--experimental") || !args.includes("--root") || !args.includes("--origin")) {
     console.error("Usage: node experimental/native-runtime/server.mjs --experimental --root PRIVATE_DIRECTORY --origin http://127.0.0.1:5192"); process.exit(1);
   }
-  const service = await startNativeService({ parent, origin, onReady: (code, port) => console.log("Native Runtime on 127.0.0.1:" + port + "\nPairing code: " + code) });
+  const checkouts = args.flatMap((arg, i) => arg === "--checkout" && args[i + 1] && !args[i + 1].startsWith("--") ? [args[i + 1]] : []);
+  const service = await startNativeService({ parent, origin, checkouts, onReady: (code, port) => console.log("Native Runtime on 127.0.0.1:" + port + "\nPairing code: " + code) });
   for (const signal of ["SIGINT","SIGTERM"]) process.once(signal, () => { void service.close().finally(() => process.exit()); });
 }

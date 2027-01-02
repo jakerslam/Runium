@@ -20,6 +20,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "js-yaml": "4.3.3",
     "@ai-sdk/openai": "4.0.143",
     "@astral-sh/ruff-wasm-web": "0.17.8",
     "@babel/parser": "7.29.21",

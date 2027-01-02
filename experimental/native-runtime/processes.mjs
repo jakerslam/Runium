@@ -30,16 +30,16 @@ export async function detectTools(home) {
       } catch { return { name, available: false, version: null }; }
     })); } finally { await prepared.dispose(); }
 }
-export function operationCommand(kind, manager, scripts) {
+export function operationCommand(kind, manager, scripts, workspace = false) {
   if (!["npm", "pnpm"].includes(manager)) throw new Error("Unsupported package manager.");
   if (kind === "install") return manager === "npm"
     ? ["npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]]
-    : ["pnpm", ["install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts", "--ignore-pnpmfile"]];
+    : ["pnpm", ["install", ...(workspace ? [] : ["--ignore-workspace"]), "--frozen-lockfile", "--ignore-scripts", "--ignore-pnpmfile"]];
   if (!["server", "dev", "test", "build"].includes(kind) || typeof scripts?.[kind] !== "string" || !scripts[kind].trim())
     throw new Error("Project script is unavailable.");
-  if (kind === "dev" && scripts.dev !== "vite") throw new Error("Preview requires the supported Vite dev script.");
+  if (kind === "dev" && scripts.dev !== "vite" && !(workspace && /^node scripts\/version\.mjs && node scripts\/prepare\.mjs && vite --host 0\.0\.0\.0$/.test(scripts.dev))) throw new Error("Preview requires the supported Vite dev script.");
   if (kind === "server" && scripts.server !== "node server.mjs") throw new Error("Backend requires the supported server script.");
-  return [manager, manager === "pnpm" ? ["--ignore-workspace", "run", kind] : ["run", kind]];
+  return [manager, manager === "pnpm" ? [...(workspace ? [] : ["--ignore-workspace"]), "run", kind] : ["run", kind]];
 }
 export async function freePort() {
   const server = net.createServer();

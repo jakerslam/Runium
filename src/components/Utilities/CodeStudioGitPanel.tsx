@@ -8,7 +8,7 @@ import type { openStudioGit, StudioMergePlan } from "../../runtime/codeStudioGit
 import { StudioDiffViewer } from "./StudioDiffViewer";
 import { studioGitChangeState } from "../../runtime/studioGitStatus";
 import { compareStudioText } from "../../runtime/codeStudioDiff";
-import { githubOriginLink } from "../../runtime/codeStudioGitHub";
+import { githubOriginLink, githubClient, validPublicationBranch, type ScopedPublication } from "../../runtime/codeStudioGitHub";
 import { useGitHubConnection } from "../../runtime/githubConnection";
 
 
@@ -31,6 +31,9 @@ export function CodeStudioGitPanel({ project, getProject, onPersistProject, onCh
   const [fileHistory, setFileHistory] = useState<{ path: string; commits: { oid: string; message: string }[] } | null>(null);
   const [mergePlan, setMergePlan] = useState<StudioMergePlan | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, string>>({});
+  const [scopedPlan, setScopedPlan] = useState<ScopedPublication | null>(null);
+  const [scopedBranch, setScopedBranch] = useState("");
+  const [published, setPublished] = useState<{ branch: string; sha: string } | null>(null);
   const [remoteUrl, setRemoteUrl] = useState("");
   const [ghRepo, setGhRepo] = useState("");
   const [ghToken, setGhToken] = useState("");
@@ -97,13 +100,38 @@ export function CodeStudioGitPanel({ project, getProject, onPersistProject, onCh
       const sha = await repo.pushGitHub(ghToken || githubAccount!.token); setRemoteStatus(await repo.remoteStatus()); setNotice("Verified remote commit " + sha);
     });
   };
-  return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
-    {project.sourceScope && <section className="cp-git-origin" aria-label="Source snapshot">
-      <strong>Scoped source snapshot</strong>
-      <small>{project.sourceScope.repository} · {project.sourceScope.branch} · {project.sourceScope.sha}</small>
-      <small>Paths: {project.sourceScope.prefixes.join(", ")}</small>
-      <small>This snapshot has no upstream Git history. Review exported changes against the source revision before applying them upstream.</small>
+  if (project.sourceScope) return <section className="cp-dock-panel cp-git-panel" aria-label="Scoped source control">
+    <header><strong>Scoped source control</strong></header>
+    <p>{project.sourceScope.repository} · {project.sourceScope.branch} · {project.sourceScope.sha.slice(0, 8)}</p>
+    <p>This snapshot has no local Git history. Review scoped changes before creating a new GitHub branch. Files outside the selected paths are excluded.</p>
+    {!!project.sourceScope.dependencyPaths?.length && <p>{project.sourceScope.dependencyPaths.length} dependency files were loaded for context and are excluded from publication.</p>}
+    <label>GitHub write token <input type="password" autoComplete="off" value={ghToken} onChange={e => setGhToken(e.target.value)} /></label>
+    <button disabled={busy} onClick={() => void action(async () => {
+      const client = githubClient(ghToken || githubAccount?.token || "");
+      setScopedPlan(await client.planScopedPublication(getProject())); setPublished(null);
+    })}>Review scoped changes</button>
+    {scopedPlan && <section aria-label="Review scoped changes">
+      {scopedPlan.changes.length ? scopedPlan.changes.map(change => <details key={change.path}>
+        <summary>{change.kind} · {change.path}</summary>
+        {change.content !== undefined && !change.content.startsWith("data:") && <pre>{change.content.slice(0, 20000)}</pre>}
+      </details>) : <p>No changes in the selected paths.</p>}
+      <label>New branch <input value={scopedBranch} onChange={e => setScopedBranch(e.target.value)} placeholder="fix/my-change" /></label>
+      <label>Commit message <input value={message} onChange={e => setMessage(e.target.value)} /></label>
+      <button disabled={busy || !scopedPlan.changes.length || !validPublicationBranch(scopedBranch) || !message.trim() || !!published}
+        onClick={() => void action(async () => {
+          if (!await studioConfirm("Create a new branch in " + scopedPlan.repository + " with these reviewed changes?", "Publish scoped branch")) return;
+          const result = await githubClient(ghToken || githubAccount?.token || "").publishScopedBranch(getProject(), scopedPlan, scopedBranch, message);
+          setPublished(result); setNotice("Created branch " + result.branch + " at " + result.sha);
+        })}>Publish new branch</button>
+      {published && <button disabled={busy} onClick={() => void action(async () => {
+        if (!await studioConfirm("Open a pull request from " + published.branch + " to " + scopedPlan.base + "?", "Create pull request")) return;
+        const result = await githubClient(ghToken || githubAccount?.token || "").createScopedPullRequest(scopedPlan.repository, scopedPlan.base, published.branch, message);
+        setNotice("Pull request created: " + result.html_url);
+      })}>Create pull request</button>}
     </section>}
+    {notice && <p role="status">{notice}</p>}
+  </section>;
+  return <section className="cp-dock-panel cp-git-panel" aria-label="Local Git">
     <header><strong>Source Control</strong><button className="cp-icon-button" type="button" title="Refresh working tree" aria-label="Refresh working tree" disabled={busy} onClick={() => void action(async () => {
       const current = repo ?? await (await import("../../runtime/codeStudioGit")).openStudioGit(project);
       await refresh(current); setRepo(current);

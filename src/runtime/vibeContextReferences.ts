@@ -1,5 +1,6 @@
 import type { SandboxProject } from "../components/Utilities/codePlaygroundHelpers";
 import { safeContextFile } from "../components/Utilities/codeStudioVibePresentation";
+import type { VisualConversationSelection } from "./visualDev/conversation";
 import { studioProjectRevisionId } from "./codeStudioRevision";
 
 export type VibeContextKind = "selection" | "diagnostic" | "test" | "git" | "symbol" | "architecture" | "visual";
@@ -12,6 +13,7 @@ export type VibeContextReference = {
   kind: VibeContextKind;
   label: string;
   excerpt: string;
+  visualSelection?: VisualConversationSelection;
 };
 
 async function revisionOf(content: string): Promise<string> {
@@ -31,7 +33,23 @@ export async function createVibeContextReference(project: SandboxProject, fileId
 export async function currentVibeContextReference(project: SandboxProject, ref: VibeContextReference): Promise<boolean> {
   const file = project.files.find(item => item.id === ref.fileId && item.name === ref.path);
   return project.id === ref.projectId && !!file && !file.unloaded && safeContextFile(file) && await revisionOf(file.content) === ref.revision &&
-    (!ref.projectRevision || await studioProjectRevisionId(project) === ref.projectRevision);
+    (!ref.projectRevision || await studioProjectRevisionId(project) === ref.projectRevision) &&
+    (!ref.visualSelection || await studioProjectRevisionId(project) === ref.visualSelection.projectRevision);
+}
+
+// Preserve existing attachments when the same selection is attached again or the limit is reached.
+export function mergeVibeContextReferences(existing: VibeContextReference[], incoming: VibeContextReference[]) {
+  const references = [...existing];
+  let omitted = 0;
+  for (const ref of incoming) {
+    const duplicate = references.some(item => item.projectId === ref.projectId && item.fileId === ref.fileId &&
+      item.kind === ref.kind && item.revision === ref.revision && item.projectRevision === ref.projectRevision &&
+      item.label === ref.label && item.excerpt === ref.excerpt);
+    if (duplicate) continue;
+    if (references.length >= 20) { omitted++; continue; }
+    references.push(ref);
+  }
+  return { references, omitted };
 }
 
 const pending = new Map<string, VibeContextReference[]>();
@@ -62,7 +80,10 @@ export function readVibeContextDraft(projectId: string, threadId: string): VibeC
     if (!Array.isArray(data)) return [];
     return data.filter((r): r is VibeContextReference => r && r.projectId === projectId && typeof r.fileId === "string" &&
       typeof r.path === "string" && typeof r.revision === "string" && /^[a-f0-9]{64}$/.test(r.revision) &&
-      ["selection", "diagnostic", "test", "git", "symbol", "architecture", "visual"].includes(r.kind) && typeof r.label === "string" && typeof r.excerpt === "string").slice(0, 20);
+      ["selection", "diagnostic", "test", "git", "symbol", "architecture", "visual"].includes(r.kind) && typeof r.label === "string" && typeof r.excerpt === "string" &&
+      (r.visualSelection === undefined || (r.kind === "visual" && typeof r.visualSelection?.projectRevision === "string" &&
+        /^[a-f0-9]{64}$/.test(r.visualSelection.projectRevision) && Array.isArray(r.visualSelection.keys) &&
+        r.visualSelection.keys.length > 0 && r.visualSelection.keys.length <= 20 && r.visualSelection.keys.every((key: unknown) => typeof key === "string" && /^\d+$/.test(key))))).slice(0, 20);
   } catch { return []; }
 }
 export function saveVibeContextDraft(projectId: string, threadId: string, refs: VibeContextReference[]) {

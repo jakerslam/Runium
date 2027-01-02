@@ -28,7 +28,8 @@ export function readConversationProposals(project: string, thread: string): Vibe
       if (typeof item.path !== "string" || isProtectedVibePath(item.path) || typeof item.before !== "string" || typeof item.beforeExists !== "boolean") return false;
       return (item.content === undefined || typeof item.content === "string") &&
         (item.to === undefined || typeof item.to === "string") &&
-        (item.packageName === undefined || typeof item.packageName === "string");
+        (item.packageName === undefined || typeof item.packageName === "string") &&
+        (item.visual === undefined || (item.visual && typeof item.visual.projectRevision === "string" && typeof item.visual.impact === "string"));
     });
   } catch { return []; }
 }

@@ -5,6 +5,8 @@ import path from "node:path";
 
 export const MAX_FILE = 4 * 1024 * 1024;
 export const MAX_TOTAL = 24 * 1024 * 1024;
+const CHECKOUT_MAX_FILE = 32 * 1024 * 1024;
+const CHECKOUT_MAX_TOTAL = 256 * 1024 * 1024;
 export const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 export function safePath(name) {
   if (typeof name !== "string" || !name || name.length > 240 || /[\\\0:]/.test(name) || path.isAbsolute(name)) throw new Error("Invalid workspace path.");
@@ -44,12 +46,12 @@ export async function checkedPath(root, name, createParents = false) {
   if (stat && (!stat.isFile() || stat.isSymbolicLink())) throw new Error("Unsafe workspace file.");
   return target;
 }
-export async function readBytes(root, name) {
+export async function readBytes(root, name, maxFile = MAX_FILE) {
   const target = await checkedPath(root, name);
   const handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
   try {
     const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > MAX_FILE) throw new Error("File exceeds workspace limit.");
+    if (!stat.isFile() || stat.size > maxFile) throw new Error("File exceeds workspace limit.");
     const buf = Buffer.alloc(stat.size);
     let offset = 0;
     while (offset < buf.length) {
@@ -61,21 +63,21 @@ export async function readBytes(root, name) {
     return buf;
   } finally { await handle.close(); }
 }
-export async function writeAtomic(root, name, bytes, expected) {
+export async function writeAtomic(root, name, bytes, expected, maxFile = MAX_FILE) {
   const target = await checkedPath(root, name, true);
-  const existing = await readBytes(root, name).catch(e => { if (e.code === "ENOENT") return null; throw e; });
+  const existing = await readBytes(root, name, maxFile).catch(e => { if (e.code === "ENOENT") return null; throw e; });
   if ((existing ? hash(existing) : null) !== expected) throw new Error("Workspace revision conflict: " + name);
   const temp = path.join(path.dirname(target), ".runium-" + randomUUID());
   const handle = await open(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW || 0), 0o600);
   try {
     try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.close(); }
     await checkedPath(root, name);
-    const current = await readBytes(root, name).catch(e => { if (e.code === "ENOENT") return null; throw e; });
+    const current = await readBytes(root, name, maxFile).catch(e => { if (e.code === "ENOENT") return null; throw e; });
     if ((current ? hash(current) : null) !== expected) throw new Error("Workspace revision conflict: " + name);
     await rename(temp, target);
   } finally { await rm(temp, { force: true }); }
 }
-export async function listFiles(root) {
+export async function listFiles(root, checkout = false) {
   const files = new Map();
   let total = 0;
   async function walk(dir, prefix) {
@@ -86,10 +88,10 @@ export async function listFiles(root) {
       if (entry.isSymbolicLink()) throw new Error("Workspace contains a symlink: " + name);
       if (entry.isDirectory()) { if (name.split("/").length < 20) await walk(path.join(dir, entry.name), name + "/"); }
       else if (entry.isFile()) {
-        if (files.size >= 500) throw new Error("Workspace file limit exceeded.");
-        const bytes = await readBytes(root, name);
+        if (files.size >= 10000) throw new Error("Workspace file limit exceeded.");
+        const bytes = await readBytes(root, name, checkout ? CHECKOUT_MAX_FILE : MAX_FILE);
         total += bytes.length;
-        if (total > MAX_TOTAL) throw new Error("Workspace exceeds the size limit.");
+        if (total > (checkout ? CHECKOUT_MAX_TOTAL : 128 * 1024 * 1024)) throw new Error("Workspace exceeds the size limit.");
         files.set(name, { bytes, revision: hash(bytes) });
       }
     }
@@ -115,4 +117,45 @@ export async function materialize(parent, files) {
     for (const [name, file] of files) await writeAtomic(root, name, file.bytes, null);
     return root;
   } catch (e) { await rm(root, { recursive: true, force: true }); throw e; }
+}
+
+// Explicitly authorized checkout snapshots have a separate, bounded inventory.
+// Browser uploads retain their smaller limits.
+export async function checkoutManifest(root) {
+  if (await realpath(root) !== root || !(await lstat(root)).isDirectory()) throw new Error("Checkout root changed.");
+  const entries = [];
+  let total = 0;
+  async function walk(dir, prefix, depth) {
+    if (depth > 20) throw new Error("Checkout exceeds directory depth limit.");
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const name = prefix + entry.name;
+      try { safePath(name); } catch { continue; }
+      if (entry.isSymbolicLink()) throw new Error("Checkout contains a symlink: " + name);
+      if (entry.isDirectory()) await walk(path.join(dir, entry.name), name + "/", depth + 1);
+      else if (entry.isFile()) {
+        const stat = await lstat(path.join(dir, entry.name));
+        total += stat.size;
+        if (stat.size > CHECKOUT_MAX_FILE || total > CHECKOUT_MAX_TOTAL || entries.length >= 10000)
+          throw new Error("Checkout exceeds snapshot limits.");
+        entries.push({ name, bytes: stat.size });
+      }
+    }
+  }
+  await walk(root, "", 0);
+  return { entries: entries.sort((a,b) => a.name.localeCompare(b.name)), total };
+}
+export async function snapshotCheckout(parent, root) {
+  const manifest = await checkoutManifest(root);
+  const destination = path.join(await realpath(parent), "workspace-" + randomUUID());
+  await mkdir(destination, { mode: 0o700 });
+  const base = new Map();
+  try {
+    for (const entry of manifest.entries) {
+      const bytes = await readBytes(root, entry.name, CHECKOUT_MAX_FILE);
+      if (bytes.length !== entry.bytes) throw new Error("Checkout changed during snapshot.");
+      await writeAtomic(destination, entry.name, bytes, null, CHECKOUT_MAX_FILE);
+      base.set(entry.name, { revision: hash(bytes) });
+    }
+    return { root: destination, base, checkout: true };
+  } catch (error) { await rm(destination, { recursive: true, force: true }); throw error; }
 }
