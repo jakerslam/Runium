@@ -58,3 +58,17 @@ it("keeps large checkout assets bounded without relaxing browser uploads", async
     expect(() => decodeFiles([{ name: "asset.txt", content: "x".repeat(5 * 1024 * 1024) }])).toThrow();
   } finally { await rm(parent, { recursive: true, force: true }); }
 });
+
+it("preserves executable scripts in checkout snapshots", async () => {
+  const { chmod, stat } = await import("node:fs/promises");
+  const tmp = await realpath(await mkdtemp(path.join(os.tmpdir(), "runium-executable-")));
+  try {
+    const source = path.join(tmp, "source"), dest = path.join(tmp, "dest");
+    await mkdir(source);
+    await mkdir(dest);
+    await writeFile(path.join(source, "hook"), "#!/bin/sh\nexit 0\n");
+    await chmod(path.join(source, "hook"), 0o755);
+    const copy = await snapshotCheckout(dest, source);
+    expect((await stat(path.join(copy.root, "hook"))).mode & 0o100).toBeTruthy();
+  } finally { await rm(tmp, { recursive: true, force: true }); }
+});

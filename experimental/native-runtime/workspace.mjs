@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { lstat, realpath, open, mkdir, readdir, rename, rm, readFile } from "node:fs/promises";
+import { lstat, realpath, open, mkdir, readdir, rename, rm, readFile, chmod } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -137,7 +137,7 @@ export async function checkoutManifest(root) {
         total += stat.size;
         if (stat.size > CHECKOUT_MAX_FILE || total > CHECKOUT_MAX_TOTAL || entries.length >= 10000)
           throw new Error("Checkout exceeds snapshot limits.");
-        entries.push({ name, bytes: stat.size });
+        entries.push({ name, bytes: stat.size, executable: !!(stat.mode & 0o111) });
       }
     }
   }
@@ -154,6 +154,7 @@ export async function snapshotCheckout(parent, root) {
       const bytes = await readBytes(root, entry.name, CHECKOUT_MAX_FILE);
       if (bytes.length !== entry.bytes) throw new Error("Checkout changed during snapshot.");
       await writeAtomic(destination, entry.name, bytes, null, CHECKOUT_MAX_FILE);
+      if (entry.executable) await chmod(await checkedPath(destination, entry.name), 0o700);
       base.set(entry.name, { revision: hash(bytes) });
     }
     return { root: destination, base, checkout: true };
