@@ -111,6 +111,7 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
     omniroute: "", openai: "https://platform.openai.com/api-keys", google: "https://aistudio.google.com/apikey",
     ollama: "https://ollama.com/settings/keys", anthropic: "https://console.anthropic.com/settings/keys",
     openrouter: "https://openrouter.ai/settings/keys",
+    groq: "https://console.groq.com/keys",
   };
   if (c.provider === "omniroute" && !c.connected) return <section className="rn-ai-panel-content">
     <p>Connect your Runium account to available free routing policies. Provider credentials stay on the server.</p>
@@ -146,7 +147,8 @@ export function ProviderPanel({ connection: c, onDone }: { connection: VibeConne
         <button type="button" aria-label={showKey ? "Hide API key" : "Show API key"} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
       </div>
       <a href={help[c.provider]} target="_blank" rel="noreferrer">Get an API key ↗</a>
-      <p>Key stays in this tab. Provider charges may apply.</p>
+      <p>Your key is sent through Runium to the provider and is not saved by Runium. Provider charges may apply.</p>
+      {c.provider === "groq" && <p>Groq offers a Free tier with rate limits. Developer accounts can incur charges. Check your <a href="https://console.groq.com/docs/billing-faqs" target="_blank" rel="noreferrer">billing plan ↗</a> before connecting.</p>}
       <button type="button" className="rn-ai-primary" disabled={c.connectionBusy || !c.apiKey.trim()} onClick={() => void c.loadProviderModels()}>
         {c.connectionBusy ? "Connecting…" : "Connect"}
       </button>

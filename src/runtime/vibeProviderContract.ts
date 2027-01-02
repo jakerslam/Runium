@@ -37,6 +37,11 @@ export const VIBE_PROVIDER_CATALOG = {
     keyPlaceholder: "Paste your OpenRouter key", endpointLabel: "OpenRouter",
     supportsStreaming: true, contextModality: "text-only",
   },
+  groq: {
+    id: "groq", name: "Groq", keyLabel: "Groq API key",
+    keyPlaceholder: "Paste your Groq API key", endpointLabel: "Groq API",
+    supportsStreaming: true, contextModality: "text-only",
+  },
 } as const;
 
 export type VibeProviderId = keyof typeof VIBE_PROVIDER_CATALOG;

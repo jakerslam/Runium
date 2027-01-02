@@ -27,10 +27,25 @@ describe("Vibe bring-your-own-key gateway", () => {
     expect(response.statusCode).toBe(200);
     const payload = JSON.parse(response.body) as { providers: { id: string; credentialMode: string }[]; keyPersistence: string };
     expect(payload.keyPersistence).toBe("none");
-    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google", "anthropic", "openrouter"]);
+    expect(payload.providers.map(provider => provider.id)).toEqual(["openai", "ollama", "google", "anthropic", "openrouter", "groq"]);
     expect(payload.providers.every(provider => provider.credentialMode === "bring-your-own-key")).toBe(true);
     expect(response.body).not.toContain("OPENAI_API_KEY");
     expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("discovers Groq text models with the user's ephemeral key", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ data: [
+      { id: "llama-test" }, { id: "whisper-test" }, { id: "llama-test" }, { id: "prompt-guard-test" },
+    ] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = createResponse();
+    await handler(createRequest({ headers: { host: "runium.test", origin: "https://runium.test", "x-runium-provider-key": "fixture-key" },
+      body: { action: "models", provider: "groq" } }), response);
+    expect(response.statusCode).toBe(200);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.groq.com/openai/v1/models");
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>).Authorization).toBe("Bearer fixture-key");
+    expect(JSON.parse(response.body).models).toEqual([{ id: "llama-test", name: "llama-test" }]);
+    expect(response.body).not.toContain("fixture-key");
   });
 
   it("requires the key through the request header and never echoes it", async () => {
