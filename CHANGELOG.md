@@ -3,6 +3,16 @@
 Stable versions are generated from Conventional Commits merged to `main`.
 The current package version is the baseline until the first computed release.
 
+## 0.33.2 (2027-01-02)
+
+### Fixes
+
+- **runtime:** preserve executable files in native snapshots (#319) (a6d3904)
+
+### Maintenance
+
+- **workspace:** remove dead wiring and consolidate shared helpers (#318) (ee9d8ca)
+
 ## 0.33.1 (2027-01-02)
 
 ### Fixes
